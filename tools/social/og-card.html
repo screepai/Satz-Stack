@@ -1,74 +1,55 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
-<title>Syntax Stack social card 1200x630</title>
+<title>Satz Stack social card 1200x630</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Bricolage+Grotesque:wght@800&family=JetBrains+Mono:wght@500;700&display=swap&subset=vietnamese" rel="stylesheet">
-<!-- Real tokens, grain and keycap component from the app. -->
-<link rel="stylesheet" href="../../frontend/css/base.css">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap&subset=vietnamese" rel="stylesheet">
+<!-- Self-contained so a dark OS theme can never change the card: Bauhaus blocks on warm paper (the light tokens of frontend/css/base.css). -->
 <style>
-  html, body { width: 1200px; height: 630px; margin: 0; overflow: hidden; min-height: 0; }
-  .card { position: relative; z-index: 1; width: 1200px; height: 630px; padding: 60px; display: grid; grid-template-columns: 620px 1fr; column-gap: 40px; grid-template-rows: 1fr auto; }
-  .left { display: flex; flex-direction: column; justify-content: center; gap: 28px; }
-  .keys { --tu: 84px; display: flex; flex-direction: column; gap: 8px; }
-  .row { display: flex; gap: 6px; }
-  .keys .key { width: var(--tu); height: calc(var(--tu) + 4px); --u: var(--tu); }
-  .keys .legend { position: static; margin: auto; font: 800 42px/1 var(--f-display); letter-spacing: -0.02em; }
-  h1 { font: 800 40px/1.12 var(--f-display); letter-spacing: -0.02em; color: var(--text); max-width: 620px; text-wrap: balance; }
-  .sub { font: 400 22px/1.35 var(--f-ui); color: var(--muted); }
-  .right { display: flex; flex-direction: column; justify-content: center; gap: 18px; }
-  .case { --u: 48px; --gap: 4px; background: var(--case); border-radius: var(--r-case); padding: 14px; box-shadow: inset 0 1px 0 var(--case-hi), 0 30px 60px -20px rgba(0,0,0,.6); display: grid; gap: var(--gap); }
-  .brow { display: grid; grid-template-columns: repeat(8, var(--u)); grid-auto-rows: var(--u); gap: var(--gap); }
-  .brow .key { height: var(--u); }
-  .brow .cap-top { align-items: center; justify-content: center; }
-  .brow .legend { position: static; margin: auto; font: 700 18px/1 var(--f-mono); }
-  .brow .sock { border-radius: 6px; }
-  .brow .sock.indent { border: 1px dashed var(--line-2); }
-  .term { background: var(--plate); border-radius: 14px; padding: 16px 20px; font: 500 22px/1.4 var(--f-mono); color: var(--muted); box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
-  .term b { display: block; color: var(--matcha); font-weight: 700; }
-  .foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; font: 500 18px/1 var(--f-mono); color: var(--muted); }
-  .foot .caret { animation: none; color: var(--mustard); font-weight: 700; }
+  :root { --bg: #F2ECE0; --paper: #FBF8F1; --ink: #141210; --red: #D93A2B; --blue: #2049B8; --yellow: #F3B70C; --bw: 4px; }
+  * { box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'Be Vietnam Pro', system-ui, 'Segoe UI', sans-serif; }
+  .card { position: relative; width: 1200px; height: 630px; padding: 56px 64px; }
+  .left { position: relative; z-index: 2; width: 700px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+  .blk { display: inline-flex; align-items: center; justify-content: center; border: var(--bw) solid var(--ink); border-radius: 6px; box-shadow: 0 var(--sh, 6px) 0 var(--ink); font-weight: 800; line-height: 1; }
+  .c-red { background: var(--red); color: #fff; } .c-blue { background: var(--blue); color: #fff; }
+  .c-yellow { background: var(--yellow); color: var(--ink); } .c-paper { background: var(--paper); color: var(--ink); } .c-ink { background: var(--ink); color: var(--bg); }
+  .wm { --tu: 74px; display: flex; flex-direction: column; gap: 14px; }
+  .wm .row { display: flex; gap: 8px; }
+  .wm .blk { --sh: 8px; width: var(--tu); height: var(--tu); font-size: 40px; }
+  h1 { margin: 0; font-size: 46px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; max-width: 640px; }
+  .sample { display: flex; align-items: flex-start; gap: 10px; }
+  .sample .blk { height: 64px; padding: 0 18px; font-size: 28px; font-weight: 600; }
+  .sample .dot { width: 18px; height: 18px; padding: 0; border-radius: 3px; background: var(--ink); box-shadow: none; margin: 40px 0 0 -2px; }
+  .nounwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .gmark { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 4px; }
+  .gmark i { display: block; width: 100%; min-width: 72px; height: 6px; background: var(--blue); }
+  .gmark b { font-size: 16px; font-weight: 800; color: var(--blue); letter-spacing: 0; }
+  .url { font-size: 18px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #5E584E; }
+  .shape { position: absolute; z-index: 1; }
+  .s-circle { width: 360px; height: 360px; border-radius: 50%; background: var(--red); right: -70px; top: -60px; }
+  .s-quarter { width: 250px; height: 250px; background: var(--blue); border-radius: 100% 0 0 0; right: 120px; bottom: -40px; }
+  .s-tri { width: 240px; height: 210px; background: var(--yellow); clip-path: polygon(0 100%, 100% 100%, 50% 0); right: -20px; bottom: 54px; }
+  .s-bar { width: 220px; height: 44px; background: var(--ink); right: 66px; top: 330px; }
 </style></head>
 <body>
 <div class="card">
+  <div class="shape s-circle"></div>
+  <div class="shape s-quarter"></div>
+  <div class="shape s-tri"></div>
+  <div class="shape s-bar"></div>
   <div class="left">
-    <div class="keys" role="img" aria-label="Syntax Stack">
-      <div class="row">
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">S</span></span></span>
-        <span class="key t-conditions"><span class="cap-top"><span class="legend">Y</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">N</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">T</span></span></span>
-        <span class="key t-functions"><span class="cap-top"><span class="legend">A</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">X</span></span></span>
-      </div>
-      <div class="row">
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">S</span></span></span>
-        <span class="key t-variables"><span class="cap-top"><span class="legend">T</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">A</span></span></span>
-        <span class="key t-loops"><span class="cap-top"><span class="legend">C</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">K</span></span></span>
-      </div>
+    <div class="wm" role="img" aria-label="Satz Stack">
+      <div class="row"><span class="blk c-red">S</span><span class="blk c-blue">A</span><span class="blk c-paper">T</span><span class="blk c-yellow">Z</span></div>
+      <div class="row"><span class="blk c-paper">S</span><span class="blk c-ink">T</span><span class="blk c-paper">A</span><span class="blk c-red">C</span><span class="blk c-blue">K</span></div>
     </div>
-    <h1>Học Python bằng cách xếp mã thật</h1>
-    <p class="sub">Hàng chỉ biến mất khi chương trình chạy đúng.</p>
-  </div>
-  <div class="right">
-    <div class="case">
-      <div class="brow">
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">for</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">i</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">in</span></span></span>
-        <span class="key t-loops" style="grid-column: span 3"><span class="cap-top"><span class="legend">range(3)</span></span></span>
-        <span class="key t-neutral"><span class="cap-top"><span class="legend">:</span></span></span>
-      </div>
-      <div class="brow">
-        <i class="sock indent"></i>
-        <span class="key t-loops" style="grid-column: span 3"><span class="cap-top"><span class="legend">print(i)</span></span></span>
-        <i class="sock"></i><i class="sock"></i><i class="sock"></i><i class="sock"></i>
-      </div>
+    <h1>Học tiếng Đức bằng cách xếp khối từ</h1>
+    <div class="sample" role="img" aria-label="Ich warte auf den Bus.">
+      <span class="blk c-blue">Ich</span><span class="blk c-red">warte</span><span class="blk c-yellow">auf</span><span class="blk c-paper">den</span>
+      <span class="nounwrap"><span class="blk c-blue">Bus</span><span class="gmark"><i></i><b>der</b></span></span>
+      <span class="blk dot" aria-hidden="true"></span>
     </div>
-    <div class="term"><span>$ python main.py</span><b>0</b><b>1</b><b>2</b></div>
+    <div class="url">satz.screepai.moe</div>
   </div>
-  <div class="foot"><span>syntax<span class="caret">_</span>stack</span><span>BTEC Best Coder 2026 · Nhóm Le Rouge</span></div>
 </div>
 </body></html>

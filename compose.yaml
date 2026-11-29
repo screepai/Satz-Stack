@@ -1,16 +1,18 @@
+name: satz-stack
+
 services:
   game:
     build: .
     network_mode: host
     restart: unless-stopped
     volumes:
-      # custom puzzle sets (Tạo câu đố từ code); kept across rebuilds so shared /?set= links keep working
+      # Classroom rooms and ranked player data; the legacy volume name preserves existing data.
       - custom-sets:/var/lib/syntax-stack
       # Misaki's Live2D model (docs/misaki-chat.md section 6): copied onto the server only, never committed or
       # baked into the image. A missing folder just shows her keycap avatar.
       - ./frontend/live2d:/app/frontend/live2d:ro
     environment:
-      SYNTAX_STACK_TUTOR_URL: http://127.0.0.1:5678/webhook/syntax-stack-tutor
+      SYNTAX_STACK_TUTOR_URL: ${SYNTAX_STACK_TUTOR_URL:-http://127.0.0.1:5678/webhook/satz-stack-tutor}
       SYNTAX_STACK_TUTOR_TOKEN: ${SYNTAX_STACK_TUTOR_TOKEN:-}
       # Direct Gemini for voice streaming and as the tutor provider when n8n is unavailable.
       SYNTAX_STACK_GEMINI_API_KEY: ${SYNTAX_STACK_GEMINI_API_KEY:-}
@@ -28,7 +30,7 @@ services:
       - --host
       - ${SYNTAX_STACK_BIND:-127.0.0.1}
       - --port
-      - "8000"
+      - ${SYNTAX_STACK_PORT:-8001}
 
 volumes:
   custom-sets:

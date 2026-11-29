@@ -198,6 +198,24 @@ class CheckResult:
                 "phrases": [asdict(phrase) for phrase in self.phrases]}
 
 
+def gender_marks(sentence: str, goal: dict) -> list[dict[str, str]]:
+    """Noun occurrences from the checker's selected readings, in solution order."""
+    tokens = sentence_tokens(sentence)
+    checked = check_sentence(tokens, goal)
+    lex = load_lexicon()
+    marks = []
+    for phrase in checked.phrases:
+        if phrase.lemma in lex.nouns:
+            marks.append({"word": tokens[phrase.end - 1],
+                          "gender": "pl" if phrase.number == "pl" else phrase.gender})
+        elif phrase.lemma.casefold() in lex.phrases:
+            fixed = lex.phrases[phrase.lemma.casefold()]
+            if "noun" in fixed:
+                marks.append({"word": tokens[phrase.start].split()[-1],
+                              "gender": lex.nouns[fixed["noun"]].gender})
+    return marks
+
+
 def tutor_evidence(tokens: list[str], goal: dict, checked: CheckResult, *,
                    lang: str = "vi", reveal: bool = False) -> dict:
     """Only checker evidence, without expected forms hidden by a rule-only message."""

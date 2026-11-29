@@ -272,8 +272,6 @@ export class Board {
       const n = el('i', { class: 'pv-frame', 'aria-hidden': 'true' });
       n.style.gridRow = row;
       n.style.gridColumn = col;
-      n.style.color = `var(--cap-${piece.topic})`;
-      n.style.borderColor = "currentColor";
       this.boardEl.append(n);
       this.pvEls.push(n);
     };

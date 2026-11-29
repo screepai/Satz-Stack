@@ -46,8 +46,8 @@ contractions:
 
 # Fixed phrases that work as one place or direction phrase.
 phrases:
-  - {form: "nach Hause", role: direction, vi: "về nhà"}
-  - {form: "zu Hause", role: place, vi: "ở nhà"}
+  - {form: "nach Hause", noun: Haus, role: direction, vi: "về nhà"}
+  - {form: "zu Hause", noun: Haus, role: place, vi: "ở nhà"}
 
 # Adverbs: one constituent each, allowed before the verb (Heute gehe ich ...) or after it.
 # The checker does not judge where "nicht" sits in phase 1.

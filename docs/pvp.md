@@ -1,18 +1,22 @@
-# Real-time 1v1 (Code Rescue "Đối kháng")
+# Real-time 1v1 (Wort Rescue "Đối kháng")
 
 Contract shared by the rules/server work and the frontend work. Builds on ranked play
-(`docs/ranked-and-race.md`): same seeded pieces, same server-picked puzzles, same Python rules engine.
+(`docs/ranked-and-race.md`): same seeded pieces, same server-picked puzzles, same server-side rules engine (`rescue_engine.py`).
 No accounts: generated nicknames (`backend/app/nicknames.py`) and the browser device id.
+
+> **Names.** On screen, a penalty row is an *error row* (a row of ✕ tiles, "hàng lỗi"), the second puzzle kind is
+> "Sửa lỗi", the item is "Soi lỗi" and the one-time rescue is "Cơ hội cuối" (Last Chance). The protocol and the engine
+> keep the old identifiers: `bugLines`, `bug`, `debug`, `debugger`, `last_commit`.
 
 ## 1. The game in one paragraph
 
-Two players play Code Rescue on their own boards, at the same time, dealt the **same pieces** (same
-seed). When you clear a lock by answering its puzzle correctly, you **send bug lines**: rows of ERR
-blocks that rise from the bottom of your opponent's board, like garbage in a falling-block versus game.
-Incoming bug lines wait in a queue first, and lines you clear cancel your own queue before anything is
+Two players play Wort Rescue on their own boards, at the same time, dealt the **same pieces** (same
+seed). When you clear a lock by answering its puzzle correctly, you **send error rows**: rows of ✕
+tiles that rise from the bottom of your opponent's board, like garbage in a falling-block versus game.
+Incoming error rows wait in a queue first, and lines you clear cancel your own queue before anything is
 sent. The queue lands after your next placement, or by itself 4 seconds after it started (2 seconds in
 overtime) while no lock is open, so standing still does not save you. A lock must be answered within 40 seconds
-(70 for a boss lock), or it turns into one of your own bug lines. Opening a puzzle pauses **your** board only;
+(70 for a boss lock), or it turns into one of your own error rows. Opening a puzzle pauses **your** board only;
 your opponent keeps playing, so thinking speed is the skill. You lose when none of your pieces fits.
 
 ## 2. Rule changes (`mode: 'pvp'`)
@@ -20,8 +24,8 @@ your opponent keeps playing, so thinking speed is the skill. You lose when none 
 These live in `frontend/js/game.js` **and** `backend/app/rescue_engine.py`, changed together, kept in
 lockstep by the golden test (§7). Everything not listed works as in `mode: 'rescue'`.
 
-1. **No crash on mistakes.** A wrong lock answer turns the lock into one of your own bug lines (as the
-   first mistake does in Rescue), every time. There is no second-mistake crash and no Last Commit.
+1. **No crash on mistakes.** A wrong lock answer turns the lock into one of your own error rows (as the
+   first mistake does in Rescue), every time. There is no second-mistake crash and no Last Chance.
 2. **Lines sent** by a correct lock answer: `SEND = [0, 1, 2, 3, 4]` indexed by `min(lock.count, 4)`,
    plus 1 if the answer was clean (no paid hint) and the streak after it is ≥ 3. A boss lock answered
    correctly sends 4 + streak bonus.
@@ -40,17 +44,17 @@ lockstep by the golden test (§7). Everything not listed works as in `mode: 'res
    a lock is open the timer is held (the deadline is not moved): if it has passed when the lock is resolved, the
    rows land on the next server tick. Placing early still lands the rows immediately. A timed landing leaves no undo
    snapshot either. A player whose socket dropped is frozen (section 4): the deadline moves back by the time away.
-5. **Landing** k rows: every existing cell moves up k rows (existing bug lines move with their cells). Any
-   cell pushed above row 0 is **destroyed** (a bug line pushed off goes with it). This is never fatal: you
-   lose only when no piece fits (rule 6). With more than 8 rows the oldest are pushed off too. The bottom k rows are filled with ERR bug cells: each row is a full row of
-   bug cells and its own bug line (`bugLines` entry, new ids in queue order) with the sender's topic and
-   template, so it can be tapped and fixed with a Debug puzzle like any bug line. The oldest row ends up
+5. **Landing** k rows: every existing cell moves up k rows (existing error rows move with their cells). Any
+   cell pushed above row 0 is **destroyed** (a error row pushed off goes with it). This is never fatal: you
+   lose only when no piece fits (rule 6). With more than 8 rows the oldest are pushed off too. The bottom k rows are filled with ✕ error cells: each row is a full row of
+   bug cells and its own error row (`bugLines` entry, new ids in queue order) with the sender's topic and
+   template, so it can be tapped and fixed with a Sửa lỗi puzzle like any error row. The oldest row ends up
    on top of the new block, the newest in row 7. A lock in progress is impossible at this moment (see 4).
    After a landing there is no undo snapshot.
-6. **Fixing** a bug line (correct Debug answer) clears it as in Rescue, sends nothing, and keeps the
-   Debugger item reward. A wrong Debug answer: the line stays (no crash).
+6. **Fixing** a error row (correct Sửa lỗi answer) clears it as in Rescue, sends nothing, and keeps the
+   Soi lỗi item reward. A wrong Sửa lỗi answer: the line stays (no crash).
 7. **No fit:** if none of your tray pieces fits anywhere, you lose (`reason: 'nofit'`).
-8. **Overtime:** from 4:00 of match time, 1 bug line is added to **both** players' pending queues every
+8. **Overtime:** from 4:00 of match time, 1 error row is added to **both** players' pending queues every
    20 s (topic: a random topic from a server RNG derived from the match seed; template: none → the
    debug puzzle for that topic's `*_bug` template). This guarantees a match ends.
 9. Score is still computed (it is the tiebreak shown at the end) but nobody is ranked by it.
@@ -59,11 +63,11 @@ lockstep by the golden test (§7). Everything not listed works as in `mode: 'res
     arrived since are re-queued behind it** (`pending = snapshot.pending + rows received since`, so nothing
     is lost and undo cannot dodge incoming rows). The server only allows Undo while the lock's puzzle has not
     been opened yet.
-11. **Debugger** works as in Rescue: it is spent automatically on the next lock that opens while owned,
+11. **Soi lỗi** works as in Rescue: it is spent automatically on the next lock that opens while owned,
     which is when the server serves the first puzzle of that lock (`state.you.lock.debugger` is then
     `true`, `items.debugger` drops by one) and gives free hint level 2 for that lock.
 12. **Boss locks** (4+ lines) are two sequential puzzles as in Rescue: the second is only served when the
-    first was answered correctly (a wrong first answer ends the lock with one bug line). They send 4 lines
+    first was answered correctly (a wrong first answer ends the lock with one error row). They send 4 lines
     plus the streak bonus.
 13. **Same pieces.** Both players are dealt from the same seed. Breaking a lock-topic tie draws no random
     number in pvp (the first tied topic in row-major order of the lock cells wins), so the piece sequence
@@ -71,7 +75,7 @@ lockstep by the golden test (§7). Everything not listed works as in `mode: 'res
 14. **Lock limit.** A lock must be answered within `LOCK_LIMIT_S` = 40 s, or `LOCK_LIMIT_BOSS_S` = 70 s for a
     boss lock (two puzzles), counted from the moment the lock was created, whether or not its puzzle was ever
     opened. When it runs out the lock is resolved exactly as a **wrong answer** (rule 1): it turns into one of
-    your own bug lines (topic and template of the open puzzle, or the lock's topic with template `<topic>_bug` when
+    your own error rows (topic and template of the open puzzle, or the lock's topic with template `<topic>_bug` when
     none was opened), the streak resets, nothing is sent. A puzzle that was open for that lock is marked answered: a
     late answer is checked as always but not applied, and a new `puzzle/next` for it is `409` (no lock). Undo clears
     the lock's deadline, a new lock gets a new one. A landing that was due is done on the next tick (rule 4).
@@ -158,23 +162,23 @@ Puzzles, hints and answers use the **existing HTTP endpoints** with `match_id` +
 pattern as `run_id` / `run_token`; the pair comes from `start`, one token per player): `POST
 /api/puzzle/next` (server picks deterministically from the match seed, §ranked-and-race 2), `GET
 /api/puzzle/{id}/hint`, `POST /api/puzzle/{id}/answer`. When an answer for the player's current lock (or
-tapped bug line) is checked, the server applies the outcome to that player's game and pushes the new
-state over the socket. `kind` is `rescue` for locks and `debug` for bug lines.
+tapped error row) is checked, the server applies the outcome to that player's game and pushes the new
+state over the socket. `kind` is `rescue` for locks and `debug` for error rows.
 
 - `POST /api/puzzle/next` in a match: `{kind: "rescue", match_id, match_token}` (`topic`/`tier`/`level`
   are ignored: the server uses the player's current lock, tier 3 for a boss lock, and the match level) or
   `{kind: "debug", bug: <bugLines[].id>, match_id, match_token}` (**contract addition**: `bug` names the
-  tapped bug line; the server uses that line's `templateId`, tier 1. Without `bug`, the first bug line
+  tapped error row; the server uses that line's `templateId`, tier 1. Without `bug`, the first error row
   whose `templateId` equals the request's `template_id` is used). Asking again for a puzzle that is still
-  open returns the same puzzle (no re-roll). `409` when there is nothing to solve (`rescue` needs `phase` `locked`; `debug` needs `phase` `play` and an existing bug line) or the match is over. A missing or invalid pair is ignored: the request works as a normal
+  open returns the same puzzle (no re-roll). `409` when there is nothing to solve (`rescue` needs `phase` `locked`; `debug` needs `phase` `play` and an existing error row) or the match is over. A missing or invalid pair is ignored: the request works as a normal
   practice request and nothing is applied.
-- The first puzzle of a lock spends a Debugger when owned (rule 11) and pushes a `state`. `exclude_*`
+- The first puzzle of a lock spends a Soi lỗi when owned (rule 11) and pushes a `state`. `exclude_*`
   fields are ignored; the server keeps its own history (last 500 ids, last 3 templates) per player, and
   `n` (the pick counter) is per player, so two players in the same situation get the same puzzle.
 - `GET .../hint?level=n&match_id=&match_token=` records the highest hint level opened for that served
   puzzle; the answer is then paid per the usual hint factor.
 - `POST .../answer` with the pair applies the result only when the puzzle was served to this player for
-  their **current** lock part / bug line and has not been answered before (first answer counts). The
+  their **current** lock part / error row and has not been answered before (first answer counts). The
   response is the same as always; the effect arrives as `state` (+ `sent`, `incoming`). Answers without
   or with a wrong pair, for puzzles not served by the match, or for a lock that is gone are checked but
   not applied.
@@ -190,7 +194,7 @@ Server → client:
 | `sent` | `lines, cancelled` | you sent / cancelled lines (for the animation); only when either is above 0 |
 | `incoming` | `lines, from_topic, overtime?` | lines added to your pending queue (`overtime: true` for the overtime lines) |
 | `landed` | `rows, timed?` | your pending lines just landed (not sent when the game ended). `timed: true` when the landing timer made them land (no placement of yours); absent after a placement. Sent just before the `state` that shows the landing |
-| `lock_timeout` | | your lock ran out of time and became a bug line (rule 14); sent just before the `state` that shows it. A puzzle open for that lock is stale |
+| `lock_timeout` | | your lock ran out of time and became a error row (rule 14); sent just before the `state` that shows it. A puzzle open for that lock is stale |
 | `opponent_status` | `connected, grace_s` | opponent dropped (`grace_s`: the grace of this drop, 20 or less when their away budget is nearly spent, section 4) / is back (0) |
 | `end` | `winner: "you"\|"opponent"\|"draw", reason, you: {score, sent, received, locks}, opponent: {score, sent, received, locks, nickname, bot}, rating?: {before, after}` | match over (the last `opponent` and `state` are sent just before it) |
 | `rematch_status` | `you, opponent, expired?` | private duels after `end`, see below |
@@ -203,7 +207,7 @@ Server → client:
 `{id, shape, cells, w, h, topic}` or `null` for a used slot; `pending` is `[{topic, templateId}]` (oldest
 first); `bugLines` is `[{id, cells: [[r, c]], topic, templateId}]` (`templateId` is never null: overtime rows
 carry `<topic>_bug`); `lock` is `null` or `{rows, cols, cells, count, tier, boss, topic, debugger}` (`debugger`:
-a Debugger was spent on it); `items` is `{bomb, shuffle, undo, debugger}`; `phase` is `play`, `locked` (the
+a Soi lỗi was spent on it); `items` is `{bomb, shuffle, undo, debugger}`; `phase` is `play`, `locked` (the
 lock's puzzle is the player's to solve; the server has no separate `puzzle` phase) or `over`; `status` is
 `ok`/`warn`.
 
@@ -296,7 +300,7 @@ matches; nothing is trained and nothing is remembered between matches.
 Puzzle answers take 3–8 s (tier 1 3–5 s, tier 2 4–6.5 s, boss locks 5.5–8 s per puzzle, times 1.0 / 0.95 /
 0.9 / 0.85 at levels 1–4, never outside 3–8 s), faster at higher levels; she never opens a hint. "Items" means
 Bomb (used when the board is crowded or the plan is bad and a 3x3 blast clearly improves it) and Shuffle (only
-when the best plan is very poor); a Debugger is spent automatically on her next lock as for any player; she
+when the best plan is very poor); a Soi lỗi is spent automatically on her next lock as for any player; she
 never uses Undo. Level 1 is always unlocked; beating level n (in a normal, non-training match) unlocks n+1,
 stored per device in `ranked.sqlite` (table `misaki_progress`: games and wins per level; `unlocked` is derived:
 1 + the highest level beaten, at most 4). A normal match counts as a game when it ends with a winner
@@ -330,8 +334,8 @@ Same match, but Misaki also coaches. Nothing in training mode is ranked or unloc
   `danger` (pending lines would push your blocks off, i.e. a block of yours is in the top `pending` rows: `n` is
   the number of pending rows and `cells` lists those blocks), `incoming` (first time the opponent sends lines;
   not for overtime lines), `cancel` (your clear cancelled pending lines), `streak` (streak 3),
-  `wrong` (a wrong lock answer: nudges to tap the new bug line or use "Vì sao mình sai?"),
-  `bugline` (you have an unfixed bug line for 30 s; once per bug line), `nofit_risk` (only one of your
+  `wrong` (a wrong lock answer: nudges to tap the new error row or use "Vì sao mình sai?"),
+  `bugline` (you have an unfixed error row for 30 s; once per error row), `nofit_risk` (only one of your
   at-least-two tray pieces still fits), `good` (you completed 2+ lines at once). Texts come from
   `backend/content/misaki_coach.yaml` (several variants per kind, the k-th message of a kind uses
   `Random(f"{seed}:coach:{kind}:{k}")`, so a match tells the same story).
@@ -381,7 +385,7 @@ count as 0.5.
   extension, 2 s in overtime, held while a lock is open, lock limit 40 s / 70 s for a boss, late answer ignored, undo
   clears the deadline, `land_in` / `lock_in` in the state; plus the socket messages). The golden harness also feeds the
   events `{"t":"land"}` (timed landing: landing + no-fit check) and `{"t":"lock_timeout","parts":[...]}` (a lock
-  resolved as a wrong answer, no Debugger spent) to `game.js` and to `replay_pvp`. `pvp_audit.py` checks every
+  resolved as a wrong answer, no Soi lỗi spent) to `game.js` and to `replay_pvp`. `pvp_audit.py` checks every
   `timed_landing` trace like a placement landing. The other match tests run with the timers switched off
   (`pvp.LAND_DELAY_S` etc. set very high in their fixture).
 - Match tests: `backend/tests/test_pvp_match.py` (HTTP + WebSocket, accelerated clock via `pvp.SPEED`);

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://syntax.screepai.moe/sitemap.xml
+Sitemap: https://satz.screepai.moe/sitemap.xml

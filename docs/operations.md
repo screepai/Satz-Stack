@@ -1,19 +1,19 @@
 # Operations
 
-How to set up, run, test, regenerate content for and deploy Syntax Stack, and what to check when
+How to set up, run, test, regenerate content for and deploy Satz Stack, and what to check when
 something goes wrong. Related: [architecture.md](architecture.md), [puzzle-bank.md](puzzle-bank.md),
 [ai-tutor.md](ai-tutor.md), `backend/README.md`.
 
 ## 1. Requirements
 
-- **Python 3.12 or newer.** The validator reads `ast.FunctionDef.type_params`, which exists from
-  Python 3.12. The Dockerfile uses `python:3.12-slim`; the virtual environment used for these docs
-  runs Python 3.14.7. Older versions are not supported (inferred from the code, not tested).
+- **Python 3.12 or newer** (`backend/requirements.txt` says so and the Dockerfile uses `python:3.12-slim`). The
+  limit came from the old Python validator; the current code was not tested on older versions. The local
+  virtual environment used for these docs runs a newer Python.
 - Packages (`backend/requirements.txt`, unpinned minimums): `fastapi>=0.115`, `uvicorn>=0.30`,
-  `PyYAML>=6.0`, `pytest>=8.0`, `httpx>=0.27`. `httpx` is needed at run time by the tutor client;
-  `pytest` is only for tests but lives in the same file.
-- A browser. No Node.js, no build step.
-- Internet access for the fonts (see section 8). The tutor additionally needs an n8n webhook.
+  `PyYAML>=6.0`, `pytest>=8.0`, `httpx>=0.27`, `segno>=1.6` (QR codes), `websockets>=13` (1v1). `httpx` is
+  needed at run time by the tutor client; `pytest` is only for tests but lives in the same file.
+- A browser. No build step. Node.js is only needed for the golden tests of the game rules (`tests/js_harness/play.mjs`).
+- Internet access for the fonts (see section 6). The tutor additionally needs an n8n webhook or a Gemini key.
 
 ## 2. Setup
 
@@ -55,175 +55,168 @@ Or from the repository root (this is what `.claude/launch.json` does):
 backend/.venv/Scripts/python -m uvicorn app.main:app --port 8000 --app-dir backend
 ```
 
-Then open `http://localhost:8000/`. Also available: `http://localhost:8000/docs` (FastAPI's
-interactive API page) and `GET /api/health`, which returns `{"ok": true, "puzzles": 559}` with the
-committed bank (`puzzles: 0` means the database file is missing).
+Then open `http://localhost:8000/`. Also available with `SYNTAX_STACK_API_DOCS=1`: `http://localhost:8000/docs`
+(FastAPI's interactive API page). `GET /api/health` returns `{"ok": true, "puzzles": 448, "tutor": {...}}` with the
+committed German bank (`puzzles: 0` means the database file is missing).
 
 The frontend is served from `../frontend` (mounted last so it never shadows `/api`) only if that
 folder exists. All frontend requests use relative URLs, so any port works.
 
-Do not use `--reload` in production: Syntax Rows levels are cached after first use, so edits to
-`content/levels/*.yaml` need a restart anyway.
+Do not use `--reload` in production: Satz Rows scenes are cached after first use, so edits to
+`content/levels/*.yaml` need a restart anyway. Run uvicorn with **one worker**: 1v1 matches live in the process.
 
 ### Environment variables
 
+The variable names still start with `SYNTAX_STACK_` from the first version of the game. They stay the same on
+purpose, so deploy files and the server's `.env` keep working.
+
 | Variable | Used by | Default | Meaning |
 | --- | --- | --- | --- |
-| `SYNTAX_STACK_DB` | `app/bank.py` (read at import) | `backend/data/puzzles_de.sqlite` | Path of the puzzle database. |
-| `SYNTAX_STACK_LEVELS` | `app/rows.py` (read at import) | `backend/content/levels` | Folder with Syntax Rows level YAML files. |
+| `SYNTAX_STACK_DB` | `app/bank.py` (read at import) | `backend/data/puzzles_de.sqlite` | Path of the puzzle database. It must hold German puzzles. |
+| `SYNTAX_STACK_LEVELS` | `app/rows.py` (read at import) | `backend/content/levels` | Folder with Satz Rows scene YAML files (all must be `kind: satz`). |
 | `SYNTAX_STACK_TUTOR_URL` | `app/tutor.py` (read on every call) | unset | n8n webhook URL, used when the token is also set. |
-| `SYNTAX_STACK_TUTOR_TOKEN` | `app/tutor.py` (read on every call) | unset | Shared secret, sent as header `X-Syntax-Stack-Token`. |
-| `SYNTAX_STACK_GEMINI_API_KEY` | `app/tutor.py` (read on every call) | unset | Enables direct Gemini and streamed Misaki speech. Chat and puzzle creation prefer n8n with the pair above set. The key travels in the `x-goog-api-key` header. |
+| `SYNTAX_STACK_TUTOR_TOKEN` | `app/tutor.py` (read on every call) | unset | Shared secret, sent as header `X-Syntax-Stack-Token`; also signs speech tickets when n8n is the provider. |
+| `SYNTAX_STACK_GEMINI_API_KEY` | `app/tutor.py` (read on every call) | unset | Enables direct Gemini and streamed Misaki speech. Chat prefers n8n when the pair above is set. The key travels in the `x-goog-api-key` header. |
 | `SYNTAX_STACK_GEMINI_MODEL` | `app/tutor.py` (read on every call) | per task | Override for the direct provider's text model. Defaults to `gemini-3.8-flash` for `coach` and `gemini-3.5-flash-lite` for other text tasks. Speech selects its own TTS models. |
-| `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day, counted in process. `0` turns the tutor off (always canned). An unparsable value falls back to 500. |
+| `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day, counted in process. `0` turns the tutor and voice off (always canned). An unparsable value falls back to 500. |
 | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | `app/tutor.py` (read on every call) | `40` | Maximum real tutor calls per visitor (IP) per local day, so one visitor cannot use up the daily limit for everyone. Over it: canned text (reason `client_limit`). |
-| `SYNTAX_STACK_PUBLIC_URL` | `app/rooms.py` (read on every call) | unset | Public base URL used for live-classroom join links and QR codes (e.g. `https://syntaxstack.example`). Unset: the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else the request host. |
+| `SYNTAX_STACK_PUBLIC_URL` | `app/rooms.py` (read on every call) | unset | Public base URL used for classroom, race and duel links and QR codes (e.g. `https://satz.screepai.moe`). Unset: the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else the request host. |
+| `SYNTAX_STACK_CUSTOM_DB` | `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | A legacy name from the custom-puzzle feature. Only its **folder** is used: it is where `rooms.sqlite` and `ranked.sqlite` live. The `custom.sqlite` file itself is never opened. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
 | `SYNTAX_STACK_ROOMS_DB` | `app/rooms.py` (read at import) | `rooms.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the live-classroom database (nicknames and answer log, rooms expire 12 h after last activity). |
-| `SYNTAX_STACK_RANKED_DB` | `app/ranked.py` (read at import) | `ranked.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the ranked-runs database (nicknames, hashed device ids, served puzzles, scores). Abandoned runs are purged after 3 h, finished runs after 90 days, races after 7 days. Keep it on the data volume. |
+| `SYNTAX_STACK_RANKED_DB` | `app/ranked.py` (read at import) | `ranked.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the ranked-runs database (nicknames, hashed device ids, served puzzles, scores, 1v1 ratings). Abandoned runs are purged after 3 h, finished runs after 90 days, races after 7 days. Keep it on the data volume. |
 | `SYNTAX_STACK_API_DOCS` | `app/main.py` (at startup) | off | `1` turns the interactive API docs (`/docs`, `/redoc`, `/openapi.json`) back on. Leave off in production. |
-| `SYNTAX_STACK_BIND` | `compose.yaml` only | `127.0.0.1` | Address uvicorn binds to inside the compose service. Use the host's LAN address to allow LAN access. |
+| `SYNTAX_STACK_BUILD` | `app/main.py`, `compose.yaml` | hash of the frontend files | Asset version stamped on CSS/JS URLs. `deploy/update.sh` sets it to the git commit. |
+| `SYNTAX_STACK_BIND` | `compose.yaml` only | `127.0.0.1` | Address uvicorn binds to inside the compose service. |
+| `SYNTAX_STACK_PORT` | `compose.yaml`, `deploy/update.sh` | `8001` | Port of the satz-stack service (the older site keeps 8000). |
+| `SYNTAX_STACK_BRANCH`, `SYNTAX_STACK_REPO`, `SYNTAX_STACK_DIR` | `deploy/update.sh`, `deploy/server-setup.sh` | `main`, `https://github.com/screepai/Syntax-Stack.git`, `/opt/stacks/satz-stack` | Which branch and repository the server pulls and where the checkout lives. |
 | `PYTHONDONTWRITEBYTECODE` | `Dockerfile` | `1` | Avoids `.pyc` files in the image. |
 
-Set host, port, and workers with uvicorn command-line options. The app reads its process
-environment. Docker Compose can populate it from the host environment or the local `.env` file.
+Set host, port, and workers with uvicorn command-line options. The app reads its process environment. Docker
+Compose can populate it from the host environment or the local `.env` file.
 
-The n8n tutor needs **both** `SYNTAX_STACK_TUTOR_URL` and `SYNTAX_STACK_TUTOR_TOKEN`. Details and the
-fallback rules: [ai-tutor.md](ai-tutor.md#4-environment-variables-and-runtime-limits).
+The n8n tutor needs **both** `SYNTAX_STACK_TUTOR_URL` and `SYNTAX_STACK_TUTOR_TOKEN`. Details and the fallback
+rules: [ai-tutor.md](ai-tutor.md#4-environment-variables-and-runtime-limits).
 
-**Local Gemini without n8n.** To try the tutor and Chat with Misaki on your own machine without running
-n8n, set only `SYNTAX_STACK_GEMINI_API_KEY` (and optionally `SYNTAX_STACK_GEMINI_MODEL`) before starting
-uvicorn. With the n8n pair unset, `app/tutor.py` calls the Gemini REST API directly
-(`generativelanguage.googleapis.com`, key in a header, a 38 s timeout, no proxy settings read from the
-environment) using the same prompts, chat function declarations and structured response schemas as `deploy/n8n-tutor.json`
-(`app/tutor_prompts.py` holds the copy; a test keeps the two identical). Quotas, the in-process cache,
-the concurrency slots and the canned fallback are the same as with n8n. When both providers are
-configured, n8n handles text requests. `GET /api/health` reports the text provider as `tutor.provider` (`"n8n"`, `"gemini"`
-or `null`). Keep the key out of git, as with the n8n token.
+**Local Gemini without n8n.** To try the tutor and Chat with Misaki on your own machine without running n8n, set
+only `SYNTAX_STACK_GEMINI_API_KEY` (and optionally `SYNTAX_STACK_GEMINI_MODEL`) before starting uvicorn. With the
+n8n pair unset, `app/tutor.py` calls the Gemini REST API directly (`generativelanguage.googleapis.com`, key in a
+header, a 38 s timeout, no proxy settings read from the environment) using the same prompts and chat function
+declarations as `deploy/n8n-tutor.json` (`app/tutor_prompts.py` holds the copy; a test keeps the two identical).
+Quotas, the in-process cache, the concurrency slots and the canned fallback are the same as with n8n. When both
+providers are configured, n8n handles text requests. `GET /api/health` reports the text provider as
+`tutor.provider` (`"n8n"`, `"gemini"` or `null`). Keep the key out of git, as with the n8n token.
 
-**Misaki speech.** Set the Gemini key in the app's server environment to stream audio directly,
-including when chat uses n8n. An n8n-only installation serves buffered WAV audio through its tutor
-workflow. Publish the repository workflow in n8n alongside app releases that change the chat tools,
-puzzle schema, or translation prompt. See [Chat with Misaki](misaki-chat.md#listening-to-a-reply).
+**Misaki speech.** Set the Gemini key in the app's server environment to stream audio directly, including when
+chat uses n8n. An n8n-only installation serves buffered WAV audio through its tutor workflow. Import the
+repository workflow in n8n alongside app releases that change the chat tools or prompts. See
+[Chat with Misaki](misaki-chat.md#listening-to-a-reply). Real German pronunciation has not been listened to yet
+(no AI key was available locally); do this once after the first deploy.
 
 ## 4. Regenerating the puzzle bank
 
-The bank is generated offline from `backend/content/templates/*.yaml` and
-`backend/content/mistakes.yaml`. `data/puzzles.sqlite` is committed output, so you only regenerate it
-after changing those files.
+The bank is generated offline from `backend/content/templates_de/*.yaml`, `backend/content/mistakes_de.yaml` and
+the lexicon. `data/puzzles_de.sqlite` is committed output, and the Docker build regenerates it, so you only
+regenerate by hand after changing those files.
 
 ```bash
 cd backend
-.venv/bin/python scripts/generate_bank.py             # Windows: .venv\Scripts\python scripts\generate_bank.py
-.venv/bin/python scripts/generate_bank_de.py          # default German bank; reports every rejected variant
-.venv/bin/python scripts/generate_bank.py --verbose   # also shows why variants were dropped
-.venv/bin/python scripts/generate_bank.py --out /tmp/test.sqlite --seed 7   # experiments, leaves the real file alone
+.venv/bin/python scripts/generate_bank_de.py          # Windows: .venv\Scripts\python scripts\generate_bank_de.py
+.venv/bin/python scripts/generate_bank_de.py --out /tmp/test.sqlite --seed 7   # experiments, leaves the real file alone
 ```
 
-Output (abridged, committed content):
+Output (abridged): one line per template block with kept and dropped counts and every dropped variant's
+reason, then per template, per topic and tier, and
 
 ```
-Seed 20260516 -> ...\backend\data\puzzles.sqlite
-
-Per template (primary variants / debug-only find_bug forms):
-  conditions_branch_predict    predict_output   38 /  0
-  conditions_cmp_fill          fill_blank       40 / 40
-  ...
-Per topic x tier:
-  topic         tier 1  tier 2  tier 3  total
-  variables         46      50      46    142
-  ...
-Total: 559 puzzles + 147 debug-only find_bug forms
+Total: 448 puzzles + 122 debug-only forms
 Coverage OK.
 ```
 
-- **Exit status**: 0 when coverage is met; 1 if any template has fewer than 20 variants, any topic x
-  tier cell has fewer than 20, the template set is not 16 (one per topic x type) or ids collide.
-  The file is written *before* these checks, so a failing run still replaces the database.
-- **Deterministic?** Yes for the same seed, templates and Python. For these docs the default seed was
-  regenerated into a temporary file and all 706 rows were identical to the committed database
-  (Python 3.14.7). Other Python versions were not tested.
-- Nothing is generated while the game runs. The server opens the database read-only on every request,
-  so a regenerated file is picked up without a restart, though restarting is the safe habit.
-- After regenerating: run the tests (section 5), commit `puzzles.sqlite` with the YAML change. The
-  Docker image copies the committed file; it does not generate one.
-
-Editorial helper (optional, needs the tutor webhook):
-
-```bash
-# inside the container
-docker compose exec -T game python backend/scripts/review_content.py loops_range_fill > loops-review.json
-# or locally, with SYNTAX_STACK_TUTOR_URL and SYNTAX_STACK_TUTOR_TOKEN set
-.venv/bin/python scripts/review_content.py loops_range_fill --tier 1
-```
-
-It prints a JSON "review packet" (`status: needs_editor_review`) with a drafted follow-up, three
-hints and three mistakes, each checked with the validator. A human decides what, if anything, to copy
-into a template. A sample is in `backend/data/review/loops-range-fill.json`.
+- **Exit status**: 0 when coverage is met; 1 if any template has fewer than 20 variants, any topic x tier cell has
+  fewer than 20, or the template set is not 16 (one per topic x type). On failure the existing bank is **left
+  untouched** and the temporary file is removed. The bank is replaced atomically only on success.
+- **Deterministic?** Yes for the same seed, templates, lexicon and Python. The step 5 migration compared builds by
+  SHA-256.
+- Nothing is generated while the game runs. The server opens the database read-only on every request, so a
+  regenerated file is picked up without a restart, though restarting is the safe habit.
+- After regenerating: run the tests (section 5), commit `puzzles_de.sqlite` and `data/generator-de-report.txt`
+  with the YAML change. Read the report for dropped variants.
 
 ## 5. Tests
 
 ```bash
 cd backend
-.venv/bin/python -m pytest -q          # Windows: .venv\Scripts\python -m pytest -q
+.venv/bin/python -m pytest -q -p no:cacheprovider      # Windows: .venv\Scripts\python -m pytest -q -p no:cacheprovider
 ```
 
-Real-time 1v1 tests: `tests/test_pvp_rules.py` (golden test of the pvp rules against `game.js`, needs `node`) and
-`tests/test_pvp_match.py` (HTTP + WebSocket matches with an accelerated clock). The whole suite takes about two
-minutes.
+The last full run: **1,254 passed, 1 warning in about 134 to 173 s** (`backend/MIGRATION_REPORT.md`). The warning is
+a Starlette deprecation notice about `TestClient` and `httpx`; it does not affect results. Real-time 1v1 tests are
+`tests/test_pvp_rules.py` (golden test of the pvp rules against `game.js`, needs `node`) and
+`tests/test_pvp_match.py` (HTTP + WebSocket matches with an accelerated clock).
 
-Observed for these docs: **149 passed, 1 warning in about 14 s** (Python 3.14.7). The warning is a
-Starlette deprecation notice about `TestClient` and `httpx`; it does not affect results.
+In Windows environments where pytest's private temp directory is not accessible, opt in to the test-only
+workaround (it creates ordinary temp folders in `backend/.test-temp/` and is never loaded in production):
+
+```powershell
+$env:PYTEST_ADDOPTS='-p scripts.test_temp'
+.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider
+```
 
 Configuration: `backend/pytest.ini` (`testpaths = tests`, ignores `DeprecationWarning`).
-`tests/conftest.py` puts `backend/` on `sys.path`, **generates the bank automatically if the database
-file is missing**, and provides three fixtures: `client` (a FastAPI `TestClient`), `all_rows` (every
-stored puzzle with decoded JSON) and the session-wide bank check.
+`tests/conftest.py` puts `backend/` on `sys.path` and uses the German bank and isolated player databases.
 
 | File | Tests | What it covers |
 | --- | --- | --- |
-| `tests/test_validator.py` | 36 | AST whitelist (25 rejection cases), step / output limits, recursion, Unicode output, builtins, no state leaking between runs, error classification, diagnosis messages, syntax-error line numbers |
-| `tests/test_rows.py` | 43 | Level listing and no answer leaks, level content shape, canonical solutions pass, distractor swaps fail with the expected group and row, trace content, alternative correct programs, empty / missing colon / bad indent / syntax / wrong order / missing construct, ten 422 payload cases, hints and group fallbacks, hint validation |
-| `tests/test_rescue_api.py` | 26 | Health, all four puzzle types reachable and no leaks, option counts per level, exclusions and 404, request validation, answers (correct, wrong, reveal on and off), `find_bug` line-tied options and `wrong_line` / `wrong_fix`, parsons groups, 404 and 422 on answers, hints, debug selection and errors, last commit tier, CORS |
-| `tests/test_learning_features.py` | 13 | Practice boards for all 5 levels, prediction semantics, twist for all 5 levels and its 422s, teach-back (verified output in the context, 422 on empty reflection or failed board), editorial review rejecting wrong packets |
-| `tests/test_tutor.py` | 7 | Coaching context built from the re-run board, selected trace step, 422 for an invalid step, fallback on webhook timeout, canned explain plus verified rematch for each of the four puzzle types |
-| `tests/test_tutor_cost.py` | 15 | Bad tutor URL and other request errors fall back to canned, daily cap, limit 0, cache hits not counted against the cap, counters, 128-entry cache bound, log line has no context or reply text, `/api/health` tutor block, coach context `hint_level` plus deprecated `tier` |
-| `tests/test_hardening.py` | 2 | Eight concurrent validator runs give correct results and restore the recursion limit; a level without `indent_cols` defaults to 2 |
-| `tests/test_generator_safety.py` | 2 | A failed coverage check leaves the existing bank byte-identical and removes the temp file; a successful run replaces it |
-| `tests/test_bank_integrity.py` | 5 | Bank shape and coverage, every puzzle self-consistent, **every solution passes and every distractor fails through the validator**, `find_bug` options span two lines, public views never leak |
+| `tests/test_checker.py`, `test_lexicon.py` | 206 + 23 | the grammar checker and the lexicon |
+| `tests/test_satz.py`, `test_rows.py` | 267 + 32 | Satz Rows: scenes, boards, verdicts, practice, hints, trace, removed routes |
+| `tests/test_bank_de.py`, `test_bank_integrity.py` | 34 + 5 | the generator, bank shape, answers pass and distractors fail, no leaks, determinism |
+| `tests/test_rescue_api.py`, `test_rescue_engine.py` | 26 + 19 | puzzle API, the game-rules engine against the Node harness |
+| `tests/test_misaki.py`, `test_misaki_chat.py`, `test_misaki_de.py` | 28 + 153 + 56 | Misaki chat, safety, actions, tickets, mocked speech |
+| `tests/test_tutor.py`, `test_tutor_cost.py`, `test_tutor_gemini.py`, `test_tutor_tasks.py` | 7 + 15 + 44 + 11 | tutor client, quotas, cache, direct Gemini parity, task contexts |
+| `tests/test_rooms.py`, `test_rooms_ceiling.py`, `test_ranked.py`, `test_nicknames.py` | 64 + 7 + 32 + 65 | classrooms, score ceiling, ranked runs and races, nicknames |
+| `tests/test_pvp_*.py` | 11 + 43 + 19 + 24 | 1v1 matches, rules, timers, disconnects |
+| `tests/test_i18n.py`, `test_cache_headers.py`, `test_security.py`, `test_hardening.py`, `test_learning_features.py` | 26 + 12 + 18 + 2 + 5 | language catalogs, cache policy, security headers and limits, concurrency, practice features |
 
-Total 5 + 13 + 26 + 43 + 7 + 15 + 2 + 2 + 36 = 149. The tests do not cover the frontend, the HTTP call of the tutor
-client (`request_tutor` is monkeypatched) or the tutor semaphore.
+The tests do not cover the frontend, a live AI provider or real audio.
 
 ## 6. Deploying
 
-Syntax Stack is one FastAPI process that serves both the API and the static frontend, so there is one
-thing to deploy and no separate web server is required.
+Satz Stack is one FastAPI process that serves both the API and the static frontend, so there is one thing to
+deploy and no separate web server is required.
 
 ### What has to be on the server
 
 - `backend/app/*.py`, `backend/requirements.txt`
-- `backend/data/puzzles.sqlite` (read-only at run time)
-- `backend/data/puzzles_de.sqlite` (default German bank, read-only at run time)
-- `backend/content/levels/*.yaml` (needed at run time)
-- `backend/content/templates/*.yaml` and `backend/scripts/*.py` (only for regenerating or review; the
-  image includes them)
-- `frontend/index.html`, `frontend/css/*.css`, `frontend/js/*.js`
+- `backend/content/levels/*.yaml` (needed at run time), `backend/content/lexicon/*.yaml`,
+  `backend/content/templates_de/` (the generator reads them), `mistakes_de.yaml`, `mistake_labels.yaml`,
+  `misaki_coach.yaml`, `nickname_words.yaml`, `name_blocklist.yaml`
+- `backend/scripts/generate_bank_de.py` (the image build regenerates `puzzles_de.sqlite`)
+- `frontend/index.html`, `frontend/css/*.css`, `frontend/js/*.js`, `frontend/vendor/`, the icons and manifest
 
-`.dockerignore` whitelists exactly these paths, so `.venv`, tests, screenshots (`frontend/_screens`)
-and documents stay out of the image.
+`.dockerignore` whitelists the paths that enter the image, so `.venv`, tests, screenshots (`frontend/_screens`)
+and documents stay out.
+
+**Check before the first deploy.** At the time of writing, the repository's `.dockerignore` and `Dockerfile` do not
+agree: `.dockerignore` still whitelists the removed Python paths (`backend/content/templates/`,
+`generate_bank.py`, `review_content.py`, `puzzles.sqlite`, `frontend/audio/misaki-rehearsal/`) and does not
+whitelist what the Dockerfile copies (`backend/content/templates_de/`, `lexicon/`, `mistakes_de.yaml`,
+`generate_bank_de.py`), and the Dockerfile still copies `frontend/audio/misaki-rehearsal`, whose audio was deleted.
+Align the two files and build the image once (no Docker executable was available when step 5 was verified; the image
+has never been built from this tree).
 
 ### With Docker (as configured in the repository)
 
-`Dockerfile`: `python:3.12-slim`, installs `backend/requirements.txt`, copies the files above, runs as
-user `10001`. It has **no `CMD`**; the command comes from `compose.yaml`.
+`Dockerfile`: `python:3.12-slim`, installs `backend/requirements.txt`, copies the files above, runs
+`generate_bank_de.py`, runs as user `10001`. It has **no `CMD`**; the command comes from `compose.yaml`.
 
-`compose.yaml`: one service `game`, `network_mode: host` (so it can reach n8n on the loopback address),
-`restart: unless-stopped`, environment `SYNTAX_STACK_TUTOR_URL` (default
-`http://127.0.0.1:5678/webhook/syntax-stack-tutor`) and `SYNTAX_STACK_TUTOR_TOKEN` (from the host
-environment, empty by default), command:
+`compose.yaml`: project name `satz-stack`, one service `game`, `network_mode: host` (so it can reach n8n on the
+loopback address), `restart: unless-stopped`, a named volume mounted at `/var/lib/syntax-stack` (rooms, ranked runs
+and ratings), the Live2D folder mounted read-only, environment `SYNTAX_STACK_TUTOR_URL` (default
+`http://127.0.0.1:5678/webhook/satz-stack-tutor`), `SYNTAX_STACK_TUTOR_TOKEN`, `SYNTAX_STACK_GEMINI_API_KEY`,
+`SYNTAX_STACK_GEMINI_MODEL` and `SYNTAX_STACK_BUILD`, and the command:
 
 ```
-python -m uvicorn app.main:app --app-dir backend --host ${SYNTAX_STACK_BIND:-127.0.0.1} --port 8000
+python -m uvicorn app.main:app --app-dir backend --host ${SYNTAX_STACK_BIND:-127.0.0.1} --port ${SYNTAX_STACK_PORT:-8001}
 ```
 
 ```bash
@@ -232,9 +225,9 @@ export SYNTAX_STACK_BIND=192.168.1.20                  # optional: allow LAN acc
 docker compose up -d --build
 ```
 
-Notes: `network_mode: host` works as intended on a Linux host; on Docker Desktop (Windows, macOS) host
-networking may not behave the same way (not tested), so use the plain Python route there or change the
-networking. With the tutor token empty the game runs and simply uses canned text.
+Notes: `network_mode: host` works as intended on a Linux host; on Docker Desktop (Windows, macOS) host networking
+may not behave the same way (not tested), so use the plain Python route there or change the networking. With the
+tutor token empty the game runs and simply uses canned text.
 
 ### Without Docker
 
@@ -242,100 +235,120 @@ networking. With the tutor token empty the game runs and simply uses canned text
 cd backend && .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Put a reverse proxy in front for HTTPS (the app does not terminate TLS). Because the frontend uses
-relative URLs and is served by the same app, no CORS setup is needed.
+Put a reverse proxy in front for HTTPS (the app does not terminate TLS). Because the frontend uses relative URLs
+and is served by the same app, no CORS setup is needed.
 
 ### Things to know before going live
 
-- **Real-time 1v1 (Đối kháng).** Needs the `websockets` package (in `requirements.txt`; the Docker image installs
-  it) and exactly **one uvicorn worker**: live matches, the queue and duel codes live in that process's memory (see
-  [architecture.md](architecture.md#8c-real-time-1v1-đối-kháng)). A reverse proxy must forward WebSocket upgrades
-  on `/api/pvp/ws` (Cloudflare does by default; for nginx add `proxy_http_version 1.1` and the `Upgrade` /
-  `Connection` headers, and a read timeout above 60 s). Restarting the container ends every live match.
+- **Real-time 1v1 (Đối kháng).** Needs the `websockets` package (in `requirements.txt`) and exactly **one uvicorn
+  worker**: live matches, the queue and duel codes live in that process's memory (see
+  [architecture.md](architecture.md#8c-real-time-1v1-đối-kháng)). A reverse proxy must forward WebSocket upgrades on
+  `/api/pvp/ws` (Cloudflare does by default; for nginx add `proxy_http_version 1.1` and the `Upgrade` / `Connection`
+  headers, and a read timeout above 60 s). Restarting the container ends every live match.
   `SYNTAX_STACK_PUBLIC_URL` (else the forwarded host) is used for the duel link and for the `wss://` origin in the
-  page's CSP. No new environment variables; Elo ratings are in `ranked.sqlite` on the volume.
-
-- **Google Fonts dependency.** `frontend/index.html` loads Be Vietnam Pro, Bricolage Grotesque and
-  JetBrains Mono from `fonts.googleapis.com` / `fonts.gstatic.com` (`subset=vietnamese`). If those
-  hosts are unreachable (offline lab, blocked network) the CSS falls back to system fonts defined in
-  `--f-display`, `--f-ui`, `--f-mono`; Vietnamese text still renders, the look changes. To remove the
-  dependency, self-host the font files and replace the `<link>` with `@font-face` rules (not done).
-- **Statelessness.** There is no session or database for players, so any number of workers or
-  instances can serve any request. Each worker has its own tutor cache and its own 2 tutor slots, and
-  its own cached level files.
-- **Abuse limits built in.** Request bodies over 64 KB get `413`, lists in requests are capped (`422`
-  past the cap), each visitor gets `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` AI calls a day, and the API docs are
-  off. There is **no general rate limiting** in the app: on the live site add a Cloudflare rate-limiting
-  rule for `/api/*` (*Security > WAF > Rate limiting rules*; the free plan includes one rule), e.g. 60
-  requests per 10 seconds per IP.
-- **Browser security headers** on every response: HSTS, `X-Content-Type-Options: nosniff`,
-  `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`. The page also gets a strict
-  Content-Security-Policy (`content_security_policy` in `app/main.py`): scripts only from this site
-  plus the inline import map by its exact SHA-256 hash and Cloudflare Web Analytics
-  (`static.cloudflareinsights.com`, reporting to `cloudflareinsights.com`), fonts only from Google
-  Fonts. Cloudflare's inline bot-detection snippet (*JavaScript detections*) stays blocked: it changes
-  on every request, so allowing it would need `'unsafe-inline'`. The browser logs one CSP message for
-  it; the game is unaffected.
-- **Visitor IPs** are read from Cloudflare's `CF-Connecting-IP` header (else the direct peer). They are
-  only used, hashed with the date, for the per-visitor tutor quota, kept in memory and never logged. A
+  page's CSP. Elo ratings are in `ranked.sqlite` on the volume.
+- **Google Fonts dependency.** `frontend/index.html` loads Be Vietnam Pro, Bricolage Grotesque and JetBrains Mono
+  from `fonts.googleapis.com` / `fonts.gstatic.com` (`subset=vietnamese`). If those hosts are unreachable the CSS
+  falls back to system fonts; Vietnamese and German text still render, the look changes. To remove the dependency,
+  self-host the font files and replace the `<link>` with `@font-face` rules (not done).
+- **Several workers.** Rooms, ranked runs and ratings are in SQLite files shared by workers, but live matches, the
+  tutor cache and the tutor quotas are per process. Use one worker.
+- **Abuse limits built in.** Request bodies over 64 KB get `413`, lists in requests are capped (`422` past the
+  cap), each visitor gets `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` AI calls a day, rooms, runs, races and matchmaking
+  have per-IP hourly limits, and the API docs are off. There is **no general rate limiting** in the app: on the
+  live site add a Cloudflare rate-limiting rule for `/api/*` (*Security > WAF > Rate limiting rules*; the free
+  plan includes one rule), e.g. 60 requests per 10 seconds per IP.
+- **Browser security headers** on every response: HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy`, `Permissions-Policy`. The page also gets a strict Content-Security-Policy
+  (`content_security_policy` in `app/main.py`): scripts only from this site plus the inline import map by its exact
+  SHA-256 hash and Cloudflare Web Analytics (`static.cloudflareinsights.com`, reporting to
+  `cloudflareinsights.com`), fonts only from Google Fonts. Cloudflare's inline bot-detection snippet (*JavaScript
+  detections*) stays blocked: it changes on every request, so allowing it would need `'unsafe-inline'`. The browser
+  logs one CSP message for it; the game is unaffected.
+- **Visitor IPs** are read from Cloudflare's `CF-Connecting-IP` header (else the direct peer). They are only used,
+  hashed with the date, for the per-visitor tutor quota and per-IP rate limits, kept in memory and never logged. A
   device that reaches the app directly (LAN, bypassing Cloudflare) can fake that header.
-- **The validator runs player-assembled programs in the web process.** Read
-  [validator-and-safety.md](validator-and-safety.md#5-threat-model) before changing what can reach it.
-- **Secrets.** Keep `SYNTAX_STACK_TUTOR_TOKEN` and `SYNTAX_STACK_GEMINI_API_KEY` out of git.
-  Compose supplies both from the server environment.
+- **No learner code runs on the server.** The old Python runner is gone; see
+  [validator-and-safety.md](validator-and-safety.md#7-threat-model) for what is and is not protected.
+- **Secrets.** Keep `SYNTAX_STACK_TUTOR_TOKEN` and `SYNTAX_STACK_GEMINI_API_KEY` out of git. Compose supplies both
+  from the server environment (`.env` on the server, which `git reset` leaves alone).
 - **Health check.** `GET /api/health`; treat `puzzles: 0` as a deployment error (database missing).
-- **Caching and asset versions.** The server renders `index.html` itself (`render_index` in
-  `backend/app/main.py`): every stylesheet and `js/main.js` gets `?v=<build>`, and an import map points
-  each JS module at its versioned URL, so a CDN can never pair new HTML with old CSS/JS. `<build>` is
-  `SYNTAX_STACK_BUILD` (the git commit when deployed by `deploy/update.sh`) or a hash of the frontend
-  files. Response headers: versioned CSS/JS `public, max-age=31536000, immutable`; HTML and other
-  code `no-cache` (revalidated with ETag, so a 304 when unchanged); images and icons one day; `/api/*`
-  `no-store`. The live page reports its build in the `X-Build` response header.
-- **Cloudflare** (the live site at https://syntax.screepai.moe sits behind it). Set *Caching →
-  Configuration → Browser Cache TTL* to **Respect Existing Headers**; otherwise Cloudflare replaces the
-  headers above with its own 4-hour TTL. Versioned URLs make deploys safe either way. No minification.
+- **Caching and asset versions.** The server renders `index.html` itself (`render_index` in `backend/app/main.py`):
+  every stylesheet and `js/main.js` gets `?v=<build>`, and an import map points each JS module at its versioned
+  URL, so a CDN can never pair new HTML with old CSS/JS. `<build>` is `SYNTAX_STACK_BUILD` (the git commit when
+  deployed by `deploy/update.sh`) or a hash of the frontend files. Response headers: versioned CSS/JS `public,
+  max-age=31536000, immutable`; HTML and other code `no-cache` (revalidated with ETag); images and icons one day;
+  `/api/*` `no-store`. The live page reports its build in the `X-Build` response header.
+- **Cloudflare** (the site at the planned domain `satz.screepai.moe` is meant to sit behind it, as the older site
+  does). Set *Caching > Configuration > Browser Cache TTL* to **Respect Existing Headers**; otherwise Cloudflare
+  replaces the headers above with its own 4-hour TTL. Versioned URLs make deploys safe either way. No minification.
+- **Live2D model.** The model files are not in git. Copy them once into the stack directory's `frontend/live2d/`
+  (see [misaki-chat.md](misaki-chat.md#6-the-live2d-model)); without them the chat shows the keycap avatar.
 
-### Production server: updates pull from GitHub
+### Production server: Satz Stack beside the live Syntax Stack
 
-The live server (SSH login kept in the team's private notes, not in this repo; stack directory
-`/opt/stacks/syntax-stack`) is a git
-checkout of https://github.com/dohongminh-ui/Syntax-Stack. A cron job runs `deploy/update.sh` every
-5 minutes:
+Satz Stack deploys to the owner's own server with the same pull-from-GitHub process as the older Python
+site, **alongside it, never replacing it**. The server is not set up yet; these are the planned defaults, which the
+scripts in `deploy/` use:
+
+| Item | Satz Stack (planned) | Live Syntax Stack (untouched) |
+| --- | --- | --- |
+| Domain | `satz.screepai.moe` | `syntax.screepai.moe` |
+| Repository, branch | `github.com/screepai/Syntax-Stack`, `main` | its own repository |
+| Stack directory | `/opt/stacks/satz-stack` | `/opt/stacks/syntax-stack` |
+| App port | 8001 (`SYNTAX_STACK_PORT`) | 8000 |
+| Compose project | `satz-stack` | its own |
+| Tutor webhook | `.../webhook/satz-stack-tutor` (import `deploy/n8n-tutor.json` as a separate n8n workflow) | its own workflow |
+| Update log, lock | `~/satz-stack-update.log`, `/tmp/satz-stack-update.lock` | its own |
+| Reverse proxy | `satz.screepai.moe` to `127.0.0.1:8001` | to `127.0.0.1:8000` |
+
+The environment variable names stay `SYNTAX_STACK_*` for both. The two scripts refuse to run inside
+`/opt/stacks/syntax-stack`, so they cannot touch the live site by mistake.
+
+A cron job runs `deploy/update.sh` every 5 minutes (it is installed by `deploy/server-setup.sh`):
 
 1. `git fetch` the branch (`main`); if `origin/main` has not moved, stop. Nothing is rebuilt.
-2. `git reset --hard origin/main`. Untracked server files are kept: `.env` (tutor token,
-   `SYNTAX_STACK_BIND`), `backend/data/review/...`.
-3. `docker compose up -d --build` with `SYNTAX_STACK_BUILD=<commit>`.
-4. Poll `http://127.0.0.1:8000/api/health` for up to 60 s. If it never answers, reset to the previous
-   commit and redeploy that (automatic rollback), and exit non-zero.
+2. `git reset --hard origin/main`. Untracked server files are kept: `.env` (tutor token, `SYNTAX_STACK_BIND`,
+   `SYNTAX_STACK_PORT`), the Live2D folder.
+3. `docker compose --project-name satz-stack up -d --build --remove-orphans` with `SYNTAX_STACK_BUILD=<commit>`.
+4. Poll `/api/health` on the app port for up to 60 s. If it never answers, reset to the previous commit and redeploy
+   that (automatic rollback), and exit non-zero.
 
-So **deploying = pushing to `main`**. The log is `~/syntax-stack-update.log` on the server. A
-`flock` stops two runs overlapping.
+So **deploying = pushing to `main`**. A `flock` stops two runs overlapping. Push while nobody plays: a restart ends
+every live 1v1 match.
 
 ```bash
-ssh <user>@<server> bash /opt/stacks/syntax-stack/deploy/update.sh --force   # deploy now
-ssh <user>@<server> tail -n 30 ~/syntax-stack-update.log                 # what happened
+ssh <user>@<server> bash /opt/stacks/satz-stack/deploy/update.sh --force   # deploy now
+ssh <user>@<server> tail -n 30 ~/satz-stack-update.log                     # what happened
 ```
 
-First-time setup (already done on the live server; for a new machine):
-`ssh <user>@<host> 'bash -s' < deploy/server-setup.sh`. It backs up the stack directory to
-`~/syntax-stack-backup-<date>.tgz`, converts it to a git checkout, deploys, and installs the cron job.
-It's safe to re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR` if
-needed.
+First-time setup, when the server is ready: `ssh <user>@<host> 'bash -s' < deploy/server-setup.sh`. It clones the
+repository into `/opt/stacks/satz-stack` (or, if the directory exists, backs it up to
+`~/satz-stack-backup-<date>.tgz` and turns it into a checkout), deploys, and installs the cron job. It is safe to
+re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR` if needed. Then:
+
+1. Create `/opt/stacks/satz-stack/.env` with `SYNTAX_STACK_TUTOR_TOKEN` (and `SYNTAX_STACK_GEMINI_API_KEY` if used).
+2. Import `deploy/n8n-tutor.json` as a new n8n workflow, set its credentials and publish it
+   ([ai-tutor.md](ai-tutor.md#9-setting-up-the-n8n-side)).
+3. Copy the Live2D model into `/opt/stacks/satz-stack/frontend/live2d/`.
+4. Add the reverse-proxy and DNS entries for `satz.screepai.moe` to `127.0.0.1:8001`, and the Cloudflare rules above.
 
 ## 7. Troubleshooting
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| `Address already in use` / `[Errno 10048]` when starting uvicorn | Another process uses the port | Pick another port (`--port 8003`); the frontend works on any port. Find the owner with `netstat -ano \| findstr :8000` (Windows) or `lsof -i :8000` (macOS / Linux). |
+| `Address already in use` / `[Errno 10048]` when starting uvicorn | Another process uses the port | Pick another port (`--port 8003`); the frontend works on any port. Find the owner with `netstat -ano \| findstr :8000` (Windows) or `lsof -i :8000` (macOS / Linux). On the server, `SYNTAX_STACK_PORT` must differ from the older site's 8000. |
 | The page loads but puzzles never appear; a dialog "Không tải được câu đố" with "Thử lại" | API unreachable or returning an error | Open `/api/health`. Check the server console. The dialog repeats until the request succeeds. |
-| `GET /api/health` shows `"puzzles": 0`, and `POST /api/puzzle/next` returns 404 "Chưa có ngân hàng câu đố (puzzles.sqlite). Chạy scripts/generate_bank.py trước." | The database file is missing or `SYNTAX_STACK_DB` points to the wrong path | Run `scripts/generate_bank.py`, or fix the variable. `pytest` creates the file by itself if it is missing. |
-| A level edit has no effect | Levels are cached at first use | Restart the server. |
+| `GET /api/health` shows `"puzzles": 0`, and `POST /api/puzzle/next` returns 404 "Chưa có ngân hàng câu đố (puzzles_de.sqlite). Chạy scripts/generate_bank_de.py trước." | The database file is missing or `SYNTAX_STACK_DB` points to the wrong path | Run `scripts/generate_bank_de.py`, or fix the variable. |
+| A scene edit has no effect | Scenes are cached at first use | Restart the server. |
+| `Malformed: The configured bank must contain German puzzles.` | `SYNTAX_STACK_DB` points at an old non-German bank | Point it at `puzzles_de.sqlite` or rebuild it. |
 | `ModuleNotFoundError: app` when running tests or uvicorn | Wrong working directory | Run from `backend/`, or add `--app-dir backend` from the repository root. |
-| `UnicodeEncodeError` printing Vietnamese in a Windows console | Console code page is not UTF-8 | Set `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8='1'`) or run `chcp 65001`. Relevant to scripts that print Vietnamese, such as `review_content.py`. |
-| The tutor never shows ("GIA SƯ AI" block missing, `# ...` comment instead) | The game is using the canned fallback | Work through the checklist below. |
+| `UnicodeEncodeError` printing Vietnamese or German in a Windows console | Console code page is not UTF-8 | Set `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8='1'`) or run `chcp 65001`. Relevant to scripts that print text, such as the generator. |
+| pytest cannot create its temp directory on Windows | Directory permissions under impersonation | Use the `PYTEST_ADDOPTS='-p scripts.test_temp'` workaround in section 5. |
+| The tutor never shows (MISAKI AI block missing, a plain note instead) | The game is using the canned fallback | Work through the checklist below. |
 | Browser console shows CORS errors | The page is not served by the FastAPI app | See the CORS section below. |
 | `docker compose up` starts but the tutor cannot be reached | `network_mode: host` may not behave like Linux (Docker Desktop), or n8n is not on `127.0.0.1:5678` | Change `SYNTAX_STACK_TUTOR_URL`, or run without Docker. |
+| The "Nghe" button never appears | No voice ticket: no tutor provider key, or the daily limit is 0 | Set the n8n pair or the Gemini key and a non-zero `SYNTAX_STACK_TUTOR_DAILY_LIMIT`. |
 
 ### Unexpected duel endings
 
@@ -347,7 +360,7 @@ Read them with `docker compose logs --since 30m game | grep 'pvp '`. Group recor
 - `incoming`: receiver's side (0 or 1), source (`opponent` or `overtime`), rows, pending queue size and
   cumulative received count. Opponent attacks also identify the sender's side.
 - `landing`: placement and its cells, pending/landed row count, board before and after, and end reason.
-  Boards are eight strings, top row first: `.` empty, `#` normal block, `B` bug block. The before-board
+  Boards are eight strings, top row first: `.` empty, `#` normal block, `B` error tile. The before-board
   excludes the new placement; `cells` identifies the cells it added. A fatal landing leaves that placed
   board intact, so the exact cells that would have crossed the top can be inspected.
 - `stale_place`: a move rejected because its received count predates an incoming attack.
@@ -406,22 +419,27 @@ supported today.
 
 ## 8. Maintenance checklist
 
-- Changed a template or `mistakes.yaml`: regenerate, read the report, run tests, commit the database.
-- Changed a level: update tests if the id list changed, restart the server.
-- Changed validator limits or the whitelist: run `test_validator.py` and `test_bank_integrity.py`
-  (the bank is re-verified with the new rules; the generator should be re-run too).
+- Changed a template, `mistakes_de.yaml` or the lexicon: regenerate, read the report, run tests, commit the
+  database and the report.
+- Changed a scene: update `tests/test_satz.py` if the id list changed, restart the server.
+- Changed the checker or the lexicon: run `test_checker.py`, `test_lexicon.py`, `test_satz.py` and
+  `test_bank_de.py` (the bank is re-verified with the new rules; re-run the generator too).
+- Changed Misaki's prompts or tools: edit `tutor_prompts.py` and `deploy/n8n-tutor.json` together
+  (`test_tutor_gemini.py` compares them) and publish the workflow again.
 - Changed an API field: update `docs/api-contract.md`, `frontend/js/api.js`, the mocks and the tests.
-- Before a demo: start the server, open `/api/health`, play one puzzle and one level, and test the
-  tutor path once if it is configured.
+- Before a demo: start the server, open `/api/health`, play one puzzle and one scene, and test the tutor and
+  "Nghe" once if they are configured.
 
 ## 9. Open questions
 
-- `requirements.txt` has no upper bounds or lock file; a future FastAPI or Starlette release could
-  change behaviour (the Starlette `TestClient` warning is an early sign).
-- ~~Python 3.12 is the minimum by inspection of the code, but `backend/README.md` does not say so.~~
-  **Resolved:** `app/main.py` raises a `RuntimeError` below 3.12 at import, and `requirements.txt` and
-  `backend/README.md` state the requirement.
-- The Docker image installs `pytest` and `httpx` together with the runtime packages and has no
-  health check or `CMD`.
-- There is no automated check that the committed `puzzles.sqlite` equals a fresh generation; the
-  equality was verified by hand for these docs.
+- `requirements.txt` has no upper bounds or lock file; a future FastAPI or Starlette release could change
+  behaviour (the Starlette `TestClient` warning is an early sign).
+- The Docker image installs `pytest` and `httpx` together with the runtime packages and has no health check or
+  `CMD`.
+- The Docker build was not run in step 5 (no Docker executable) and `.dockerignore` and the `Dockerfile` disagree
+  (section 6). Fix and build before the first deploy.
+- `compose.yaml` and the Dockerfile still use the legacy variable `SYNTAX_STACK_CUSTOM_DB` and the volume name
+  `custom-sets` for the data directory. Under the `satz-stack` project the volume is new and empty; nothing from the
+  older site is shared.
+- Cloudflare, DNS, the reverse proxy and the n8n workflow for `satz.screepai.moe` are not set up yet.
+- There is no automated check that the committed `puzzles_de.sqlite` equals a fresh generation.

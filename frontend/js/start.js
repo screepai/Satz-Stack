@@ -1,35 +1,23 @@
-// Start screen: keycap title (with the one-time press wave) and the two live mini previews.
+// Start screen: block wordmark (with the one-time press wave), the edge shapes and the two live mini previews.
 import { el, anim, EASE } from './ui.js';
 import { keycap } from './keycap.js';
-import { TOPICS, TOPIC_GLYPH } from './pieces.js';
+import { TOPIC_GLYPH } from './pieces.js';
 
-const ROWS = ['SATZ', 'STACK']; // 4 keys over 5
+const ROWS = ['SATZ', 'STACK']; // 4 blocks over 5
+// Bauhaus wordmark: SATZ = red, blue, paper, yellow. STACK = paper, ink (paper letter), paper, red, blue.
+const WM = [['wm-red', 'wm-blue', 'wm-paper', 'wm-yellow'], ['wm-paper', 'wm-ink', 'wm-paper', 'wm-red', 'wm-blue']];
 let waved = false;
 
-function shuffled(a) {
-  const x = a.slice();
-  for (let i = x.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [x[i], x[j]] = [x[j], x[i]];
-  }
-  return x;
-}
-
 export function buildTitle() {
-  const total = ROWS.join('').length;
-  const picks = shuffled([...Array(total).keys()]).slice(0, TOPICS.length);
-  const topicAt = new Map(picks.map((idx, i) => [idx, TOPICS[i]]));
-  let n = 0;
   const keys = [];
   ROWS.forEach((word, ri) => {
     const row = document.getElementById('tk-' + (ri + 1));
     row.textContent = '';
-    for (const ch of word) {
-      const k = keycap({ topic: topicAt.get(n) || 'neutral', legend: ch, legendClass: 'legend legend-c' });
+    [...word].forEach((ch, i) => {
+      const k = keycap({ topic: 'neutral', legend: ch, legendClass: 'legend legend-c', cls: WM[ri][i] });
       row.append(k);
       keys.push(k);
-      n++;
-    }
+    });
   });
   return keys;
 }
@@ -50,38 +38,11 @@ export function playWave(keys) {
   });
 }
 
-// ---- home backdrop: desk-lamp spotlight, socket grid, drifting German word keycaps ------------------------------------
-// Hand-placed along the edges (x/y in % of the viewport) so nothing sits behind the title or the cards.
-// depth: 'near' = larger, clearer, faster; 'far' = smaller, dimmer, blurred. Hidden on phones (game.css).
-const DRIFT = [
-  { t: 'Ich', topic: 'variables', x: 6, y: 16, d: 'near' },
-  { t: 'der', topic: 'neutral', x: 93, y: 12, d: 'far' },
-  { t: 'warte', topic: 'loops', x: 5, y: 36, d: 'far' },
-  { t: 'denkt', topic: 'loops', x: 94, y: 40, d: 'near' },
-  { t: 'an', topic: 'conditions', x: 4, y: 58, d: 'far' },
-  { t: 'mit', topic: 'conditions', x: 95, y: 62, d: 'far' },
-  { t: 'Bus', topic: 'variables', x: 7, y: 80, d: 'near' },
-  { t: 'die', topic: 'neutral', x: 94, y: 84, d: 'near' },
-  { t: 'auf', topic: 'conditions', x: 5, y: 94, d: 'far' },
-  { t: 'spricht', topic: 'functions', x: 93, y: 95, d: 'far' },
-];
-
+// ---- home backdrop: four flat shapes at the page edges (hidden under 1180px in game.css) -----------------------------
 export function buildBackdrop() {
   if (document.querySelector('.home-bg')) return;
   const bg = el('div', { class: 'home-bg', 'aria-hidden': 'true' });
-  DRIFT.forEach((p, i) => {
-    const k = keycap({ topic: p.topic, legend: p.t, legendClass: 'legend legend-c', cls: 'home-tok ' + p.d });
-    const near = p.d === 'near';
-    const sign = i % 2 ? 1 : -1;
-    Object.assign(k.style, { left: p.x + '%', top: p.y + '%' });
-    k.style.setProperty('--dur', (near ? 22 : 30) + (i % 3) * 4 + 's');
-    k.style.setProperty('--delay', -(i * 3.7) + 's');
-    k.style.setProperty('--dx', sign * (near ? 10 : 6) + 'px');
-    k.style.setProperty('--dy', (near ? -22 : -14) + 'px');
-    k.style.setProperty('--r0', sign * -4 + 'deg');
-    k.style.setProperty('--r1', sign * 3 + 'deg');
-    bg.append(k);
-  });
+  for (const shape of ['circle', 'quarter', 'triangle', 'bar']) bg.append(el('i', { class: 'hb hb-' + shape }));
   document.body.append(bg);
 }
 

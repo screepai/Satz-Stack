@@ -18,6 +18,13 @@ const SATZ = {
   expected_output: null, twist_output: null, predictions: [], rows: 3, cols: 10, indent_cols: 10,
   tokens: SATZ_TOKENS.map(([text, w, topic, , verb], i) => ({ id: 't' + (i + 1), text, w, topic, ...(verb ? { pinned: { row: SATZ_SOLUTION.findIndex((r) => r.includes('t' + (i + 1))), col: 1 } } : {}) })),
 };
+// sentence breakdown per solution row (mock of `phrases`): the noun phrases carry gender and number
+const NP = (start, end, lemma, gender) => ({ start, end, role: 'noun phrase', lemma, case: null, gender, number: 'sg', prep: null });
+const SATZ_PHRASES = [
+  [{ start: 0, end: 1, role: 'subject', lemma: 'ich', case: 'Nominativ', gender: null, number: 'sg', prep: null }, NP(3, 5, 'Bus', 'm')],
+  [{ start: 0, end: 1, role: 'subject', lemma: 'er', case: 'Nominativ', gender: 'm', number: 'sg', prep: null }, NP(3, 5, 'Prüfung', 'f')],
+  [{ start: 0, end: 1, role: 'subject', lemma: 'wir', case: 'Nominativ', gender: null, number: 'pl', prep: null }, NP(3, 5, 'Lehrerin', 'f')],
+];
 const satzText = (id) => SATZ.tokens.find((t) => t.id === id).text;
 
 export async function rowsLevels() {
@@ -53,7 +60,7 @@ export async function rowsRun(id, body) {
   const sentences = SATZ_SOLUTION.map((sol, r) => {
     const text = (byRow.get(r) || []).map(satzText).join(' ');
     const passed = rowsPassed.includes(r);
-    return { row: r, sentence: text, passed, error_group: null, message: '', phrases: [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
+    return { row: r, sentence: text, passed, error_group: null, message: '', phrases: passed ? SATZ_PHRASES[r] : [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
   });
   if (!bad) return { passed: true, error_group: null, row: null, tile: null, message: 'Cả ba câu đều đúng.', rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
   return { passed: false, error_group: 'wrong_case', row: bad.row, tile: bad.tile, message: `Mock: hàng ${bad.row + 1} chưa đúng.`, rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };

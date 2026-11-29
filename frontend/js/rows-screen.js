@@ -11,6 +11,7 @@ import { showStrip, setMode, setScore, setStatus, setStreak, setLedMode } from '
 import { setLevelTitle } from './title.js';
 import { sfx } from './sound.js';
 import { sentenceListen } from './sentence-voice.js';
+import { rowMarks } from './gender.js';
 
 const $ = (id) => document.getElementById(id);
 let nav = { show: () => {}, home: () => {} };
@@ -276,11 +277,15 @@ function renderBar() {
 function renderCode(passed = G.state.passed) {
   const active = G.parts.trace.open ? G.trace?.steps[G.traceIndex]?.row : null;
   board.setTraceRow(active);
-  const lines = R.previewLines(G.state).map((l) => ({
-    ...l,
-    cls: l.row === active ? 'trace-active' : l.row === G.state.errorRow ? 'err' : passed && l.text ? 'ok' : '',
-  }));
   const byRow = passed && G.sentences?.length ? new Map(G.sentences.map((x, i) => [x?.row ?? i, x])) : null;
+  const lines = R.previewLines(G.state).map((l) => {
+    const sent = byRow?.get(l.row);
+    return {
+      ...l,
+      marks: sent && sent.passed !== false ? rowMarks(l.parts, sent.phrases) : null, // gender marks: passed rows only, never before an answer
+      cls: l.row === active ? 'trace-active' : l.row === G.state.errorRow ? 'err' : passed && l.text ? 'ok' : '',
+    };
+  });
   const extra = byRow ? (l) => { const x = byRow.get(l.row); return x ? sentenceListen(x.sentence_voice, x.sentence || x.text || l.text) : null; } : null;
   G.parts.code.replaceChildren(sentenceList(lines, { label: 'Câu đang ghép', extra }));
 }

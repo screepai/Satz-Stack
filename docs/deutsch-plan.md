@@ -1,6 +1,28 @@
 # German version: plan (draft)
 
-Status (2026-11-29): steps 1 to 4 built and tested. Step 5 not started.
+Status (2026-11-29): steps 1 to 5 are built and tested. The game is Satz Stack, with Wort Rescue and Satz
+Rows, and no Python content is left. Full backend suite: 1,254 passed (`backend/MIGRATION_REPORT.md`).
+
+Still open after step 5:
+
+- **Server and domain.** The domain is `satz.screepai.moe`. Satz Stack will run on the owner's own server beside
+  the live Syntax Stack, with the same pull-from-GitHub deploy, at `/opt/stacks/satz-stack` on port 8001. The
+  server side is not set up yet, and the Docker image has never been built from this tree
+  ([operations.md](operations.md#production-server-satz-stack-beside-the-live-syntax-stack)).
+- **Share image and icons.** `og-image.png` and the icons are still the old keycap art until the redesign lands. A redesign is specified in
+  [satz-redesign-spec.md](satz-redesign-spec.md) and is being built.
+- **German content review.** The German content is A1 to A2 and good enough for now. A mentor will review the
+  lexicon, the 16 templates and the five scenes later; this is a later review, not a blocker.
+- Real AI replies and real German pronunciation were not checked (no AI key was available locally).
+
+What step 5 removed: the Python bank, templates and levels (`r1` to `r5`), the validator and sandbox, custom
+puzzle sets, the Python tutor prompts, the Misaki puzzle writer, the presenter rehearsal demo, and the Satz Rows
+twist, teach-back and prediction endpoints. Six endpoints are gone; the list, with what each did, is in
+[api-contract.md](api-contract.md#removed-endpoints). The file `backend/MIGRATION_REPORT.md` has the full list of
+deleted files and tests. The sections below are the plan as it was written, kept as history; where they talk
+about `validator.py`, `generate_bank.py` or the Python levels, those files no longer exist. Two file names were
+kept: [syntax-rows.md](syntax-rows.md) now describes Satz Rows and [validator-and-safety.md](validator-and-safety.md)
+now describes the checker and the safety rules.
 
 Step 4 makes Misaki a German tutor. Her prompts, chat replies and recommendations are about German;
 tutor contexts carry the checker's evidence (sentence, error group, phrase breakdown, goal, verb
@@ -15,10 +37,11 @@ types; schema in its README) that `scripts/generate_bank_de.py` expands into `da
 The German bank is the default; tests still run on the Python bank (`tests/conftest.py`). Topics are
 renamed: Mạo từ, Cách & giới từ, Động từ, Trật tự câu. Tests: `tests/test_bank_de.py`.
 
-Known gaps after step 4: the level result receipt still shows Python-era fields such as `read_code`;
-the home page, page title and Syntax Rows help still talk about Python; the Misaki presenter
-rehearsal is still the Python demo; `test_pvp_match.py::test_bot_match_runs_to_the_end_without_rating`
-fails about one run in six (Python bank, flaky since step 2).
+Known gaps after step 4 (all closed in step 5): the level result receipt still showed Python-era fields such as
+`read_code`; the home page, page title and Syntax Rows help still talked about Python; the Misaki presenter
+rehearsal was still the Python demo; `test_pvp_match.py::test_bot_match_runs_to_the_end_without_rating`
+failed about one run in six (Python bank, flaky since step 2; fixed by releasing the oldest completed exclusion
+in `Match.pick_puzzle`).
 
 Step 2 ships five sentence scenes, `backend/content/levels/d1.yaml` to `d5.yaml` (`kind: satz`). Syntax Rows
 now lists only these scenes; the Python levels r1–r5 stay reachable by id until step 5 removes them. A run

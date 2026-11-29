@@ -10,6 +10,7 @@
 
 export const EN = new Map([
   // ---- Satz Stack naming pass: status words, Lock in / Check, error rows, sentence-first copy ----
+  ["Giống danh từ", "Noun gender"],
   ["ỔN", "OK"],
   ["NGUY", "RISK"],
   ["SẬP", "DOWN"],

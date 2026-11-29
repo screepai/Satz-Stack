@@ -1,22 +1,28 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
-<!-- Usage: icon.html?s=512[&mask=1]   s = pixel size, mask=1 shrinks the keycap into the 80% safe zone. -->
-<link rel="stylesheet" href="../../frontend/css/base.css">
+<!-- Usage: icon.html?s=512[&mask=1]   s = pixel size, mask=1 shrinks the blocks into the 80% safe zone (circle) for the maskable icon.
+     Three stacked blocks on paper: yellow on top, red in the middle shifted right, blue at the bottom. Self-contained (no theme). -->
 <style>
-  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #141518; }
-  body::before { display: none; }
-  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
-  .key { width: var(--w); height: calc(var(--w) * 1.08); padding-bottom: calc(var(--w) * 0.1); border-radius: calc(var(--w) * 0.22); }
-  .key::before { box-shadow: 0 calc(var(--w) * .03) 0 rgba(0,0,0,.35), 0 calc(var(--w) * .1) calc(var(--w) * .2) rgba(0,0,0,.3); }
-  .cap-top { border-radius: calc(var(--w) * 0.19); align-items: center; justify-content: center; }
-  svg { width: 46%; height: 46%; margin-left: 2%; }
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: #F2ECE0; }
+  svg { display: block; width: 100vmin; height: 100vmin; }
 </style></head>
 <body>
-<div class="stage"><span class="key t-neutral" id="k"><span class="cap-top">
-  <svg viewBox="8.5 12 10 10" aria-hidden="true"><path d="M11 13l5 4-5 4" fill="none" stroke="#24231F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-</span></span></div>
+<svg viewBox="0 0 100 100" aria-hidden="true">
+  <rect width="100" height="100" fill="#F2ECE0"/>
+  <g id="g" stroke="#141210" stroke-width="3" stroke-linejoin="round">
+    <!-- hard shadows -->
+    <g fill="#141210">
+      <rect x="14" y="21.4" width="52" height="18"/>
+      <rect x="34" y="43.4" width="52" height="18"/>
+      <rect x="14" y="65.4" width="52" height="18"/>
+    </g>
+    <rect x="14" y="18" width="52" height="18" fill="#F3B70C"/>
+    <rect x="34" y="40" width="52" height="18" fill="#D93A2B"/>
+    <rect x="14" y="62" width="52" height="18" fill="#2049B8"/>
+  </g>
+</svg>
 <script>
   const q = new URLSearchParams(location.search);
-  document.getElementById('k').style.setProperty('--w', (q.get('mask') ? 0.5 : 0.64) * 100 + 'vmin');
+  if (q.get('mask')) document.getElementById('g').setAttribute('transform', 'translate(50 50) scale(0.78) translate(-50 -50)');
 </script>
 </body></html>

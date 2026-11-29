@@ -10,18 +10,18 @@ const DE_BANK = [
   { pub: dePub({ id: 'de_acc_fill__001', template_id: 'de_acc_fill', topic: 'variables', type: 'fill_blank',
       prompt: 'Điền mạo từ đúng vào chỗ trống. (Hund là danh từ giống đực, đứng sau suchen nên ở cách 4.)',
       code: 'Ich suche ___ Hund.', options: [{ id: 'a', text: 'den' }, { id: 'b', text: 'der' }, { id: 'c', text: 'dem' }] }),
-    priv: { answer: 'a', group: 'wrong_case', solution: 'Ich suche den Hund.', explain: 'Suchen đi với Akkusativ. Danh từ giống đực ở Akkusativ dùng "den".',
+    priv: { gender_marks: [{ word: 'Hund', gender: 'm' }], answer: 'a', group: 'wrong_case', solution: 'Ich suche den Hund.', explain: 'Suchen đi với Akkusativ. Danh từ giống đực ở Akkusativ dùng "den".',
       hints: ['Suchen đòi hỏi Akkusativ.', 'Der Hund (Nominativ) đổi thế nào ở Akkusativ?', 'der → den.'] } },
   { pub: dePub({ id: 'de_bus_pred__001', template_id: 'de_bus_pred', topic: 'conditions', type: 'predict_output', tier: 2,
       prompt: 'Chọn câu đúng cho nghĩa: "Tôi đi làm bằng xe buýt."',
       options: [{ id: 'a', text: 'Ich fahre mit dem Bus zur Arbeit.' }, { id: 'b', text: 'Ich fahre mit der Bus zur Arbeit.' },
         { id: 'c', text: 'Ich fahre mit den Bus zur Arbeit.' }, { id: 'd', text: 'Ich fahre mit Bus zur Arbeit dem.' }] }),
-    priv: { answer: 'a', group: 'wrong_choice', solution: 'Ich fahre mit dem Bus zur Arbeit.', explain: 'Giới từ "mit" luôn đi với Dativ. Der Bus (giống đực) ở Dativ là "dem Bus".',
+    priv: { gender_marks: [{ word: 'Bus', gender: 'm' }, { word: 'Arbeit', gender: 'f' }], answer: 'a', group: 'wrong_choice', solution: 'Ich fahre mit dem Bus zur Arbeit.', explain: 'Giới từ "mit" luôn đi với Dativ. Der Bus (giống đực) ở Dativ là "dem Bus".',
       hints: ['"mit" là giới từ đi với một cách cố định.', 'mit + Dativ.', 'Giống đực ở Dativ: dem.'] } },
   { pub: dePub({ id: 'de_buy_parsons__001', template_id: 'de_buy_parsons', topic: 'functions', type: 'parsons', tier: 2,
       prompt: 'Sắp xếp các từ thành câu đúng: "Hôm nay tôi mua một quả táo."',
       lines: [{ id: 'l4', text: 'einen' }, { id: 'l1', text: 'heute' }, { id: 'l5', text: 'Apfel' }, { id: 'l3', text: 'ich' }, { id: 'l2', text: 'kaufe' }] }),
-    priv: { accept: ['heute kaufe ich einen apfel', 'ich kaufe heute einen apfel', 'ich kaufe einen apfel heute'], group: 'verb_position',
+    priv: { gender_marks: [{ word: 'Apfel', gender: 'm' }], accept: ['heute kaufe ich einen apfel', 'ich kaufe heute einen apfel', 'ich kaufe einen apfel heute'], group: 'verb_position',
       solution: 'Heute kaufe ich einen Apfel.', explain: 'Động từ chia luôn đứng ở vị trí thứ hai. Nếu "heute" đứng đầu thì chủ ngữ "ich" đi sau động từ.',
       hints: ['Câu có thể bắt đầu bằng heute hoặc ich.', 'Động từ chia đứng ở vị trí thứ hai.', 'Heute kaufe ich einen Apfel.'] } },
   { pub: dePub({ id: 'de_buy_bug__001', template_id: 'de_buy_bug', topic: 'loops', type: 'find_bug',
@@ -29,7 +29,7 @@ const DE_BANK = [
       code: 'Ich kaufen einen Apfel.',
       lines: [{ id: 'l1', text: 'Ich', indent: 0 }, { id: 'l2', text: 'kaufen', indent: 0 }, { id: 'l3', text: 'einen', indent: 0 }, { id: 'l4', text: 'Apfel.', indent: 0 }],
       options: [{ id: 'a', line_id: 'l3', text: 'ein' }, { id: 'b', line_id: 'l2', text: 'kaufe' }, { id: 'c', line_id: 'l2', text: 'kaufst' }, { id: 'd', line_id: 'l2', text: 'kauft' }] }),
-    priv: { answer: 'b', lineId: 'l2', group: 'wrong_conjugation', solution: 'Ich kaufe einen Apfel.', explain: 'Với chủ ngữ "ich", động từ kết thúc bằng -e: ich kaufe.',
+    priv: { gender_marks: [{ word: 'Apfel', gender: 'm' }], answer: 'b', lineId: 'l2', group: 'wrong_conjugation', solution: 'Ich kaufe einen Apfel.', explain: 'Với chủ ngữ "ich", động từ kết thúc bằng -e: ich kaufe.',
       hints: ['Lỗi nằm ở động từ.', 'Chủ ngữ là "ich".', 'ich kaufe.'] } },
 ];
 const deVoice = (transcript) => ({ ticket: 'mock-ticket', expires: Math.floor(Date.now() / 1000) + 14400, transcript, lang: 'de' });
@@ -107,9 +107,11 @@ async function submitAnswerBase(id, body) {
   const voice = entry.pub.lang === 'de' ? deVoice(entry.priv.solution) : null; // fake ticket: playback fails in the mock, the error text is expected
   if (r.ok) {
     return { correct: true, error_group: null, message: 'Chính xác!', actual_output: null, solution_code: null, explanation: null,
+      gender_marks: entry.priv.gender_marks,
       ...(voice ? { sentence_voice: voice } : {}) };
   }
   return {
+    ...(body.reveal ? { gender_marks: entry.priv.gender_marks } : {}),
     ...(voice && body.reveal ? { sentence_voice: voice } : {}),
     correct: false,
     error_group: r.group,

@@ -1,4 +1,4 @@
-# Ranked runs and races (Code Rescue)
+# Ranked runs and races (Wort Rescue)
 
 Contract shared by the backend and the frontend. No accounts: a player is a nickname plus a random
 device id kept in the browser. The rule that makes the ranking trustworthy:
@@ -9,7 +9,11 @@ device id kept in the browser. The rule that makes the ranking trustworthy:
 > `frontend/js/game.js` + `pieces.js`) and computes the score itself.
 
 Only `mode: 'rescue'` rules apply to ranked runs and races (two wrong answers end the run, no practice
-bug-line lifetime, no focus topic).
+error-row lifetime, no focus topic).
+
+> **Names.** On screen, a penalty row is an *error row* (a row of ✕ tiles, "hàng lỗi"), the second puzzle kind is
+> "Sửa lỗi", the item is "Soi lỗi" and the one-time rescue is "Cơ hội cuối" (Last Chance). The protocol and the engine
+> keep the old identifiers: `bugLines`, `bug`, `debug`, `debugger`, `last_commit`.
 
 ## 1. Identity
 
@@ -29,7 +33,7 @@ bug-line lifetime, no focus topic).
 - `seed`: unsigned 32-bit int chosen by the server.
 - The browser creates the game with `newGame({ mode: 'rescue', level, rng: mulberry(seed) })` and
   must not call `s.rng()` anywhere else. Every consumer of `s.rng` (tray refill, lock topic tie-break,
-  Last Commit topic) is mirrored in the engine in the same order.
+  Last Chance topic) is mirrored in the engine in the same order.
 - Puzzles: inside a run, `POST /api/puzzle/next` ignores the client's randomness and picks from the
   same pool as today, but with an RNG derived from `(seed, kind, topic, tier, template_id, n)` where `n`
   counts earlier requests of that same `(kind, topic, tier, template_id)` in the run. Two racers who
@@ -65,24 +69,24 @@ Body `{run_token, moves: [...], client_score}` (`client_score` is only logged fo
 | --- | --- |
 | `{"t":"place","i":0,"r":3,"c":2}` | `Game.place(s, i, r, c)` |
 | `{"t":"lock","puzzles":["id", ...]}` | the current lock was resolved with these served puzzle ids: 1 for a normal lock; for a boss lock 2, **or 1 when the first puzzle was answered wrong** (the second is never served) |
-| `{"t":"lock", ..., "debugger": true}` | the Debugger item was consumed for this lock (free hint level 2). The browser spends a Debugger automatically whenever it owns one, so the flag must be present exactly when the replayed state owns one (`debugger_mismatch` otherwise) |
+| `{"t":"lock", ..., "debugger": true}` | the Soi lỗi item was consumed for this lock (free hint level 2). The browser spends a Soi lỗi automatically whenever it owns one, so the flag must be present exactly when the replayed state owns one (`debugger_mismatch` otherwise) |
 | `{"t":"undo"}` | Undo item used while locked (restores the snapshot, lock cancelled) |
 | `{"t":"bomb","r":4,"c":4}` | Bomb item |
 | `{"t":"shuffle"}` | Shuffle item |
-| `{"t":"bugfix","bug":1,"puzzle":"id"}` | tapped bug line `bug` and answered the served debug puzzle |
-| `{"t":"last_commit","puzzle":"id"}` | no piece fits: the Last Commit puzzle |
-| `{"t":"end","reason":"crash"|"nofit"|"quit"}` | last move. `crash` / `nofit` must match how the replayed game really ended (a second wrong answer; no piece fits and Last Commit was skipped, failed or already used); `quit` is a player leaving early and is scored as it stands. If the replayed game already ended by itself (crash, or `nofit` after Last Commit was used) the `end` move may be left out |
+| `{"t":"bugfix","bug":1,"puzzle":"id"}` | tapped error row `bug` and answered the served debug puzzle |
+| `{"t":"last_commit","puzzle":"id"}` | no piece fits: the Last Chance puzzle |
+| `{"t":"end","reason":"crash"|"nofit"|"quit"}` | last move. `crash` / `nofit` must match how the replayed game really ended (a second wrong answer; no piece fits and Last Chance was skipped, failed or already used); `quit` is a player leaving early and is scored as it stands. If the replayed game already ended by itself (crash, or `nofit` after Last Chance was used) the `end` move may be left out |
 
 The engine replays every move. Outcomes of puzzles (correct/wrong, hints) come **only** from the
 server's records for this run (the first checked answer to a puzzle counts, the highest hint level opened
 counts); a move that references a puzzle not served in this run, served for a different
-kind/topic/tier/template than the replayed state requires (a Debug puzzle is asked with the bug line's
+kind/topic/tier/template than the replayed state requires (a Sửa lỗi puzzle is asked with the error row's
 `template_id` and tier 1, every other kind with no `template_id`), not answered, already used by an earlier
 move, or older than the previous one used (puzzles are consumed in serving order; served puzzles that are
 never used, e.g. a lost response, are fine) makes the run invalid. Any illegal move (piece does not fit,
-item not owned, lock pending when placing, no piece fits but something other than Last Commit / end,
-moves after the end) makes the run invalid. While no piece fits and Last Commit is unused, the only legal
-moves are `last_commit` and `end nofit`. Last Commit's topic is drawn from the game RNG, so the client asks
+item not owned, lock pending when placing, no piece fits but something other than Last Chance / end,
+moves after the end) makes the run invalid. While no piece fits and Last Chance is unused, the only legal
+moves are `last_commit` and `end nofit`. Last Chance's topic is drawn from the game RNG, so the client asks
 for it with `kind: "last_commit"`, `tier: 3` and the topic `Game.lastCommitTopic` returned.
 
 → `200 {status: "verified", score, locks, mistakes, bugs_fixed, best_streak, duration_s, rank: {day, week, all} | null, practice?, race?: {...same as GET race, with "you" marked, plus practice}}`
@@ -90,8 +94,8 @@ or `200 {status: "rejected", reason}` (stored, never ranked). 409 already finish
 run, 410 run older than 3 hours, 413 body over 192 KB (the one endpoint with a bigger limit than the usual
 64 KB), 422 malformed body. `duration_s` is server time from create to finish (seconds, 1 decimal).
 
-- `locks` = locks cleared with a correct answer. `mistakes` = wrong answers given (lock, Debug and Last
-  Commit puzzles), the number the end screen shows; it is not the 0/1 warning state.
+- `locks` = locks cleared with a correct answer. `mistakes` = wrong answers given (lock, Sửa lỗi and Last
+  Chance puzzles), the number the end screen shows; it is not the 0/1 warning state.
 - `practice` and `race.practice` (race runs only) are `true` for a practice run (section 5.1) and `false` for the
   device's official run. A practice run is verified like any other and its score is returned, but it is never
   part of `race.results`.

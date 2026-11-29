@@ -1,7 +1,7 @@
 /* Skill map ("Bản đồ kỹ năng") and the invite-link row. Tokens and keycaps come from base.css. */
 
 .skills .pv-label, .sk-colh {
-  font: 700 10px/1.2 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  font: 800 10px/1.2 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
 }
 .stat { display: flex; align-items: center; gap: 6px; }
 
@@ -9,9 +9,9 @@
 .skills { padding: 32px var(--gutter) 72px; display: flex; justify-content: center; }
 .sk-wrap { width: min(100%, 720px); display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .sk-head { display: flex; flex-direction: column; gap: 12px; }
-.sk-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 500 13px/1.3 var(--f-mono); color: var(--muted); }
-.sk-summary b { color: var(--text); font-weight: 700; }
-.sk-summary .ico { color: var(--mustard); }
+.sk-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; font: 600 13px/1.3 var(--f-mono); color: var(--muted); }
+.sk-summary b { color: var(--text); font-weight: 800; }
+.sk-summary .ico { color: var(--yellow-text); }
 
 .sk-case { max-width: none; padding: 12px 10px 14px; }
 @media (min-width: 720px) { .sk-case { padding: 16px 18px 18px; } }
@@ -33,57 +33,53 @@
 }
 .sk-labkey { height: var(--kh); --u: 48px; }
 .sk-labkey .cap-top { align-items: center; padding: 0 8px; }
-.sk-lab { font: 700 13px/1.1 var(--f-mono); color: var(--legend); white-space: nowrap; }
+.sk-lab { font: 800 13px/1.15 var(--f-ui); color: var(--legend); white-space: normal; overflow-wrap: anywhere; }
 @media (min-width: 560px) { .sk-labkey .cap-top { padding: 0 12px; } .sk-lab { font-size: 14px; } }
 @media (max-width: 559px) { .sk-labkey .cap-top { justify-content: center; } .sk-lab { font-size: 12px; } }
 
 .sk-cell { display: flex; flex-direction: column; align-items: stretch; gap: 7px; min-width: 0; }
-.sk-count { text-align: center; font: 500 11px/1 var(--f-mono); color: var(--muted); }
+.sk-count { text-align: center; font: 600 11px/1 var(--f-mono); color: var(--muted); }
 .skill { width: 100%; height: var(--kh); --u: 46px; }
-.skill .legend { font-size: 11px; }
+.skill .legend { font-size: 14px; }
 .skill .cap-top { min-height: 0; }
 .sk-badge { position: absolute; right: 4px; bottom: 4px; display: flex; color: var(--legend); }
-.skill.sel { outline: 2px solid var(--text); outline-offset: 3px; }
-.skill.sel:focus-visible { outline-color: var(--mustard); }
+.skill.sel { outline: 3px solid var(--text); outline-offset: 2px; }
+.skill.sel:focus-visible { outline-color: var(--yellow-text); }
 
 /* 0: empty socket with a plus */
 .skill.sk-0 {
-  display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px;
-  background: var(--plate); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-  color: var(--muted); font: 500 22px/1 var(--f-mono); cursor: pointer;
+  display: grid; place-items: center; padding: 0; border-radius: var(--r-key);
+  background: var(--case-hi); border: 1px solid var(--line-2);
+  color: var(--muted); font: 600 22px/1 var(--f-ui); cursor: pointer;
   transition: color 150ms ease, background-color 150ms ease;
 }
-@media (hover: hover) and (pointer: fine) { .skill.sk-0:hover { color: var(--text); background: #16171b; } }
-/* 1: low, 2: mid, 3: pressed and lit */
-/* 1 = "started": still a sunken socket, ringed in the topic colour (a translucent cap read as a muddy error colour) */
-.skill.sk-1 { --skirt: var(--plate); padding-bottom: 0; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); }
-.skill.sk-1::before { opacity: 0; }
-.skill.sk-1 .cap-top { background: var(--plate); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tcap) 70%, transparent), inset 0 2px 6px rgba(0, 0, 0, 0.5); }
-.skill.sk-1 .legend { color: var(--tcap); }
-.skill.sk-2 { --skirt: color-mix(in srgb, var(--tskirt) 75%, var(--plate)); }
-.skill.sk-2 .cap-top { background: color-mix(in srgb, var(--tcap) 72%, var(--plate)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
-.skill.sk-3.is-lit { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--tcap) 55%, transparent)); }
+@media (hover: hover) and (pointer: fine) { .skill.sk-0:hover { color: var(--text); background: var(--case); } }
+/* 1 = started: flat dashed block. 2 = paper block with a topic bar. 3 = full topic block */
+.skill.sk-1 { --cap: var(--case-hi); --legend: var(--text); }
+.skill.sk-1 .cap-top { border-style: dashed; box-shadow: none; }
+.skill.sk-2 { --cap: var(--neutral-cap); --legend: var(--on-neutral); }
+.skill.sk-2 .cap-top { box-shadow: inset 8px 0 0 var(--tcap), var(--shadow-block); }
 
 .sk-empty { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .sk-empty-t { color: var(--muted); font-size: 15px; max-width: 52ch; }
 .sk-empty .key { align-self: stretch; max-width: 340px; }
 .sk-hint { color: var(--muted); font-size: 14px; }
 
-.sk-card { display: flex; flex-direction: column; gap: 14px; background: var(--case); border-radius: var(--r-panel); padding: 16px; box-shadow: inset 0 1px 0 var(--case-hi); }
+.sk-card { display: flex; flex-direction: column; gap: 14px; background: var(--case); border-radius: var(--r-panel); padding: 16px; border: var(--bw) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
 .sk-card-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .sk-card-h { font: 800 22px/1.1 var(--f-display); letter-spacing: -0.02em; }
-.sk-state { margin-left: auto; font: 700 11px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.sk-state.l1 { color: var(--coral); }
-.sk-state.l2 { color: var(--mustard); }
-.sk-state.l3 { color: var(--ok); }
-.sk-stats { background: var(--plate); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); }
+.sk-state { margin-left: auto; font: 800 11px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.sk-state.l1 { color: var(--red-text); }
+.sk-state.l2 { color: var(--yellow-text); }
+.sk-state.l3 { color: var(--green-text); }
+.sk-stats { background: var(--plate); border: 2px solid var(--line-2); }
 .sk-stats dd { display: flex; align-items: center; }
 .sk-dots { display: inline-flex; gap: 4px; }
-.sk-dot { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; }
-.sk-dot.ok { background: rgba(155, 207, 159, 0.16); color: var(--matcha); }
-.sk-dot.bad { background: rgba(255, 93, 93, 0.16); color: #ff8f8f; }
-.sk-none { color: var(--muted); font-weight: 500; }
-.sk-wrong-l { font-style: normal; font-weight: 700; color: var(--coral); }
+.sk-dot { width: 20px; height: 20px; border-radius: var(--r-ctl); display: grid; place-items: center; }
+.sk-dot.ok { background: color-mix(in srgb, var(--green) 22%, var(--case)); color: var(--green-text); }
+.sk-dot.bad { background: color-mix(in srgb, var(--red) 18%, var(--case)); color: var(--red-text); }
+.sk-none { color: var(--muted); font-weight: 600; }
+.sk-wrong-l { font-style: normal; font-weight: 800; color: var(--red-text); }
 .sk-card-act .key { width: 100%; }
 @media (min-width: 560px) { .sk-card-act .key { width: auto; min-width: 220px; } }
 
@@ -92,8 +88,8 @@
 .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .share-link {
   flex: 1 1 240px; min-width: 0; min-height: 44px; padding: 10px 12px; border: 0; border-radius: var(--r-ctl);
-  background: var(--plate); color: var(--text); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
-  font: 500 13px/1.3 var(--f-mono); text-overflow: ellipsis;
+  background: var(--case); color: var(--text); border: var(--bw) solid var(--ink);
+  font: 600 13px/1.3 var(--f-ui); text-overflow: ellipsis;
 }
 @media (max-width: 719px) { .share-link { font-size: 16px; } }
 .share-copy { flex: none; }

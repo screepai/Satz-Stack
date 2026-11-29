@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
-# One-time setup: turn the server's copy of the game into a git checkout of the GitHub repo
-# and install a cron job that runs deploy/update.sh every 5 minutes.
+# Set up Satz Stack alongside Syntax Stack: clone into /opt/stacks/satz-stack if missing,
+# or back up an existing directory and turn it into a checkout. Install a cron job every 5 minutes.
 #
-# Run it on the server as the user that owns the stack directory and can use docker:
+# Run as the owner of the stack directory (or its parent when missing), with docker access:
 #   ssh <user>@<server> 'bash -s' < deploy/server-setup.sh
 #
-# It backs the directory up first (to ~/syntax-stack-backup-<date>.tgz) and keeps untracked
-# server files such as .env (tutor token) in place. Safe to re-run.
+# Existing directories are backed up to ~/satz-stack-backup-<date>.tgz before checkout.
+# Untracked server files such as .env (tutor token) stay in place. Safe to re-run.
+# Env names stay SYNTAX_STACK_*: REPO defaults to https://github.com/screepai/Syntax-Stack.git,
+# BRANCH to main, DIR to /opt/stacks/satz-stack, PORT to 8001 (see update.sh).
 set -euo pipefail
 
-REPO="${SYNTAX_STACK_REPO:-https://github.com/dohongminh-ui/Syntax-Stack.git}"
+REPO="${SYNTAX_STACK_REPO:-https://github.com/screepai/Syntax-Stack.git}"
 BRANCH="${SYNTAX_STACK_BRANCH:-main}"
-DIR="${SYNTAX_STACK_DIR:-/opt/stacks/syntax-stack}"
-LOG="$HOME/syntax-stack-update.log"
+DIR="${SYNTAX_STACK_DIR:-/opt/stacks/satz-stack}"
+LOG="$HOME/satz-stack-update.log"
 
 for cmd in git docker curl flock crontab; do
   command -v "$cmd" >/dev/null || { echo "Missing '$cmd' on the server; install it first." >&2; exit 1; }
 done
-[[ -d "$DIR" ]] || { echo "No $DIR on the server." >&2; exit 1; }
+DIR="$(readlink -m "$DIR")"
+case "$DIR" in
+  /opt/stacks/syntax-stack|/opt/stacks/syntax-stack/*)
+    echo "Refusing to modify the live Syntax Stack directory: $DIR" >&2; exit 1 ;;
+esac
 
-backup="$HOME/syntax-stack-backup-$(date +%Y%m%d-%H%M%S).tgz"
-tar -czf "$backup" -C "$(dirname "$DIR")" "$(basename "$DIR")"
-echo "Backup: $backup"
+if [[ -d "$DIR" ]]; then
+  backup="$HOME/satz-stack-backup-$(date +%Y%m%d-%H%M%S-%N).tgz"
+  tar -czf "$backup" -C "$(dirname "$DIR")" "$(basename "$DIR")"
+  echo "Backup: $backup"
+else
+  mkdir -p "$(dirname "$DIR")"
+  git clone -q --branch "$BRANCH" --single-branch "$REPO" "$DIR"
+fi
 
 cd "$DIR"
 if [[ ! -d .git ]]; then

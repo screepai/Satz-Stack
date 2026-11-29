@@ -73,7 +73,7 @@ export function lines(s) {
   for (let r = 0; r < s.level.rows; r++) {
     const toks = rowTokens(s, r);
     if (!toks.length) continue;
-    out.push({ row: r, text: toks.map((t) => t.text).join(' '), ids: toks.map((t) => t.id) });
+    out.push({ row: r, text: toks.map((t) => t.text).join(' '), ids: toks.map((t) => t.id), parts: toks.map((t) => t.text) });
   }
   return out;
 }
@@ -83,7 +83,7 @@ export function previewLines(s) {
   const byRow = new Map(lines(s).map((l) => [l.row, l]));
   return Array.from({ length: s.level.rows }, (_, r) => {
     const l = byRow.get(r);
-    return { n: r + 1, text: l ? l.text : '', row: r };
+    return { n: r + 1, text: l ? l.text : '', row: r, parts: l ? l.parts : [] };
   });
 }
 

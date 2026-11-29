@@ -10,6 +10,7 @@ import { typeName } from './pieces.js';
 import { sentenceListen } from './sentence-voice.js';
 import { TOPIC_NAMES } from './pieces.js';
 import { titleBar, label, note, tutorNote } from './editor.js';
+import { markedText, genderLegend } from './gender.js';
 
 // Plain-text sentences. The checker may accept several orders, so nothing here assumes one.
 const cap1 = (t) => (t ? t[0].toLocaleUpperCase('de') + t.slice(1) : t);
@@ -543,12 +544,16 @@ export function openPuzzle(opts) {
     }
 
     // Result: the player's sentence (red) above the correct one (Matcha).
-    function sentenceDiff(mine, right) {
-      const row = (sign, cls, text) => el('div', { class: 'diff-line ' + cls },
-        el('span', { class: 'sign', 'aria-hidden': 'true', text: sign }), el('span', { class: 'lt', lang: 'de', text }));
+    function sentenceDiff(mine, right, marks = null) {
+      const row = (sign, cls, text, marked = null) => el('div', { class: 'diff-line ' + cls },
+        el('span', { class: 'sign', 'aria-hidden': 'true', text: sign }),
+        marked ? el('span', { class: 'lt', lang: 'de' }, markedText(text, marked)) : el('span', { class: 'lt', lang: 'de', text }));
       return el('div', { class: 'diff diff-de', role: 'region', 'aria-label': 'So sánh với đáp án' },
-        mine && deNorm(mine) !== deNorm(right) ? row('-', 'del', mine) : null, row('+', 'add', right));
+        mine && deNorm(mine) !== deNorm(right) ? row('-', 'del', mine) : null, row('+', 'add', right, marks));
     }
+
+    // Noun gender marks come with a correct or revealed answer (`gender_marks`). Absent or empty: nothing is added.
+    const genderMarks = () => (Array.isArray(st.response?.gender_marks) && st.response.gender_marks.length ? st.response.gender_marks : null);
 
     // The correct sentence with a "Nghe" button. Absent ticket (voice not configured) -> nothing at all.
     function listenLine(voice, known, showText = true) {
@@ -561,12 +566,16 @@ export function openPuzzle(opts) {
     function resultPanel() {
       const r = st.response;
       st.primary = finish;
+      const marks = genderMarks();
       if (st.correct) {
         const txt = awardText ? awardText(maxHint()) : null;
+        const solved = marks ? (r?.solution_code || playerText()) : '';
         return el('div', { class: 'res ok', role: 'status' },
           el('div', { class: 'res-title' }, icon('check', { size: 20 }), 'Chính xác!'),
           txt ? el('div', { class: 'res-pts', text: txt }) : null,
-          listenLine(r?.sentence_voice, r?.solution_code),
+          marks && solved ? el('div', { class: 'sent sent-solved', role: 'region', 'aria-label': 'Câu tiếng Đức', lang: 'de' }, markedText(solved, marks)) : null,
+          marks && solved ? genderLegend() : null,
+          listenLine(r?.sentence_voice, r?.solution_code, !(marks && solved)),
           explainControl(),
           enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
       }
@@ -574,7 +583,8 @@ export function openPuzzle(opts) {
       return el('div', { class: 'res bad', role: 'status' },
         el('div', { class: 'res-title' }, icon('x', { size: 20 }), 'Chưa đúng'),
         r.message ? el('p', { class: 'res-msg', text: r.message }) : null,
-        sol ? sentenceDiff(playerText(), sol) : null,
+        sol ? sentenceDiff(playerText(), sol, marks) : null,
+        sol && marks ? genderLegend() : null,
         listenLine(r.sentence_voice, sol, false),
         r.explanation ? note(r.explanation, 'explain') : null,
         explainControl(),

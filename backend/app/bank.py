@@ -10,7 +10,7 @@ from typing import Optional
 
 from . import i18n
 from .i18n import tr
-from .checker import check_sentence, sentence_text, sentence_tokens, tutor_evidence
+from .checker import gender_marks, check_sentence, sentence_text, sentence_tokens, tutor_evidence
 
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_DB", Path(__file__).resolve().parents[1] / "data" / "puzzles_de.sqlite"))
 
@@ -304,4 +304,7 @@ def _check_german(row, option_id, order, reveal, lang):
                if diag.ok else diag.message(lang, reveal))
     if not diag.ok and group == "wrong_line":
         message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
-    return _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang)
+    result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang)
+    if result["solution_code"] is not None:
+        result["gender_marks"] = gender_marks(result["solution_code"], data["goal"])
+    return result

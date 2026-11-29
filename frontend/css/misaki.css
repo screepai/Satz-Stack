@@ -28,34 +28,26 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   min-height: 0;
   overflow: hidden;
   border-radius: var(--r-case);
-  background:
-    radial-gradient(90% 75% at 50% 0%, color-mix(in srgb, var(--mustard) 14%, transparent), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--mustard) 5%, var(--plate)), var(--plate));
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 1px var(--line), 0 1px 0 var(--case-hi);
+  background: var(--case-hi);
+  border: var(--bw) solid var(--ink);
 }
-.mk-panel::before {                 /* the plate's MX stem crosses, very faint */
+.mk-panel::before {                 /* one large pale circle behind her */
   content: '';
   position: absolute;
-  inset: 0;
-  opacity: 0.9;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><path d='M14 10v8M10 14h8' stroke='%23ece8df' stroke-opacity='.07' fill='none'/></svg>");
+  left: 50%; top: 52%;
+  width: min(78%, 360px); aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--yellow) 38%, var(--case-hi));
 }
-.mk-panel::after {                  /* the model is cropped at the waist: let it sink into the plate */
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 24%;
-  pointer-events: none;
-  background: linear-gradient(to top, var(--plate), transparent);
-}
+.mk-panel::after { content: none; }
 .mk-view { position: absolute; inset: 0; }
-.mk-panel:has(.mk-view[data-body='chibi'])::after { display: none; }   /* the chibi is shown whole: no fade at the feet */
 
 /* body-type switch: a small keycap switch in the stage's top-right corner (only with the Live2D model) */
 .mk-panel-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
 .mk-panel-wrap .mk-panel { flex: 1 1 auto; }
-.mk-body { position: absolute; top: 10px; right: 10px; z-index: 2; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border-radius: 10px; width: auto; }
-.mk-body-l { font: 700 10px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.mk-body { position: absolute; top: 10px; right: 10px; z-index: 2; align-items: center; gap: 0; padding: 4px 4px 4px 10px; border-radius: var(--r-case); width: auto; background: var(--case); border: var(--bw) solid var(--ink); }
+.mk-body-l { font: 800 10px/1 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
 .mk-body .key { flex: 0 0 auto; }
 .mk-body .keyopt .cap-top { min-height: 32px; padding: 0 10px; }
 .mk-body .kb-label { font-size: 12px; }
@@ -68,14 +60,14 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 @keyframes mk-in { from { opacity: 0; } to { opacity: 1; } }
 .mk-fallback { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 240ms ease; }
 .mk-view[data-state='model'] .mk-fallback, .mk-view[data-state='portrait'] .mk-fallback { opacity: 0; pointer-events: none; }
-.mk-avatar-big { --u: 84px; width: 96px; height: 84px; padding-bottom: 7px; }
+.mk-avatar-big { --u: 84px; width: 88px; height: 92px; padding-bottom: 4px; }
 .mk-avatar-big .legend { font: 800 46px/1 var(--f-display); }
 
 .mk-foot { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 0 6px; }
 .mk-plate { flex: none; display: flex; }
 .mk-plate-key { --u: 40px; }
 .mk-plate-key .cap-top { align-items: center; min-height: 28px; padding: 0 14px; }
-.mk-plate-key .kb-label { font: 700 12px/1 var(--f-mono); letter-spacing: 0.14em; }
+.mk-plate-key .kb-label { font: 800 12px/1 var(--f-ui); letter-spacing: 0.08em; }
 .mk-credit { font: 400 11px/1.4 var(--f-ui); color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------------- chat: an editor window ---------------- */
@@ -100,14 +92,14 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 .mk-row-me { align-items: flex-end; }
 .mk-msg { max-width: 100%; min-width: 0; }
 .mk-phrase.is-speaking {
-  color: var(--ice);
+  color: var(--blue-text);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.2em;
 }
 .mk-voice {
   display: grid; place-items: center; width: 30px; height: 30px; margin-inline-start: auto;
-  padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer;
+  padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: inherit; cursor: pointer;
 }
 .mk-voice:not(:disabled):hover, .mk-voice:focus-visible { background: var(--bg); }
 .mk-voice:disabled { opacity: 0.45; cursor: default; }
@@ -137,7 +129,7 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   gap: 10px;
   padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px));
   background: var(--case);
-  border-top: 1px solid var(--line);
+  border-top: var(--bw) solid var(--ink);
 }
 .mk-input {
   flex: 1 1 auto;
@@ -148,10 +140,10 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   padding: 12px 14px;
   border: 0;
   border-radius: var(--r-ctl);
-  background: var(--plate);
+  background: var(--case);
   color: var(--text);
   font: 400 16px/1.4 var(--f-ui);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+  border: var(--bw) solid var(--ink);
 }
 .mk-input::placeholder { color: var(--muted); }
 .mk-send { flex: none; }
@@ -182,7 +174,7 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   .mk-credit { max-width: 40ch; }
   .mk-chat { padding: 0; }
   .mk-win { border-radius: var(--r-panel); }
-  .mk-avatar-big { --u: 120px; width: 136px; height: 120px; padding-bottom: 9px; }
+  .mk-avatar-big { --u: 120px; width: 124px; height: 128px; padding-bottom: 4px; }
   .mk-avatar-big .legend { font-size: 66px; }
 }
 
@@ -194,7 +186,9 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 
 /* phone: the switch is a column at the right edge, clear of the (centred) model */
 @media (max-width: 899px) {
-  .mk-body { flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 4px 4px; }
+  .mk-body { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 4px 4px; }
+  .mk-body > .key + .key { margin: 0; }
+  .mk-body .cap-top { border-radius: var(--r-key) !important; }
   .mk-body-l { text-align: center; margin: 0 0 2px; }
   .mk-body .keyopt .cap-top { min-height: 36px; padding: 0 8px; }
 }
@@ -202,19 +196,19 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 
 /* Chat controls in the title bar */
 .mk-bar-r { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; }
-.mk-voice-language { display: inline-flex; align-items: center; gap: 4px; color: var(--ice); }
+.mk-voice-language { display: inline-flex; align-items: center; gap: 4px; color: var(--blue-text); }
 .mk-language {
   min-height: 30px;
   padding: 0 4px 0 7px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-ctl);
+  background: var(--case);
   color: var(--text);
-  color-scheme: dark;
-  font: 700 12px/1 var(--f-mono);
+  color-scheme: light dark;
+  font: 800 12px/1 var(--f-mono);
   cursor: pointer;
 }
-.mk-language:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+.mk-language:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .mk-language:disabled { opacity: 0.6; cursor: default; }
 .mk-toggle { --u: 32px; flex: none; }
 .mk-toggle .cap-top { align-items: center; min-height: 30px; padding: 0 9px; }
@@ -226,3 +220,10 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   .mk-toggle .cap-top { padding: 0 11px; }
 }
 @media (pointer: coarse) { .mk-language, .mk-toggle .cap-top { min-height: 38px; } }
+
+/* learner bubble: a blue block with white text; Misaki's replies are the paper .tutor card; her avatar is a yellow circle block */
+.mk-bubble { --cap: var(--blue); --legend: var(--on-blue); }
+.mk-bubble .mk-me-text { font-weight: 600; }
+.mk-msg.tutor { border-left: var(--bw) solid var(--ink); }
+.misaki-av .cap-top { border-radius: 50%; }
+.mk-fallback .misaki-av .cap-top { box-shadow: 0 4px 0 var(--ink); }

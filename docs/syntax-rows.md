@@ -1,411 +1,283 @@
-# Syntax Rows
+# Satz Rows
 
-Syntax Rows is the mode where the board *is* a program. Each row of a 10-column grid is one line of
-Python; the player places code tokens ("keys") on rows; the server assembles the rows into a
-program, runs it with the shared validator and says whether it passes.
+Satz Rows is the second game mode. The board has one row per German sentence. The verb of each
+sentence is already on its row; the learner adds the subject, preposition, article and noun from the
+tray. The grammar checker decides whether each row is right (see
+[validator-and-safety.md](validator-and-safety.md)). Misaki, the AI tutor, can explain but never grades.
 
-Rules: `Syntax_Rows_Gameplay_Spec.md`. Backend: `backend/app/rows.py`, `backend/content/levels/`.
-Client rules: `frontend/js/rows-game.js`. Related: [validator-and-safety.md](validator-and-safety.md),
-[ai-tutor.md](ai-tutor.md), [frontend.md](frontend.md), [api-contract.md](api-contract.md).
+The file name `syntax-rows.md` is kept from the Python version so that old links keep working. The
+content is about Satz Rows.
 
-The five levels in the repo:
+Code: `backend/app/rows.py` (levels, assembly, judging), `backend/app/hints.py` (authored hints),
+`backend/app/checker.py` (the checker), `frontend/js/rows-game.js`, `rows-board.js`, `rows-screen.js`.
+Scenes: `backend/content/levels/d1.yaml` to `d5.yaml`. Tests: `backend/tests/test_satz.py`,
+`test_rows.py`.
 
-| Id | Title | Concept | Goal output | Board rows | Required constructs |
-| --- | --- | --- | --- | --- | --- |
-| `r1` | Biến đầu tiên | variables | `7` | 4 | `Assign` |
-| `r2` | Đậu hay trượt | conditions | `Đậu` | 5 | `Assign`, `If` |
-| `r3` | Đếm đến ba | loops | `0`, `1`, `2` | 4 | `For` |
-| `r4` | Cộng dồn | loops | `6` | 6 | `Assign`, `For` |
-| `r5` | Hàm nhân đôi | functions | `8` | 5 | `FunctionDef`, `Return` |
+Contents: [1 Scene YAML](#1-scene-yaml-schema) · [2 Board assembly](#2-board-assembly-rules) ·
+[3 Judging a board](#3-judging-a-board) · [4 Sentence breakdown](#4-sentence-breakdown-trace) ·
+[5 Practice boards](#5-practice-boards) · [6 Hints and Misaki](#6-hint-endpoints) ·
+[7 Stars and score](#7-stars-and-score) · [8 Adding a scene](#8-how-to-add-a-scene) ·
+[9 Removed features](#9-removed-features) · [10 Open questions](#10-open-questions)
 
-## 1. Level YAML schema
+## The five scenes
 
-One file per level in `backend/content/levels/` (`r1.yaml` to `r5.yaml`). All levels are loaded with
-`yaml.safe_load` on first use and cached in memory (`rows.load_levels`); a running server must be
-restarted to see an edited level.
+Every scene has 3 rows (3 sentences) and 10 columns. `order` is the unlock order: a scene opens when
+the one before it has at least 1 star.
 
-| Field | Type | Required | Meaning |
+| Id | Title (vi / en) | Topic slot | What it practises |
 | --- | --- | --- | --- |
-| `id` | string | yes | Level id used in URLs (`r3`). |
-| `order` | int | yes | Sort order and unlock order. |
-| `title` | string | yes | Vietnamese title. |
-| `concept` | string | yes | `variables` / `conditions` / `loops` / `functions`. Used for colours and the practice screen. |
-| `goal` | string | yes | Vietnamese task text. |
-| `expected_output` | string | yes | Output the program must print (lines joined with `\n`). |
-| `twist_output` | string | no | Alternate target for the "Đổi một mảnh" challenge (section 7). All five levels have one. |
-| `practice` | map | no | The authored mistake for the practice board (section 6). All five levels have one. |
-| `predictions` | list of strings | no | Quick-pick candidates for the output prediction box. Only `r4` has them. |
-| `rows` | int | yes | Number of board rows (the repo's levels use 4 to 6; the tests require 4 to 7). |
-| `cols` | int | yes | Board width, 10 in all levels. |
-| `indent_cols` | int | yes | The first token of a row may start at column 0 up to this value; the column is the indent level. 2 in all levels. |
-| `tokens` | list | yes | See below. |
-| `solution` | list | yes | Canonical solution: rows of `{indent, tokens: [ids]}`. |
-| `required_constructs` | list of AST node class names | no | Constructs that must appear in the AST (`Assign`, `If`, `For`, `While`, `FunctionDef`, `Return`). Messages exist for these six in `CONSTRUCT_NAMES_VI`. |
-| `hints` | list of 3 strings | yes | General hints (concept, direction, specific). |
-| `group_hints` | map group to list of 3 strings | no | Hints per error group. |
+| `d1` | Ở trạm xe buýt / At the bus stop | `loops` (Động từ) | verbs with a fixed preposition: *warten auf*, *denken an*, *sprechen mit* |
+| `d2` | Ở đâu? / Where are you? | `conditions` (Cách & giới từ) | two-way prepositions answering *wo?* (dative) |
+| `d3` | Đi đâu? / Where to? | `conditions` | two-way prepositions answering *wohin?* (accusative), *zu* and *nach* |
+| `d4` | Quà sinh nhật / Birthday presents | `loops` | objects: accusative and dative together |
+| `d5` | Cuối tuần / The weekend | `functions` (Trật tự câu) | word order: verb second, separable verbs, modal + infinitive |
 
-A token is `{id, text, w, topic, is_distractor}`:
+The topic slot is only a colour on the scene card and in the skill map.
 
-- `id`: unique within the level (`t1`...).
-- `text`: the code fragment, for example `range(3)`, `:`, `print("Đậu")`.
-- `w`: width in grid columns (`1`, `2` or `3`; the design calls these 1u, 2u, 3u keys). Validated at
-  load: outside 1 to 3 raises `ValueError`. Duplicate token ids also raise.
-- `topic`: colour group (`variables`, `conditions`, `loops`, `functions`, or `syntax` for neutral
-  keys such as `for`, `in`, `:`, `=`).
-- `is_distractor`: not sent to the player; used only to count unused distractors.
+## 1. Scene YAML schema
 
-Example, `r3.yaml` (abridged):
+`rows.py: _prepare` rejects a file that breaks the rules marked "checked". The example is a shortened
+`d1.yaml`.
 
 ```yaml
-id: r3
-order: 3
-title: "Đếm đến ba"
-concept: loops
-goal: "Viết chương trình in ra 0, 1, 2, mỗi số một dòng."
-expected_output: "0\n1\n2"
-twist_output: "0\n1"
-practice: {replace: t4, with: t1}      # swap range(3) for range(2)
-rows: 4
+id: d1
+kind: satz                  # checked: only "satz" is accepted
+order: 1                    # unlock order, 1..5
+title: "Ở trạm xe buýt"
+title_en: "At the bus stop"
+concept: loops              # topic slot: variables | conditions | loops | functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. ..."
+goal_en: "Build one German sentence on each row. ..."
+practice: {replace: t4, with: t16}   # checked: both are token ids
+rows: 3                     # checked: equals len(sentences) and len(solution)
 cols: 10
-indent_cols: 2
+sentences:
+  - goal: "Tôi đang đợi xe buýt."        # Vietnamese sentence the learner builds
+    goal_en: "I'm waiting for the bus."
+    target: "Ich warte auf den Bus."     # the authored sentence; only used as the voice transcript
+    verb: t2                             # checked: a token id that is in this row's solution
+    check: {subj: ich, verb: warten, pps: [{prep: auf, noun: Bus}]}   # the checker goal
 tokens:
-  - {id: t1, text: "range(2)", w: 3, topic: loops,  is_distractor: true}
-  - {id: t2, text: "for",      w: 1, topic: syntax, is_distractor: false}
-  - {id: t4, text: "range(3)", w: 3, topic: loops,  is_distractor: false}
-  # ...
-solution:
-  - {indent: 0, tokens: [t2, t7, t8, t4, t5]}   # for i in range(3) :
-  - {indent: 1, tokens: [t3]}                    #     print(i)
-required_constructs: [For]
-hints: ["...", "...", "..."]
-group_hints:
-  output_mismatch: ["...", "...", "..."]
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}   # checked: unique ids, w 1..3
+  - {id: t2, text: "warte", w: 2, topic: loops, is_distractor: false}
+  - {id: t16, text: "dem", w: 1, topic: syntax, is_distractor: true}
+solution:                   # one entry per row, tokens left to right
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5]}
+hints: [...]                # 3 general hints (vi) and hints_en (en)
+group_hints: {...}          # optional: 3 hints per error group (and group_hints_en)
 ```
-
-What is validated at load time: unique token ids and widths 1 to 3. What is only checked by tests
-(`test_level_content_matches_spec`, `test_canonical_solution_passes`,
-`test_all_levels_have_three_hints_and_group_hints`): 4 to 7 rows, 2 to 4 distractors, each solution
-row fits in `cols`, the canonical solution passes, and every level has three hints and group hints
-for `output_mismatch`, `wrong_order`, `bad_indent`, `missing_construct`.
-
-### What the client may see
-
-`GET /api/rows/levels` returns `{id, order, title, concept, rows, cols}` per level.
-`GET /api/rows/levels/{id}` (`rows.public_level`) returns `id, order, title, concept, goal,
-expected_output, twist_output, predictions, rows, cols, indent_cols` and the tokens as
-`{id, text, w, topic}`. It never contains `solution`, `is_distractor`, `required_constructs`,
-`hints`, `group_hints` or `practice`.
-
-```json
-{"id":"r3","order":3,"title":"Đếm đến ba","concept":"loops",
- "goal":"Viết chương trình in ra 0, 1, 2, mỗi số một dòng.",
- "expected_output":"0\n1\n2","twist_output":"0\n1","predictions":[],
- "rows":4,"cols":10,"indent_cols":2,
- "tokens":[{"id":"t1","text":"range(2)","w":3,"topic":"loops"},
-           {"id":"t2","text":"for","w":1,"topic":"syntax"}]}
-```
-
-## 2. Board assembly rules
-
-The request body is the same for run, twist (twice), teach-back and the coaching hint:
-
-```json
-{"rows": [{"row": 0, "tokens": [{"id": "t2", "col": 0}, {"id": "t7", "col": 1}, {"id": "t8", "col": 2},
-                                {"id": "t4", "col": 3}, {"id": "t5", "col": 6}]},
-          {"row": 1, "tokens": [{"id": "t3", "col": 1}]}]}
-```
-
-`rows.assemble(level, rows)` turns it into `AsmLine`s or raises `RowsError`, which `main.py` maps to
-HTTP 422 `{"detail": "<Vietnamese message>"}`:
-
-1. Rows are processed in ascending `row`. A row index must be in `0..rows-1`, and each index may
-   appear once.
-2. A row with no tokens is skipped. Gaps between rows do not matter, and rows do not have to start
-   at row 0.
-3. Within a row, tokens are sorted by `col`.
-4. Every token id must exist in the level and be used **at most once on the whole board**.
-5. A token must lie fully inside the grid: `col >= 0` and `col + w <= cols`.
-6. Tokens in one row must not overlap: a token's `col` must be at or after the end (`col + w`) of
-   the previous one.
-7. The first token of a row must start at column `0..indent_cols`. That column **is** the indent
-   level (0, 1 or 2), and each level is 4 spaces.
-8. The line text is the token texts joined with a single space, in column order. The distance
-   between tokens carries no meaning.
-
-So row 0 above becomes `for i in range(3) :` (note the space before the colon) and row 1 becomes
-`    print(i)`. The program passed to the validator is the lines joined with `\n`. The space before
-`:` is harmless; it is why `code` in responses looks like `for i in range(2) :`.
-
-The client enforces the same constraints (`rows-game.js: canPlace`, `localCheck`), so most of these
-422s should be unreachable from the UI; `localCheck` returns a `bad_indent` result without calling
-the server when a row starts past the indent columns.
-
-Any program that passes is accepted, not only the canonical one (`test_any_correct_program_is_accepted_not_only_canonical`):
-interchangeable tokens (two `diem` tokens, two `=` tokens) may be swapped.
-
-## 3. Diagnosis order and row mapping
-
-`rows.run_level(level, rows, include_trace=False, prediction=None, target_output=None)` runs these
-steps and returns at the first one that fails:
-
-| Step | Check | Result |
-| --- | --- | --- |
-| 1 | `assemble` | 422 on a structural error (section 2) |
-| 2 | No lines | `error_group: "empty"`, `row: null`, `code: ""` |
-| 3 | `validator.run_program(code, trace)` fails | the validator's group (`syntax`, `bad_indent`, `missing_colon`, `wrong_order` for use-before-assignment, `output_mismatch` for step/time/output limits); `row` = program line mapped to a board row; `actual_output` is whatever was printed before the failure, or `null` |
-| 4 | The program ran | `prediction.correct` is computed here, if a prediction was sent |
-| 5 | `required_constructs` | any construct class missing from the AST: `missing_construct`, `row: null`, message "Thiếu cấu trúc bắt buộc: ..." |
-| 6 | Output differs from `expected_output` | `output_mismatch`, or `wrong_order` when the multiset of `(indent, text)` lines equals the canonical solution's (only the order is wrong); `row` = first line that differs from the canonical solution (indent or text), or the first extra line |
-| 7 | Output matches | `passed: true`, `message: "Chính xác! Chương trình in đúng đầu ra."`, `unused_distractors` |
 
 Notes:
 
-- The construct check happens **before** the output comparison, so a program that prints the right
-  thing without a required construct fails with `missing_construct`. Example from
-  `test_missing_construct`: in `r2`, `diem = 8` followed by `print("Đậu")` with no `if` prints the
-  goal output but is rejected for the missing `if`.
-- Output comparison uses `normalize_output` on both sides (trailing spaces and newlines ignored).
-- For `missing_colon` the message gets " (dòng *n*)" appended, with *n* the program line, which is
-  not always the board row number.
-- `row` is the **board row index** to mark red (zero-based). In the response, `code` is the
-  assembled source so the client can show it.
-- `unused_distractors` = number of distractor tokens in the level minus the number of placed token
-  texts that go beyond what the canonical solution needs. It is only set on a pass.
+- `check` is the goal given to `check_sentence(tokens, goal)`. Its keys are `subj`, `verb`, `modal`,
+  `obj`, `obj2`, `pps`, `adverbs`; the full list is in
+  [templates_de/README.md](../backend/content/templates_de/README.md). The goal says which roles must be
+  filled, not which word order is used, so more than one correct order is accepted
+  (*Heute warte ich auf den Bus* and *Ich warte heute auf den Bus*).
+- Every tile text must be a word the lexicon knows. An unknown tile makes the checker raise
+  `LexiconError`; that is an authoring error and the tests catch it.
+- `topic` on a token is a colour slot: `variables` for nouns and pronouns, `loops` for verbs,
+  `conditions` for prepositions, `syntax` (neutral) for articles. Colours never encode gender, because
+  a gender colour would give away der / die / das.
+- `indent` is always 0 and kept only for the response shape.
+- Hints: `hints` is the fallback; `group_hints` (optional) gives three hints for an error group. If a
+  group has no hints in the file, `hints.py` falls back to generic hints for all nine groups (the verb
+  position, case and article hints are in `GENERIC_ROWS_HINTS` and the `_EN` copy).
 
-Real responses (level `r3`, solution with `range(2)`):
+Language: `title`, `goal`, sentence `goal` and hints have `_en` siblings. `i18n.pick` chooses by the
+request's `X-Lang`.
 
-```json
-{"passed": false, "error_group": "output_mismatch", "row": 0,
- "message": "Đầu ra không khớp: chương trình in 0, 1 nhưng cần 0, 1, 2.",
- "actual_output": "0\n1", "expected_output": "0\n1\n2",
- "code": "for i in range(2) :\n    print(i)", "unused_distractors": null}
-```
+### What the client may see
 
-Missing colon (the `:` token left off):
-
-```json
-{"passed": false, "error_group": "missing_colon", "row": 0,
- "message": "Thiếu dấu hai chấm ':' ở cuối lệnh. (dòng 1)", "actual_output": null,
- "expected_output": "0\n1\n2", "code": "for i in range(3)\n    print(i)", "unused_distractors": null}
-```
-
-Pass:
+`GET /api/rows/levels` returns `{id, order, kind: "satz", title, concept, rows, cols}` for each scene.
+`GET /api/rows/levels/{id}` returns (never `solution`, `check`, `target`, `is_distractor`, `hints`):
 
 ```json
-{"passed": true, "error_group": null, "row": null,
- "message": "Chính xác! Chương trình in đúng đầu ra.", "actual_output": "0\n1\n2",
- "expected_output": "0\n1\n2", "code": "for i in range(3) :\n    print(i)", "unused_distractors": 3}
-```
-
-Row-mapping rules for each group are in [validator-and-safety.md](validator-and-safety.md#43-mapping-a-failure-to-a-board-row-syntax-rows).
-
-## 4. Trace
-
-`"trace": true` in the run request (the web client always sends it) adds:
-
-```json
-"trace": {
-  "steps": [
-    {"row": 0, "code": "for i in range(2) :", "scope": null, "bindings": {"i": "0"}, "output": ""},
-    {"row": 1, "code": "    print(i)",        "scope": null, "bindings": {"i": "0"}, "output": "0\n"}
-  ],
-  "truncated": false
+{
+  "id": "d1", "order": 1, "kind": "satz", "title": "Ở trạm xe buýt", "concept": "loops",
+  "goal": "Ghép mỗi hàng thành một câu tiếng Đức. ...",
+  "sentence_goals": ["Tôi đang đợi xe buýt.", "Anh ấy đang nghĩ về kỳ thi.", "Chúng tôi nói chuyện với cô giáo."],
+  "expected_output": null, "twist_output": null, "predictions": [],
+  "rows": 3, "cols": 10, "indent_cols": 10,
+  "tokens": [
+    {"id": "t1", "text": "Ich", "w": 1, "topic": "variables"},
+    {"id": "t2", "text": "warte", "w": 2, "topic": "loops", "pinned": {"row": 0, "col": 0}}
+  ]
 }
 ```
 
-- One step per executed line, in execution order. `row` is the zero-based board row; `code` is that
-  line's source including its indent.
-- `scope` is `null` for module-level code, otherwise the function name (`"gap_doi"`).
-- `bindings` is the state **after** the line ran: only `str`, `int`, `bool`, `float`, `None`
-  variables of the current frame, each as a display string (`repr`; strings cut at 60 characters).
-- `output` is the cumulative printed output after that line.
-- At most **48** steps are recorded (`TRACE_LIMIT`). When more would follow, `truncated` is `true` and
-  the program still runs to completion. The UI then shows "Bản ghi dừng ở bước này. Chương trình đã
-  tiếp tục chạy."
-- A run that fails before executing (syntax error, whitelist, empty board) returns
-  `{"steps": [], "truncated": false}`. The trace of a failing program that did start executing
-  contains the steps up to the failure.
+`expected_output`, `twist_output`, `predictions` and `indent_cols` are leftovers kept so old clients do
+not break (`null`, `null`, `[]`, and the number of columns). `pinned` marks the given verb with its
+start position; the position is where the verb stands in the authored solution row.
 
-The trace is produced by the same tracer that enforces the step limit (see
-[validator-and-safety.md](validator-and-safety.md#7-execution-trace)). The web client lets the
-learner step with the keycaps or the left/right arrow keys (`rows-screen.js: moveTrace`).
+## 2. Board assembly rules
 
-## 5. Prediction
+The client sends `{"rows": [{"row": 0, "tokens": [{"id": "t1", "col": 0}, ...]}, ...]}`.
+`rows.assemble` turns it into sentences, or raises `RowsError` (HTTP 422, Vietnamese or English by
+`X-Lang`):
 
-The learner may type what they think the program prints *before* running it.
-
-- Request: `"prediction": "<text>"`, optional, at most **240** characters (`RunRequest.prediction`,
-  422 above that).
-- The web client only sends it when the "Dự đoán đầu ra" panel is open and the text is non-empty.
-  For `r4` it offers quick picks from the level's `predictions` (`"6"` and `"1\n3\n6"`).
-- Response: `"prediction": {"correct": true | false | null}`. `correct` compares the normalised
-  prediction with the **actual** output, not with the goal. It is `null` if the program did not
-  finish (empty board or any failure that stops execution). The key is absent when no prediction was
-  sent.
-- On the server it never changes `passed`, `error_group`, `row` or anything else in the grade
-  (`test_prediction_is_compared_with_actual_output_separately_from_grade`). The browser may add the
-  "Đọc code" score bonus from it (section 10).
-
-```json
-{"passed": false, "...": "...", "prediction": {"correct": false}}
-```
-
-## 6. Practice boards
-
-`GET /api/rows/levels/{id}/practice` returns `{"rows": [...]}`: a board that is the canonical
-solution with the level's authored mistake applied, as a board payload ready to be shown and then
-run. For levels that define `practice` it always runs and fails with `output_mismatch`
-(`test_practice_board_runs_and_exposes_the_authored_mistake`).
-
-`practice` in the level YAML is one of:
-
-| Form | Effect | Used by |
-| --- | --- | --- |
-| `{replace: tA, with: tB}` | One placed token id is replaced by another (`rows.practice_rows`) | r1 (`7` becomes `8`), r2 (`print("Đậu")` becomes `print("Trượt")`), r3 (`range(3)` becomes `range(2)`), r5 (`*` becomes `+`) |
-| `{row: n, indent: k}` | Every token of canonical row `n` is shifted so the row starts at column `k` | r4 (`print(tong)` pushed into the loop, printing `1 3 6`) |
-
-A level without `practice` returns 422 "Màn này chưa có bài luyện."
-
-The client opens these from the practice screen ("Luyện theo lỗi" and "Demo cho giám khảo", see
-[frontend.md](frontend.md#the-practice-screen)). Practice runs do not write progress or stars and
-do not add to the mistake history.
-
-## 7. Twist (alternate target)
-
-After passing a level the learner can press "Đổi một mảnh": change exactly one token to reach a
-different target output (`twist_output`).
-
-`POST /api/rows/levels/{id}/twist`:
-
-```json
-{"baseline": [ /* a passing board */ ], "rows": [ /* the changed board */ ], "trace": true}
-```
-
-`rows.run_twist` does, in order:
-
-1. The level must have `twist_output`, and `baseline` must pass `run_level`. Otherwise 422
-   "Hãy hoàn thành màn trước khi bắt đầu thử thách."
-2. Run `rows` with `target_output=twist_output` (so `expected_output` in the response is the twist
-   target; `required_constructs` still apply).
-3. Compare positions: the set of `(row, col)` positions must be identical in both boards and exactly
-   one position must hold a different token id. Otherwise 422 "Thay đúng một mảnh mã ở cùng vị trí."
-
-The step-3 check runs **after** the run, so a malformed `rows` fails first with the assembly error.
-
-The response is the normal run response. Example (r3, `range(3)` swapped for `range(2)`):
-
-```json
-{"passed": true, "error_group": null, "row": null, "message": "Chính xác! Chương trình in đúng đầu ra.",
- "actual_output": "0\n1", "expected_output": "0\n1", "code": "for i in range(2) :\n    print(i)",
- "unused_distractors": 2}
-```
-
-(`unused_distractors` is computed against the canonical solution and carries no meaning in a twist.)
-The twist replacements the tests use: r1 `t5` to `t3` (`8`), r2 `t2` to `t8` (`Trượt`), r3 `t4` to
-`t1` (`0 1`), r4 `t10` to `t2` (`3`), r5 `t5` to `t7` (`6`). Twist results are not recorded as
-progress.
-
-## 8. Teach-back
-
-`POST /api/rows/levels/{id}/teach-back` with `{"rows": [...], "reflection": "<text>"}`. The learner
-explains the passing program in their own words and the tutor answers with one follow-up question.
-
-- `reflection`: 1 to 400 characters (pydantic), then stripped; a whitespace-only value is rejected
-  with 422 "Hãy viết lời giải thích của bạn."
-- The board is re-run server-side; if it does not pass: 422 "Hãy hoàn thành màn trước khi giải
-  thích."
-- Tutor task `teach_back` with context `{goal, code, output, learner_explanation}`; the context
-  contains the verified program and output, not the client's claim. Details in
-  [ai-tutor.md](ai-tutor.md#task-teach_back).
-- Response: `{"text": "...", "source": "ai" | "canned"}`. The canned text is a fixed Vietnamese
-  question followed by an English translation of it ("Nếu đổi đúng một mảnh mã, đầu ra sẽ thay đổi
-  thế nào? / What would change in the output if you swapped one tile?").
-
-## 9. Hint endpoints
-
-Three levels, all with `level` 1 to 3 (otherwise 422).
-
-| Endpoint | Behaviour |
+| Rule | Error |
 | --- | --- |
-| `GET /api/rows/levels/{id}/hint?level=n&error_group=g` | Authored hint. With `error_group` (one of the seven groups, otherwise 422): the level's `group_hints[g][n-1]`, else the generic text in `hints.py: GENERIC_ROWS_HINTS[g]`. Without `error_group`: the level's `hints[n-1]`. Always `source: "canned"`. |
-| `POST /api/rows/levels/{id}/hint?level=n` with a board, optional `trace_step` | The server re-runs the board. Empty or passing board: the canned hint, `source: "canned"`. Otherwise the tutor task `coach` with the verified diagnosis; `source: "ai"` on success, the canned hint (for the board's error group) on any failure. `trace_step` is a zero-based index into the server-built trace; the selected step is added to the tutor context. An index past the end is 422 "Bước chạy này không có trong chương trình." |
+| `row` is between 0 and `rows - 1` | "Row n is outside the board" |
+| a row appears once | "Row n appears more than once" |
+| the tile id belongs to the scene | "Tile 'x' does not belong to this level" |
+| a tile is used once on the whole board | "Tile 'x' is used more than once" |
+| a verb tile stays on its own row | "The verb 'x' must stay in row n" |
+| `col >= 0` and `col + w <= cols` | "Tile 'x' goes outside the board" |
+| tiles on a row do not overlap | "Tile 'x' overlaps another tile in row n" |
 
-The web client uses POST once the learner has run the board at least once and GET before that. When
-the trace panel is open it sends the displayed step, so the tutor can talk about "this step".
-Context fields and fallback rules: [ai-tutor.md](ai-tutor.md#task-coach).
+Empty rows are skipped. Tiles in a row are sorted by `col` and joined with spaces. There is no indent:
+column 0 is the first position of the sentence. The pinned verb is held on its row by the client
+(`rows-game.js: canPlace` and `remove`) and by the server rule above; it may slide along the row.
+The server does not check where in the row the verb stands.
 
-## 10. Stars and score
+## 3. Judging a board
 
-Computed in the browser (`rows-game.js`), not by the server. The server supplies
-`unused_distractors`; the rest is client state.
+`rows.run_level(level, rows, include_trace, prediction)` runs the checker on each row in order.
+Nothing is executed and no AI is called.
 
+For row `i`, `check_sentence(tiles of row i, sentences[i].check)` gives a verdict. The response is:
+
+```json
+{
+  "passed": false,
+  "rows_passed": [0],
+  "error_group": "wrong_article",
+  "row": 1,
+  "tile": "t16",
+  "message": "'Prüfung' là giống cái (die): hãy xem lại 'dem'.",
+  "code": "Ich warte auf den Bus\nEr denkt an dem Prüfung\n",
+  "actual_output": null, "expected_output": null,
+  "unused_distractors": null,
+  "sentences": [ {"row": 0, "sentence": "Ich warte auf den Bus.", "passed": true, "...": "..."} ]
+}
 ```
-runs      = number of runs that reached the server, including the passing one
-            (a client-side bad_indent rejection and a failed request do not count)
-hintsMax  = the highest number of hints opened (never decreases)
 
-stars = 3  if runs <= 1 and hintsMax == 0
-        2  if runs <= 3 and hintsMax <= 1
-        1  otherwise
+- `passed` is true only when all rows pass. `rows_passed` lists the rows that pass, even when the board
+  fails. An empty row fails with `empty`.
+- `error_group`, `row`, `tile` and `message` describe the **first failing row** and its first (highest
+  priority) problem. `tile` is the id of the tile to mark red, or `null` when the problem is a missing
+  element. The `message` is the **rule-only** form: it names the rule and the tile to look at but not the
+  right word ("check 'dem' again", not "use 'den'"). The groups and their priority are in
+  [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority).
+- On a pass, `error_group` and `row` are `null`, `message` is the "correct" line and
+  `unused_distractors` is the number of distractor tiles left in the tray.
+- `code` is the sentences joined with newlines (the client uses it for display only).
+- `actual_output` and `expected_output` are always `null` (kept for the old response shape).
+- If the request carries `prediction`, the response adds `prediction: {"correct": null}`. The field is
+  ignored; the web client no longer sends it.
+- `sentences` has one entry per row, in board order. Each entry has `row`, `sentence` (what the learner
+  built, with a capital and a full stop), `passed`, `error_group`, `message`, `phrases` (the
+  breakdown, next section), `goal` (the authored `check`) and `verb_frame` (the lexicon frames of the
+  goal's verb). A correct row also has `sentence_voice`, see below.
 
-readBonus = true once per level attempt when a prediction (section 5) was correct for a program
-            that had not run before and whose actual output is not the goal (notePrediction)
+### Listening to a correct sentence
 
-score = round(300 * stars / 3) + 50 * unused_distractors + (50 if readBonus)
+For each row that passes, the endpoint adds `sentence_voice`, if voice is configured and the tutor
+daily limit is above zero:
+
+```json
+{"ticket": "<signed string>", "expires": 1796000000, "transcript": "Ich warte auf den Bus.", "lang": "de"}
 ```
 
-| Stars | Score from stars | Bonus |
-| --- | --- | --- |
-| 3 | 300 | +50 for each distractor not used |
-| 2 | 200 | same |
-| 1 | 100 | same |
+The transcript is the authored `target` sentence of that row, never what the client sent. Failed rows
+never get a ticket. The web client shows a "Nghe" button; it calls `POST /api/misaki/voice` with the
+ticket. Issuing a ticket costs nothing; playing it uses the shared tutor quota. Details:
+[misaki-chat.md](misaki-chat.md#listening-to-a-reply).
 
-Plus **+50 "Đọc code"** (`PREDICT_BONUS`) once per level for reading a not-yet-correct program right.
-Predicting the goal output earns nothing, because it is shown on screen, and neither does predicting a
-board that already ran, because its output was just shown. The bonus (50) is smaller than one star
-(100), so failing on purpose to earn it never pays. It is added only when the level is passed, and
-the result receipt shows it as `read_code`.
+## 4. Sentence breakdown (trace)
 
-The first hint button says "tối đa 2 sao", later ones "tối đa 1 sao", matching the rules. Stars and
-score are stored per level as the best seen (`recordRowsResult`). A level unlocks when the previous
-one has at least 1 star. Hints reset (the visible list) when the error group changes, but
-`hintsMax` is never reset, so a learner cannot get stars back by switching groups. Replaying a level
-may only raise stars and score. The strip shows the sum of the best scores. Practice runs and twist
-runs do not record anything.
+With `"trace": true` the response also has `trace: {"steps": [...], "truncated": false}`. There is one
+step per phrase the checker found, row by row:
 
-## 11. How to add a level
+```json
+{"row": 0, "code": "auf den Bus", "scope": null,
+ "bindings": {"vai trò": "cụm giới từ", "cách": "Akkusativ", "giống": "der", "số": "số ít"},
+ "output": ""}
+```
 
-1. Create `backend/content/levels/r6.yaml` using the schema in section 1. Use ids `t1..tn`; every
-   token needs `w` (1 to 3), `topic` and `is_distractor`.
-2. Design the board so the canonical solution fits: for each solution row,
-   `indent + sum(w of tokens) <= cols`, and rows <= `rows`. Keep 2 to 4 distractors (the tests assert
-   this range) and make sure each distractor leads to a *wrong* result, not another valid solution.
-3. Fill `required_constructs`, `expected_output`, `twist_output` (choose a one-token swap that
-   passes and prints it), `practice`, three `hints` and `group_hints` for at least
-   `output_mismatch`, `wrong_order`, `bad_indent`, `missing_construct` (add `missing_colon` if the
-   level uses a colon token).
-4. Pick `order` after the existing levels; the client unlocks levels in `order`.
-5. Restart the server (levels are cached at first use).
-6. Update tests: `LEVELS` and the listing assertions in `tests/test_rows.py`
-   (`test_levels_listing` checks the exact id and concept list), add the level to the
-   parametrised twist and practice tests (`tests/test_learning_features.py`) and, if relevant, to
-   `DISTRACTOR_CASES`.
-7. Frontend: nothing is required for the select screen (it reads `/api/rows/levels`). The practice
-   shortcuts in `frontend/js/main.js` (`PRACTICE_LEVEL`, and a special case for `r4`) name levels
-   explicitly; update them if the new level should be a practice target. The mock data in
-   `frontend/js/mock-rows.js` only has the original five levels.
-8. The Dockerfile and `.dockerignore` already include `backend/content/levels/*.yaml`.
+`bindings` has the role (subject, verb, object, second object, reflexive pronoun, prepositional
+phrase, adverb, separable part, infinitive), and the case, gender (as the article) and number when
+they apply. The keys are in the request's language. `scope` and `output` are kept for the old shape.
+The web client shows the steps in the "Phân tích câu" panel and lets the learner step with the keycaps
+or the arrow keys.
 
-## 12. Open questions
+## 5. Practice boards
 
-- The contract (`docs/api-contract.md`) does not list `twist_output` and `predictions` in the
-  `GET /api/rows/levels/{id}` response, but the server returns them and the client depends on them.
-- `rows.public_level` indexes `lv["indent_cols"]` directly while the client has a default of 2; a
-  level file without `indent_cols` would raise a `KeyError`.
-- Twist: the position-set check is made after running the board, so the error message for an
-  unrelated bad payload is the assembly error, not "Thay đúng một mảnh". Probably harmless.
-- `unused_distractors` in a twist response has no meaning.
-- Stars and score are client-computed and stored in `localStorage`; they are not verifiable on the
-  server.
-- The spec (section 7) describes Beginner levels only; levels have no `level` (beginner / intermediate
-  / advanced) field, and the start-screen level choice only affects Code Rescue.
+`GET /api/rows/levels/{id}/practice` returns `{"rows": [...]}`: the authored solution with one tile
+swapped for a distractor (`practice: {replace, with}`). It always fails on the swapped tile's row (for
+`d1`, *dem* instead of *den*). A scene without `practice` returns 422. The practice screen
+("Luyện theo lỗi") offers it as "Phân tích câu" and "Sửa lỗi trên bàn"; practice runs do not write stars
+or mistake history. See [frontend.md](frontend.md#the-practice-screen).
+
+## 6. Hint endpoints
+
+- `GET /api/rows/levels/{id}/hint?level=1|2|3[&error_group=<group>]` returns authored text,
+  `{"level": 1, "text": "...", "source": "canned"}`. `error_group` is one of the eight checker groups
+  (all except `empty`); without it you get the scene's general hint.
+- `POST /api/rows/levels/{id}/hint?level=1|2|3` takes the board (`{rows, trace_step?, review?,
+  previous_rows?, preview?}`). The server **re-runs the board itself**:
+  - passing board and not `review`: returns the authored hint, no tutor call;
+  - failing board: calls the tutor with task `coach`. The context is the sentence evidence of the failing
+    row plus all rows, the scene goal, `hint_level`, `tier` (a deprecated copy of `hint_level`) and the
+    authored hint as `reference`. The fallback is that authored hint. `trace_step` (zero-based, must exist in
+    the breakdown, else 422) adds `current_phrase` to the context;
+  - `review: true` (the "Hỏi Misaki" button after a pass): task `explain`, with `next_step` and, when
+    `previous_rows` failed, `previous_attempt`. The fallback is the checker message, plus "try another
+    scene" on a pass.
+
+  The response is `{level, text, source: "ai" | "canned"}`.
+- The tutor never changes `passed`, stars or score. Prompts and safety rules:
+  [ai-tutor.md](ai-tutor.md), [validator-and-safety.md](validator-and-safety.md).
+
+Input limits: 30 rows, 30 tokens per row, token id 40 characters, `level` 1 to 3.
+
+## 7. Stars and score
+
+Computed in the browser (`rows-game.js`) and saved in `localStorage`; the server does not know them.
+
+- Stars: 3 for a pass on the first check with no hint. 2 for a pass within 3 checks using at most hint 1.
+  Otherwise 1. A pass is always at least 1 star.
+- Score for a scene: `round(300 x stars / 3) + 50 x unused distractor tiles`.
+- Hints cap the stars as you open them: hint 1 caps at 2 stars, hint 2 or 3 at 1 star. The button says so.
+- A scene unlocks when the one before it has at least 1 star.
+- Progress is stored as `{"d1": {"stars": 3, "score": 400}}` under `syntaxstack.rows.progress`. Practice
+  boards write nothing.
+
+## 8. How to add a scene
+
+1. Copy an existing scene file to `backend/content/levels/d6.yaml`. Keep `kind: satz`, 3 rows and
+   `cols: 10` (the board layout is tuned for them).
+2. Write the sentences with words the lexicon has (`backend/content/lexicon/`). Add missing nouns,
+   verbs or frames to the lexicon first; every new entry needs a German-speaking reviewer.
+3. For each row write `check`, `target`, `verb` and the solution row. Add distractors: other articles,
+   the wrong preposition, the wrong verb form. Every swap of a distractor into the solution must fail;
+   `test_every_distractor_swap` runs all of them.
+4. Write 3 `hints` (concept, direction, specific) in both languages. Add `group_hints` only for groups
+   where the generic hints are not good enough.
+5. Add the `practice` swap.
+6. Restart the server (scenes are cached on first use) and run `python -m pytest -q`. If you add a
+   scene, update the id list in `tests/test_satz.py` and the practice mapping in `frontend/js/main.js`
+   (`PRACTICE_LEVEL`).
+
+Authored German must be checked by a German-speaking reviewer before it goes to learners. That review
+is planned for later (see [deutsch-plan.md](deutsch-plan.md)).
+
+## 9. Removed features
+
+The Python version had prediction of the output, "twist" (change one tile), teach-back, and
+explain-prediction. They were removed with the Python content. Their endpoints no longer exist: a `POST` to
+`/api/rows/levels/{id}/twist`, `.../teach-back` or `.../explain-prediction` now answers 405 (the static
+file mount catches the path). The list of all removed endpoints is in
+[api-contract.md](api-contract.md#removed-endpoints).
+
+## 10. Open questions
+
+- The response still carries the Python-era fields `actual_output`, `expected_output`, `code`,
+  `prediction` and `trace.scope`. They are harmless; removing them would change the contract.
+- `docs/deutsch-misaki-report.md` (step 4) says satz teach-back is allowed. The code has no teach-back
+  endpoint any more (removed in step 5); the report is history.
+- The coach context includes the scene's authored `check` goal, which names the expected preposition and
+  nouns. The prompts tell Misaki not to give the answer when the solution is not revealed, but that is a
+  prompt rule, not a server guarantee.
+- Scene text and hints have not been reviewed by a German teacher yet.

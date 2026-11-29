@@ -1,24 +1,28 @@
 #!/usr/bin/env bash
-# Pull the latest commit of the GitHub branch and redeploy the game when it changed.
+# Pull the latest Satz Stack commit and redeploy only the satz-stack Compose project.
 #
-#   deploy/update.sh            update only if origin/<branch> moved (what cron runs)
-#   deploy/update.sh --force    rebuild and restart even if nothing changed
+#   bash /opt/stacks/satz-stack/deploy/update.sh          update if origin/<branch> moved (cron)
+#   bash /opt/stacks/satz-stack/deploy/update.sh --force  rebuild and restart even if unchanged
 #
 # Untracked server files (.env with the tutor token, backend/data/review/...) are never touched.
 # If the new build does not answer /api/health within ~60 s, it rolls back to the previous commit.
 #
-# Env: SYNTAX_STACK_BRANCH (default main), SYNTAX_STACK_PORT (default 8000).
+# Env: SYNTAX_STACK_BRANCH (default main), SYNTAX_STACK_PORT (default 8001; shell or Compose .env).
+# Lock: /tmp/satz-stack-update.lock; cron log: ~/satz-stack-update.log.
 
 # Everything runs inside main() so bash has read the whole file before `git reset` can replace it.
 main() {
   set -euo pipefail
   cd "$(dirname "$(readlink -f "$0")")/.."
+  case "$PWD" in
+    /opt/stacks/syntax-stack|/opt/stacks/syntax-stack/*)
+      echo "Refusing to deploy from the live Syntax Stack directory: $PWD" >&2; return 1 ;;
+  esac
 
   local branch="${SYNTAX_STACK_BRANCH:-main}"
-  local port="${SYNTAX_STACK_PORT:-8000}"
   local force="${1:-}"
 
-  exec 9>"/tmp/syntax-stack-update.lock"
+  exec 9>"/tmp/satz-stack-update.lock"
   if ! flock -n 9; then echo "$(stamp) another update is already running"; return 0; fi
 
   git fetch --quiet origin "$branch"
@@ -30,24 +34,29 @@ main() {
   echo "$(stamp) updating ${old:0:12} -> ${new:0:12}"
   git reset --hard --quiet "$new"
 
-  if deploy "$new" && healthy "$port"; then
+  if deploy "$new"; then
     # (healthy tries every address the app may be bound to; see health_hosts)
     echo "$(stamp) deployed ${new:0:12}"
-    docker image prune -f >/dev/null 2>&1 || true
     return 0
   fi
 
   echo "$(stamp) new build is not healthy, rolling back to ${old:0:12}"
   git reset --hard --quiet "$old"
-  deploy "$old" && healthy "$port" && echo "$(stamp) rolled back to ${old:0:12}"
+  deploy "$old" && echo "$(stamp) rolled back to ${old:0:12}"
   return 1
 }
 
 stamp() { date '+%F %T'; }
 
 deploy() {
+  # Same port compose.yaml uses: environment, then .env, then 8001 (no newer-Compose-only flags).
+  local port="${SYNTAX_STACK_PORT:-}"
+  if [[ -z "$port" && -f .env ]]; then
+    port="$(grep -E '^[[:space:]]*SYNTAX_STACK_PORT=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"' \r" || true)"
+  fi
   # The commit id becomes the asset version stamped on every CSS/JS URL (see app/main.py).
-  SYNTAX_STACK_BUILD="${1:0:12}" docker compose up -d --build --remove-orphans
+  SYNTAX_STACK_BUILD="${1:0:12}" docker compose --project-name satz-stack up -d --build --remove-orphans &&
+    healthy "${port:-8001}"
 }
 
 # Where to look for /api/health: SYNTAX_STACK_HEALTH_HOST if set, the SYNTAX_STACK_BIND address the

@@ -2,6 +2,7 @@
 import { el } from './ui.js';
 import { icon } from './icons.js';
 import { misakiAvatar } from './misaki.js';
+import { markedTiles, genderLegend } from './gender.js';
 
 /** Title bar with a label tab (3px top border in the accent colour) and a small meta label on the right. */
 export function titleBar({ label, meta, check = false }) {
@@ -19,13 +20,18 @@ export function titleBar({ label, meta, check = false }) {
  */
 export function sentenceList(lines, { label = 'Câu đang ghép', extra = null } = {}) {
   const wrap = el('div', { class: 'sent-list', role: 'region', 'aria-label': label, lang: 'de' });
+  let marked = false;
   for (const item of lines) {
     const row = el('div', { class: 'sent-line ' + (item.cls || '') });
-    row.append(el('span', { class: 'sent-text', text: item.text || ' ' }));
+    if (item.marks?.size && item.parts?.length) { // passed row: noun tiles carry their gender mark
+      row.append(el('span', { class: 'sent-text' }, markedTiles(item.parts, item.marks)));
+      marked = true;
+    } else row.append(el('span', { class: 'sent-text', text: item.text || ' ' }));
     const more = extra ? extra(item) : null; // e.g. a per-sentence "Nghe" button
     if (more) row.classList.add('has-extra'), row.append(more);
     wrap.append(row);
   }
+  if (marked) wrap.append(genderLegend());
   return wrap;
 }
 

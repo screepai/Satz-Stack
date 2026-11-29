@@ -5,7 +5,7 @@ import { keycap } from './keycap.js';
 import { sfx } from './sound.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
-const capVar = (topic) => (topic === 'syntax' || !topic ? '#e6e0d2' : `var(--cap-${topic})`);
+const capVar = (topic) => (topic === 'syntax' || !topic ? 'var(--neutral-cap)' : `var(--cap-${topic})`);
 
 export class RowsBoard {
   /** handlers: { getState, onPlace(id,row,col), onRemove(id), onHint(text) } */

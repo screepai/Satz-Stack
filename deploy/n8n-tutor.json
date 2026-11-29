@@ -1,6 +1,6 @@
 {
-  "id": "syntaxStackTutor",
-  "name": "Syntax Stack Tutor",
+  "id": "satzStackTutor",
+  "name": "Satz Stack Tutor",
   "active": false,
   "nodes": [
     {
@@ -12,18 +12,17 @@
         0,
         0
       ],
-      "webhookId": "d732bbb3-fafb-45ec-808a-4002c168f5bd",
+      "webhookId": "2cf7169e-7548-4822-954b-f8f88e9527d6",
       "parameters": {
         "httpMethod": "POST",
-        "path": "syntax-stack-tutor",
+        "path": "satz-stack-tutor",
         "authentication": "headerAuth",
         "responseMode": "responseNode",
         "options": {}
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "syntaxStackTutorHeader",
-          "name": "Syntax Stack Tutor Webhook"
+          "name": "Satz Stack Tutor Webhook"
         }
       }
     },

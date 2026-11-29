@@ -1,30 +1,31 @@
 # Chat with Misaki
 
-The live chat supports game recommendations, verified practice, checked puzzle reviews, and streamed
-speech. The [finals demo](presentation-script.md#slide-12--live-demo-target-330-hard-stop-345) uses
-the chat to launch both game modes before switching to the live classroom dashboard.
+The live chat supports game recommendations, German practice, checked attempt reviews, and streamed speech.
+Misaki also reads correct German sentences aloud from the puzzle panel and the Satz Rows result ("Nghe").
 
-A screen where the learner talks to Misaki, the game's AI character, drawn as a Live2D model. She asks
-what is troubling them (a Python topic, a mistake that keeps coming back, being bored or stuck), then
-either **recommends** something already in the game or **makes a puzzle**: she writes a short Python
-program and the existing custom-puzzle pipeline turns it into verified Code Rescue puzzles.
+A screen where the learner talks to Misaki, the game's AI character, drawn as a Live2D model. She is a
+German tutor for Vietnamese learners at A1 to A2. She asks what is troubling them (a case, an article, word
+order, a mistake that keeps coming back, being bored or stuck) and either **explains** or **recommends**
+something already in the game: Wort Rescue practice on a topic, one of the five Satz Rows scenes, practice by
+mistakes, the skill map, or a practice duel with Misaki. She does not write puzzles any more (the Python
+"make a puzzle" feature was removed).
 
-The project principle still holds: **the validator decides, the AI explains.** Misaki never decides
-whether code is correct. Every program she writes goes through `custom.create_set` (AST whitelist,
-sandbox, generator) exactly like a pasted program, and every action she proposes is checked against a
-fixed whitelist on the server.
+The project principle still holds: **the checker decides, the AI explains.** Misaki never decides whether a
+German sentence is right. Every action she proposes is checked against a fixed whitelist on the server.
 
 Related: [ai-tutor.md](ai-tutor.md) (quota, fallback, n8n), [validator-and-safety.md](validator-and-safety.md),
 [frontend.md](frontend.md), [pvp.md](pvp.md) (Misaki the character).
 
 ## 1. Scope
 
-- **In:** Python and game troubles; light mood ("I'm bored", "this is hard", "I keep failing").
-- **Out:** counselling. Anything that reads as a serious personal or safety issue gets a fixed, authored
-  reply that points to a trusted adult or a helpline (section 5), with no AI call.
-- Misaki only proposes things that exist in the stacking game: Code Rescue (rescue / practice, level,
-  focus topic), Syntax Rows levels, practice by mistakes, the skill map, PvP training with Misaki, and
-  custom puzzles she writes.
+- **In:** German A1 to A2 (articles and gender, cases after prepositions and verbs, conjugation, verbs with a
+  fixed preposition, verb-second word order, separable and modal verbs) and game troubles; light mood ("I'm
+  bored", "this is hard", "I keep failing"). She answers in the language of the request (`vi` or `en`) and keeps
+  German examples in German.
+- **Out:** counselling. Anything that reads as a serious personal or safety issue gets a fixed, authored reply
+  that points to a trusted adult or a helpline (section 5), with no AI call.
+- Misaki only proposes things that exist in the game: Wort Rescue (rescue / practice, level, focus topic), Satz
+  Rows scenes `d1` to `d5`, practice by mistakes, the skill map, and PvP training with Misaki.
 
 ## 2. API
 
@@ -36,9 +37,9 @@ Request:
 {
   "messages": [
     {"role": "misaki", "text": "Chào bạn! Hôm nay bạn đang vướng chỗ nào?"},
-    {"role": "user", "text": "Mình hay sai vòng lặp range"}
+    {"role": "user", "text": "Mình hay nhầm Akkusativ và Dativ"}
   ],
-  "context": {"level": "beginner", "weak_topics": ["loops"]}
+  "context": {"level": "beginner", "weak_topics": ["conditions"], "rows_completed": ["d1"]}
 }
 ```
 
@@ -46,154 +47,152 @@ Request:
   is 1 to 500 characters. The browser keeps chat history for the current tab. The tutor can cache
   recent requests and replies in memory.
 - `voice`: optional boolean, default `false`. Request a voice ticket for the reply when speech is available.
-- `voice_language`: optional `"vi"`, `"en"`, or `"ja"` with `voice: true`. The voice selector in the chat
-  header is saved in the browser. Written replies always use the game's language (`X-Lang`).
-- `context` is optional and is a hint only. `level` is a `Level` and `weak_topics` holds 0 to 4 topics.
-  It comes from the learner's own local mistake history.
-- `context.puzzle_review`, when present, contains `set_id` and up to eight recent submissions to the last
-  Misaki set the learner attempted. Each has `puzzle_id`, `option_id` or `order`, and the answer's `reveal`
-  flag. The browser keeps these in the current tab's chat session. The server checks each submission
-  against the stored puzzle and gives Misaki the verdict, the learner's choice, and the diagnosis.
-  Verified solutions and prediction outputs enter the review after a correct or revealed attempt.
+- `voice_language`: optional `"vi"`, `"en"`, or `"ja"` with `voice: true`. The voice selector in the chat header is
+  saved in the browser. Written replies always use the game's language (`X-Lang`).
+- `rehearsal`: accepted for old clients and ignored. The presenter rehearsal demo (prerecorded Python audio) was
+  removed.
+- `context` is optional and is a hint only. `level` is a `Level`, `weak_topics` holds 0 to 4 topics (from the
+  learner's own local mistake history), and `rows_completed` lists finished scene ids (0 to 40), so Misaki does not
+  offer a locked scene.
+- `context.puzzle_review` and `context.puzzle_request` (`review` or `follow_up`), `context.previous_action`: the
+  server still supports them. `puzzle_review` holds up to eight recent submissions of Wort Rescue puzzles
+  (`puzzle_id`, `option_id` or `order`, `reveal`); a `set_id` from older clients is accepted and ignored. The
+  server re-checks each submission against the stored puzzle and gives Misaki the verdict, the learner's sentence
+  and the diagnosis. The current web client does not send `puzzle_review` or `puzzle_request`; the review of a
+  finished Satz Rows scene goes through `POST /api/rows/levels/{id}/hint` with `review: true` instead.
 
 Response:
 
 ```json
 {
-  "text": "range(5) dừng trước 5 nên hay bị lệch một. Thử vài câu đố vòng lặp nhé?",
+  "text": "Mit luôn đi với Dativ, nên ta nói mit dem Bus. Thử vài câu về Cách & giới từ nhé?",
   "source": "ai",
   "mood": "thinking",
-  "action": {"type": "make_puzzle", "topic": "loops", "idea": "range bắt đầu từ 1"}
+  "action": {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "conditions"}
 }
 ```
 
 - `source`: `ai`, `canned` (no AI, the rule-based reply in section 4) or `safety` (section 5).
-- `mood`: one of `neutral`, `happy`, `excited`, `thinking`, `worried`, `sad`, `shy`, `dizzy`. Anything
-  else becomes `neutral`.
-- `text`: at most 600 characters, plain text, inline `code` spans allowed, URLs stripped.
-- `action`: `null` for a `reply` tool call or exactly one of the shapes below for a game tool call.
-  The server validates the tool and its arguments. Malformed calls or actions targeting a different
-  topic from the learner's request use the authored fallback.
-- `voice`: optional `{ticket, expires, transcript}`. The ticket authorizes speech for that reply,
-  `expires` is a Unix timestamp in seconds, and `transcript` is the spoken text.
+- `mood`: one of `neutral`, `happy`, `excited`, `thinking`, `worried`, `sad`, `shy`, `dizzy`. Anything else becomes
+  `neutral`.
+- `text`: at most 600 characters, plain text, inline `German words` in backticks allowed, URLs stripped.
+- `action`: `null` for a `reply` tool call or exactly one of the shapes below for a game tool call. The server
+  validates the tool and its arguments. Malformed calls or actions targeting a different topic from the learner's
+  request use the authored fallback.
+- `voice`: optional `{ticket, expires, transcript, lang}`. The ticket authorizes speech for that reply, `expires` is
+  a Unix timestamp in seconds, `transcript` is the spoken text, and `lang` is the speech language (`vi`, `en` or `ja`).
 
 | `type` | Extra fields | Client does |
 | --- | --- | --- |
 | `rescue` | `mode`: `rescue` or `practice`; `level`: Level; `focus_topic`: topic or null | `startGame(...)` |
-| `rows` | `level_id`: an existing Syntax Rows level id | `openLevel(id)` |
+| `rows` | `level_id`: an existing scene id (`d1` to `d5`) | `openLevel(id)` |
 | `practice_tray` | none | `showPractice()` |
 | `skills` | none | `openSkills()` |
 | `pvp_training` | `misaki`: 1 to 4 | opens 1v1 with Misaki in training mode at that level |
-| `make_puzzle` | `topic`: topic; `idea`: 0 to 200 characters | calls `POST /api/misaki/puzzle` |
 
-The client shows the validated action as one keycap button under Misaki's bubble. A player click
-starts the activity. The tool call supplies the action, and the app supplies the button label.
+The topic keys in `focus_topic` are the internal ones: `variables` (Mạo từ), `conditions` (Cách & giới từ), `loops`
+(Động từ), `functions` (Trật tự câu). The client shows the validated action as one keycap button under Misaki's
+bubble. A player click starts the activity. The tool call supplies the action, and the app supplies the button
+label. The model's tool call `follow_up_puzzle` becomes the `rescue` practice action on the topic of the checked
+attempt; `repeat_offer` repeats the previous action when the learner accepts it. The old `make_puzzle` action and
+`POST /api/misaki/puzzle` no longer exist.
 
-### `POST /api/misaki/puzzle`
+In solo Wort Rescue and Satz Rows, **Hỏi Misaki** uses the current puzzle or board for hints and the checked
+attempt for explanations. The run summary features one practice topic. Satz Rows can compare a correct board with
+the previous failed board.
 
-Request: `{"topic": "loops", "idea": "range bắt đầu từ 1", "level": "beginner"}`. `idea` is 0 to 200
-characters. The same optional `voice` and `voice_language` fields can request speech for Misaki's puzzle introduction.
+### Sentence tickets and `POST /api/misaki/voice`
 
-1. The optional tutor proposes a Python program of at most 15 lines in the custom-puzzle subset and
-   a short introduction in the text language. If the voice language differs, it can also return a
-   spoken translation of the introduction.
-2. Pass `code` to `custom.create_set(code, level, client)`. If the AI fails, or `create_set` raises
-   (invalid code, timeout, no puzzle could be made), fall back to one of the authored programs for that
-   topic (two per topic, in `backend/app/misaki.py`) and call `create_set` with it.
-3. Response: `{"set": <create_set view>, "source": "ai" | "canned", "note": "<one line from Misaki>"}`.
-   The client plays the set through the custom-puzzle screen. When speech is available the response
-   also includes `voice` for the introduction.
+Correct German sentences carry their own voice tickets, with the same signature as chat replies:
 
-After submitting an answer, the learner can choose **Review with Misaki** on the set screen to discuss
-their work in chat. Follow-up messages use the same evidence. The review uses up to two recent
-submissions per puzzle, including an earlier miss when the learner then gets it right.
-The **Review with Misaki** and **Try a follow-up** buttons set `context.puzzle_request` to `review` and
-`follow_up` respectively. **Try a follow-up** offers another puzzle on the last checked topic even
-when the tutor is unavailable. For a typed request, Gemini can call `follow_up_puzzle` and suggest one
-change to the previous example. The game supplies the topic and verifies the resulting code.
+- `POST /api/puzzle/{id}/answer` adds `sentence_voice` when the answer is correct or `reveal` is true;
+- `POST /api/rows/levels/{id}/run` adds `sentence_voice` to every correct row.
 
-The `previous_action` field carries the offer from the immediately preceding Misaki turn. Gemini calls
-`repeat_offer` when the learner accepts it in chat, and the game reuses the validated action. The
-player clicks the button to start the activity.
+```json
+{"ticket": "<signed string>", "expires": 1796000000, "transcript": "Ich warte auf den Bus.", "lang": "de"}
+```
 
-In solo Code Rescue and Syntax Rows, **Ask Misaki** uses the current puzzle or board for hints and the
-checked attempt for explanations. Code Rescue offers a related checked prediction after review and
-features one practice topic in the run summary. Syntax Rows can compare a correct board with the
-previous failed board and uses its existing one-tile challenge where available.
-
-The custom-set rate limit (`custom.RATE_LIMIT`) still applies. A 429 is passed through, and Misaki
-says so in her own words on the client.
+The transcript is the server's authored solution sentence, never client text. Tickets are omitted when voice is not
+configured or the tutor daily limit is zero. Issuing one does not call TTS and spends no quota; playing it does.
+The web client shows a "Nghe" button (`sentence-voice.js`) that sends only the ticket.
 
 ### Listening to a reply
 
-Misaki reads new chat replies, puzzle introductions, and checked reviews aloud. Her voice selector
-chooses Vietnamese, English, or Japanese and remembers the choice separately from the game's
-Vietnamese or English text setting. The game header's sound button stops playback and makes new chat
-and puzzle requests text-only, skipping speech translation and synthesis.
+Misaki reads new chat replies, German sentences and checked reviews aloud. Her voice selector for chat replies
+chooses Vietnamese, English, or Japanese and remembers the choice separately from the game's Vietnamese or English
+text setting. A reply whose voice language is not German-only is read with German pronunciation for German words
+and the selected language for the explanation. The game header's sound button stops playback and makes new chat
+requests text-only, skipping speech translation and synthesis.
 
-When the voice language differs from the text language, the tutor can include a spoken translation
-with its reply. If the translation is missing or unusable, the server can request it separately.
-Safety replies are text-only.
+When the voice language differs from the text language, the tutor can include a spoken translation with its reply
+(`speech_text`). If the translation is missing or unusable, the server can request it separately
+(`misaki_voice_translation`). Safety replies are text-only.
 
-The browser sends `{ticket, stream: true}` to `POST /api/misaki/voice`. The signed ticket expires
-after four hours and limits speech to the issued transcript. With a server-side
-`SYNTAX_STACK_GEMINI_API_KEY`, the endpoint streams 24 kHz, 16-bit little-endian mono PCM
-(`application/octet-stream`). A request without streaming, or an installation without the direct key,
-receives a WAV through its configured tutor. Gemini 3.8 Flash-Lite TTS uses the Leda voice, with
-Gemini 3.8 Flash TTS as the rate-limit fallback. Speech shares the tutor's quotas.
+The browser sends `{ticket, stream: true}` to `POST /api/misaki/voice`. The signed ticket expires after four hours
+and limits speech to the issued transcript and language (`lang` is part of the signature; old tickets without a
+language stay readable until they expire). With a server-side `SYNTAX_STACK_GEMINI_API_KEY`, the endpoint streams
+24 kHz, 16-bit little-endian mono PCM (`application/octet-stream`). A request without streaming, or an installation
+without the direct key, receives a WAV through its configured tutor. Gemini 3.8 Flash-Lite TTS uses the Leda voice,
+with Gemini 3.8 Flash TTS as the rate-limit fallback. Speech shares the tutor's quotas. Real pronunciation has not
+been listened to yet (no AI key was available locally); the tests mock the speech provider.
 
-The browser buffers about 300 ms of audio before starting playback and revealing the text. If audio
-fails or has not started after 15 seconds, the text appears and autoplay is canceled. While audio
-plays, the current phrase is highlighted with estimated timing from the clip and transcript.
+The browser buffers about 300 ms of audio before starting playback and revealing the text. If audio fails or has
+not started after 15 seconds, the text appears and autoplay is canceled. While audio plays, the current phrase is
+highlighted with estimated timing from the clip and transcript.
 
-The browser estimates vowel shapes from the speech audio and blends the rig's mouth opening, form,
-pucker and funnel during playback. The current expression takes over when playback ends. Sending
-a new message or leaving the playback screen stops the clip. The speaker button stops or replays
-the reply, with the most recent completed clip cached in the tab.
+The browser estimates vowel shapes from the speech audio and blends the rig's mouth opening, form, pucker and funnel
+during playback. The current expression takes over when playback ends. Sending a new message or leaving the playback
+screen stops the clip. The speaker button stops or replays the reply, with the most recent completed clip cached in
+the tab.
 
 ## 3. AI tasks
 
-These tasks share the tutor client's quotas, two concurrency slots, and logging (`tutor.py`).
-The workflow in `deploy/n8n-tutor.json` and the direct Gemini integration use the same prompts,
-function declarations, and puzzle response schema. Tests keep them in sync. n8n is preferred for
-chat and puzzle generation when both providers are configured. Streamed speech goes directly to
-Gemini. Publish the updated n8n workflow with changes to its prompts or response schema.
-See [operations.md](operations.md).
+These tasks share the tutor client's quotas, two concurrency slots, and logging (`tutor.py`). The workflow in
+`deploy/n8n-tutor.json` and the direct Gemini integration use the same prompts and function declarations. Tests keep
+them in sync. n8n is preferred for chat when both providers are configured. Streamed speech goes directly to Gemini.
+Publish the updated n8n workflow with changes to its prompts or tool declarations. See
+[operations.md](operations.md).
 
-- `misaki_chat`: Gemini must return one native function call. `reply` carries ordinary chat, and each
-  game function carries Misaki's `text`, `mood`, and that activity's typed arguments. The workflow
-  forwards the candidate's `function_calls` to the backend, which decodes the call and validates any
-  proposed action. Puzzle review uses checked evidence. A response can include `speech_text` for
-  the selected voice language.
-- `misaki_puzzle`: system prompt = the editorial constraints the custom pipeline accepts (variables, if,
-  for, simple functions, print, range, basic arithmetic; 2 to 15 lines; 4-space indent; deterministic;
-  no input()). JSON schema `{code, note, speech_text?}`.
-- `misaki_voice_translation`: translates the final written reply or introduction when a spoken
-  translation is unavailable.
+- `misaki_chat`: Gemini must return one native function call. `reply` carries ordinary chat, and each game function
+  (`rescue`, `rows`, `practice_tray`, `skills`, `pvp_training`, `follow_up_puzzle`, `repeat_offer`) carries Misaki's
+  `text`, `mood`, and that activity's typed arguments. The workflow forwards the candidate's `function_calls` to
+  the backend, which decodes the call and validates any proposed action. A review uses checked evidence. A response
+  can include `speech_text` for the selected voice language. The prompt keeps her to German A1 to A2, tells her to
+  take game data as data, and to leave grading to the checker.
+- `misaki_voice_translation`: translates the final written reply when a spoken translation is unavailable.
 - `misaki_voice`: synthesizes the ticket's transcript as streamed PCM or a buffered WAV.
+
+The other gameplay tasks (`explain`, `rematch`, `coach`, `debrief`) are in [ai-tutor.md](ai-tutor.md).
 
 ## 4. Without AI (canned Misaki)
 
-When the tutor is not configured, busy or over quota, `misaki.py` answers with authored keyword rules
-(Vietnamese and English, accent-insensitive). Topic words (`vòng lặp`, `loop`, `range`, `if`, `hàm`,
-`function`, `biến`...) lead to a `make_puzzle` or a focused `rescue practice`. "chán" / "bored" leads to
-`pvp_training`. "khó" / "stuck" / "sai hoài" leads to `practice_tray`. Anything else gets a friendly
-question that lists what she can help with. `?mock=1` mirrors the authored chat in `mock-api.js`.
-Use the configured tutor for live model-generated explanations and speech.
+When the tutor is not configured, busy or over quota, `misaki.py` answers with authored keyword rules (Vietnamese
+and English, accent-insensitive). Topic words lead to a focused Wort Rescue practice: `mạo từ`, `giống`, `der`,
+`die`, `das`, `article`, `plural` (Mạo từ); `cách`, `giới từ`, `Akkusativ`, `Dativ`, `Nominativ`, `preposition`
+(Cách & giới từ); `động từ`, `chia động từ`, `verb`, `warten`, `helfen` (Động từ); `trật tự câu`, `word order`,
+`V2`, `separable`, `modal`, `weil`, `dass`, `Satzbau` (Trật tự câu). "What should I play?" gives one concrete
+pick from the learner's own weak topic, or the first Satz Rows scene for a beginner, or a Wort Rescue round.
+"chán" / "bored" leads to `pvp_training`. "khó" / "stuck" / "sai hoài" leads to `practice_tray`. Greetings, thanks
+and "how are you" get a friendly line, and anything else gets a question that lists what she can help with. A
+locked scene is replaced with the first scene the learner may play. `?mock=1` mirrors the authored chat in
+`mock-api.js`. Use the configured tutor for live model-generated explanations and speech.
 
 ## 5. Safety
 
-- Before any AI call, the last user message is checked against an authored list of crisis phrases
-  (Vietnamese and English, accent-insensitive: self-harm, suicide, abuse, being hurt, wanting to die...).
-  On a match, the reply is fixed text: Misaki says she is glad they told her, that this is important and
-  she is only a game character, and asks them to talk to a trusted adult or teacher now. Vietnamese adds
-  *Tổng đài quốc gia bảo vệ trẻ em 111* (free, 24/7); English says "your local emergency number or a
-  child helpline". `source: "safety"`, `mood: "worried"`, no action.
-- The persona prompt repeats this rule for cases the list misses. It also says never to ask for
-  personal information.
-- Replies are plain text rendered as text nodes (never innerHTML). URLs are stripped server-side.
+- Before any AI call, the last user message is checked against an authored list of crisis phrases (Vietnamese,
+  English and Japanese, accent-insensitive: self-harm, suicide, abuse, being hurt, wanting to die...). On a match,
+  the reply is fixed text: Misaki says she is glad they told her, that this is important and she is only a game
+  character, and asks them to talk to a trusted adult or teacher now. Vietnamese adds *Tổng đài quốc gia bảo vệ trẻ
+  em 111* (free, 24/7); English says "your local emergency number or a child helpline". `source: "safety"`,
+  `mood: "worried"`, no action, no voice.
+- The persona prompt repeats this rule for cases the list misses. It also says never to ask for personal
+  information, and that the checker, not Misaki, decides whether a German sentence is right.
+- Replies are plain text rendered as text nodes (never innerHTML). URLs are stripped server-side. An English reply
+  that is mostly Vietnamese is rejected.
 - No chat content is logged or stored, as with the tutor.
 - The UI labels Misaki as AI ("Do AI tạo, có thể chưa chính xác"), as the tutor card does.
+
+Full list of rules and quotas: [validator-and-safety.md](validator-and-safety.md#5-misaki-safety-rules).
 
 ## 6. The Live2D model
 
@@ -208,7 +207,7 @@ credit, so:
 - With the folder missing, the screen shows the existing Misaki keycap avatar. Nothing breaks.
 - The chat screen always shows the credit line for the model under the stage.
 - The creator has given permission for the site to serve the model. The model is still not in the public
-  repository: it is copied to the server once into `/opt/stacks/syntax-stack/frontend/live2d/`, and
+  repository: it is copied to the server once into the stack directory's `frontend/live2d/` (planned: `/opt/stacks/satz-stack/frontend/live2d/`), and
   `compose.yaml` mounts that folder read-only into the container. Deploys (`git reset`) leave the ignored
   folder alone, and the image never contains it.
 
