@@ -208,6 +208,8 @@ svg, img { -webkit-user-drag: none; }
   pointer-events: none;
   white-space: nowrap;
 }
+/* "SVO" is the only three-capital label; the 800-weight face is wider than the old mono, so it gets a smaller size. */
+.key.t-functions .legend { font-size: clamp(9px, calc(var(--u, 40px) * 0.27), 16px); letter-spacing: -0.02em; }
 .legend-c { position: static; translate: none; margin: auto; max-width: none; text-align: center; }
 
 /* ---------- topic colourways: cap = fill, legend = text ---------- */

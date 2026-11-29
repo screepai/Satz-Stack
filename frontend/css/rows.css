@@ -101,7 +101,7 @@
 .rk { --kw: calc(var(--u) * var(--w, 1) + var(--gap) * (var(--w, 1) - 1)); height: var(--kh); }
 .rk { touch-action: none; }
 .rk .cap-top { align-items: center; justify-content: center; padding: 0 2px; overflow: hidden; }
-.rk .legend { position: static; translate: none; translate: none; font-size: clamp(8.5px, calc((var(--kw) - 6px) / (var(--ch, 4) * 0.68)), 14px); font-weight: 600; letter-spacing: 0; padding: 0 1px; }
+.rk .legend { position: static; translate: none; translate: none; font-size: clamp(8.5px, calc((var(--kw) - 8px) / (var(--ch, 4) * 0.72)), 14px); font-weight: 600; letter-spacing: 0; padding: 0 1px; }
 .rows-board .rk { z-index: 2; width: auto; min-width: 0; }
 .rows-tray .rk { width: var(--kw); flex: none; }
 .rk.dragging { opacity: 0.3; }
