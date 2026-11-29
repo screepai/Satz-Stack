@@ -120,14 +120,11 @@ Final full backend run: **1,425 passed, 1 warning in 173.34 seconds**, including
 German acceptance tests**. The warning is the existing Starlette/httpx deprecation. From `backend/`:
 
 ```powershell
-$env:PYTHONPATH = (Join-Path (Get-Location) '.test-support-de')
-.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider -p pytest_temp_de --basetemp=.test-tmp-misaki-step4-finished
+.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider
 ```
 
-The named temp folder is `backend/.test-tmp-misaki-step4-finished`. Tests use the existing local
-`backend/.test-support-de/pytest_temp_de.py` workaround because Python 3.14's mode-0700 temporary
-directories are inaccessible in this Windows sandbox. A direct Node smoke check of the n8n flow's
-German/Python prompt/tool selection and German voice instructions also passed.
+A direct Node smoke check of the n8n flow's German/Python prompt/tool selection and German voice
+instructions also passed.
 
 One earlier full run had a PvP training timeout with exhausted Debug variants in its logs
 (`test_training_matches_never_count_or_unlock`): 1,424 passed, 1 failed. That test passed in isolation
