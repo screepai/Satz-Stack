@@ -1,4 +1,4 @@
-"""Ranked Code Rescue runs, the leaderboard and races. Contract: docs/ranked-and-race.md.
+"""Ranked Wort Rescue runs, the leaderboard and races. Contract: docs/ranked-and-race.md.
 
 Trust model: the server never accepts a score. A run gets a server-chosen seed; the pieces are dealt from it
 (``rescue_engine``), every puzzle is picked by the server (deterministically from the seed) and recorded, as
@@ -26,10 +26,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from . import bank, custom, nicknames, rescue_engine, rooms
+from . import bank, nicknames, rescue_engine, rooms
 from .i18n import tr
 
-DB_PATH = Path(os.environ.get("SYNTAX_STACK_RANKED_DB", custom.DB_PATH.parent / "ranked.sqlite"))
+DB_PATH = Path(os.environ.get("SYNTAX_STACK_RANKED_DB", Path(os.environ.get("SYNTAX_STACK_CUSTOM_DB", Path(__file__).resolve().parents[1] / "data" / "custom.sqlite")).parent / "ranked.sqlite"))
 
 LEVELS = rescue_engine.LEVELS
 PERIODS = ("day", "week", "all")

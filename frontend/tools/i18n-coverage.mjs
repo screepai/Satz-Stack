@@ -19,20 +19,16 @@ const JS_DIR = join(ROOT, 'js');
 // Strings that contain Vietnamese but are intentionally NOT translated. Each entry needs a reason.
 // `file` (optional) limits the entry to one file; `re` is tested against the extracted string.
 const WHITELIST = [
-  { re: /^syntax_stack$/, reason: 'brand wordmark' },
-  { file: 'index.html', re: /^(Syntax Stack: tiêu đề bằng phím|Nhóm Le Rouge|Web \(trình duyệt\)|Tiếng Đức A1-A2)/, reason: 'JSON-LD / social-card metadata for crawlers (not rendered UI)' },
+  { file: 'index.html', re: /^(Satz Stack: học tiếng Đức bằng cách xếp khối từ|Nhóm Le Rouge|Web \(trình duyệt\)|Tiếng Đức A1-A2)/, reason: 'JSON-LD / social-card metadata for crawlers (not rendered UI)' },
   { file: 'index.html', re: /^Language \/ Ngôn ngữ$/, reason: 'the language toggle label is bilingual on purpose, so it reads right in either language' },
   { file: 'i18n.js', re: /./, reason: 'i18n runtime (contains Vietnamese character classes only)' },
   { file: 'i18n-core.js', re: /./, reason: 'i18n core (contains Vietnamese character classes only)' },
-  { file: 'index.html', re: /^Syntax Stack cần JavaScript để chạy/, reason: '<noscript> text: only shown when JavaScript is off, so no script can translate it' },
+  { file: 'index.html', re: /^Satz Stack cần JavaScript để chạy/, reason: '<noscript> text: only shown when JavaScript is off, so no script can translate it' },
   { file: 'mock-ranked.js', re: /^(Hải|Thảo|Quân|Bảo|Phúc|Ngọc|Tùng|Hà|Khánh|Sơn|Yến|Đạt|Kiên)$/, reason: 'Vietnamese given names in the fake leaderboard (personal names are not translated)' },
-  { file: 'custom.js', re: /^score = 75\n/, reason: 'Python example code shown in the editor (code is never translated)' },
-  { file: 'mock-api.js', re: /\bprint\(|^return "|^score = 7\n|^def greet\(|^(Đậu|Người lớn|lớn|chẵn|Xin chào, An)$/, reason: 'Python code and program output inside the offline demo puzzles (code is never translated)' },
-  { file: 'mock-rows.js', re: /\bprint\(|^(Đậu|Trượt)$/, reason: 'Python code and program output inside the offline Syntax Rows levels' },
 ];
 
 // ASCII-only Vietnamese UI strings (no diacritics, so the detector cannot see them). They must exist in EN.
-const ASCII_REQUIRED = ['Bom', 'Xanh', 'Cam', 'bien.py', 'dieu_kien.py', 'vong_lap.py', 'ham.py'];
+const ASCII_REQUIRED = ['Bom', 'Xanh', 'Cam', 'NGUY', 'SAI'];
 
 // Calls whose string arguments are developer-only (console output, thrown internal errors) are skipped by the
 // lexer pass below when the literal is the direct argument of one of these.
@@ -194,31 +190,29 @@ const translate = makeTranslator(EN, EN_PATTERNS);
 
 // Sample values for ${} placeholders in template literals (and {n}/{topic} in coach templates).
 const SAMPLES = [
-  ['3', ''], ['Tên', ''], ['in 7', '7'], ['không in gì', '7'], ['Mức 2', '3', ''], ['Mức 2', '3', ' · dùng Debugger: Gợi ý 2 miễn phí'], ['Tên', ' · 3 người đang chơi'], ['Beginner', '3'],
+  ['3', ''], ['Tên', ''], ['in 7', '7'], ['không in gì', '7'], ['Mức 2', '3', ''], ['Mức 2', '3', ' · dùng Soi lỗi: Gợi ý 2 miễn phí'], ['Tên', ' · 3 người đang chơi'], ['Beginner', '3'],
   ['3', '3'], ['Tên', 'Tên'], ['3', 'Tên'], ['Tên', '3'], ['12', '5'], ['2:05', '3'], ['3', '2:05'], ['12.5', '3'],
   ['x', '3'], ['3', 'x'], ['5', '2', '7'], ['Tên', '3', '5'], ['3', 'Tên', '5'], ['3', '5', 'Tên'], ['Tên', 'Tên', '3'],
-  ['Tên', '3', 'Tên'], ['3', 'Tên', 'Tên'], ['x', 'y', 'z', 'w'], ['Biến', '3'], ['3', 'Biến'], ['Biến', 'Điền chỗ trống'],
-  ['Hôm nay', '3'], ['3', 'Hôm nay'], ['Biến', 'Điền chỗ trống', 'đang học'], ['Biến', 'Điền chỗ trống', 'đang học', '3'],
+  ['Tên', '3', 'Tên'], ['3', 'Tên', 'Tên'], ['x', 'y', 'z', 'w'], ['Mạo từ', '3'], ['3', 'Mạo từ'], ['Mạo từ', 'Điền chỗ trống'],
+  ['Hôm nay', '3'], ['3', 'Hôm nay'], ['Mạo từ', 'Điền chỗ trống', 'đang học'], ['Mạo từ', 'Điền chỗ trống', 'đang học', '3'],
 ];
 
 // Strings that only ever appear in the MIDDLE or END of a longer concatenated text (they start with punctuation).
 // Each maps to a full sample that must be covered, so the fragment is verified through the pattern that handles it.
 const FRAGMENTS = new Map([
-  [', gửi ${} dòng lỗi sang đối thủ', 'Hủy 3 dòng đang chờ của bạn, gửi 2 dòng lỗi sang đối thủ'],
-  ['. Cảnh báo: khối ở vùng đỏ sẽ bị mất', 'Dòng lỗi đang chờ: 3. Cảnh báo: khối ở vùng đỏ sẽ bị mất'],
+  [', gửi ${} hàng lỗi sang đối thủ', 'Hủy 3 hàng đang chờ của bạn, gửi 2 hàng lỗi sang đối thủ'],
+  ['. Cảnh báo: khối ở vùng đỏ sẽ bị mất', 'Hàng lỗi đang chờ: 3. Cảnh báo: khối ở vùng đỏ sẽ bị mất'],
   [' (đã dùng gợi ý)', '+5 điểm (đã dùng gợi ý)'],
   [' (bước ${})', 'Gợi ý 2 (bước 3)'],
   [': trống', 'Hàng 1, cột 2: trống'],
-  [', cột thụt lề', 'Hàng 1, cột 2, cột thụt lề'],
   ['Lỗi máy chủ (', 'Lỗi máy chủ (500)'],
-  [', nhiều nhất ở chủ đề ${}', 'Ván này bạn sai 3 câu, nhiều nhất ở chủ đề Biến. Hãy đọc lại phần giải thích của từng câu rồi luyện thêm một lượt ngắn.'],
-  ['Hàng ${} · ', 'Hàng 3 · Thiếu dấu hai chấm ở cuối dòng.'],
+  [', nhiều nhất ở chủ đề ${}', 'Ván này bạn sai 3 câu, nhiều nhất ở chủ đề Mạo từ. Hãy đọc lại phần giải thích của từng câu rồi luyện thêm một lượt ngắn.'],
 ]);
 const FRAG_BY_TRIM = new Map([...FRAGMENTS].map(([k, v]) => [k.trim(), v]));
 
-// Words that legitimately stay Vietnamese inside an English result: Python string literals / program output.
+// Words that legitimately stay Vietnamese inside an English result.
 // "Tên" is the sample value used for placeholders.
-const ALLOWED_LEFTOVER = /Đậu|Người lớn|lớn|chẵn|Xin chào|Tên/g;
+const ALLOWED_LEFTOVER = /Tên/g;
 
 function fillings(text) {
   const t = text.replace(/\{n\}/g, '\u0000').replace(/\{topic\}/g, '\u0000');

@@ -1,4 +1,4 @@
-// Syntax Rows board + token tray: rendering, pointer drag (tray <-> board, board <-> board), tap, keyboard, motion.
+// Satz Rows board + token tray: rendering, pointer drag (tray <-> board, board <-> board), tap, keyboard, motion.
 import * as R from './rows-game.js';
 import { el, anim, EASE, wait, reducedMotion } from './ui.js';
 import { keycap } from './keycap.js';
@@ -47,17 +47,10 @@ export class RowsBoard {
     this.boardEl.textContent = '';
     this.trayEl.textContent = '';
     this.boardEl.style.setProperty('--rows', rows);
-    this.boardEl.setAttribute('aria-label', `Bàn Syntax Rows, ${rows} hàng, ${cols} cột`);
+    this.boardEl.setAttribute('aria-label', `Bàn Satz Rows, ${rows} hàng, ${cols} cột`);
     this.socks = [];
     this.gut = [];
     this.hl = [];
-    const ic = R.isSatz(state.level) ? 0 : (state.level.indent_cols ?? 2);
-    if (ic > 0) {
-      const cap = el('span', { class: 'indent-cap', 'aria-hidden': 'true', text: 'thụt lề' });
-      cap.style.gridRow = '1';
-      cap.style.gridColumn = `2 / span ${ic}`;
-      this.boardEl.append(cap);
-    }
     for (let r = 0; r < rows; r++) {
       const hl = el('i', { class: 'row-hl', 'aria-hidden': 'true' });
       hl.style.gridRow = String(r + 1);
@@ -68,7 +61,7 @@ export class RowsBoard {
       this.boardEl.append(hl, rn);
       const row = [];
       for (let c = 0; c < cols; c++) {
-        const s = el('div', { class: 'sock' + (c < ic ? ' indent' : ''), role: 'gridcell', dataset: { r, c }, 'aria-label': `Hàng ${r + 1}, cột ${c + 1}${c < ic ? ', cột thụt lề' : ''}` });
+        const s = el('div', { class: 'sock', role: 'gridcell', dataset: { r, c }, 'aria-label': `Hàng ${r + 1}, cột ${c + 1}` });
         s.style.gridRow = String(r + 1);
         s.style.gridColumn = String(c + 2);
         row.push(s);
@@ -125,7 +118,7 @@ export class RowsBoard {
       if (this.trayEl.children[i] !== k) this.trayEl.insertBefore(k, this.trayEl.children[i] || null);
     });
     while (this.trayEl.children.length > trayList.length) this.trayEl.lastElementChild.remove();
-    if (!trayList.length) this.trayEl.append(el('span', { class: 'empty-note', text: '# Đã dùng hết mảnh trên khay.' }));
+    if (!trayList.length) this.trayEl.append(el('span', { class: 'empty-note', text: 'Đã dùng hết mảnh trên khay.' }));
     this.countEl.textContent = `${trayList.length}/${tokens.length}`;
     this.boardEl.classList.toggle('has-sel', !!this.selected);
     this.setErrorRow(errorRow);
@@ -165,9 +158,7 @@ export class RowsBoard {
     if (c == null) {
       this.shake();
       sfx('nope');
-      this.h.onHint?.(R.isSatz(s.level)
-        ? 'Không đặt được mảnh ở vị trí này: ô đã có mảnh, hoặc động từ chỉ di chuyển trong hàng của nó.'
-        : 'Không đặt được mảnh ở vị trí này: hàng đã có mảnh, hoặc mảnh đầu tiên phải nằm trong 3 cột đầu.');
+      this.h.onHint?.('Không đặt được mảnh ở vị trí này: ô đã có mảnh, hoặc động từ chỉ di chuyển trong hàng của nó.');
       return false;
     }
     this.place(id, row, c);

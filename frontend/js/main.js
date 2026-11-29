@@ -1,5 +1,5 @@
-// Boot, screens and the Code Rescue controller (glue between game.js, board.js, the puzzle panel and the API).
-import { lang, setLang } from './i18n.js'; // first: sets <html lang> and translates the static page before anything renders
+// Boot, screens and the Wort Rescue controller (glue between game.js, board.js, the puzzle panel and the API).
+import './i18n.js'; // first: sets <html lang> and translates the static page before anything renders
 import * as Game from './game.js';
 import * as api from './api.js';
 import { isMock } from './api.js';
@@ -17,7 +17,6 @@ import { buildTitle, playWave, buildPreviews, buildBackdrop } from './start.js';
 import { initRows, lockedLevelReferral, openPracticeRows, openSelect, openLevel, runDemo } from './rows-screen.js';
 import { setScreenTitle } from './title.js';
 import { initSkills, openSkills } from './skills.js';
-import { initCustom, openCustom } from './custom.js';
 import * as Rooms from './rooms.js';
 import { mulberry } from './rng.js';
 import * as RunLog from './runlog.js';
@@ -25,11 +24,10 @@ import * as Ranked from './ranked.js';
 import { initLeaderboard, openLeaderboard } from './leaderboard.js';
 import { initRace, openRace } from './race.js';
 import * as Pvp from './pvp-screen.js';
-import { initMisakiChat, openMisakiChat, openMisakiRehearsal } from './misaki-chat.js';
+import { initMisakiChat, openMisakiChat } from './misaki-chat.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const REHEARSAL_START_KEY = 'syntaxstack.misaki.start-rehearsal';
 
 // Diagnostics for headless checks (?diag=1): collect runtime errors into the DOM.
 if (params.get('diag') === '1') {
@@ -53,7 +51,7 @@ function show(id) {
   setScreenTitle(id);
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   if (['screen-start', 'screen-end', 'screen-pvp-end'].includes(id)) showStrip(false);
-  $('strip').classList.toggle('strip-plain', ['screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race', 'screen-pvp', 'screen-misaki'].includes(id));
+  $('strip').classList.toggle('strip-plain', ['screen-practice', 'screen-skills', 'screen-leaderboard', 'screen-race-new', 'screen-race', 'screen-pvp', 'screen-misaki'].includes(id));
   Rooms.syncChip(id);
   window.scrollTo(0, 0);
 }
@@ -95,7 +93,6 @@ function initStart() {
   $('btn-rows').addEventListener('click', () => openSelect());
   $('btn-practice-tray').addEventListener('click', () => showPractice());
   $('btn-skills').addEventListener('click', () => openSkills());
-  $('btn-custom').addEventListener('click', () => openCustom());
   $('btn-misaki').addEventListener('click', () => openMisakiChat());
   $('practice-home').addEventListener('click', goHome);
   for (const [card, btn] of [['card-rescue', 'btn-play'], ['card-rows', 'btn-rows']]) {
@@ -111,25 +108,13 @@ function initStart() {
   document.addEventListener('keydown', onPresenterShortcut);
 }
 
-// Prepare real screens from home; use the browser's Ctrl+1/2/3 to switch tabs on stage.
+// Prepare real screens from home: Ctrl+Alt+1 opens the classroom form, Ctrl+Alt+4 a practice duel with Misaki.
 async function onPresenterShortcut(e) {
   if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey || e.repeat || e.isComposing || e.defaultPrevented) return;
   if ($('screen-start').hidden || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const open = {
     Digit1: () => Rooms.openRoomNew(),
-    Digit2: () => openCustom(),
-    Digit3: () => openPracticeRows('r3', 'predict', showPractice),
     Digit4: () => Pvp.openMisakiTraining(),
-    KeyB: () => {
-      if (lang() === 'en') return openMisakiRehearsal();
-      try {
-        sessionStorage.setItem(REHEARSAL_START_KEY, '1');
-      } catch {
-        toast('Chọn EN rồi nhấn Ctrl+Alt+B để mở bản diễn tập.');
-        return;
-      }
-      setLang('en');
-    },
   }[e.code];
   if (!open) return;
   e.preventDefault();
@@ -150,15 +135,15 @@ function showPractice() {
   const title = $('practice-title');
   title.textContent = 'Luyện theo lỗi';
   $('practice-focus').textContent = saved.count ? `${TOPIC_NAMES[topic]} · ${saved.count} lần sai gần đây` : 'Bắt đầu với động từ.';
-  const items = [['Xem từng bước', () => openPracticeRows(level, 'trace', back), 'search', 'Xem giá trị biến sau từng dòng'],
-    ['Sửa lỗi trên bàn', () => openPracticeRows(level, 'repair', back, level === saved.levelId ? saved.rows : null), 'bug', 'Bàn có sẵn một lỗi, tìm và sửa']];
-  items.push(['Thử lại Code Rescue', async () => {
+  const items = [['Phân tích câu', () => openPracticeRows(level, 'trace', back), 'search', 'Xem từng thành phần của câu, hàng này sang hàng khác'],
+    ['Sửa lỗi trên bàn', () => openPracticeRows(level, 'repair', back, level === saved.levelId ? saved.rows : null), 'alert', 'Bàn có sẵn một câu sai, tìm và sửa']];
+  items.push(['Thử lại Wort Rescue', async () => {
     const seed = saved.puzzleId || (await api.nextPuzzle({
       topic, level: 'beginner', tier: 1, kind: 'rescue',
     })).id;
     const result = await api.rematch(seed, 'beginner');
     if ($('screen-practice').hidden) return;
-    await openPuzzle({ puzzle: result.puzzle, topic, title: 'Thử lại Code Rescue',
+    await openPuzzle({ puzzle: result.puzzle, topic, title: 'Thử lại Wort Rescue',
       tag: 'luyện tập', penalties: false, standalone: true, intro: result.text, introSource: result.source, closeLabel: 'Về bài luyện' });
   }, 'rotate', 'Một câu cùng khái niệm, có gia sư giải thích']);
   let opening = false;
@@ -279,7 +264,7 @@ function startGame(opts, setup, run = null) {
   showStrip(true, { back: exitGame, backLabel: 'Thoát ván chơi' });
   setLedMode('rescue');
   const modeWord = run ? (run.kind === 'race' ? 'Đấu tốc độ' : 'Xếp hạng') : G.mode === 'rescue' ? 'Rescue' : 'Luyện tập';
-  setMode(`CODE RESCUE · ${LEVEL_NAME[G.level]} · ${modeWord}`);
+  setMode(`WORT RESCUE · ${LEVEL_NAME[G.level]} · ${modeWord}`);
   render();
   if (G.lock) {
     G.phase = 'locked';
@@ -333,7 +318,7 @@ async function onPlace(idx, r, c) {
   RunLog.place(idx, r, c);
   ui.selected = null;
   render({ dropped: res.placed, lock: !!res.lock });
-  if (res.expired.length) toast('Bug line đã tự biến mất.');
+  if (res.expired.length) toast('Hàng lỗi đã tự biến mất.');
   if (res.lock) {
     setTimeout(() => sfx('lock'), 70);
     G.phase = 'locked';
@@ -367,7 +352,7 @@ async function onBomb(r, c) {
   const cleared = Game.bomb(G, r, c);
   ui.bomb = false;
   if (!cleared) {
-    toast('Không có ô nào để xóa ở đây (ô bug không bị bom xóa).');
+    toast('Không có ô nào để xóa ở đây (ô lỗi không bị bom xóa).');
     render();
     return;
   }
@@ -489,7 +474,7 @@ async function runLock() {
       sfx('wrong');
       await board.animateBug(L.cells);
       render();
-      toast(G.mode === 'rescue' ? 'Hàng này thành bug line. Trạng thái: Cảnh báo.' : 'Hàng này thành bug line, sẽ tự biến mất sau 5 lượt.', 3400);
+      toast(G.mode === 'rescue' ? 'Hàng này thành hàng lỗi. Trạng thái: Cảnh báo.' : 'Hàng này thành hàng lỗi, sẽ tự biến mất sau 5 lượt.', 3400);
       await afterResolution();
     }
   }
@@ -502,10 +487,10 @@ async function onBugTap(bugId) {
   if (!bl) return;
   const rescue = G.mode === 'rescue';
   const ch = await confirmDialog({
-    title: 'Sửa bug?',
-    text: rescue ? 'Trả lời sai là thua ván.' : 'Giải câu đố Debug để xóa bug line này.',
+    title: 'Sửa lỗi?',
+    text: rescue ? 'Trả lời sai là thua ván.' : 'Giải câu đố Sửa lỗi để xóa hàng lỗi này.',
     buttons: [
-      { label: 'Sửa bug', value: 'go', variant: rescue ? 'danger' : 'primary' },
+      { label: 'Sửa lỗi', value: 'go', variant: rescue ? 'danger' : 'primary' },
       { label: 'Để sau', value: 'no', variant: 'ghost' },
     ],
   });
@@ -515,8 +500,8 @@ async function onBugTap(bugId) {
   const res = await openPuzzle({
     puzzle,
     topic: puzzle.topic || bl.topic,
-    title: `Debug · ${TOPIC_NAMES[puzzle.topic || bl.topic]}`,
-    tag: 'DEBUG',
+    title: `Sửa lỗi · ${TOPIC_NAMES[puzzle.topic || bl.topic]}`,
+    tag: 'SỬA LỖI',
     maxAttempts: attemptsFor(),
     penalties: false,
     coachLevel: G.level,
@@ -530,13 +515,13 @@ async function onBugTap(bugId) {
     sfx('crack');
     await board.animateCrack(fx.cells);
     render();
-    toast(`Đã sửa bug! +${fx.points} điểm. Trạng thái: Ổn định.`);
+    toast(`Đã sửa lỗi! +${fx.points} điểm. Trạng thái: Ổn định.`);
     for (const it of fx.newItems) toast(`Nhận vật phẩm: ${it}`, 3200);
     await afterResolution();
   } else {
     const w = Game.applyDebugWrong(G, { puzzle, response: res.response, answer: res.answer });
     if (w.result === 'crash') await finish('crash');
-    else toast('Chưa sửa được bug line.');
+    else toast('Chưa sửa được hàng lỗi.');
   }
   busy = false;
 }
@@ -566,9 +551,9 @@ async function afterResolution() {
     }
     const ch = await confirmDialog({
       title: 'Hết chỗ đặt khối',
-      text: 'Last Commit (1 lần mỗi ván): giải đúng một câu đố mức 3 để dọn 3 hàng đầy nhất và chơi tiếp. Sai hoặc bỏ qua là kết thúc ván.',
+      text: 'Cơ hội cuối (1 lần mỗi ván): giải đúng một câu đố mức 3 để dọn 3 hàng đầy nhất và chơi tiếp. Sai hoặc bỏ qua là kết thúc ván.',
       buttons: [
-        { label: 'Last Commit', value: 'go', variant: 'primary' },
+        { label: 'Cơ hội cuối', value: 'go', variant: 'primary' },
         { label: 'Bỏ qua', value: 'skip', variant: 'ghost' },
       ],
     });
@@ -582,8 +567,8 @@ async function afterResolution() {
     const res = await openPuzzle({
       puzzle,
       topic: puzzle.topic || topic,
-      title: `Last Commit · ${TOPIC_NAMES[puzzle.topic || topic]}`,
-      tag: 'LAST COMMIT',
+      title: `Cơ hội cuối · ${TOPIC_NAMES[puzzle.topic || topic]}`,
+      tag: 'CƠ HỘI CUỐI',
       maxAttempts: 1,
       penalties: false,
       coachLevel: G.level,
@@ -600,7 +585,7 @@ async function afterResolution() {
     await board.animateClear(cells);
     Game.clearCells(G, cells);
     render();
-    toast('Last Commit thành công! Ván chơi tiếp tục.');
+    toast('Cơ hội cuối thành công! Ván chơi tiếp tục.');
   }
   render();
 }
@@ -649,9 +634,9 @@ function showEnd() {
   const badge = $('end-badge');
   badge.className = 'end-badge';
   badge.textContent = '';
-  badge.append(el('i', { class: 'led on', style: { '--c': crash ? 'var(--crash)' : 'var(--warn)' } }), crash ? 'SYSTEM CRASH' : 'GAME OVER');
+  badge.append(el('i', { class: 'led on', style: { '--c': crash ? 'var(--crash)' : 'var(--warn)' } }), crash ? 'SẬP' : 'HẾT VÁN');
   const quit = G.endReason === 'quit';
-  $('end-title').textContent = crash ? 'Hệ thống sập' : quit ? 'Ván đã kết thúc' : 'Hết chỗ đặt khối';
+  $('end-title').textContent = crash ? 'Bàn đã sập' : quit ? 'Ván đã kết thúc' : 'Hết chỗ đặt khối';
   $('end-sub').textContent = crash ? 'Bạn đã sai lần thứ hai trong ván này.' : quit ? 'Bạn đã chọn kết thúc ván.' : 'Không còn khối nào đặt vừa lưới.';
   $('end-score').textContent = G.score;
   $('end-score').dataset.v = String(G.score);
@@ -669,7 +654,7 @@ function showEnd() {
       el('li', { class: 'rep t-' + w.topic },
         el('div', { class: 'rep-top' },
           el('span', { class: 'chip', text: TOPIC_NAMES[w.topic] }),
-          w.kind === 'debug' || w.kind === 'last_commit' ? el('span', { class: 'cm', text: w.kind === 'debug' ? 'Debug' : 'Last Commit' }) : null),
+          w.kind === 'debug' || w.kind === 'last_commit' ? el('span', { class: 'cm', text: w.kind === 'debug' ? 'Sửa lỗi' : 'Cơ hội cuối' }) : null),
         el('p', { class: 'rep-prompt', text: w.prompt }),
         w.explanation ? el('p', { class: 'rep-explain', text: w.explanation }) : null,
         w.puzzleId ? rematchButton(w) : null),
@@ -745,7 +730,7 @@ function demoSetup(s) {
       s.grid[r][c] = ch === 'B' ? { topic: 'conditions', bug: true, bugId: 1 } : { topic: map[ch], bug: false, bugId: null };
     }),
   );
-  s.bugLines = [{ id: 1, cells: [...Array(8)].map((_, c) => [7, c]), topic: 'conditions', templateId: isMock ? 'cond_colon_bug' : 'conditions_bug', placementsLeft: 5 }];
+  s.bugLines = [{ id: 1, cells: [...Array(8)].map((_, c) => [7, c]), topic: 'conditions', templateId: isMock ? 'de_buy_bug' : 'conditions_bug', placementsLeft: 5 }];
   s.nextBugId = 2;
   s.mistakes = 1;
   s.score = 1240;
@@ -771,11 +756,11 @@ function demoSkills() {
   const mk = (topic, type, recent, wrong = '') => ({ topic, type, attempts: recent.length + 2, correct: recent.filter(Boolean).length + 2, recent, lastWrongPrompt: wrong, updatedAt: now });
   return {
     loops_range_fill: mk('loops', 'fill_blank', [true, true, true, true, true, true]),
-    loops_x_bug: mk('loops', 'find_bug', [true, false, true, true, true], 'Tìm dòng sai để chương trình in ra 0, 1, 2.'),
+    loops_x_bug: mk('loops', 'find_bug', [true, false, true, true, true], 'Tìm từ sai: Ich kaufen einen Apfel.'),
     loops_y_predict: mk('loops', 'predict_output', [false, false, true]),
     vars_a_fill: mk('variables', 'fill_blank', [true, true, true, true]),
     vars_a_parsons: mk('variables', 'parsons', [true, false, true, false]),
-    cond_a_bug: mk('conditions', 'find_bug', [false, true], 'Câu lệnh if phải kết thúc bằng dấu hai chấm (:).'),
+    cond_a_bug: mk('conditions', 'find_bug', [false, true], 'Với chủ ngữ ich, động từ kết thúc bằng -e.'),
     func_a_fill: mk('functions', 'fill_blank', [true, true, true]),
   };
 }
@@ -789,7 +774,6 @@ async function boot() {
     practice: (focusTopic) => startGame({ mode: 'practice', level: prefs.level, focusTopic }),
     play: () => playPrefs(),
   });
-  initCustom({ show, home: goHome, level: () => prefs.level });
   initMisakiChat({
     show,
     home: goHome,
@@ -819,20 +803,9 @@ async function boot() {
   if (roomCode) return Rooms.openJoin(roomCode);
   const raceCode = params.get('race');
   if (raceCode) return openRace(raceCode);
-  const setId = params.get('set');
-  if (setId) return openCustom({ shared: setId });
-  let startRehearsal = false;
-  try {
-    startRehearsal = sessionStorage.getItem(REHEARSAL_START_KEY) === '1';
-    if (startRehearsal) sessionStorage.removeItem(REHEARSAL_START_KEY);
-  } catch {
-    /* Storage is optional. The shortcut still works from the English homepage. */
-  }
-  if (startRehearsal && lang() === 'en') return openMisakiRehearsal();
   const demo = params.get('demo');
   if (!demo) return;
   if (demo === 'skills') return openSkills({ sample: demoSkills() });
-  if (demo === 'custom') return openCustom();
   if (demo === 'misaki') return openMisakiChat();
   if (demo === 'judge') return showPractice(); // legacy URL: ordinary practice, without a separate judge flow
   if (demo.startsWith('rows-')) return runDemo(demo);
@@ -846,8 +819,8 @@ async function boot() {
       s.grid = s.grid.map((r) => r.map(() => null));
       s.bugLines = [];
       s.wrongLog = [
-        { topic: 'loops', prompt: 'Điền giá trị còn thiếu để chương trình in ra 0, 1, 2.', explanation: 'range(n) dừng trước n, nên range(3) cho 0, 1, 2.', kind: 'rescue' },
-        { topic: 'conditions', prompt: 'Tìm dòng sai để chương trình in ra "lớn".', explanation: 'Câu lệnh if phải kết thúc bằng dấu hai chấm (:).', kind: 'debug' },
+        { topic: 'variables', prompt: 'Điền mạo từ đúng vào chỗ trống: Ich suche ___ Hund.', explanation: 'Suchen đi với Akkusativ. Danh từ giống đực ở Akkusativ dùng "den".', kind: 'rescue' },
+        { topic: 'loops', prompt: 'Tìm từ sai trong câu: Ich kaufen einen Apfel.', explanation: 'Với chủ ngữ "ich", động từ kết thúc bằng -e: ich kaufe.', kind: 'debug' },
       ];
       s.bugsFixed = 1;
       s.bestStreak = 5;

@@ -1,4 +1,4 @@
-"""Test helper: a bot that plays Code Rescue with the Python engine and a pluggable puzzle source.
+"""Test helper: a bot that plays Wort Rescue with the Python engine and a pluggable puzzle source.
 
 The bot behaves like the browser (frontend/js/main.js + runlog.js): it places the first legal piece it finds,
 solves locks with whatever puzzle the source serves, and records the move list in the format of
@@ -58,7 +58,7 @@ def answer_body(row, correct):
     if row["type"] == "parsons":
         if correct:
             return {"order": [{"line_id": s["line_id"], "indent": s["indent"]} for s in d["solution"]]}
-        lines = [{"line_id": x["id"], "indent": 0} for x in reversed(d["lines"])]
+        lines = [{"line_id": x["id"], "indent": 0} for x in d["lines"]]
         return {"order": lines}
     for o in d["options"]:
         if o["correct"] == correct:

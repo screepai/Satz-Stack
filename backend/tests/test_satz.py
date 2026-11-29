@@ -77,12 +77,12 @@ def test_practice(client, lid):
         assert "dem" in result["message"] and "'den'" not in result["message"]
 
 
-def test_listing_and_python_access(client):
+def test_listing_rejects_retired_levels(client):
     listing = client.get("/api/rows/levels").json()
     assert [lv["id"] for lv in listing] == LEVELS
     assert all(lv["kind"] == "satz" for lv in listing)
     response = client.get("/api/rows/levels/r3")
-    assert response.status_code == 200 and response.json()["kind"] == "python"
+    assert response.status_code == 404
 
 
 def assert_no_answers(value):
@@ -159,17 +159,10 @@ def test_empty_and_first_failure(client):
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
-def test_unsupported_features(client, lang):
-    payload = board(R.get_level("d1"))
-    expected = ("Tính năng này chưa có cho màn tiếng Đức." if lang == "vi" else
-                "This feature isn't available for German levels yet.")
-    twist_message = ("Màn này không có thử thách đổi một mảnh." if lang == "vi" else
-                     "This level has no change-one-tile challenge.")
-    for path, data in [("explain-prediction", {"rows": payload, "prediction": "x"}),
-                       ("twist", {"baseline": payload, "rows": payload})]:
-        response = client.post(f"/api/rows/levels/d1/{path}", json=data, headers={"X-Lang": lang})
-        assert response.status_code == 422
-        assert response.json()["detail"] == (twist_message if path == "twist" else expected)
+def test_removed_features_have_no_routes(client,lang):
+    from app.main import app
+    paths={route.path for route in app.routes}
+    assert not {"/api/rows/levels/{level_id}/twist","/api/rows/levels/{level_id}/teach-back","/api/rows/levels/{level_id}/explain-prediction","/api/misaki/puzzle","/api/custom/sets","/api/custom/sets/{set_id}"} & paths
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
@@ -264,8 +257,8 @@ def test_load_validation(invalid):
         R._prepare(lv)
 
 
-def test_python_only_listing(monkeypatch):
-    python = {lid: lv for lid, lv in R.load_levels().items() if lv.get("kind") != "satz"}
-    monkeypatch.setattr(R, "_cache", python)
-    assert [lv["id"] for lv in R.list_levels()] == [f"r{i}" for i in range(1, 6)]
-    assert all(lv["kind"] == "python" for lv in R.list_levels())
+def test_loading_rejects_non_sentence_levels():
+    lv=deepcopy(R.get_level("d1"))
+    del lv["kind"]
+    with pytest.raises(ValueError,match="kind satz"):
+        R._prepare(lv)

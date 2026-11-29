@@ -279,7 +279,7 @@ export async function openRace(code, { created = false } = {}) {
 
   $('rc-level').textContent = LEVEL_NAME[data.level] || data.level;
   const playing = data.playing > 0 ? ` · ${data.playing} người đang chơi` : '';
-  $('rc-sub').textContent = `Tạo bởi ${data.created_by} · Code Rescue · cùng một đề cho mọi người${playing}`;
+  $('rc-sub').textContent = `Tạo bởi ${data.created_by} · Wort Rescue · cùng một đề cho mọi người${playing}`;
   const start = keycap({ tag: 'button', topic: 'neutral', legend: created ? 'Bắt đầu chơi' : 'Vào đấu', legendClass: 'kb-label', variant: 'btn', enter: true });
   start.type = 'button';
   start.addEventListener('click', () => nav.playRun('race', data.level, code));
@@ -295,7 +295,7 @@ export async function openRace(code, { created = false } = {}) {
     active: () => mine === lobbyToken && !$('screen-race').hidden,
     onData: (d) => {
       if (mine !== lobbyToken) return;
-      $('rc-sub').textContent = `Tạo bởi ${d.created_by} · Code Rescue · cùng một đề cho mọi người${d.playing > 0 ? ` · ${d.playing} người đang chơi` : ''}`;
+      $('rc-sub').textContent = `Tạo bởi ${d.created_by} · Wort Rescue · cùng một đề cho mọi người${d.playing > 0 ? ` · ${d.playing} người đang chơi` : ''}`;
     },
   });
 }

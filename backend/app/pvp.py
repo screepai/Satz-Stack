@@ -1,4 +1,4 @@
-"""Real-time 1v1 matches (Code Rescue "Đối kháng"). Contract: docs/pvp.md.
+"""Real-time 1v1 matches (Wort Rescue "Đối kháng"). Contract: docs/pvp.md.
 
 Everything lives in this process's memory (single process, no persistence): the tickets, the queue, the private
 duel codes and the live matches. Only the Elo ratings are stored (``ranked.sqlite``). A deploy or restart ends all
@@ -636,10 +636,21 @@ class Match:
         n = p.counts.get(key, 0)
         rng = random.Random(f"{self.seed}:{kind}:{topic}:{tier}:{template}:{n}")
         hist = p.history[-HISTORY_IDS:]
-        row = bank.select_puzzle(
-            kind=kind, topic=topic, tier=tier, level=self.level, template_id=template,
-            exclude_ids=[h[0] for h in hist], exclude_templates=[h[1] for h in reversed(hist[-HISTORY_TEMPLATES:])],
-            rng=rng)
+        excluded = [h[0] for h in hist]
+        while True:
+            try:
+                row = bank.select_puzzle(
+                    kind=kind, topic=topic, tier=tier, level=self.level, template_id=template,
+                    exclude_ids=excluded,
+                    exclude_templates=[h[1] for h in reversed(hist[-HISTORY_TEMPLATES:])], rng=rng)
+                break
+            except bank.NotFound:
+                # A long match can exhaust a small family. Reuse completed puzzles oldest first;
+                # an unanswered lock part or bug must retain its own Served record.
+                oldest = next((pid for pid in excluded if pid in p.served and p.served[pid].answered), None)
+                if oldest is None:
+                    raise
+                excluded = [pid for pid in excluded if pid != oldest]
         p.counts[key] = n + 1
         p.history.append((row["id"], row["template_id"]))
         sv = Served(row, kind, tier, bug_id)

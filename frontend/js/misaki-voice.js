@@ -1,13 +1,12 @@
 import { misakiVoice } from './api.js';
 import { readVoiceStream } from './misaki-pcm.js';
-import { isRehearsalRecording, loadRehearsalRecording } from './misaki-rehearsal.js';
 import { createVisemeSampler } from './misaki-visemes.js';
 import { isMuted, prepareAudio } from './sound.js';
 
 const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
 export const voiceSupported = Boolean(Audio);
 
-const playbackKey = (voice) => voice.recording ? `${voice.recording}:${voice.language || 'en'}` : voice.ticket;
+const playbackKey = (voice) => voice.ticket;
 
 export function createVoicePlayer(setSampler) {
   let playing;
@@ -79,13 +78,6 @@ export function createVoicePlayer(setSampler) {
       if (playing !== current) return;
       if (clip?.key === key) {
         enqueue(clip.buffer, false);
-      } else if (isRehearsalRecording(voice.recording)) {
-        const data = await loadRehearsalRecording(voice.recording, voice.language);
-        if (playing !== current) return;
-        const buffer = await context.decodeAudioData(data.slice(0));
-        if (playing !== current) return;
-        clip = { key, buffer };
-        enqueue(buffer, false);
       } else {
         const response = await misakiVoice(voice.ticket, current.abort.signal);
         if (playing !== current) return;

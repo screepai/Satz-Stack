@@ -13,15 +13,15 @@ const SKILL = {
   functions: [0.9, 0.7, 0.5, 0.2],
 };
 const MISTAKES = {
-  variables: ['Nhầm thứ tự gán biến', 'Quên cập nhật biến sau khi gán'],
-  conditions: ['Quên dấu hai chấm (:) sau if', 'Nhầm == với ='],
-  loops: ['range(n) dừng trước n', 'Sai thụt lề trong vòng lặp'],
-  functions: ['Quên return trong hàm', 'Gọi hàm thiếu đối số'],
+  variables: ['Nhầm den và dem sau giới từ', 'Dùng sai giống của danh từ'],
+  conditions: ['Nhầm Akkusativ và Dativ sau in, an, auf', 'Dùng sai giới từ đi với động từ'],
+  loops: ['Quên chia động từ theo chủ ngữ', 'Chia sai động từ với du và er'],
+  functions: ['Đặt động từ sai vị trí thứ hai', 'Đặt từ chỉ thời gian sai chỗ'],
 };
 const UNSOLVED = [
-  { puzzle_id: 'mock_u1', prompt: 'Tìm dòng sai để hàm trả về tổng của hai số a và b, rồi chọn cách sửa đúng.', topic: 'functions', base: 5 },
-  { puzzle_id: 'mock_u2', prompt: 'Chương trình sau in ra gì khi vòng lặp for chạy với range(1, 4) và tổng cộng dồn?', topic: 'loops', base: 4 },
-  { puzzle_id: 'mock_u3', prompt: 'Tìm bug trong câu lệnh if so sánh hai chuỗi.', topic: 'conditions', base: 3 },
+  { puzzle_id: 'mock_u1', prompt: 'Sắp xếp các từ thành câu đúng: "Hôm nay tôi mua một quả táo."', topic: 'functions', base: 5 },
+  { puzzle_id: 'mock_u2', prompt: 'Chọn câu đúng cho nghĩa: "Tôi đi làm bằng xe buýt."', topic: 'conditions', base: 4 },
+  { puzzle_id: 'mock_u3', prompt: 'Câu này có một lỗi. Chạm vào từ sai rồi chọn cách sửa: "Tôi mua một quả táo."', topic: 'loops', base: 3 },
 ];
 const NAMES = ['Mèo Xanh 42', 'Cáo Đỏ 17', 'Gấu Tím 63', 'Hổ Vàng 28', 'Cú Cam 85', 'Rùa Bạc 31', 'Thỏ Hồng 56', 'Sói Nâu 74'];
 let nextPid = 1;
@@ -83,7 +83,7 @@ function step(r, now) {
 }
 
 function ensure(code) {
-  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Python 10A (mô phỏng)');
+  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)');
   if (!r.sim) {
     r.sim = true;
     // pre-seed some history
@@ -105,13 +105,13 @@ export async function getRoom(code) {
   await sleep(200);
   if (code === 'NOPE0') throw fail(404, 'Không tìm thấy phòng');
   if (code === 'CLOSD') throw fail(410, 'Phòng đã đóng');
-  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Python 10A (mô phỏng)');
+  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)');
   return { code, level: r.level, title: r.title, names: r.names, open: r.open, players: r.players.length };
 }
 
 export async function joinRoom(code, nickname) {
   await sleep(250);
-  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Python 10A (mô phỏng)');
+  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)');
   if (!r.open) throw fail(410, 'Phòng đã đóng');
   let name = String(nickname || '').trim();
   if (r.names === 'free') {

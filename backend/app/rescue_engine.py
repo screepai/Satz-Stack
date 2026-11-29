@@ -1,4 +1,4 @@
-"""Server-side replay of a Code Rescue game (``mode: 'rescue'``).
+"""Server-side replay of a Wort Rescue game (``mode: 'rescue'``).
 
 A pure Python port of ``frontend/js/game.js`` + ``frontend/js/pieces.js``. Ranked runs and races never
 trust a score from the browser: the server deals the pieces from a seed (``mulberry32``, bit-exact with
@@ -16,7 +16,7 @@ Everything that consumes the RNG is mirrored in the same order as the JavaScript
 checks that this module reaches the same final state for hundreds of games. If a rule changes in the
 JavaScript, change it here too; that test fails otherwise.
 
-``mode="pvp"`` adds the Code Rescue "Đối kháng" rules of docs/pvp.md section 2 (incoming bug lines that
+``mode="pvp"`` adds the Wort Rescue "Đối kháng" rules of docs/pvp.md section 2 (incoming bug lines that
 land after a placement, cancelling, no crash, no fit = loss). The live matches (``app/pvp.py``) run two such
 games; ``replay_pvp`` replays an event list for the golden test (``play.mjs pvp``).
 """
@@ -56,7 +56,7 @@ _BASE: dict[str, tuple[tuple[tuple[int, int], ...], float]] = {
 
 
 class Rejected(Exception):
-    """The replayed run is not a legal Code Rescue game. ``reason`` is a short machine-readable code."""
+    """The replayed run is not a legal Wort Rescue game. ``reason`` is a short machine-readable code."""
 
     def __init__(self, reason: str):
         super().__init__(reason)
@@ -144,7 +144,7 @@ def streak_factor(n: int) -> float:
 
 
 class RescueGame:
-    """One Code Rescue game. Method names follow game.js; phases: play | locked | over.
+    """One Wort Rescue game. Method names follow game.js; phases: play | locked | over.
 
     ``mode="pvp"`` switches to the rules of docs/pvp.md section 2 (same switches as ``mode: 'pvp'`` in game.js).
     """

@@ -1,9 +1,4 @@
-"""Code Rescue puzzle bank access, selection and answer checking.
-
-The default German bank is produced offline by ``scripts/generate_bank_de.py``; the
-Python bank remains selectable through ``SYNTAX_STACK_DB``. At play time puzzles are
-selected from the bank and answers use the sentence checker or Python validator by row language.
-"""
+"""Wort Rescue: German puzzle selection and checked sentence answers."""
 from __future__ import annotations
 
 import json
@@ -14,7 +9,6 @@ from pathlib import Path
 from typing import Optional
 
 from . import i18n
-from . import validator as V
 from .i18n import tr
 from .checker import check_sentence, sentence_text, sentence_tokens, tutor_evidence
 
@@ -23,7 +17,6 @@ DB_PATH = Path(os.environ.get("SYNTAX_STACK_DB", Path(__file__).resolve().parent
 TOPICS = ("variables", "conditions", "loops", "functions")
 TYPES = ("parsons", "fill_blank", "predict_output", "find_bug")
 LEVELS = ("beginner", "intermediate", "advanced")
-MAX_INDENT = 2
 
 # Selection weights per level (spec 4.2): advanced favours find_bug / predict_output.
 TYPE_WEIGHTS = {
@@ -63,6 +56,8 @@ def _row_to_dict(r: sqlite3.Row) -> dict:
     d = dict(r)
     d["hints"] = json.loads(d["hints"])
     d["data"] = json.loads(d["data"])
+    if d["data"].get("lang") != "de":
+        raise Malformed("The configured bank must contain German puzzles.")
     if d.get("hints_en"):
         d["hints_en"] = json.loads(d["hints_en"])
     return d
@@ -79,15 +74,7 @@ def count_puzzles() -> int:
 
 
 def content_language() -> str:
-    """Display-only bank language, including banks selected through SYNTAX_STACK_DB."""
-    if not DB_PATH.exists():
-        return "de"
-    con = _connect()
-    try:
-        row = con.execute("SELECT data FROM puzzles LIMIT 1").fetchone()
-        return json.loads(row["data"]).get("lang", "py") if row else "de"
-    finally:
-        con.close()
+    return "de"
 
 
 def get_puzzle(puzzle_id: str) -> dict:
@@ -129,12 +116,10 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
     out = {
         "id": row["id"], "template_id": row["template_id"], "topic": row["topic"], "type": typ,
         "tier": row["tier"], "prompt": i18n.pick(row, "prompt", lang), "code": row["code"],
-        "expected_output": None if typ == "predict_output" else row["expected_output"],
+        "expected_output": None,  # retained public response field
         "lines": None, "options": None,
-        "lang": data.get("lang", "py"),
+        "lang": "de",
     }
-    if out["lang"] == "de":
-        out["expected_output"] = None
     if typ in ("fill_blank", "predict_output"):
         out["options"] = _public_options(data["options"], row["id"], level)
     elif typ == "parsons":
@@ -211,27 +196,6 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
 # --------------------------------------------------------------------------- answers
 
 
-def prediction_followup(row: dict, level: str) -> Optional[dict]:
-    """A checked prediction from the same template family when one is available."""
-    if row["data"].get("lang") == "de":
-        return None
-    stem, _, suffix = row["template_id"].rpartition("_")
-    preferred = f"{stem}_predict" if suffix in {"fill", "predict", "parsons", "bug"} else row["template_id"]
-    con = _connect()
-    try:
-        candidates = con.execute(
-            "SELECT * FROM puzzles WHERE id != ? AND topic = ? AND type = 'predict_output' AND debug_only = 0 "
-            "ORDER BY (template_id != ?), abs(tier - ?), id LIMIT 30",
-            (row["id"], row["topic"], preferred, row["tier"]),
-        )
-        for candidate in candidates:
-            if candidate["code"] != row["solution_code"] and candidate["expected_output"] != row["expected_output"]:
-                return public_puzzle(_row_to_dict(candidate), level)
-        return None
-    finally:
-        con.close()
-
-
 def _result(row: dict, correct: bool, reveal: bool, group: Optional[str], message: str,
             actual: Optional[str], note: Optional[str] = None, lang: Optional[str] = None) -> dict:
     show = correct or reveal
@@ -261,95 +225,20 @@ def _find_option(data: dict, option_id: Optional[str]) -> dict:
 
 def attempt_context(row: dict, result: dict, *, option_id: Optional[str] = None,
                     order: Optional[list[dict]] = None) -> dict:
-    """Tutor evidence for an already checked attempt, limited to what the game revealed."""
-    typ, data = row["type"], row["data"]
-    if data.get("lang") == "de":
-        sentence = german_answer_sentence(row, option_id=option_id, order=order)
-        evidence = german_context(row, sentence, reveal=result["solution_code"] is not None)
-        return {**evidence, "prompt": i18n.pick(row, "prompt"), "type": typ,
-                "choice": sentence, "diagnosis": result["message"], "correct": result["correct"],
-                "reference": result["explanation"], "solution": result["solution_code"],
-                "actual_output": None, "expected_output": None}
-    code = row["code"]
-    if typ == "parsons":
-        lines = {line["id"]: line["text"] for line in data["lines"]}
-        if data.get("lang") == "de":
-            choice = sentence_text([lines[item["line_id"]] for item in order or []])
-        else:
-            choice = "\n".join("    " * item["indent"] + lines[item["line_id"]] for item in order or [])
-    else:
-        option = _find_option(data, option_id)
-        choice = option["text"]
-        if typ == "find_bug":
-            number = next(i for i, line in enumerate(data["lines"], 1) if line["id"] == option["line_id"])
-            if data.get("lang") == "de":
-                choice = tr(f"Từ {number}: {choice}", f"Word {number}: {choice}")
-            else:
-                choice = tr(f"Dòng {number}: {choice}", f"Line {number}: {choice}")
-                code = "\n".join("    " * line["indent"] + line["text"] for line in data["lines"])
-    return {
-        "prompt": i18n.pick(row, "prompt"), "type": typ, "code": code,
-        "choice": choice, "diagnosis": result["message"], "actual_output": result["actual_output"],
-        "expected_output": (row["expected_output"] if data.get("lang") != "de" and
-                            (typ != "predict_output" or result["solution_code"] is not None) else None),
-        "reference": result["explanation"], "solution": result["solution_code"], "lang": data.get("lang", "py"),
-    }
+    """Tutor evidence for an already checked attempt, limited to the revealed answer."""
+    sentence = german_answer_sentence(row, option_id=option_id, order=order)
+    evidence = german_context(row, sentence, reveal=result["solution_code"] is not None)
+    return {**evidence, "prompt": i18n.pick(row, "prompt"), "type": row["type"],
+            "choice": sentence, "diagnosis": result["message"], "correct": result["correct"],
+            "reference": result["explanation"], "solution": result["solution_code"],
+            "actual_output": None, "expected_output": None}
 
 
 def check_answer(row: dict, *, option_id: Optional[str] = None, order: Optional[list[dict]] = None,
-                 line_id: Optional[str] = None, reveal: bool = False, diagnose=None,
+                 line_id: Optional[str] = None, reveal: bool = False,
                  lang: Optional[str] = None) -> dict:
-    """``diagnose`` replaces ``validator.diagnose`` for parsons (custom puzzles pass the sandboxed one).
-    ``lang`` (default: the request's) only chooses the language of the messages; the verdict never depends on it."""
-    typ, data = row["type"], row["data"]
-    lang = i18n.resolve(lang)
-    if data.get("lang") == "de":
-        return _check_german(row, option_id, order, reveal, lang)
-    ok_msg = tr("Chính xác! Chương trình in đúng đầu ra.", "Correct! The program prints the right output.", lang)
-
-    def opt_text(opt: dict, field: str) -> Optional[str]:
-        return i18n.pick_get(opt, field, lang)
-
-    if typ == "fill_blank":
-        opt = _find_option(data, option_id)
-        if opt["correct"]:
-            return _result(row, True, reveal, None, ok_msg, opt["actual_output"], lang=lang)
-        return _result(row, False, reveal, opt["group"], opt_text(opt, "message"), opt["actual_output"],
-                       opt_text(opt, "note"), lang)
-
-    if typ == "predict_output":
-        opt = _find_option(data, option_id)
-        if opt["correct"]:
-            return _result(row, True, reveal, None, tr("Chính xác!", "Correct!", lang), row["expected_output"],
-                           lang=lang)
-        msg = (tr("Chưa đúng. Chương trình thật sự in ra: " + V.describe_output(row["expected_output"], "vi") + ".",
-                  "Not quite. The program really prints: " + V.describe_output(row["expected_output"], "en") + ".",
-                  lang)
-               if reveal else tr("Chưa đúng, hãy theo dõi lại chương trình từng dòng.",
-                                 "Not quite, trace the program again line by line.", lang))
-        return _result(row, False, reveal, "wrong_choice", msg,
-                       row["expected_output"] if reveal else None, opt_text(opt, "note"), lang)
-
-    if typ == "find_bug":  # v2: the player picks one whole-line edit; any line_id sent is ignored
-        opt = _find_option(data, option_id)
-        if opt["correct"]:
-            return _result(row, True, reveal, None,
-                           tr("Chính xác! Sau khi sửa, chương trình in đúng đầu ra.",
-                              "Correct! After the fix, the program prints the right output.", lang),
-                           opt["actual_output"], lang=lang)
-        if opt["line_id"] != data["bug_line"]:
-            msg = (tr("Dòng này không phải dòng bị lỗi nên chương trình vẫn chạy sai. ",
-                      "This is not the bug line, so the program still runs wrong. ", lang)
-                   + (opt_text(opt, "message") or ""))
-            return _result(row, False, reveal, "wrong_line", msg.strip(), opt["actual_output"],
-                           opt_text(opt, "note"), lang)
-        return _result(row, False, reveal, "wrong_fix", opt_text(opt, "message"), opt["actual_output"],
-                       opt_text(opt, "note"), lang)
-
-    if typ == "parsons":
-        return _check_parsons(row, order, reveal, diagnose or V.diagnose, lang)
-
-    raise Malformed(tr("Loại câu đố không được hỗ trợ.", "This puzzle type is not supported."))  # pragma: no cover
+    """Only the server-owned German sentence checker decides correctness."""
+    return _check_german(row, option_id, order, reveal, i18n.resolve(lang))
 
 
 def german_edit_sentence(lines: list[dict], line_id: str, replacement: str,
@@ -416,36 +305,3 @@ def _check_german(row, option_id, order, reveal, lang):
     if not diag.ok and group == "wrong_line":
         message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
     return _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang)
-
-
-def _check_parsons(row: dict, order: Optional[list[dict]], reveal: bool, diagnose, lang: str) -> dict:
-    data = row["data"]
-    if not order:
-        raise Malformed(tr("Thiếu 'order'.", "'order' is missing."))
-    texts = {l["id"]: l["text"] for l in data["lines"]}
-    ids = [o["line_id"] for o in order]
-    if sorted(ids) != sorted(texts):
-        raise Malformed(tr("'order' phải chứa mỗi dòng đúng một lần.", "'order' must contain every line exactly once."))
-    for o in order:
-        if not (0 <= o["indent"] <= MAX_INDENT):
-            raise Malformed(tr(f"indent phải từ 0 đến {MAX_INDENT}.", f"indent must be from 0 to {MAX_INDENT}."))
-    code = "\n".join("    " * o["indent"] + texts[o["line_id"]] for o in order)
-    diag = diagnose(code, row["expected_output"])
-    if diag.passed:
-        return _result(row, True, reveal, None,
-                       tr("Chính xác! Chương trình in đúng đầu ra.", "Correct! The program prints the right output.", lang),
-                       diag.actual_output, lang=lang)
-
-    group = diag.error_group
-    if diag.run is not None and diag.run.ok:  # ran, but printed something else: say why structurally
-        sol = data["solution"]
-        if ids != [s["line_id"] for s in sol]:
-            group = "wrong_order"
-        elif [o["indent"] for o in order] != [s["indent"] for s in sol]:
-            group = "bad_indent"
-    note = None
-    for d in data.get("distractors", []):
-        if d["code"] == code:
-            note = i18n.pick_get(d, "note", lang)
-            break
-    return _result(row, False, reveal, group, diag.msg(lang), diag.actual_output, note, lang)

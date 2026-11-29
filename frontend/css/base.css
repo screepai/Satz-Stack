@@ -1,4 +1,4 @@
-/* Syntax Stack v2 "Keycap": tokens, reset, the keycap component, buttons, indicator strip. */
+/* Satz Stack v2 "Keycap": tokens, reset, the keycap component, buttons, indicator strip. */
 :root {
   /* surfaces: warm graphite */
   --bg: #141518;
@@ -25,12 +25,6 @@
 
   --cap-variables: #9bcf9f; --cap-conditions: #f2c14e; --cap-loops: #f2876a; --cap-functions: #86c9e6;
 
-  /* syntax highlight, ~85% so it never screams */
-  --syn-kw: #e8947c;
-  --syn-str: #a3cfa6;
-  --syn-num: #e6c068;
-  --syn-fn: #93c8e0;
-
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -50,9 +44,6 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
-  /* Python-teaching game: show the real characters (>=, ==, !=), never ligatures */
-  font-variant-ligatures: none !important;
-  font-feature-settings: "liga" 0, "calt" 0 !important;
 }
 html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
 body {
@@ -286,9 +277,7 @@ label.key:active::before,
   -webkit-backdrop-filter: blur(8px);
 }
 .strip-l { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.wordmark { font: 700 15px/1 var(--f-mono); letter-spacing: -0.01em; color: var(--text); white-space: nowrap; }
-.caret { color: var(--mustard); animation: caret 1.1s steps(1, end) infinite; }
-@keyframes caret { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+.wordmark { font: 800 17px/1 var(--f-display); letter-spacing: -0.02em; color: var(--text); white-space: nowrap; }
 .strip-c { display: none; font: 700 12px/1 var(--f-mono); letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
 .strip-r { display: flex; align-items: center; gap: 14px; }
 .strip-r .strip-sound { width: 36px; height: 36px; margin: 0 -6px 0 0; flex: none; }
@@ -335,7 +324,6 @@ label.key:active::before,
 @media (prefers-reduced-motion: reduce) {
   .screen { animation: fade-in 150ms linear both; }
   @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-  .caret { animation: none; }
   .key .cap-top, .key::before { transition-property: filter, opacity; }
   button.key:not(:disabled):active .cap-top, .key.is-pressed .cap-top, .key[aria-pressed='true'] .cap-top, .key:has(input:checked) .cap-top { transform: none; }
 }

@@ -17,7 +17,7 @@ How content carries both languages
 Authored content (YAML, the puzzle bank) keeps the Vietnamese text in its field and the English text in a sibling field
 with an ``_en`` suffix: ``prompt`` / ``prompt_en``, ``hints`` / ``hints_en``, ``title`` / ``title_en`` ...
 ``pick(obj, "prompt", lang)`` returns the English one for ``en`` when it exists and the Vietnamese one otherwise, so a
-row that predates the English text (for example an old custom puzzle set) still renders.
+row that predates the English text still renders.
 """
 from __future__ import annotations
 

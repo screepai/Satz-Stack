@@ -60,7 +60,7 @@ def answer(puzzle, correct=True, reveal=False):
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
-@pytest.mark.parametrize("task", ["coach", "explain", "teach_back", "debrief", "misaki_chat"])
+@pytest.mark.parametrize("task", ["coach", "explain", "debrief", "misaki_chat"])
 def test_german_prompts_and_tools_selected_by_content(task, lang):
     req = tutor_prompts.build_request({"task": task, "lang": lang, "context": {}}, tutor_prompts.DEFAULT_MODEL)
     prompt = req["systemInstruction"]["parts"][0]["text"]
@@ -70,16 +70,15 @@ def test_german_prompts_and_tools_selected_by_content(task, lang):
         tools = req["tools"][0]["functionDeclarations"]
         assert tools == tutor_prompts.CHAT_TOOLS
         assert "make_puzzle" not in {tool["name"] for tool in tools}
-    py = tutor_prompts.build_request({"task": task, "lang": lang, "context": {"lang": "py"}}, tutor_prompts.DEFAULT_MODEL)
-    assert "Python" in py["systemInstruction"]["parts"][0]["text"]
 
 
 @pytest.mark.parametrize("topic", misaki.TOPICS)
-def test_make_puzzle_intent_becomes_bank_practice(topic):
-    action = misaki.validate_action({"type": "make_puzzle", "topic": topic, "idea": "test"})
-    assert action == {"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": topic}
-    reply = misaki.validate_chat_reply({"function_calls": [{"name": "make_puzzle", "args": {
-        "text": "Luyện cùng chủ đề nhé.", "mood": "happy", "topic": topic}}]})
+def test_practice_intent_uses_german_bank(topic):
+    raw={"type":"rescue","mode":"practice","level":"intermediate","focus_topic":topic}
+    action=misaki.validate_action(raw)
+    assert action == raw
+    reply=misaki.validate_chat_reply({"function_calls":[{"name":"rescue","args":{
+        "text":"Luyện cùng chủ đề nhé.","mood":"happy",**{k:v for k,v in raw.items() if k != "type"}}}]})
     assert reply["action"] == action
 
 
@@ -148,7 +147,7 @@ def test_rescue_tutor_evidence(client, puzzle, feedback, lang):
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
 @pytest.mark.parametrize("lid", ["d1", "d2", "d3", "d4", "d5"])
-def test_satz_coach_review_and_teach_back(client, feedback, lang, lid):
+def test_satz_coach_and_review(client, feedback, lang, lid):
     lv = rows.get_level(lid)
     good, bad = rows.canonical_rows(lv), rows.practice_rows(lv)
     for payload in ({"rows": bad}, {"rows": bad, "preview": True},
@@ -164,13 +163,6 @@ def test_satz_coach_review_and_teach_back(client, feedback, lang, lid):
             assert context["previous_attempt"]["correct"] is False
         else:
             assert task == "coach" and context["error_group"]
-    url = f"/api/rows/levels/{lid}/teach-back"
-    response = client.post(url, json={"rows": good, "reflection": "Vì giới từ quyết định cách."}, headers={"X-Lang": lang})
-    assert response.status_code == 200 and feedback[-1][0] == "teach_back"
-    assert feedback[-1][1]["learner_explanation"] == "Vì giới từ quyết định cách."
-    assert "output" not in response.json()["text"] and "print" not in response.json()["text"]
-    assert client.post(url, json={"rows": bad, "reflection": "because"}).status_code == 422
-    assert client.post(url, json={"rows": good, "reflection": " "}).status_code == 422
 
 
 @pytest.mark.parametrize("configured,limit", [(True, "500"), (False, "500"), (True, "0")])

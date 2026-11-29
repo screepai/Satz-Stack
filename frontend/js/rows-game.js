@@ -1,13 +1,7 @@
-// Syntax Rows: pure state and rules. No DOM, no network.
-// A level (from the API) is { id, order, title, goal, expected_output, rows, cols, indent_cols, tokens: [{id, text, w, topic}] }.
-export const DEFAULT_INDENT_COLS = 2;
+// Satz Rows: pure state and rules. No DOM, no network.
+// A level (from the API) is { id, order, kind: 'satz', title, goal, sentence_goals, rows, cols, tokens: [{id, text, w, topic, pinned?}] }.
 export const STAR_BASE = 300;
 export const DISTRACTOR_BONUS = 50;
-// "Đọc code": once per level, for correctly predicting what a not-yet-correct program prints.
-// Smaller than one star (100), so failing on purpose to earn it never pays.
-export const PREDICT_BONUS = 50;
-
-export const isSatz = (lv) => lv?.kind === 'satz';
 export const isPinned = (s, id) => !!tokenOf(s, id)?.pinned;
 
 export function newState(level) {
@@ -22,15 +16,12 @@ export function newState(level) {
     errorRow: null,
     passed: false,
     result: null,
-    readBonus: false, // earned the PREDICT_BONUS this attempt
-    seenRuns: [], // board signatures already run: their output is known, so predicting it is not reading code
   };
-  // German sentence scenes: the verb of each row starts placed and only slides within its row.
-  if (isSatz(level)) for (const t of level.tokens) if (t.pinned) state.placed[t.id] = { row: t.pinned.row, col: t.pinned.col };
+  // The verb of each row starts placed and only slides within its row.
+  for (const t of level.tokens) if (t.pinned) state.placed[t.id] = { row: t.pinned.row, col: t.pinned.col };
   return state;
 }
 
-const indentCols = (lv) => lv.indent_cols ?? DEFAULT_INDENT_COLS;
 export const tokenOf = (s, id) => s.level.tokens.find((t) => t.id === id);
 
 export function rowTokens(s, row, ignoreId = null) {
@@ -48,9 +39,7 @@ export function canPlace(s, id, row, col) {
   if (t.pinned && row !== t.pinned.row) return false;
   const others = rowTokens(s, row, id);
   if (others.some((o) => col < o.col + o.w && o.col < col + t.w)) return false;
-  if (isSatz(s.level)) return true; // sentences have no indent rule
-  const first = Math.min(col, ...others.map((o) => o.col));
-  return first <= indentCols(s.level); // a row may not start further right than the last indent column
+  return true;
 }
 
 /** Nearest valid column to `col` within `maxDist`, or null. Makes taps and drops forgiving. */
@@ -78,24 +67,23 @@ export function remove(s, id) {
 
 export const unplaced = (s) => s.level.tokens.filter((t) => !s.placed[t.id]);
 
-/** Program lines as the server will assemble them: one entry per non-empty row. */
+/** Sentences as the server will assemble them: one entry per non-empty row. */
 export function lines(s) {
   const out = [];
   for (let r = 0; r < s.level.rows; r++) {
     const toks = rowTokens(s, r);
     if (!toks.length) continue;
-    const indent = isSatz(s.level) ? 0 : Math.min(toks[0].col, indentCols(s.level));
-    out.push({ row: r, indent, text: toks.map((t) => t.text).join(' '), ids: toks.map((t) => t.id) });
+    out.push({ row: r, text: toks.map((t) => t.text).join(' '), ids: toks.map((t) => t.id) });
   }
   return out;
 }
 
-/** Preview lines for every board row (empty rows stay as blank lines so numbers match the gutter). */
+/** Preview sentences for every board row (empty rows stay blank so they line up with the board). */
 export function previewLines(s) {
   const byRow = new Map(lines(s).map((l) => [l.row, l]));
   return Array.from({ length: s.level.rows }, (_, r) => {
     const l = byRow.get(r);
-    return { n: r + 1, text: l ? '    '.repeat(l.indent) + l.text : '', row: r };
+    return { n: r + 1, text: l ? l.text : '', row: r };
   });
 }
 
@@ -108,50 +96,15 @@ export function payload(s) {
   return { rows };
 }
 
-/** Client-side guard for what the server would answer with 422 / bad indent. Returns null when fine. */
-export function localCheck(s) {
-  if (isSatz(s.level)) return null;
-  for (let r = 0; r < s.level.rows; r++) {
-    const toks = rowTokens(s, r);
-    if (toks.length && toks[0].col > indentCols(s.level)) {
-      return { row: r, error_group: 'bad_indent', message: `Hàng ${r + 1}: mảnh đầu tiên phải nằm ở một trong ${indentCols(s.level) + 1} cột đầu (cột thụt lề).` };
-    }
-  }
-  return null;
-}
-
-/** Spec §6. runs includes the passing run. */
+/** Stars: runs includes the passing check. */
 export function starsFor(runs, hintsMax) {
   if (runs <= 1 && hintsMax === 0) return 3;
   if (runs <= 3 && hintsMax <= 1) return 2;
   return 1;
 }
 
-export function scoreFor(stars, unusedDistractors, readBonus = false) {
-  return Math.round((STAR_BASE * stars) / 3) + DISTRACTOR_BONUS * (unusedDistractors || 0) + (readBonus ? PREDICT_BONUS : 0);
-}
-
-const normOut = (t) => String(t ?? '').replace(/\r/g, '').split('\n').map((l) => l.trimEnd()).join('\n').trimEnd();
-
-/**
- * Call after every server run. Records the board as seen and grades the prediction:
- * 'bonus' (first correct read of a program whose output is not the goal), 'ok', 'bad', 'none' (could not compare),
- * or null (no prediction sent). The expected output is on screen, so predicting it earns nothing; neither does
- * predicting a board that already ran (its output was just shown).
- */
-export function notePrediction(s, attempt, resp) {
-  const sig = JSON.stringify(attempt.rows);
-  const fresh = !s.seenRuns.includes(sig);
-  if (fresh) s.seenRuns.push(sig);
-  if (!resp.prediction) return null;
-  if (resp.prediction.correct == null) return 'none';
-  if (!resp.prediction.correct) return 'bad';
-  const notGoal = !resp.passed && resp.actual_output != null && normOut(resp.actual_output) !== normOut(s.level.expected_output);
-  if (fresh && notGoal && !s.readBonus) {
-    s.readBonus = true;
-    return 'bonus';
-  }
-  return 'ok';
+export function scoreFor(stars, unusedDistractors) {
+  return Math.round((STAR_BASE * stars) / 3) + DISTRACTOR_BONUS * (unusedDistractors || 0);
 }
 
 export function recordRun(s) {
@@ -180,12 +133,7 @@ export const GROUP_LABEL = {
   wrong_article: 'Sai mạo từ',
   wrong_conjugation: 'Sai chia động từ',
   wrong_meaning: 'Sai nghĩa',
-  bad_indent: 'Sai thụt lề',
-  syntax: 'Sai cú pháp',
-  missing_colon: 'Thiếu dấu hai chấm',
-  output_mismatch: 'Đầu ra không khớp',
-  missing_construct: 'Thiếu cấu trúc bắt buộc',
-  empty: 'Chưa có mã',
+  empty: 'Chưa có từ',
 };
 
 // ---- progress helpers (levels come from the API list, progress from storage) ------------------

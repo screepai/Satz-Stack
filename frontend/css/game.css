@@ -1,4 +1,4 @@
-/* Start screen, Code Rescue board/tray/items, end screen. */
+/* Start screen, Wort Rescue board/tray/items, end screen. */
 
 /* ---------------- shared page container ---------------- */
 .game {
@@ -71,7 +71,7 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 }
 .start-wrap { width: min(100%, 920px); display: flex; flex-direction: column; align-items: center; gap: 28px; }
 .title-keys {
-  --tu: min(76px, calc((100vw - 2 * var(--gutter) - 5 * 6px) / 6));
+  --tu: min(76px, calc((100vw - 2 * var(--gutter) - 4 * 6px) / 5));
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   margin-top: 8px;
 }
@@ -131,7 +131,7 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
   .mc-preview { height: 168px; }
 }
 
-/* ---------------- Code Rescue: case + board ---------------- */
+/* ---------------- Wort Rescue: case + board ---------------- */
 .board-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .board-case {
   container-type: inline-size;
@@ -330,8 +330,7 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 .report li.empty { border-left-color: var(--ok); color: var(--muted); font-size: 14px; }
 .rep-top { display: flex; align-items: center; gap: 8px; }
 .rep-prompt { font-size: 15px; }
-.rep-explain { font: italic 500 13px/1.55 var(--f-mono); color: var(--muted); }
-.rep-explain::before { content: '# '; }
+.rep-explain { font: 400 14px/1.55 var(--f-ui); color: var(--muted); }
 .practice-row { display: flex; flex-direction: column; gap: 10px; }
 .practice-row .pv-label { font: 700 12px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .practice-row .row { display: flex; flex-wrap: wrap; gap: 10px; }

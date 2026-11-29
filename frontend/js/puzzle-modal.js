@@ -1,4 +1,4 @@
-// Puzzle panel (editor window): renders the four puzzle types, hints, commit/confirm and result.
+// Puzzle panel: renders the four German puzzle types, hints, confirm and result.
 // Desktop: docks over the side column so the board stays visible. Phone: bottom sheet with a grab handle.
 import * as api from './api.js';
 import { recordMistake, recordSkill } from './storage.js';
@@ -6,18 +6,12 @@ import { HINT_PENALTY_PCT } from './game.js';
 import { el, anim, EASE, reducedMotion } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
-import { highlightPy } from './highlight.js';
 import { typeName } from './pieces.js';
 import { sentenceListen } from './sentence-voice.js';
-import { FILE_NAMES, FILE_NAMES_DE, titleBar, codeBlock, terminal, diffView, comment, tutorNote } from './editor.js';
+import { TOPIC_NAMES } from './pieces.js';
+import { titleBar, label, note, tutorNote } from './editor.js';
 
-const TYPE_LABEL = {
-  fill_blank: 'Điền chỗ trống',
-  predict_output: 'Đoán đầu ra',
-  parsons: 'Sắp xếp mã',
-  find_bug: 'Tìm bug',
-};
-// German helpers: plain-text sentences (no highlighter, no line numbers). The checker may accept several orders, so nothing here assumes one.
+// Plain-text sentences. The checker may accept several orders, so nothing here assumes one.
 const cap1 = (t) => (t ? t[0].toLocaleUpperCase('de') + t.slice(1) : t);
 const joinWords = (ws) => ws.join(' ').replace(/\s+([.,!?;:])/g, '$1');
 const deNorm = (t) => String(t).toLocaleLowerCase('de').replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
@@ -34,7 +28,7 @@ function sentence(text, { slot = null, label = 'Câu tiếng Đức' } = {}) {
 const SKILL_SUFFIX = { _fill: 'fill_blank', _predict: 'predict_output', _parsons: 'parsons', _bug: 'find_bug' };
 function noteSkill(puzzle, topic, correct) {
   const tpl = puzzle.template_id;
-  if (!tpl || tpl === 'custom') return;
+  if (!tpl) return;
   const hit = Object.keys(SKILL_SUFFIX).find((x) => tpl.endsWith(x));
   recordSkill({ templateId: tpl, topic: puzzle.topic || topic, type: hit ? SKILL_SUFFIX[hit] : puzzle.type, correct, prompt: puzzle.prompt });
 }
@@ -75,7 +69,6 @@ export function openPuzzle(opts) {
       note: '',
       primary: null,
     };
-    const de = puzzle.lang === 'de';
     const maxHint = () => Math.max(startHint, st.hints.length);
     const lineById = (id) => puzzle.lines.find((l) => l.id === id);
     // find_bug options carry `line_id`. If a server build omits it, infer the target line from shared words (best effort).
@@ -101,7 +94,7 @@ export function openPuzzle(opts) {
     };
 
     const titleId = 'pz-title';
-    const meta = boss ? boss.toUpperCase() : tag ? tag : `tier ${puzzle.tier}/3`;
+    const meta = boss ? boss.toUpperCase() : tag ? tag : `Mức ${puzzle.tier}/3`;
     const barHolder = el('div');
     const body = el('div', { class: 'pz-body' });
     const edge = el('div', { class: 'pz-edge', 'aria-hidden': 'true' });
@@ -173,41 +166,32 @@ export function openPuzzle(opts) {
       if (st.correct) return st.option;
       const sol = st.response?.solution_code;
       if (!sol || !puzzle.options) return null;
-      const norm = de ? deNorm : (t) => t.split('\n').map((x) => x.replace(/\s+$/, '')).join('\n').trim();
-      const S = norm(sol);
+      const S = deNorm(sol);
       for (const o of puzzle.options) {
         let cand;
         if (puzzle.type === 'fill_blank') cand = puzzle.code.replace('___', o.text);
         else if (puzzle.type === 'predict_output') cand = o.text;
-        else if (de) cand = joinWords(puzzle.lines.map((l) => (l.id === optLine(o) ? o.text : l.text)));
-        else cand = puzzle.lines.map((l) => '    '.repeat(l.indent) + (l.id === optLine(o) ? o.text : l.text)).join('\n');
-        const target = puzzle.type === 'predict_output' && !de ? S.replace(/^(?:Đầu ra|Output):\s*/i, '') : S;
-        if (norm(cand) === target) return o.id;
+        else cand = joinWords(puzzle.lines.map((l) => (l.id === optLine(o) ? o.text : l.text)));
+        if (deNorm(cand) === S) return o.id;
       }
       return null;
     }
 
     function optionKeys(list = puzzle.options, find = false) {
-      const block = puzzle.type === 'predict_output' || (find && !de);
+      const block = puzzle.type === 'predict_output';
       const grp = el('div', { class: 'opts' + (block ? ' opts-block' : ''), role: 'radiogroup', 'aria-label': 'Lựa chọn' });
       const result = st.phase === 'result';
       const rightId = correctOptionId();
       for (const o of list) {
         const sel = st.option === o.id;
-        let legend;
-        if (de) {
-          const target = find ? lineById(optLine(o)) : null;
-          legend = el('span', { class: 'opt-fl' }, target ? el('span', { class: 'opt-line', text: `thay "${target.text}"` }) : null, el('span', { class: 'opt-de', lang: 'de', text: o.text }));
-        } else if (find) {
-          const n = puzzle.lines.findIndex((l) => l.id === optLine(o)) + 1;
-          legend = el('span', { class: 'opt-fl' }, n ? el('span', { class: 'opt-line', text: `dòng ${n}` }) : null, el('pre', { class: 'opt-code', text: o.text }));
-        } else legend = el('pre', { class: 'opt-text', text: o.text });
+        const target = find ? lineById(optLine(o)) : null;
+        const legend = el('span', { class: 'opt-fl' }, target ? el('span', { class: 'opt-line', text: `thay "${target.text}"` }) : null, el('span', { class: 'opt-de', lang: 'de', text: o.text }));
         let state = '';
         if (result) {
           if (o.id === rightId || (sel && st.correct)) state = ' is-correct';
           else if (sel) state = ' is-wrong';
         }
-        const k = keycap({ tag: 'button', topic: 'neutral', legend, legendClass: 'kb-label', variant: 'btn', cls: 'opt' + (find ? ' opt-find' : '') + (de ? ' opt-de-key' : '') + (sel ? ' sel' : '') + state });
+        const k = keycap({ tag: 'button', topic: 'neutral', legend, legendClass: 'kb-label', variant: 'btn', cls: 'opt' + (find ? ' opt-find' : '') + ' opt-de-key' + (sel ? ' sel' : '') + state });
         k.type = 'button';
         k.setAttribute('role', 'radio');
         k.setAttribute('aria-checked', sel ? 'true' : 'false');
@@ -234,7 +218,7 @@ export function openPuzzle(opts) {
     // German parsons: a wrapping row of word-chunk tiles. Tap selects, arrow keys / the two buttons reorder, drag reorders.
     const chunkText = (it, i) => (i === 0 ? cap1(lineById(it.id).text) : lineById(it.id).text);
     const focusActiveChunk = () => body.querySelector('.pcard.active .pchunk')?.focus({ preventScroll: true });
-    function chunkWidget() {
+    function parsonsWidget() {
       const dis = st.phase !== 'answer';
       const list = el('ul', { class: 'pl pl-de', 'aria-label': 'Các từ trong câu, sắp xếp từ trái sang phải', lang: 'de' });
       st.order.forEach((it, i) => {
@@ -266,7 +250,7 @@ export function openPuzzle(opts) {
       const ctl = el('div', { class: 'pc-ctl', role: 'group', 'aria-label': 'Điều khiển từ ' + act },
         smallKey('arrow-left', `Đưa từ ${act} sang trái`, () => { move(ai, -1); focusActiveChunk(); }, ai <= 0),
         smallKey('arrow-right', `Đưa từ ${act} sang phải`, () => { move(ai, 1); focusActiveChunk(); }, ai < 0 || ai === st.order.length - 1));
-      const preview = el('div', { class: 'pv' }, comment('Câu của bạn', 'pv-label'),
+      const preview = el('div', { class: 'pv' }, label('Câu của bạn', 'pv-label'),
         sentence(joinWords(st.order.map(chunkText)), { label: 'Câu của bạn' }));
       return el('div', { class: 'parsons parsons-de' }, list, dis ? null : ctl, preview);
     }
@@ -310,69 +294,13 @@ export function openPuzzle(opts) {
       window.addEventListener('pointercancel', onUp);
     }
 
-    function parsonsWidget() {
-      if (de) return chunkWidget();
-      const list = el('ul', { class: 'pl', 'aria-label': 'Các dòng mã, sắp xếp từ trên xuống' });
-      st.order.forEach((it, i) => {
-        const line = lineById(it.id);
-        const dis = st.phase !== 'answer';
-        const grip = el('span', { class: 'grip', 'aria-hidden': 'true', onpointerdown: (e) => startDrag(e, li) }, icon('grip', { size: 18 }));
-        const lineKey = keycap({ tag: 'button', topic: 'neutral', legend: '', legendClass: 'pl-text', cls: 'pline' });
-        lineKey.type = 'button';
-        lineKey.disabled = dis;
-        const lt = lineKey.querySelector('.pl-text');
-        lt.append(el('code', { class: 'pc-code', text: line.text }));
-        if (it.indent) lt.append(el('span', { class: 'pc-ind', text: `⇥${it.indent}`, 'aria-label': `thụt ${it.indent} cấp` }));
-        lineKey.querySelector('.cap-top').prepend(grip);
-        lineKey.addEventListener('click', () => { st.active = it.id; render(); });
-        lineKey.setAttribute('aria-label', `Dòng ${i + 1}: ${line.text}, thụt lề ${it.indent}`);
-        const ctl = el('div', { class: 'pc-ctl', role: 'group', 'aria-label': 'Điều khiển dòng ' + line.text },
-          smallKey('indent-out', `Giảm thụt lề dòng ${line.text}`, () => { it.indent = Math.max(0, it.indent - 1); render(); }, dis || it.indent === 0),
-          smallKey('indent-in', `Tăng thụt lề dòng ${line.text}`, () => { it.indent = Math.min(2, it.indent + 1); render(); }, dis || it.indent === 2),
-          smallKey('arrow-up', `Đưa dòng ${line.text} lên`, () => move(i, -1), dis || i === 0),
-          smallKey('arrow-down', `Đưa dòng ${line.text} xuống`, () => move(i, 1), dis || i === st.order.length - 1));
-        const li = el('li', { class: 'pcard' + (st.active === it.id ? ' active' : ''), dataset: { id: it.id }, style: { '--ind': it.indent } }, lineKey, st.active === it.id ? ctl : null);
-        list.append(li);
-      });
-      const preview = el('div', { class: 'pv' }, comment('Xem trước chương trình', 'pv-label'),
-        codeBlock(st.order.map((it) => '    '.repeat(it.indent) + lineById(it.id).text)));
-      return el('div', { class: 'parsons' }, list, preview);
-    }
     function move(i, d) {
       const j = i + d;
       if (j < 0 || j >= st.order.length) return;
       [st.order[i], st.order[j]] = [st.order[j], st.order[i]];
       render();
     }
-    function startDrag(e, li) {
-      if (st.phase !== 'answer') return;
-      e.preventDefault();
-      const list = li.parentElement;
-      li.classList.add('dragging');
-      const onMove = (ev) => {
-        const sibs = [...list.children].filter((x) => x !== li);
-        const next = sibs.find((x) => {
-          const r = x.getBoundingClientRect();
-          return ev.clientY < r.top + r.height / 2;
-        });
-        if (next) list.insertBefore(li, next);
-        else list.append(li);
-      };
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onUp);
-        const ids = [...list.children].map((x) => x.dataset.id);
-        st.order = ids.map((id) => st.order.find((o) => o.id === id));
-        st.active = li.dataset.id;
-        render();
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onUp);
-    }
-
-    function findBugWidgetDe() {
+    function findBugWidget() {
       const selOpt = puzzle.options.find((o) => o.id === st.option);
       const hi = st.lineId || (selOpt && optLine(selOpt));
       const row = el('div', { class: 'sent sent-pick', role: 'listbox', 'aria-label': 'Chạm vào một từ để chỉ xem các cách sửa của từ đó', lang: 'de' });
@@ -393,40 +321,7 @@ export function openPuzzle(opts) {
         } else head = 'Không có lựa chọn cho từ này. Đang hiện tất cả:';
       }
       const wrap = el('div', { class: 'fb' }, row);
-      wrap.append(el('div', { class: 'fb-filter' }, comment(head, 'sub'),
-        st.lineId ? el('button', { class: 'btn', type: 'button', text: 'Xem tất cả', onclick: () => { st.lineId = null; render(); } }) : null));
-      wrap.append(optionKeys(list, true));
-      return wrap;
-    }
-
-    function findBugWidget() {
-      if (de) return findBugWidgetDe();
-      const selOpt = puzzle.options.find((o) => o.id === st.option);
-      const hi = st.lineId || (selOpt && optLine(selOpt));
-      const code = el('div', { class: 'code code-pick', role: 'listbox', 'aria-label': 'Chạm vào một dòng để chỉ xem các cách sửa của dòng đó' });
-      puzzle.lines.forEach((l, i) => {
-        const lt = el('span', { class: 'lt' });
-        lt.append(document.createTextNode('    '.repeat(l.indent)));
-        lt.append(highlightPy(l.text));
-        code.append(
-          el('button', {
-            class: 'code-line pick' + (hi === l.id ? ' target' : ''), type: 'button', role: 'option', 'aria-selected': st.lineId === l.id ? 'true' : 'false',
-            disabled: st.phase !== 'answer',
-            onclick: () => { st.lineId = st.lineId === l.id ? null : l.id; render(); },
-          }, el('span', { class: 'ln', 'aria-hidden': 'true', text: i + 1 }), lt),
-        );
-      });
-      let list = puzzle.options;
-      let head = 'Chọn cách sửa đúng. Chạm vào một dòng để lọc các lựa chọn.';
-      if (st.lineId) {
-        const filtered = puzzle.options.filter((o) => optLine(o) === st.lineId || o.id === st.option);
-        if (filtered.length) {
-          list = filtered;
-          head = `Các cách sửa dòng ${puzzle.lines.findIndex((l) => l.id === st.lineId) + 1}:`;
-        } else head = 'Không có lựa chọn cho dòng này. Đang hiện tất cả:';
-      }
-      const wrap = el('div', { class: 'fb' }, code);
-      wrap.append(el('div', { class: 'fb-filter' }, comment(head, 'sub'),
+      wrap.append(el('div', { class: 'fb-filter' }, note(head, 'sub'),
         st.lineId ? el('button', { class: 'btn', type: 'button', text: 'Xem tất cả', onclick: () => { st.lineId = null; render(); } }) : null));
       wrap.append(optionKeys(list, true));
       return wrap;
@@ -531,34 +426,29 @@ export function openPuzzle(opts) {
     // ---- render ----
     function render() {
       const keepScroll = body.scrollTop;
-      const bar = titleBar({ file: (de ? FILE_NAMES_DE : FILE_NAMES)[topic] || (de ? 'cau.de' : 'main.py'), meta, check: st.phase === 'result' && st.correct });
+      const bar = titleBar({ label: TOPIC_NAMES[topic] || 'Câu tiếng Đức', meta, check: st.phase === 'result' && st.correct });
       if (clockChip) bar.querySelector('.ed-meta').after(clockChip);
       barHolder.replaceChildren(bar);
       body.textContent = '';
-      body.append(el('h2', { id: titleId, class: 'pz-title cm', text: `# ${title} · ${de ? typeName(puzzle.type, 'de') : TYPE_LABEL[puzzle.type]}` }), el('p', { class: 'prompt', text: puzzle.prompt }));
+      body.append(el('h2', { id: titleId, class: 'pz-title lbl', text: `${title} · ${typeName(puzzle.type)}` }), el('p', { class: 'prompt', text: puzzle.prompt }));
       if (intro) body.append(tutorNote({ text: intro, source: introSource, cls: 'explain' }));
 
-      if (de && puzzle.type === 'fill_blank') {
+      if (puzzle.type === 'fill_blank') {
         const chosen = puzzle.options.find((o) => o.id === st.option);
         body.append(sentence(puzzle.code, { slot: { text: chosen ? chosen.text : '' } }), optionKeys());
-      } else if (de && puzzle.type === 'predict_output') {
-        body.append(optionKeys());
-      } else if (puzzle.type === 'fill_blank') {
-        const chosen = puzzle.options.find((o) => o.id === st.option);
-        body.append(codeBlock(puzzle.code, { slot: { text: chosen ? chosen.text : '' } }), outputBox(), optionKeys());
       } else if (puzzle.type === 'predict_output') {
-        body.append(codeBlock(puzzle.code), comment('Đầu ra của chương trình là:', 'sub'), optionKeys());
+        body.append(optionKeys());
       } else if (puzzle.type === 'parsons') {
-        body.append(outputBox(), parsonsWidget());
+        body.append(parsonsWidget());
       } else {
-        body.append(outputBox(), findBugWidget());
+        body.append(findBugWidget());
       }
 
       if (st.hints.length) {
         const hl = el('ol', { class: 'hints', 'aria-live': 'polite' });
         st.hints.forEach((h, i) => hl.append(el('li', {}, coachLevel
           ? tutorNote({ text: h.text, source: h.source, context: `Gợi ý ${i + 1}`, named: true })
-          : comment(`Gợi ý ${i + 1}: ${h.text}`))));
+          : note(`Gợi ý ${i + 1}: ${h.text}`))));
         body.append(hl);
       }
       if (st.note) body.append(el('p', { class: 'msg-err', role: 'alert', text: st.note }));
@@ -570,11 +460,6 @@ export function openPuzzle(opts) {
         body.append(el('button', { class: 'btn', type: 'button', text: closeLabel, onclick: finish }));
       }
       body.scrollTop = keepScroll;
-    }
-
-    function outputBox() {
-      if (de || !puzzle.expected_output) return document.createDocumentFragment();
-      return terminal(puzzle.expected_output, { label: 'đầu ra mong đợi' });
     }
 
     function attemptsDots() {
@@ -591,9 +476,9 @@ export function openPuzzle(opts) {
       if (st.phase === 'confirm') {
         st.primary = submit;
         return el('div', { class: 'confirm', role: 'group', 'aria-label': 'Xác nhận' },
-          el('p', { class: 'confirm-q', text: 'Commit câu trả lời này? Chỉ có 1 lần.' }),
+          el('p', { class: 'confirm-q', text: 'Chốt câu trả lời này? Chỉ có 1 lần.' }),
           el('div', { class: 'foot-row' },
-            enterKey('Commit', submit),
+            enterKey('Chốt', submit),
             el('button', { class: 'btn', type: 'button', text: 'Xem lại', onclick: () => { st.phase = 'answer'; render(); } })));
       }
 
@@ -604,22 +489,16 @@ export function openPuzzle(opts) {
         : el('span', { class: 'hint-done', text: 'Đã xem hết gợi ý' });
       const go = () => (maxAttempts === 1 ? ((st.phase = 'confirm'), render()) : submit());
       st.primary = complete() && !busy && !st.hintBusy ? go : null;
-      const commit = enterKey(busy ? 'Đang chấm…' : 'Chạy kiểm tra', go, { disabled: !complete() || busy || st.hintBusy });
-      return el('div', { class: 'foot' }, attemptsDots(), el('div', { class: 'foot-row' }, hintBtn, commit));
+      const checkKey = enterKey(busy ? 'Đang chấm…' : 'Kiểm tra', go, { disabled: !complete() || busy || st.hintBusy });
+      return el('div', { class: 'foot' }, attemptsDots(), el('div', { class: 'foot-row' }, hintBtn, checkKey));
     }
 
     function playerText() {
       const chosen = puzzle.options?.find((o) => o.id === st.option);
-      if (de) {
-        if (puzzle.type === 'fill_blank') return puzzle.code.replace('___', chosen ? chosen.text : '___');
-        if (puzzle.type === 'predict_output') return chosen ? chosen.text : '';
-        if (puzzle.type === 'parsons') return joinWords(st.order.map(chunkText));
-        return joinWords(puzzle.lines.map((l) => (chosen && l.id === optLine(chosen) ? chosen.text : l.text)));
-      }
-      if (puzzle.type === 'fill_blank') return puzzle.code.replace('___', chosen ? chosen.text : '');
+      if (puzzle.type === 'fill_blank') return puzzle.code.replace('___', chosen ? chosen.text : '___');
       if (puzzle.type === 'predict_output') return chosen ? chosen.text : '';
-      if (puzzle.type === 'parsons') return st.order.map((o) => '    '.repeat(o.indent) + lineById(o.id).text).join('\n');
-      return puzzle.lines.map((l) => '    '.repeat(l.indent) + (chosen && l.id === optLine(chosen) ? chosen.text : l.text)).join('\n');
+      if (puzzle.type === 'parsons') return joinWords(st.order.map(chunkText));
+      return joinWords(puzzle.lines.map((l) => (chosen && l.id === optLine(chosen) ? chosen.text : l.text)));
     }
 
     function explainControl() {
@@ -657,13 +536,13 @@ export function openPuzzle(opts) {
             status.textContent = e.message;
             for (const key of opts.children) key.disabled = false;
           }
-        } }, el('pre', { class: 'opt-text', text: option.text })));
+        } }, el('span', { class: 'opt-de', lang: 'de', text: option.text })));
       }
       return el('details', {}, el('summary', { text: 'Thử câu hỏi tiếp theo' }),
-        el('p', { text: followup.prompt }), codeBlock(followup.code), opts, status);
+        el('p', { text: followup.prompt }), followup.code ? sentence(followup.code) : null, opts, status);
     }
 
-    // German result: the player's sentence (red) above the correct one (Matcha); same look as the line diff, in plain text.
+    // Result: the player's sentence (red) above the correct one (Matcha).
     function sentenceDiff(mine, right) {
       const row = (sign, cls, text) => el('div', { class: 'diff-line ' + cls },
         el('span', { class: 'sign', 'aria-hidden': 'true', text: sign }), el('span', { class: 'lt', lang: 'de', text }));
@@ -671,7 +550,7 @@ export function openPuzzle(opts) {
         mine && deNorm(mine) !== deNorm(right) ? row('-', 'del', mine) : null, row('+', 'add', right));
     }
 
-    // German: the correct sentence with a "Nghe" button. Absent ticket (voice not configured) -> nothing at all.
+    // The correct sentence with a "Nghe" button. Absent ticket (voice not configured) -> nothing at all.
     function listenLine(voice, known, showText = true) {
       const text = known || voice?.transcript || '';
       const listen = sentenceListen(voice, text);
@@ -687,20 +566,17 @@ export function openPuzzle(opts) {
         return el('div', { class: 'res ok', role: 'status' },
           el('div', { class: 'res-title' }, icon('check', { size: 20 }), 'Chính xác!'),
           txt ? el('div', { class: 'res-pts', text: txt }) : null,
-          de ? listenLine(r?.sentence_voice, r?.solution_code) : null,
+          listenLine(r?.sentence_voice, r?.solution_code),
           explainControl(),
           enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
       }
-      const sol = r.solution_code
-        ? puzzle.type === 'predict_output' && !de ? r.solution_code.replace(/^(?:Đầu ra|Output):\s*/i, '') : r.solution_code
-        : null;
+      const sol = r.solution_code || null;
       return el('div', { class: 'res bad', role: 'status' },
         el('div', { class: 'res-title' }, icon('x', { size: 20 }), 'Chưa đúng'),
         r.message ? el('p', { class: 'res-msg', text: r.message }) : null,
-        r.actual_output ? terminal(r.actual_output, { label: 'đầu ra thực tế' }) : null,
-        sol ? (de ? sentenceDiff(playerText(), sol) : diffView(playerText(), sol)) : null,
-        de ? listenLine(r.sentence_voice, sol, false) : null,
-        r.explanation ? comment(r.explanation, 'explain') : null,
+        sol ? sentenceDiff(playerText(), sol) : null,
+        listenLine(r.sentence_voice, sol, false),
+        r.explanation ? note(r.explanation, 'explain') : null,
         explainControl(),
         enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
     }

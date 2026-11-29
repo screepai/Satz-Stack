@@ -1,9 +1,4 @@
-"""Chat with Misaki (docs/misaki-chat.md): safety check, reply validation, canned Misaki, puzzle flow.
-
-The validator decides, the AI explains: nothing Misaki writes is trusted. Her actions go through a fixed whitelist
-(``validate_action``) and every program she writes goes through ``custom.create_set`` (AST whitelist, sandbox,
-generator) like a pasted one. Chat content is never logged or stored here.
-"""
+"""Misaki German chat: safety checks, validated game actions and authored fallbacks."""
 from __future__ import annotations
 
 import logging
@@ -13,7 +8,7 @@ import unicodedata
 from functools import partial
 from typing import Any, Optional
 
-from . import bank, custom, i18n, rows, tutor, tutor_prompts
+from . import bank, i18n, rows, tutor, tutor_prompts
 from .i18n import tr
 
 logger = logging.getLogger(__name__)
@@ -24,25 +19,18 @@ MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "di
 MAX_TEXT = 600          # reply text sent to the client
 MAX_RAW_TEXT = 2500     # what we accept from the tutor before cutting it down
 MAX_IDEA = 200
-MAX_NOTE = 300
-MAX_CODE = 2500         # a puzzle reply is bigger than a chat reply; create_set enforces its own, lower, limit
 MAX_REVIEW_ATTEMPTS = 8  # up to two submissions per puzzle in the latest set
 MISAKI_LEVELS = (1, 2, 3, 4)
-ACTION_TYPES = ("rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle")
-REHEARSAL_CODE = "for i in range(1, 4):\n    print(i)"
+ACTION_TYPES = ("rescue", "rows", "practice_tray", "skills", "pvp_training")
 
 TOPIC_NAMES = {
     "variables": ("Mạo từ", "Articles"), "conditions": ("Cách & giới từ", "Cases & prepositions"),
     "loops": ("Động từ", "Verbs"), "functions": ("Trật tự câu", "Word order"),
 }
-PY_TOPIC_NAMES = {
-    "variables": ("biến", "variables"), "conditions": ("câu điều kiện", "conditions"),
-    "loops": ("vòng lặp", "loops"), "functions": ("hàm", "functions"),
-}
 
 
 def topic_name(topic: str) -> str:
-    vi, en = (TOPIC_NAMES if bank.content_language() == "de" else PY_TOPIC_NAMES)[topic]
+    vi, en = TOPIC_NAMES[topic]
     return tr(vi, en)
 
 
@@ -141,8 +129,6 @@ def safety_reply() -> dict:
 
 
 def rows_level_ids() -> set[str]:
-    if bank.content_language() == "de":
-        return {level["id"] for level in rows.list_levels()}
     return set(rows.load_levels())
 
 
@@ -174,20 +160,6 @@ def validate_action(raw: Any) -> Optional[dict]:
         if not _is_int(level) or level not in MISAKI_LEVELS:
             return None
         return {"type": "pvp_training", "misaki": level}
-    if kind == "make_puzzle":
-        topic, idea = raw.get("topic"), raw.get("idea", "")
-        if topic not in TOPICS:
-            return None
-        if idea is None:
-            idea = ""
-        if not isinstance(idea, str):
-            return None
-        idea = strip_urls(idea)
-        if len(idea) > MAX_IDEA:
-            return None
-        if bank.content_language() == "de":
-            return {"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": topic}
-        return {"type": "make_puzzle", "topic": topic, "idea": idea}
     return None
 
 
@@ -234,37 +206,20 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
     if kind == "repeat_offer":
         action = previous_action
     elif kind == "follow_up_puzzle":
-        action = validate_action({"type": "make_puzzle", "topic": review_topic, "idea": proposal.get("idea")})
+        if review_topic not in TOPICS:
+            raise ValueError("A follow-up needs a checked topic")
+        action = validate_action({"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": review_topic})
     else:
         action = validate_action(proposal)
     if proposal is not None and action is None:
         raise ValueError("invalid Misaki tool arguments")
-    if follow_up and kind not in ("make_puzzle", "follow_up_puzzle") and not (
-            bank.content_language() == "de" and action and action["type"] == "rescue" and action["mode"] == "practice"):
+    if follow_up and not (action and action["type"] == "rescue" and action["mode"] == "practice"):
         raise ValueError("a requested follow-up needs a playable puzzle")
     action_topic = (action.get("focus_topic") or action.get("topic")) if action else None
     if kind != "repeat_offer" and requested_topic and action_topic and action_topic != requested_topic:
         raise ValueError("action focuses on a different topic from the learner's request")
     reply = {"text": text, "mood": normalize_mood(raw.get("mood")), "action": action}
     if voice_language and (spoken := speech_text(raw.get("speech_text"), voice_language)):
-        reply["speech_text"] = spoken
-    return reply
-
-
-def validate_puzzle_reply(raw: dict, *, voice_language: Optional[str] = None) -> dict:
-    """Tutor reply -> ``{"code", "note"}``; ``ValueError`` when there is no program."""
-    code = raw.get("code")
-    if not isinstance(code, str) or not code.strip() or len(code) > MAX_CODE:
-        raise ValueError("missing or invalid code")
-    note = raw.get("note")
-    try:
-        note = clean_text(note, MAX_NOTE) if note is not None else ""
-        if wrong_language(note):
-            note = ""
-    except ValueError:
-        note = ""
-    reply = {"code": code, "note": note}
-    if note and voice_language and (spoken := speech_text(raw.get("speech_text"), voice_language)):
         reply["speech_text"] = spoken
     return reply
 
@@ -276,13 +231,6 @@ _BORED = re.compile(r"\b(chan|buon chan|nham chan|bored|boring)\b")
 _STUCK = re.compile(
     r"\b(kho|sai hoai|sai mai|sai hoai sai mai|khong hieu|khong lam duoc|bi ket|stuck|hard|difficult|confus\w*"
     r"|keep (?:failing|getting)|dont (?:get|understand)|cant (?:do|solve|get))\b")
-_TOPIC_STRONG = {
-    "loops": re.compile(r"\b(vong lap|vong for|loops?|range|while|for loops?|lap lai)\b"),
-    "functions": re.compile(r"\b(ham|functions?|def|return|tham so|parameters?|arguments?)\b"),
-    "conditions": re.compile(r"\b(dieu kien|conditions?|conditionals?|elif|else)\b"),
-    "variables": re.compile(r"\b(bien|variables?|phep gan|assign\w*)\b"),
-}
-_TOPIC_WEAK = {"conditions": re.compile(r"\b(if)\b")}
 _DE_TOPICS = {
     "variables": re.compile(r"\b(mao tu|giong|articles?|gender|der|die|das|ein|eine|kein|plural)\b"),
     "conditions": re.compile(r"\b(cach|gioi tu|cases?|prepositions?|akkusativ|accusative|dativ|dative|nominativ|nominative)\b"),
@@ -308,14 +256,11 @@ MAX_GREETING_WORDS = 8   # "hi" inside a long message is rarely a greeting
 
 
 def _strong_topics(folded: str) -> list[str]:
-    patterns = _DE_TOPICS if bank.content_language() == "de" else _TOPIC_STRONG
-    return [topic for topic in TOPICS if patterns[topic].search(folded)]
+    return [topic for topic in TOPICS if _DE_TOPICS[topic].search(folded)]
 
 
 def _topic_of(folded: str, mood_word: bool) -> Optional[str]:
     hits = _strong_topics(folded)
-    if not hits and not mood_word and bank.content_language() != "de":
-        hits = [t for t, rx in _TOPIC_WEAK.items() if rx.search(folded)]
     return hits[0] if hits else None
 
 
@@ -329,14 +274,10 @@ def canned_chat(messages: list[dict], context: Optional[dict] = None) -> dict:
     topic = _topic_of(folded, bored or stuck)
     if topic:
         name = topic_name(topic)
-        if _PRACTICE.search(folded) or bank.content_language() == "de":
-            return {"text": tr(f"Được thôi! Mình mở Luyện tập chủ đề {name} cho bạn nhé.",
-                               f"Sure! Let's open Practice on {name}."),
-                    "mood": "happy",
-                    "action": {"type": "rescue", "mode": "practice", "level": level, "focus_topic": topic}}
-        return {"text": tr(f"Chủ đề {name} hả? Mình viết cho bạn một câu đố nhỏ về {name} nhé, bạn chỉ cần bấm nút bên dưới.",
-                           f"{name.capitalize()}, right? I can write you a small puzzle about {name}, just press the button below."),
-                "mood": "thinking", "action": {"type": "make_puzzle", "topic": topic, "idea": ""}}
+        return {"text": tr(f"Được thôi! Mình mở Luyện tập chủ đề {name} cho bạn nhé.",
+                           f"Sure! Let's open Practice on {name}."),
+                "mood": "happy",
+                "action": {"type": "rescue", "mode": "practice", "level": level, "focus_topic": topic}}
     if _WHAT_TO_PLAY.search(folded):
         return _recommendation(context, level)
     if bored:
@@ -370,27 +311,18 @@ def _recommendation(context: dict, level: str) -> dict:
         if levels:
             first = min(levels.values(), key=lambda lv: lv.get("order", 0))
             title = tr(first["title"], first.get("title_en") or first["title"])
-            return {"text": tr(f"Bạn mới bắt đầu nên thử Syntax Rows màn \"{title}\" nhé, màn này nhẹ nhàng thôi. Bấm nút bên dưới để chơi!",
-                               f"Since you're just starting, try the Syntax Rows level \"{title}\", it's a gentle one. Press the button below to play!"),
+            return {"text": tr(f"Bạn mới bắt đầu nên thử Satz Rows màn \"{title}\" nhé, màn này nhẹ nhàng thôi. Bấm nút bên dưới để chơi!",
+                               f"Since you're just starting, try the Satz Rows level \"{title}\", it's a gentle one. Press the button below to play!"),
                     "mood": "excited", "action": {"type": "rows", "level_id": first["id"]}}
-    return {"text": tr("Mình nghĩ bạn nên thử một ván Code Rescue ở đúng trình độ của bạn. Bấm nút bên dưới nhé, mình tin bạn làm được!",
-                       "I think a Code Rescue round at your level is just right for you. Press the button below, I believe in you!"),
+    return {"text": tr("Mình nghĩ bạn nên thử một ván Wort Rescue ở đúng trình độ của bạn. Bấm nút bên dưới nhé, mình tin bạn làm được!",
+                       "I think a Wort Rescue round at your level is just right for you. Press the button below, I believe in you!"),
             "mood": "excited", "action": {"type": "rescue", "mode": "rescue", "level": level, "focus_topic": None}}
 
 
 def _greetings() -> list[dict]:
-    if bank.content_language() == "de":
         return [{"text": tr("Chào bạn! Mình là Misaki, cùng luyện tiếng Đức A1–A2 nhé. Bạn muốn ôn mạo từ hay ghép câu?",
                             "Hi! I'm Misaki. Let's practice A1–A2 German. Would you like to review articles or build sentences?"),
                  "mood": "happy", "action": None}]
-    return [
-        {"text": tr("Chào bạn! Mình là Misaki, vui quá được gặp bạn. Hôm nay bạn muốn luyện Python hay chơi một ván cho vui?",
-                    "Hi there! I'm Misaki, so happy to see you. Do you want to practice some Python today, or play a quick game?"),
-         "mood": "happy", "action": None},
-        {"text": tr("Xin chào! Mình đang chờ bạn đây. Hôm nay mình cùng giải một câu đố Python nhé, hay bạn đang muốn hỏi gì?",
-                    "Hello! I was just waiting for you. Shall we solve a Python puzzle today, or is there something you want to ask?"),
-         "mood": "excited", "action": None},
-    ]
 
 
 def _how_are_you() -> list[dict]:
@@ -414,26 +346,14 @@ def _thanks() -> list[dict]:
 
 
 def _catch_all() -> list[dict]:
-    if bank.content_language() == "de":
-        return [{"text": tr("Mình có thể giải thích mạo từ, cách và giới từ, động từ hoặc trật tự câu tiếng Đức, và giúp bạn trong trò chơi. Bạn đang vướng phần nào?",
-                            "I can explain German articles, cases and prepositions, verbs or word order, and help with the game. Which part is troubling you?"),
-                 "mood": "thinking", "action": None}]
     return [
-        {"text": tr("Mình giúp được vài việc: giải thích biến, câu điều kiện, vòng lặp hoặc hàm, viết câu đố riêng cho bạn, "
-                    "hoặc gợi ý bài tập khi bạn thấy chán hay bị kẹt. Bạn đang vướng chỗ nào?",
-                    "I can help with variables, conditions, loops or functions, write a puzzle just for you, "
-                    "or suggest something to play when you're bored or stuck. What's troubling you?"),
-         "mood": "happy", "action": None},
-        {"text": tr("Hmm, mình chưa hiểu ý bạn lắm. Bạn thử nói về biến, câu điều kiện, vòng lặp hoặc hàm xem, hoặc bảo mình gợi ý một trò để chơi nhé?",
-                    "Hmm, I didn't quite get that. Tell me about variables, conditions, loops or functions, or ask me to suggest something to play?"),
-         "mood": "thinking", "action": None},
-        {"text": tr("Mình giỏi nhất là chuyện Python và các trò trong game này. Bạn muốn mình viết một câu đố nhỏ hay chọn giúp bạn một màn chơi?",
-                    "Python and the games here are what I know best. Would you like me to write you a small puzzle, or pick a level for you?"),
-         "mood": "neutral", "action": None},
-        {"text": tr("Chuyện đó mình chưa giúp được rồi, nhưng về Python thì mình sẵn sàng! Bạn đang muốn tìm hiểu phần nào?",
-                    "I can't help with that one, but Python is my thing! Which part would you like to explore?"),
-         "mood": "happy", "action": None},
-    ]
+            {"text": tr("Mình có thể giúp bạn luyện mạo từ, cách, động từ và trật tự câu tiếng Đức. Bạn muốn ôn phần nào?",
+                        "I can help with German articles, cases, verbs and word order. Which would you like to review?"), "mood": "thinking", "action": None},
+            {"text": tr("Cùng luyện tiếng Đức nhé. Bạn muốn ghép câu hay ôn từ?",
+                        "Let's practice German. Would you like to build sentences or review words?"), "mood": "happy", "action": None},
+            {"text": tr("Mình sẵn sàng giúp bạn học tiếng Đức và chơi Satz Stack. Bạn đang vướng phần nào?",
+                        "I'm here to help with German and Satz Stack. Which part is troubling you?"), "mood": "neutral", "action": None},
+        ]
 
 
 def _pick(options: list[dict], messages: list[dict]) -> dict:
@@ -459,21 +379,20 @@ _CANNED_REVIEW_QUESTION = re.compile(
 
 
 def _checked_review(pending: dict) -> list[dict]:
-    try:
-        puzzles = custom.misaki_puzzles(pending["set_id"])
-    except bank.BankError:
-        return []
     checked = []
     counts: dict[str, int] = {}
     for attempt in reversed(pending["attempts"]):
         puzzle_id = attempt["puzzle_id"]
-        puzzle = puzzles.get(puzzle_id)
-        if puzzle is None or counts.get(puzzle_id, 0) >= 2:
+        try:
+            puzzle = bank.get_puzzle(puzzle_id)
+        except bank.BankError:
+            continue
+        if counts.get(puzzle_id, 0) >= 2:
             continue
         option_id, order = attempt.get("option_id"), attempt.get("order")
         try:
             result = bank.check_answer(puzzle, option_id=option_id, order=order,
-                                       reveal=attempt.get("reveal", False), diagnose=custom.diagnose)
+                                       reveal=attempt.get("reveal", False))
             evidence = bank.attempt_context(puzzle, result, option_id=option_id, order=order)
         except bank.BankError:
             continue
@@ -490,15 +409,15 @@ def _review_reply(review: list[dict]) -> dict:
     details = [summary]
     latest_wrong = next((attempt for attempt in reversed(review) if not attempt["correct"]), None)
     if latest_wrong:
-        detail = latest_wrong["reference"] or latest_wrong["diagnosis"]
+        detail = latest_wrong["diagnosis"]
         if latest_wrong["type"] == "predict_output":
             choice = " · ".join(latest_wrong["choice"].splitlines())
-            detail = tr(f"Bạn đoán `{choice}`. ", f"You predicted `{choice}`. ") + detail
+            detail = tr(f"Bạn chọn `{choice}`. ", f"You chose `{choice}`. ") + detail
         details.append(detail)
     latest_right = next((attempt for attempt in reversed(review) if attempt["correct"]), None)
     if latest_right:
         details.append(tr("Ở lượt đúng gần nhất, bạn đã giải được câu đố. ", "On your latest correct try, you solved it. ")
-                       + (latest_right["reference"] or latest_right["diagnosis"]))
+                       + latest_right["choice"])
     return {"text": clean_text(" ".join(details), MAX_TEXT), "mood": "thinking" if wrong else "happy", "action": None}
 
 
@@ -556,21 +475,9 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
             return {**canned, "source": "canned"}
     elif follow_up:
         canned = {"text": tr("Thử thêm một câu cùng chủ đề nhé.", "Try one more puzzle on the same idea."),
-                  "mood": "thinking", "action": validate_action({"type": "make_puzzle", "topic": review_topic, "idea": ""})}
+                  "mood": "thinking", "action": validate_action({"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": review_topic})}
     else:
         canned = _review_reply(review) if wants_review else canned_chat(messages, context)
-    if rehearsal and puzzle_request == "review":
-        # Play the recorded line only when the checked attempts support every claim in it.
-        if i18n.cur() == "en" and len(review) == 2:
-            first, retry = review
-            if (first["puzzle_id"] == retry["puzzle_id"] and retry["type"] == "predict_output"
-                    and retry["code"].strip() == REHEARSAL_CODE and not first["correct"] and retry["correct"]
-                    and retry["actual_output"] == "1\n2\n3"):
-                return {
-                    "text": "Your first prediction was off. On your retry, you got one, two, and three. The loop stops before four.",
-                    "mood": "happy", "action": None, "source": "canned", "recording": "review",
-                }
-        return {**canned, "source": "canned"}
     if not configured:
         return _respect_rows_unlocks({**canned, "source": "canned"}, context.get("rows_completed"))
     previous_action = None
@@ -589,82 +496,3 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                        previous_action=previous_action, review_topic=review_topic, voice_language=voice_language)
     reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate, client=client)
     return _respect_rows_unlocks(reply, context.get("rows_completed"))
-
-
-# --------------------------------------------------------------------------- puzzle flow (spec section 2)
-
-# Two authored programs per topic. Each one was run through custom.create_set (tests/test_misaki_chat.py does it again
-# on every run) and yields puzzles; infer_topic gives the topic they are filed under.
-AUTHORED: dict[str, list[str]] = {
-    "variables": [
-        "price = 12\ncount = 3\ntotal = price * count\nprint(total)",
-        "a = 7\nb = 4\na = a + b\nb = a - b\nprint(a, b)",
-    ],
-    "conditions": [
-        "score = 7\nif score >= 5:\n    print(score * 2)\nelse:\n    print(score + 1)",
-        "temp = 28\nif temp > 30:\n    print(1)\nelif temp > 20:\n    print(2)\nelse:\n    print(3)",
-    ],
-    "loops": [
-        "total = 0\nfor i in range(1, 5):\n    total = total + i\nprint(total)",
-        "count = 0\nfor n in range(2, 8):\n    if n % 2 == 0:\n        count = count + 1\nprint(count)",
-    ],
-    "functions": [
-        "def double(x):\n    return x * 2\nprint(double(6))",
-        "def area(w, h):\n    return w * h\nprint(area(3, 5) + 1)",
-    ],
-}
-
-
-def _canned_note(topic: str) -> str:
-    name = topic_name(topic)
-    return tr(f"Mình viết sẵn một chương trình nhỏ về {name}. Thử đoán xem nó làm gì nhé!",
-              f"I wrote a small program about {name} for you. Try to work out what it does!")
-
-
-def _is_rate_limit(exc: Exception) -> bool:
-    return isinstance(exc, custom.CustomError) and exc.status == 429
-
-
-def make_puzzle(topic: str, idea: str, level: str, client: Optional[str], *,
-                voice_language: Optional[str] = None, rehearsal: bool = False) -> dict:
-    """``{"set", "source": "ai" | "canned", "note"}``. A 429 from the custom-set rate limit passes through."""
-    if rehearsal and topic == "loops" and i18n.cur() == "en":
-        return {
-            "set": custom.create_set(REHEARSAL_CODE, level, client, from_misaki=True),
-            "source": "canned", "recording": "puzzle",
-            "note": "Here’s your loop puzzle. Predict what it prints before checking your answer.",
-        }
-    if tutor.configured():
-        context = {"topic": topic, "idea": idea, "level": level}
-        if voice_language:
-            context["voice_language"] = voice_language
-        reply = tutor.ask_json("misaki_puzzle", context, {"code": "", "note": ""},
-                               partial(validate_puzzle_reply, voice_language=voice_language), client=client)
-        if reply["source"] == "ai":
-            try:
-                made = custom.create_set(reply["code"], level, client, from_misaki=True)
-            except custom.CustomError as exc:
-                if _is_rate_limit(exc):
-                    raise
-                logger.info("misaki puzzle: AI program rejected (%s)", exc.status)
-            except Exception as exc:  # the sandbox must never take the endpoint down: use an authored program
-                logger.warning("misaki puzzle: AI program failed (%s)", type(exc).__name__)
-            else:
-                result = {"set": made, "source": "ai", "note": reply["note"] or _canned_note(topic)}
-                if "speech_text" in reply:
-                    result["speech_text"] = reply["speech_text"]
-                return result
-    programs = AUTHORED[topic][:]
-    random.shuffle(programs)
-    last: Optional[Exception] = None
-    for code in programs:
-        try:
-            return {"set": custom.create_set(code, level, client, from_misaki=True),
-                    "source": "canned", "note": _canned_note(topic)}
-        except custom.CustomError as exc:
-            if _is_rate_limit(exc):
-                raise
-            last = exc
-    raise custom.CustomError(
-        tr("Misaki chưa nghĩ ra câu đố nào lúc này. Bạn thử lại sau nhé.",
-           "Misaki couldn't come up with a puzzle right now. Please try again later."), 503) from last

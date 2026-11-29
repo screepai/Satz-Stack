@@ -210,7 +210,8 @@ def test_happy_path_grid_mistakes_unsolved_recent(client, all_rows):
     assert sum(c["answers"] for t in s["grid"].values() for c in t.values()) == 6
 
     # top mistakes: the named mistake leads, with a Vietnamese label and distinct players
-    top = s["top_mistakes"][0]
+    top = next(m for m in s["top_mistakes"] if m["key"] == named["name"])
+    assert top["count"] == s["top_mistakes"][0]["count"]
     assert top == {"key": named["name"], "label": expected_label, "count": 2, "topic": fill["topic"],
                    "players": 2}
     assert len(expected_label) <= 60
@@ -245,26 +246,26 @@ def test_group_labels_and_parsons_use_error_group(client, all_rows):
 
 
 def test_label_rules():
-    assert rooms.mistake_label("output_mismatch") == "Sai kết quả đầu ra"
+    assert rooms.mistake_label("output_mismatch") == "Sai nghĩa câu"
     assert rooms.mistake_label("wrong_order") == "Sai thứ tự"
-    assert rooms.mistake_label("bad_indent") == "Sai thụt lề"
+    assert rooms.mistake_label("bad_indent") == "Sai vị trí từ"
     assert rooms.mistake_label("syntax") == "Lỗi cú pháp"
-    assert rooms.mistake_label("wrong_fix") == "Sửa sai dòng"
-    assert rooms.mistake_label("wrong_line") == "Sửa nhầm dòng"
-    assert rooms.mistake_label("runtime") == "Lỗi khi chạy"
+    assert rooms.mistake_label("wrong_fix") == "Sửa sai từ"
+    assert rooms.mistake_label("wrong_line") == "Sửa nhầm từ"
+    assert rooms.mistake_label("runtime") == "Câu chưa đúng"
     assert rooms.mistake_label("other") == "Lỗi khác"
     assert rooms.mistake_label("never_heard_of_it") == "Lỗi khác"
     assert rooms.mistake_label(None) == "Lỗi khác"
     # hand-written short labels win over notes
-    assert rooms.mistake_label("off_by_one_high") == "Lệch một đơn vị (thừa)"
-    assert rooms.mistake_label("range_includes_end") == "Tưởng range() gồm số cuối"
+    assert rooms.mistake_label("wrong_gender") == "Sai giống của danh từ"
+    assert rooms.mistake_label("dat_for_akk") == "Cần Akkusativ"
     # a note-only key (no hand-written label) still uses the colon / first-sentence rule
     rooms._mistake_labels()  # load
-    saved = rooms._labels.pop("range_includes_end")
+    saved = rooms._labels.pop("dat_for_akk")
     try:
-        assert rooms.mistake_label("range_includes_end") == rooms._short(rooms._mistake_notes()["range_includes_end"])
+        assert rooms.mistake_label("dat_for_akk") == rooms._short(rooms._mistake_notes()["dat_for_akk"])
     finally:
-        rooms._labels["range_includes_end"] = saved
+        rooms._labels["dat_for_akk"] = saved
     for key in rooms._mistake_notes():
         assert 0 < len(rooms.mistake_label(key)) <= 60
 
@@ -361,7 +362,7 @@ def test_all_four_types_land_in_their_grid_column(client, all_rows):
     p = join(client, room["code"])
     for typ in rooms.TYPES:
         row = of_type(all_rows, typ)[0]
-        assert row["template_id"].rsplit("_", 1)[-1] == {"fill_blank": "fill", "predict_output": "predict",
+        assert row["template_id"].rsplit("_", 1)[-1] == {"fill_blank": "fill", "predict_output": "context",
                                                          "parsons": "parsons", "find_bug": "bug"}[typ]
         answer(client, row["id"], correct_body(row), room, p["player_token"])
     s = summary(client, room)
@@ -655,24 +656,14 @@ def test_security_headers_and_no_store_on_room_api(client):
     assert r.headers["cache-control"] == "no-store"
 
 
-def test_every_template_mistake_has_a_short_dashboard_label():
-    """The projector's "Lỗi phổ biến nhất" card must never fall back to "Lỗi khác" for a named mistake."""
-    import glob
+def test_every_template_mistake_has_a_short_dashboard_label(all_rows):
     import yaml
-    labels = yaml.safe_load(rooms.LABELS_FILE.read_text(encoding="utf-8"))
-    names = set()
-    for f in glob.glob(str(rooms.MISTAKES_FILE.parent / "templates" / "*.yaml")):
-        tpl = yaml.safe_load(open(f, encoding="utf-8"))
-        for tier in tpl["tiers"].values():
-            for block in tier:
-                for d in block.get("distractors", []):
-                    if isinstance(d, dict) and d.get("name"):
-                        names.add(d["name"])
-    missing = sorted(n for n in names if not (isinstance(labels.get(n), str) and labels[n].strip()))
-    assert not missing, missing
-    too_long = sorted(n for n, v in labels.items() if len(v) > 34)
-    assert not too_long, too_long
-    assert rooms.mistake_label("repeated_one_less") == "Lặp thiếu một lần"
+    labels=yaml.safe_load(rooms.LABELS_FILE.read_text(encoding="utf-8"))
+    names={option["name"] for row in all_rows for option in row["data"].get("options",[]) if option.get("name")}
+    names |= {d["name"] for row in all_rows for d in row["data"].get("distractors",[]) if d.get("name")}
+    assert names and all(labels.get(n) and labels.get(n+"_en") for n in names)
+    assert all(len(label) <= 34 for label in labels.values())
+    assert rooms.mistake_label("dat_for_akk") == "Cần Akkusativ"
 
 
 

@@ -1,4 +1,4 @@
-"""The Code Rescue "Đối kháng" rules (docs/pvp.md section 2): the Python engine against the real game.js.
+"""The Wort Rescue "Đối kháng" rules (docs/pvp.md section 2): the Python engine against the real game.js.
 
 ``tests/js_harness/play.mjs <games> <seed0> pvp`` plays pvp games with the REAL frontend/js/game.js: random
 incoming rows (queued at random times, also while a lock is pending), cancels, landings, top-outs, no-fit losses,

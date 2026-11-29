@@ -95,7 +95,7 @@ export function floatText(text, x, y, color = 'var(--matcha)') {
 export function toast(text, ms = 2600) {
   const root = document.getElementById('toast-root');
   if (!root) return;
-  const t = el('div', { class: 'toast' }, icon('terminal', { size: 16 }), el('span', { text }));
+  const t = el('div', { class: 'toast' }, icon('info', { size: 16 }), el('span', { text }));
   root.append(t);
   anim(t, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 200, easing: EASE.out });
   setTimeout(() => {
@@ -121,7 +121,7 @@ export function confirmDialog({ title, text, buttons }) {
       }
     }
     const card = el('div', { class: 'dialog-card', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabindex: '-1' },
-      el('div', { class: 'dlg-bar' }, icon('terminal', { size: 16 }), el('span', { class: 'dlg-file', text: 'confirm.py' })),
+      el('div', { class: 'dlg-bar' }, el('span', { class: 'dlg-file', text: 'Xác nhận' })),
       el('div', { class: 'dlg-body' },
         el('h2', { id: titleId, text: title }),
         text ? el('p', { text }) : null,

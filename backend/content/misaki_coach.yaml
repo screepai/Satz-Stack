@@ -1,7 +1,7 @@
 # Misaki's coaching lines in training mode ("Luyện tập cùng Misaki"). Sent as {"t":"coach"} messages.
 # Voice: friendly, short (<= 120 characters), always "bạn", never scolding. Placeholders:
 #   {n}     a number (rows pending / rows cancelled / streak / lines)
-#   {topic} Vietnamese topic name (Biến, Điều kiện, Vòng lặp, Hàm)
+#   {topic} Vietnamese topic name (Mạo từ, Cách & giới từ, Động từ, Trật tự câu)
 # Several variants per kind; the server picks one deterministically from the match seed.
 
 danger:
@@ -45,8 +45,8 @@ suggestion:
   none: "Không còn chỗ nào đặt vừa. Hãy giải hàng hoặc dùng vật phẩm."
 
 # English lines, same kinds and the same number of variants (the variant index comes from the match seed, so a
-# Vietnamese and an English player in one match hear the same story). Same placeholders; {topic} is Variables,
-# Conditions, Loops or Functions.
+# Vietnamese and an English player in one match hear the same story). Same placeholders; {topic} is Articles,
+# Cases & prepositions, Verbs or Word order.
 
 danger_en:
   - "Careful! {n} bug lines are about to push the board up. Clear the red cells at the top first."

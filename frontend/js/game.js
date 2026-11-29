@@ -162,7 +162,7 @@ export function queueIncoming(s, entries) {
   return entries.length;
 }
 
-// pvp: all pending rows land at once. Every cell moves up k rows, the bottom k rows become bug lines (oldest on
+// pvp: all pending rows land at once. Every cell moves up k rows, the bottom k rows become error rows (oldest on
 // top). Blocks pushed above row 0 are destroyed (not fatal: you lose only when no piece fits). More than 8 rows
 // at once: the oldest are pushed off too. Returns k, the number of rows that arrived.
 export function landPending(s) {
@@ -205,7 +205,7 @@ export function checkNoFit(s) {
   return false;
 }
 
-// Practice: bug lines vanish after 5 placements.
+// Practice: error rows vanish after 5 placements.
 function tickBugLines(s) {
   if (s.mode !== 'practice') return [];
   const expired = [];
@@ -386,7 +386,7 @@ export function applyWrong(s, { puzzle, response, answer }) {
   return { result: 'bug' };
 }
 
-// Wrong Debug answer: rescue = crash, practice and pvp = bug line stays.
+// Wrong Debug answer: rescue = crash, practice and pvp = the error row stays.
 export function applyDebugWrong(s, { puzzle, response, answer }) {
   logWrong(s, puzzle, response, 'debug', answer);
   if (s.mode === 'rescue') {
@@ -407,7 +407,7 @@ export function fixBug(s, bugId) {
   s.bugsFixed++;
   s.mistakes = 0;
   const newItems = [];
-  addItem(s, 'debugger', newItems, 'Debugger');
+  addItem(s, 'debugger', newItems, 'Soi lỗi');
   refreshStatus(s);
   if (s.mode === 'pvp') checkNoFit(s);
   return { points: BUG_FIX_POINTS, newItems, cells: b.cells };
@@ -427,7 +427,7 @@ export function failLastCommit(s, { puzzle, response, answer }) {
   s.phase = 'over';
 }
 
-// Rows (without bug cells) sorted by how full they are. Used by Last Commit and practice.
+// Rows (without bug cells) sorted by how full they are. Used by the last-chance puzzle and practice.
 export function fullestRows(s, n = 3) {
   const rows = [];
   for (let r = 0; r < SIZE; r++) {

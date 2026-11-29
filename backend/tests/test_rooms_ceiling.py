@@ -1,4 +1,4 @@
-"""The classroom leaderboard cap: ``rooms.score_ceiling`` must be an upper bound for every legal Code Rescue run.
+"""The classroom leaderboard cap: ``rooms.score_ceiling`` must be an upper bound for every legal Wort Rescue run.
 
 Two sources of games are replayed against it:
 

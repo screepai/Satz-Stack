@@ -33,13 +33,13 @@ const SEND_TABLE = [0, 1, 2, 3, 4];
 
 const REASON = {
   win: {
-    topped_out: 'Các dòng lỗi đã đẩy khối của đối thủ ra khỏi đỉnh bàn.',
+    topped_out: 'Các hàng lỗi đã đẩy khối của đối thủ ra khỏi đỉnh bàn.',
     nofit: 'Bàn của đối thủ đã đầy: không còn khối nào đặt vừa.',
     resign: 'Đối thủ đã bỏ cuộc.',
     disconnect: 'Đối thủ mất kết nối quá 20 giây.',
   },
   lose: {
-    topped_out: 'Các dòng lỗi đã đẩy khối của bạn ra khỏi đỉnh bàn.',
+    topped_out: 'Các hàng lỗi đã đẩy khối của bạn ra khỏi đỉnh bàn.',
     nofit: 'Bàn của bạn đã đầy: không còn khối nào đặt vừa.',
     resign: 'Bạn đã bỏ cuộc.',
     disconnect: 'Bạn mất kết nối quá 20 giây.',
@@ -152,7 +152,7 @@ export class PvpMatch {
   enter() {
     api.setRunContext(null);
     this.o.show('screen-game');
-    document.title = 'Đối kháng — Syntax Stack';
+    document.title = 'Đối kháng — Satz Stack';
     const screen = $('screen-game');
     screen.classList.add('is-pvp');
     for (const id of ['pvp-opp', 'pvp-meter']) $(id).hidden = false;
@@ -217,7 +217,7 @@ export class PvpMatch {
     this.poLed = el('i', { class: 'led', style: { '--c': 'var(--ok)' } });
     this.poStateT = el('span', { text: '' });
     this.poOt = el('p', { class: 'po-ot', role: 'status', 'aria-live': 'polite' }, icon('alert', { size: 14 }),
-      el('span', { text: 'Hiệp phụ: mỗi 20 giây thêm 1 dòng lỗi cho cả hai' }));
+      el('span', { text: 'Hiệp phụ: mỗi 20 giây thêm 1 hàng lỗi cho cả hai' }));
     this.poOt.classList.add('is-off');
     const stat = (label, node) => el('span', { class: 'po-stat' }, el('i', { text: label }), node);
     const info = el('div', { class: 'po-info' },
@@ -465,11 +465,11 @@ export class PvpMatch {
     this.tryLand();
   }
 
-  /** The server turned the open lock into a bug line because its time ran out. */
+  /** The server turned the open lock into an error row because its time ran out. */
   onLockTimeout() {
     this.lockIn = null;
     if (this.expireNow) this.expireNow(); // a puzzle flow is open: it closes the panel and shows the notice itself
-    else toast('Hết giờ: khóa đã thành dòng lỗi.', 3000);
+    else toast('Hết giờ: khóa đã thành hàng lỗi.', 3000);
   }
 
   // ---- PvP timers (landing fuse, lock clock) ---------------------------------------------------------------------
@@ -575,7 +575,7 @@ export class PvpMatch {
     if (this.server && !this.frozen && !this.ended) this.rebuild();
     const text = {
       illegal: 'Không đặt được ở vị trí này.',
-      stale_state: 'Có dòng lỗi mới vừa tới. Hãy xem lại bàn rồi đặt khối.',
+      stale_state: 'Có hàng lỗi mới vừa tới. Hãy xem lại bàn rồi đặt khối.',
       not_playing: 'Chưa thể thao tác lúc này.',
       rate_limited: 'Bạn thao tác quá nhanh.',
       not_training: 'Gợi ý nước đi chỉ có trong chế độ luyện tập.',
@@ -655,7 +655,7 @@ export class PvpMatch {
     const next = this.predictBomb(this.view, r, c);
     this.ui.bomb = false;
     if (!next) {
-      toast('Không có ô nào để xóa ở đây (ô bug không bị bom xóa).');
+      toast('Không có ô nào để xóa ở đây (ô lỗi không bị bom xóa).');
       this.paint();
       return;
     }
@@ -787,13 +787,13 @@ export class PvpMatch {
     const scoreBefore = this.view.score;
     try {
       await this.drainUnacked();
-      // the Debugger is used up automatically by the lock it is open for: free hint level 2 (the next state confirms it)
+      // the Soi lỗi item is used up automatically by the lock it is open for: free hint level 2 (the next state confirms it)
       const useDbg = this.view.items.debugger > 0;
       const free = Game.freeHintLevel(this.view, useDbg);
       if (useDbg) {
         this.view.items.debugger--;
         this.paint();
-        toast('Đã dùng Debugger: Gợi ý 2 miễn phí cho câu này.', 2800);
+        toast('Đã dùng Soi lỗi: Gợi ý 2 miễn phí cho câu này.', 2800);
       }
       const parts = L.boss ? 2 : 1;
       let maxHint = 0;
@@ -813,7 +813,7 @@ export class PvpMatch {
           awardText: (h) => {
             if (i < parts - 1) return 'Đúng câu 1/2. Còn một câu nữa.';
             const e = this.expectedSend(L, h <= free);
-            const cancelTxt = e.cancel ? `Hủy ${e.cancel} dòng đang chờ của bạn` + (e.send ? `, gửi ${e.send} dòng lỗi sang đối thủ` : '') : `Gửi ${e.send} dòng lỗi sang đối thủ`;
+            const cancelTxt = e.cancel ? `Hủy ${e.cancel} hàng đang chờ của bạn` + (e.send ? `, gửi ${e.send} hàng lỗi sang đối thủ` : '') : `Gửi ${e.send} hàng lỗi sang đối thủ`;
             return cancelTxt;
           },
         });
@@ -851,7 +851,7 @@ export class PvpMatch {
         if (this.ended) return;
         this.frozen = false;
         this.rebuild();
-        toast(outcome === 'timeout' ? 'Hết giờ: khóa đã thành dòng lỗi.' : 'Hàng này thành dòng lỗi của bạn. Bạn không bị loại.', 3000);
+        toast(outcome === 'timeout' ? 'Hết giờ: khóa đã thành hàng lỗi.' : 'Hàng này thành hàng lỗi của bạn. Bạn không bị loại.', 3000);
       }
     } finally {
       this.expireNow = null;
@@ -867,9 +867,9 @@ export class PvpMatch {
     const bl = this.view.bugLines.find((b) => b.id === bugId);
     if (!bl) return;
     const ch = await confirmDialog({
-      title: 'Sửa dòng lỗi?',
-      text: 'Giải câu đố Debug để xóa dòng lỗi này. Trả lời sai thì dòng vẫn còn, bạn không bị loại.',
-      buttons: [{ label: 'Sửa bug', value: 'go', variant: 'primary' }, { label: 'Để sau', value: 'no', variant: 'ghost' }],
+      title: 'Sửa hàng lỗi?',
+      text: 'Giải câu đố Sửa lỗi để xóa hàng lỗi này. Trả lời sai thì hàng vẫn còn, bạn không bị loại.',
+      buttons: [{ label: 'Sửa lỗi', value: 'go', variant: 'primary' }, { label: 'Để sau', value: 'no', variant: 'ghost' }],
     });
     if (ch !== 'go' || this.ended || !this.canAct()) return;
     this.busy = true;
@@ -885,8 +885,8 @@ export class PvpMatch {
       const res = await this.puzzleOrEnd({
         puzzle,
         topic: puzzle.topic || bl.topic,
-        title: `Debug · ${TOPIC_NAMES[puzzle.topic || bl.topic]}`,
-        tag: 'DEBUG',
+        title: `Sửa lỗi · ${TOPIC_NAMES[puzzle.topic || bl.topic]}`,
+        tag: 'SỬA LỖI',
         maxAttempts: 1,
         penalties: false,
         track: false,
@@ -902,13 +902,13 @@ export class PvpMatch {
         if (this.ended) return;
         this.frozen = false;
         this.rebuild();
-        toast(`Đã sửa dòng lỗi! +${Math.max(0, this.view.score - scoreBefore)} điểm`);
+        toast(`Đã sửa hàng lỗi! +${Math.max(0, this.view.score - scoreBefore)} điểm`);
       } else {
         await stateP;
         if (this.ended) return;
         this.frozen = false;
         this.rebuild();
-        toast('Chưa sửa được dòng lỗi. Dòng vẫn còn đó.');
+        toast('Chưa sửa được hàng lỗi. Hàng vẫn còn đó.');
       }
     } finally {
       this.puzzleOpen = false;
@@ -962,7 +962,7 @@ export class PvpMatch {
     solve.querySelector('.kb-label').after(this.lockChip);
     b.replaceChildren(
       el('div', { class: 'lb-title' }, icon('lock', { size: 22 }), `${L.count >= 4 ? '4+' : L.count} hàng bị khóa`),
-      el('div', { class: 'lb-sub' }, el('span', { class: 'chip', text: TOPIC_NAMES[L.topic] }), `${tierText} · đúng thì gửi tối đa ${e.total} dòng lỗi${v.items.debugger > 0 ? ' · dùng Debugger: Gợi ý 2 miễn phí' : ''}`),
+      el('div', { class: 'lb-sub' }, el('span', { class: 'chip', text: TOPIC_NAMES[L.topic] }), `${tierText} · đúng thì gửi tối đa ${e.total} hàng lỗi${v.items.debugger > 0 ? ' · dùng Soi lỗi: Gợi ý 2 miễn phí' : ''}`),
       el('div', { class: 'lb-actions' }, solve,
         canUndo ? el('button', { class: 'btn', type: 'button', onclick: () => this.undo() }, icon('undo', { size: 16 }), 'Hoàn tác') : null));
     this.paintLockChip();
@@ -1002,7 +1002,7 @@ export class PvpMatch {
     outer: for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (this.view.grid[r][c]) { top = r; break outer; }
     const danger = n > 0 && top < SIZE && n > top;
     // Show the danger on the board itself: the top n rows are where pending lines will push blocks off.
-    // Code Rescue has no gravity, so players do not expect "the top" to matter; this makes it visible.
+    // Wort Rescue has no gravity, so players do not expect "the top" to matter; this makes it visible.
     const zone = Math.min(n, SIZE);
     for (const cell of document.querySelectorAll('#board .cell')) {
       const r = +cell.dataset.r;
@@ -1022,9 +1022,9 @@ export class PvpMatch {
     const { n, danger } = this.meterInfo || { n: 0, danger: false };
     const l = this.fuse && !this.fuse.hidden && !this.fuseHeld() ? this.landLeft() : null;
     const sec = l != null ? Math.max(1, Math.ceil(l)) : 0;
-    let label = 'Không có dòng lỗi đang chờ';
-    if (n && sec) label = danger ? `Dòng lỗi đang chờ: ${n}, rơi sau ${sec} giây. Cảnh báo: khối ở vùng đỏ sẽ bị mất` : `Dòng lỗi đang chờ: ${n}, rơi sau ${sec} giây`;
-    else if (n) label = danger ? `Dòng lỗi đang chờ: ${n}. Cảnh báo: khối ở vùng đỏ sẽ bị mất` : `Dòng lỗi đang chờ: ${n}`;
+    let label = 'Không có hàng lỗi đang chờ';
+    if (n && sec) label = danger ? `Hàng lỗi đang chờ: ${n}, rơi sau ${sec} giây. Cảnh báo: khối ở vùng đỏ sẽ bị mất` : `Hàng lỗi đang chờ: ${n}, rơi sau ${sec} giây`;
+    else if (n) label = danger ? `Hàng lỗi đang chờ: ${n}. Cảnh báo: khối ở vùng đỏ sẽ bị mất` : `Hàng lỗi đang chờ: ${n}`;
     $('pvp-meter').setAttribute('aria-label', label);
   }
 
@@ -1219,7 +1219,7 @@ export class PvpMatch {
     if (kind === 'count') {
       const k = keycap({ topic: TOPICS[n % 4], legend: String(n), legendClass: 'legend legend-c', cls: 'pvp-count-key' });
       o.replaceChildren(el('p', { class: 'pvp-vs', text: `${this.you.nickname || 'Bạn'}  vs  ${this.oppLabel()}` }), k,
-        el('p', { class: 'pvp-count-hint', text: 'Cùng một bộ khối. Giải đố đúng để gửi dòng lỗi.' }));
+        el('p', { class: 'pvp-count-hint', text: 'Cùng một bộ khối. Giải đố đúng để gửi hàng lỗi.' }));
       anim(k, [{ transform: 'scale(1.35)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: EASE.out });
     } else if (kind === 'wait') {
       o.replaceChildren(el('p', { class: 'pvp-vs', text: `${this.you.nickname || 'Bạn'}  vs  ${this.oppLabel()}` }),
@@ -1332,7 +1332,7 @@ export class PvpMatch {
         }
       }
     anim(this.board.boardEl, [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)', offset: 0.5 }, { transform: 'translateY(0)' }], { duration: 160, delay: 300, easing: EASE.out });
-    toast(`${k} dòng lỗi vừa rơi xuống bàn của bạn`, 2000);
+    toast(`${k} hàng lỗi vừa rơi xuống bàn của bạn`, 2000);
   }
 
   // ---- leaving / ending ---------------------------------------------------------------------------------------
@@ -1566,8 +1566,8 @@ export class PvpMatch {
         el('th', { scope: 'col', class: win === 'opp' ? 'is-win' : '' }, el('span', { class: 'pe-who', text: this.oppLabel() }), this.isMisaki ? el('span', { class: 'po-tag po-ai', text: 'AI' }) : this.opponent.bot ? el('span', { class: 'po-tag po-bot', text: 'MÁY' }) : null))),
       el('tbody', {},
         row('Điểm', me.score, op.score),
-        row('Dòng đã gửi', me.sent, op.sent),
-        row('Dòng nhận', me.received, op.received),
+        row('Hàng đã gửi', me.sent, op.sent),
+        row('Hàng nhận', me.received, op.received),
         row('Hàng đã gỡ', me.locks, op.locks)));
     tbl.hidden = outcome === 'unknown';
 
@@ -1576,7 +1576,7 @@ export class PvpMatch {
     this.paintEndActions();
     $('pe-note').textContent = this.canRematch ? 'Đấu lại với bạn bè: cả hai cùng bấm "Đấu lại" trong 60 giây.' : this.o.rematchNote ? this.o.rematchNote() : '';
     this.o.show('screen-pvp-end');
-    document.title = 'Kết quả đối kháng — Syntax Stack';
+    document.title = 'Kết quả đối kháng — Satz Stack';
     title.focus({ preventScroll: true });
   }
 }

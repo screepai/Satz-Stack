@@ -7,7 +7,7 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
-os.environ["SYNTAX_STACK_DB"] = str(BACKEND / "data" / "puzzles.sqlite")
+os.environ["SYNTAX_STACK_DB"] = str(BACKEND / "data" / "puzzles_de.sqlite")
 
 from app import bank  # noqa: E402
 
@@ -16,7 +16,7 @@ from app import bank  # noqa: E402
 def ensure_bank():
     """Generate the puzzle bank if it has not been generated yet."""
     if not bank.DB_PATH.exists():
-        spec = importlib.util.spec_from_file_location("generate_bank", BACKEND / "scripts" / "generate_bank.py")
+        spec = importlib.util.spec_from_file_location("generate_bank_de", BACKEND / "scripts" / "generate_bank_de.py")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         assert mod.main(["--out", str(bank.DB_PATH)]) == 0

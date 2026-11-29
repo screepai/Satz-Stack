@@ -1,4 +1,4 @@
-"""The server-side replay of Code Rescue (app/rescue_engine.py) against the real frontend rules.
+"""The server-side replay of Wort Rescue (app/rescue_engine.py) against the real frontend rules.
 
 The golden test runs tests/js_harness/play.mjs, which plays hundreds of random but legal games with the REAL
 frontend/js/game.js + pieces.js and prints the move list, the puzzle records and the final state of each.

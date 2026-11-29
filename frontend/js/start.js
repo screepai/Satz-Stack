@@ -3,7 +3,7 @@ import { el, anim, EASE } from './ui.js';
 import { keycap } from './keycap.js';
 import { TOPICS, TOPIC_GLYPH } from './pieces.js';
 
-const ROWS = ['SYNTAX', 'STACK'];
+const ROWS = ['SATZ', 'STACK']; // 4 keys over 5
 let waved = false;
 
 function shuffled(a) {
@@ -87,7 +87,7 @@ export function buildBackdrop() {
 
 // ---- previews ------------------------------------------------------------------------------------------------
 export function buildPreviews() {
-  // Code Rescue: 4x4 mini plate with a few caps
+  // Wort Rescue: 4x4 mini plate with a few caps
   const map = { v: 'variables', c: 'conditions', l: 'loops', f: 'functions' };
   const pattern = ['.vv.', 'cvvl', 'cc.l', 'f.ll'];
   const grid = el('div', { class: 'mp-grid' });
@@ -101,8 +101,8 @@ export function buildPreviews() {
   }
   document.getElementById('pv-rescue').replaceChildren(grid);
 
-  // Syntax Rows: two sentence rows of German word caps
-  const mk = (n, items, indentSock) => {
+  // Satz Rows: two sentence rows of German word caps
+  const mk = (n, items) => {
     const place = (node, col, span = 1) => {
       node.style.gridRow = '1';
       node.style.gridColumn = `${col + 2} / span ${span}`;
@@ -113,10 +113,6 @@ export function buildPreviews() {
     num.style.gridColumn = '1';
     const row = el('div', { class: 'mp-row' }, num);
     let col = 0;
-    if (indentSock) {
-      row.append(place(el('i', { class: 'sock' }), 0));
-      col = 1;
-    }
     for (const [text, w, topic] of items) {
       row.append(place(keycap({ topic, legend: text, legendClass: 'legend legend-c' }), col, w));
       col += w;

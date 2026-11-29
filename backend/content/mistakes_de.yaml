@@ -1,5 +1,5 @@
 # Named common mistakes referenced by `name:` / `mistake:` in content/templates_de/*.yaml.
-# Same format as mistakes.yaml: the note is shown after a wrong answer that matches the mistake,
+# The note is shown after a wrong answer that matches the mistake,
 # and the `_en` key is used when the request language is English.
 wrong_gender: "Sai giống của danh từ. Hãy học mỗi danh từ cùng mạo từ của nó: der Tisch, die Tasche, das Buch."
 wrong_gender_en: "Wrong gender for the noun. Learn every noun with its article: der Tisch, die Tasche, das Buch."

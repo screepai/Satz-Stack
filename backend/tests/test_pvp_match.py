@@ -348,7 +348,7 @@ def test_unseen_incoming_rows_do_not_turn_an_in_flight_move_into_a_loss(tc, bot,
             m.started_at = pvp.now() - pvp.OVERTIME_AT_S
             m.tick()
         else:
-            m.deliver(p.opponent, {"send": 1, "cancelled": 0, "topic": "loops", "template_id": "loops_bug"})
+            m.deliver(p.opponent, {"send": 1, "cancelled": 0, "topic": "loops", "template_id": "verben_bug"})
     a.send(t="place", i=0, r=7, c=0, received=seen)
     reply = a.until("error", "end")
     assert reply["t"] == "error" and reply["code"] == "stale_state"
@@ -373,7 +373,7 @@ def test_single_line_landing_logs_the_exact_board_and_attack_source(duo, caplog,
         g = p.game
         g.grid[0 if top_row else 2][7] = {"topic": "loops", "bug": False, "bug_id": None}
         g.tray[0] = E.Piece("dot", ((0, 0),), "variables")
-        m.deliver(p.opponent, {"send": 1, "cancelled": 0, "topic": "loops", "template_id": "loops_bug"})
+        m.deliver(p.opponent, {"send": 1, "cancelled": 0, "topic": "loops", "template_id": "verben_bug"})
     a.until("state")
     a.send(t="place", i=0, r=7, c=0, received=a.state["received"])
     a.until("landed")
@@ -993,3 +993,24 @@ def test_a_reloaded_page_resumes_the_lobby_and_the_match_with_the_same_ticket(tc
     h3 = Client(tc, made["ticket"])                       # reload during the match, within the grace
     assert h3.until("start")["match_token"] == h2.tok
     assert h3.until("state")["you"] == before
+
+
+def test_exhausted_family_reuses_completed_puzzles_without_replacing_active_ones(all_rows):
+    family=[r for r in all_rows if r["template_id"] == "verben_bug" and r["type"] == "find_bug"]
+    assert len(family) > 1
+    def pick():
+        match=pvp.Match("beginner","bot")
+        match.seed=123
+        player=pvp.Player("beginner",nick(1),None,"bot")
+        for i,row in enumerate(family):
+            served=pvp.Served(row,"debug",1,None)
+            served.answered=i != 0
+            player.served[row["id"]]=served
+            player.history.append((row["id"],row["template_id"]))
+        active=player.served[family[0]["id"]]
+        chosen=match.pick_puzzle(player,"debug","loops",1,"verben_bug",None)
+        assert chosen["id"] == family[1]["id"]
+        assert player.served[family[0]["id"]] is active and not active.answered
+        assert player.counts[("debug","loops",1,"verben_bug")] == 1
+        return chosen["id"]
+    assert pick() == pick()

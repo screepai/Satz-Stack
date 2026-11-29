@@ -1,6 +1,6 @@
 {
-  "name": "Syntax Stack",
-  "short_name": "Syntax Stack",
+  "name": "Satz Stack",
+  "short_name": "Satz Stack",
   "description": "Game xếp khối từ để học tiếng Đức: mỗi hàng là một câu, có gia sư AI giải thích lỗi sai.",
   "lang": "vi",
   "start_url": "/",

@@ -1,6 +1,6 @@
 // Mock of the real-time 1v1 server (?mock=1 only, docs/pvp.md). A fake WebSocket speaks the same JSON protocol as the
 // real one and runs both games in the browser: you, and a fake opponent that places pieces, answers locks after a
-// "thinking" delay and sends bug lines. Everything is labelled "mô phỏng" in the UI.
+// "thinking" delay and sends error rows. Everything is labelled "mô phỏng" in the UI.
 //
 // QA switches (URL): ?pvpwait=30 quick match takes 30 s to find someone (to see the "Đấu với Misaki" offer)
 //   ?pvpot=20 overtime starts at 0:20   ?pvpdrop=1 drops your socket once, 15 s into the match
@@ -23,7 +23,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ANIMALS = ['Mèo', 'Cáo', 'Gấu', 'Hổ', 'Cú', 'Rùa', 'Thỏ', 'Sói'];
 const COLORS = ['Xanh', 'Đỏ', 'Vàng', 'Tím', 'Cam', 'Hồng', 'Nâu', 'Bạc'];
 const humanName = () => `${pick(ANIMALS)} ${pick(COLORS)} ${10 + Math.floor(Math.random() * 90)}`;
-const TEMPLATE = { variables: 'var_name_bug', conditions: 'cond_colon_bug', loops: 'loop_range_bug', functions: 'func_return_bug' };
+const TEMPLATE = { variables: 'de_buy_bug', conditions: 'de_buy_bug', loops: 'de_buy_bug', functions: 'de_buy_bug' };
 const ACCURACY = { beginner: 0.7, intermediate: 0.8, advanced: 0.88 };
 const RATING_KEY = 'syntaxstack.pvp.rating';
 const MK_KEY = 'syntaxstack.mock.misaki';
@@ -33,14 +33,14 @@ const MK_PACE = [0, 1.7, 1.3, 1, 0.7]; // multiplies the fake opponent's think t
 const TOPIC_VI = { variables: 'Mạo từ', conditions: 'Cách & giới từ', loops: 'Động từ', functions: 'Trật tự câu' };
 // Misaki's coaching lines (a short copy of backend/content/misaki_coach.yaml; the server picks the real ones)
 const COACH = {
-  danger: ['Cẩn thận! {n} dòng lỗi sắp đẩy bàn lên. Dọn các ô đỏ ở trên cùng trước nhé.', 'Vùng đỏ là chỗ sắp bị đẩy ra ngoài. Đừng đặt khối ở {n} hàng trên cùng lúc này.'],
-  incoming: ['Đối thủ vừa gửi dòng lỗi! Chúng xếp hàng ở thanh bên cạnh, bạn còn thời gian chặn.'],
-  cancel: ['Tuyệt! Bạn vừa chặn được {n} dòng lỗi. Tấn công cũng là phòng thủ đấy.'],
-  streak: ['{n} câu đúng liên tiếp! Giữ chuỗi này để gửi thêm dòng lỗi sang đối thủ.'],
-  wrong: ['Không sao, sai là để học. Chạm vào dòng lỗi mới để sửa, hoặc hỏi tôi “Vì sao mình sai?”.', 'Hàng đó thành dòng lỗi rồi. Sửa nó bằng một câu cùng chủ đề {topic} nhé, bạn làm được.'],
-  bugline: ['Bạn còn một dòng lỗi chưa sửa. Chạm vào nó: sửa xong là bàn rộng thêm một hàng.'],
+  danger: ['Cẩn thận! {n} hàng lỗi sắp đẩy bàn lên. Dọn các ô đỏ ở trên cùng trước nhé.', 'Vùng đỏ là chỗ sắp bị đẩy ra ngoài. Đừng đặt khối ở {n} hàng trên cùng lúc này.'],
+  incoming: ['Đối thủ vừa gửi hàng lỗi! Chúng xếp hàng ở thanh bên cạnh, bạn còn thời gian chặn.'],
+  cancel: ['Tuyệt! Bạn vừa chặn được {n} hàng lỗi. Tấn công cũng là phòng thủ đấy.'],
+  streak: ['{n} câu đúng liên tiếp! Giữ chuỗi này để gửi thêm hàng lỗi sang đối thủ.'],
+  wrong: ['Không sao, sai là để học. Chạm vào hàng lỗi mới để sửa, hoặc hỏi tôi “Vì sao mình sai?”.', 'Hàng đó thành hàng lỗi rồi. Sửa nó bằng một câu cùng chủ đề {topic} nhé, bạn làm được.'],
+  bugline: ['Bạn còn một hàng lỗi chưa sửa. Chạm vào nó: sửa xong là bàn rộng thêm một hàng.'],
   nofit_risk: ['Chỉ còn một khối đặt vừa thôi. Ưu tiên giải hàng để mở thêm chỗ.'],
-  good: ['Đẹp quá! {n} hàng cùng lúc gửi đi nhiều dòng lỗi hơn.'],
+  good: ['Đẹp quá! {n} hàng cùng lúc gửi đi nhiều hàng lỗi hơn.'],
 };
 const WHY = {
   line: 'Đặt ở đây sẽ hoàn thành {n} hàng.',
@@ -136,7 +136,7 @@ export function pvpServed(req, puzzle) {
   const sim = byMatch(req.match_id);
   if (!sim || req.match_token !== sim.token) return;
   sim.served = { id: puzzle.id, kind: req.kind, templateId: req.template_id || null, topic: req.topic };
-  // the Debugger is used up by the lock it is open for (free hint level 2); the new count comes back in `state`
+  // the Soi lỗi item is used up by the lock it is open for (free hint level 2); the new count comes back in `state`
   if (req.kind !== 'debug' && sim.me?.lock && !sim.lockDbg && sim.me.items.debugger > 0) {
     sim.me.items.debugger--;
     sim.lockDbg = true;
@@ -358,7 +358,7 @@ class Sim {
     this.emit(msg);
   }
 
-  /** After the player's state changed: danger / streak / bug line / no-fit checks. */
+  /** After the player's state changed: danger / streak / hàng lỗi / no-fit checks. */
   coachWatch() {
     if (!this.training || !this.me) return;
     const me = this.me;
@@ -623,7 +623,7 @@ class Sim {
       this.served = null;
       this.bossDone = 0;
       this.lockDbg = false;
-      wrongFor(me); // expiry counts as a wrong answer: the lock becomes your own bug line
+      wrongFor(me); // expiry counts as a wrong answer: the lock becomes your own error row
       this.emit({ t: 'lock_timeout' });
       this.sendState();
       this.coach('wrong', { topic: '' }, me.bugLines.length ? me.bugLines[me.bugLines.length - 1].cells : null);
@@ -743,7 +743,7 @@ class Sim {
       case 'resign': return this.finish('opponent', 'resign');
       case 'place': return this.act(() => {
         if (msg.received !== undefined && msg.received !== this.me.received) {
-          this.emit({ t: 'error', code: 'stale_state', message: 'Có dòng lỗi mới vừa tới. Hãy xem lại bàn rồi đặt khối.' });
+          this.emit({ t: 'error', code: 'stale_state', message: 'Có hàng lỗi mới vừa tới. Hãy xem lại bàn rồi đặt khối.' });
           return true; // send the current state without applying the stale placement
         }
         const out = placeFor(this.me, msg.i, msg.r, msg.c);

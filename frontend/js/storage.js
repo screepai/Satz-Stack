@@ -34,7 +34,7 @@ export function savePrefs(p) {
   }
 }
 
-// ---- Syntax Rows progress: { r1: { stars, score }, ... } ----
+// ---- Satz Rows progress: { r1: { stars, score }, ... } ----
 const ROWS_KEY = 'syntaxstack.rows.progress';
 
 export function loadRowsProgress() {
@@ -105,7 +105,7 @@ export function weakTopics(topics, limit = 4) {
   return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a)).slice(0, limit);
 }
 
-// ---- Skill map: per-template outcomes of Code Rescue bank puzzles ----
+// ---- Skill map: per-template outcomes of Wort Rescue bank puzzles ----
 const SKILLS_KEY = 'syntaxstack.skills';
 const SKILLS_SEEN_KEY = 'syntaxstack.skills.seen';
 
@@ -120,7 +120,7 @@ export function loadSkills() {
 }
 
 export function recordSkill({ templateId, topic, type, correct, prompt = '' }) {
-  if (!templateId || templateId === 'custom' || !topic || !type) return;
+  if (!templateId || !topic || !type) return;
   try {
     const all = loadSkills();
     const e = all[templateId] || { topic, type, attempts: 0, correct: 0, recent: [], lastWrongPrompt: '', updatedAt: 0 };

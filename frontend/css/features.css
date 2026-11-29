@@ -1,6 +1,6 @@
-/* Skill map ("Bản đồ kỹ năng") and paste-your-own-code ("Tạo câu đố từ code"). Tokens and keycaps come from base.css. */
+/* Skill map ("Bản đồ kỹ năng") and the invite-link row. Tokens and keycaps come from base.css. */
 
-.skills .pv-label, .custom .pv-label, .sk-colh {
+.skills .pv-label, .sk-colh {
   font: 700 10px/1.2 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
 }
 .stat { display: flex; align-items: center; gap: 6px; }
@@ -87,70 +87,21 @@
 .sk-card-act .key { width: 100%; }
 @media (min-width: 560px) { .sk-card-act .key { width: auto; min-width: 220px; } }
 
-/* ---------------- paste your own code ---------------- */
-.custom { padding: 32px var(--gutter) 72px; display: flex; justify-content: center; }
-.cu-wrap { width: min(100%, 760px); display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.cu-head { display: flex; flex-direction: column; gap: 4px; }
-.cu-editor-slot:empty, .cu-result:empty { display: none; }
-.cu-editor { display: flex; flex-direction: column; gap: 14px; }
-.cu-input {
-  display: block; width: 100%; min-height: 200px; max-height: 440px; resize: vertical;
-  border-radius: 0; box-shadow: none; padding: 14px 16px;
-  background: var(--plate); color: var(--text);
-  font: 500 14px/1.65 var(--f-mono); tab-size: 4;
-  white-space: pre; overflow: auto; overflow-wrap: normal;
-}
-@media (max-width: 719px) { .cu-input { font-size: 16px; } }   /* 16px stops iOS zooming on focus */
-.cu-input:focus-visible { outline-offset: -2px; }
-.cu-ed-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 14px 10px; background: var(--plate); border-top: 1px solid var(--line); font: 500 12px/1.5 var(--f-mono); color: var(--muted); }
-.cu-count { flex: none; font-weight: 700; color: var(--text); }
-.cu-count.over { color: #ff8f8f; }
-.cu-err { margin: -4px 0 0; align-items: flex-start; }
-.cu-err .ico { margin-top: 3px; }
-.cu-actions { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.cu-chips-wrap { display: flex; flex-direction: column; gap: 8px; flex: 1 1 300px; min-width: 0; }
-.cu-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.cu-chip .cap-top { min-height: 38px; padding: 0 12px; }
-.cu-chip .kb-label { font-size: 13px; }
-.cu-actions > .enter-key { flex: 0 0 auto; min-width: 190px; }
-@media (max-width: 559px) { .cu-actions > .enter-key { flex: 1 1 100%; } }
-
-.cu-result { display: flex; flex-direction: column; gap: 16px; min-width: 0; scroll-margin-top: calc(var(--strip-h) + 8px); }
-.cu-loading { display: flex; align-items: center; gap: 10px; font: 500 14px/1.4 var(--f-mono); color: var(--muted); }
-.cu-res-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.cu-res-h { font: 800 22px/1.15 var(--f-display); letter-spacing: -0.02em; }
-.cu-result .editor .code { background: var(--plate); }
-.cu-share { display: flex; flex-direction: column; gap: 8px; }
-.cu-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
-.cu-link {
+/* ---------------- invite link row (race lobby, private duel) ---------------- */
+.share { display: flex; flex-direction: column; gap: 8px; }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.share-link {
   flex: 1 1 240px; min-width: 0; min-height: 44px; padding: 10px 12px; border: 0; border-radius: var(--r-ctl);
   background: var(--plate); color: var(--text); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
   font: 500 13px/1.3 var(--f-mono); text-overflow: ellipsis;
 }
-@media (max-width: 719px) { .cu-link { font-size: 16px; } }
-.cu-copy { flex: none; }
-.cu-list-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
-.cu-list-head .report-h { margin: 0; }
-.cu-list-head .key { min-width: 190px; }
-.cu-list { display: flex; flex-direction: column; gap: 10px; }
-.cu-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--case); border-radius: var(--r-panel); border-left: 3px solid var(--cap); box-shadow: inset 0 1px 0 var(--case-hi); }
-.cu-card.is-done { border-left-color: var(--ok); }
-.cu-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.cu-card-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.cu-done { display: inline-flex; align-items: center; gap: 4px; font: 700 12px/1 var(--f-mono); color: var(--ok); }
-.cu-prompt { font-size: 15px; overflow-wrap: anywhere; }
-.cu-play { flex: none; width: max-content; min-width: 88px; }
-.cu-play .cap-top { justify-content: center; }
-.cu-voiced-note { display: flex; align-items: center; gap: 8px; }
-.cu-skipped { font-size: 13px; color: var(--muted); }
-.cu-missing { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.cu-missing-p { color: var(--muted); max-width: 52ch; }
-.cu-missing .key { align-self: stretch; max-width: 340px; }
+@media (max-width: 719px) { .share-link { font-size: 16px; } }
+.share-copy { flex: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .skill.sk-0 { transition: none; }
 }
 
 @media (max-width: 559px) {
-  .skills .rs-title, .custom .rs-title { font-size: 34px; }
+  .skills .rs-title { font-size: 34px; }
 }

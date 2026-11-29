@@ -1,4 +1,4 @@
-"""Syntax Stack backend: FastAPI app. API under /api, static frontend at / (if ../frontend exists)."""
+"""Satz Stack backend: FastAPI app. API under /api, static frontend at / (if ../frontend exists)."""
 from __future__ import annotations
 
 import base64
@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 import re
-import sys
 from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
 
@@ -19,13 +18,9 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from . import bank, custom, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
-from . import validator as V
+from . import bank, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
 from .i18n import tr
 
-if sys.version_info < (3, 12):  # the validator reads ast node.type_params (3.12+)
-    raise RuntimeError(
-        f"Syntax Stack needs Python 3.12 or newer; this is {sys.version.split()[0]}.")
 
 # The interactive API docs (/docs, /redoc, /openapi.json) are a free map of the API, so they are off
 # unless SYNTAX_STACK_API_DOCS=1 (handy locally).
@@ -36,7 +31,7 @@ async def _lifespan(_app):
     pvp.shutdown()  # a deploy / restart ends every live 1v1 match (reason server_restart, no rating change)
 
 
-app = FastAPI(title="Syntax Stack API", version="1.0", lifespan=_lifespan,
+app = FastAPI(title="Satz Stack API", version="1.0", lifespan=_lifespan,
               docs_url="/docs" if _DOCS else None, redoc_url="/redoc" if _DOCS else None,
               openapi_url="/openapi.json" if _DOCS else None)
 
@@ -47,7 +42,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Largest request body accepted. Real requests are a few KB (the biggest is a Code Rescue
+# Largest request body accepted. Real requests are a few KB (the biggest is a Wort Rescue
 # /next with every puzzle seen this game); without a limit a single 100 MB body would be parsed
 # into memory before validation even starts.
 MAX_BODY_BYTES = 64 * 1024
@@ -175,12 +170,6 @@ class NextRequest(BaseModel):
     bug: Optional[int] = Field(default=None, ge=1, le=1_000_000)
 
 
-class CustomSetRequest(BaseModel):
-    # No length cap here: too long must be a 422 from custom.create_set (in the request's language), not a pydantic list.
-    code: str
-    level: Level = "intermediate"
-
-
 class MisakiMessage(BaseModel):
     role: Literal["user", "misaki"]
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
@@ -192,14 +181,14 @@ class OrderItem(BaseModel):
 
 
 class MisakiAttempt(BaseModel):
-    puzzle_id: str = Field(max_length=20)
+    puzzle_id: str = Field(max_length=80)
     option_id: Optional[str] = Field(default=None, max_length=40)
     order: Optional[list[OrderItem]] = Field(default=None, max_length=30)
     reveal: bool = False
 
 
 class MisakiPuzzleReview(BaseModel):
-    set_id: str = Field(pattern=r"^[a-z2-7]{8}$")
+    set_id: Optional[str] = Field(default=None, pattern=r"^[a-z2-7]{8}$")  # accepted from older clients
     attempts: list[MisakiAttempt] = Field(min_length=1, max_length=misaki.MAX_REVIEW_ATTEMPTS)
 
 
@@ -235,13 +224,6 @@ class MisakiChatRequest(MisakiVoiceOptions):
 class MisakiVoiceRequest(BaseModel):
     ticket: str = Field(min_length=1, max_length=4096)
     stream: bool = False
-
-
-class MisakiPuzzleRequest(MisakiVoiceOptions):
-    topic: Topic
-    idea: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
-    level: Level = "intermediate"
-    rehearsal: bool = False
 
 
 class PuzzleSubmission(BaseModel):
@@ -305,14 +287,6 @@ class RowsHintRequest(RunRequest):
     preview: bool = False
 
 
-class RowsTwistRequest(RunRequest):
-    baseline: list[RowPlacement] = Field(max_length=30)
-
-
-class TeachBackRequest(RunRequest):
-    reflection: str = Field(min_length=1, max_length=400)
-
-
 class WrongAttempt(BaseModel):
     puzzle_id: str = Field(max_length=80)
     kind: Kind
@@ -369,12 +343,9 @@ class PvpJoinRequest(BaseModel):
 # Topic names, as the frontend shows them (frontend/js/pieces.js: TOPIC_NAMES).
 TOPIC_NAMES_VI = {"variables": "Mạo từ", "conditions": "Cách & giới từ", "loops": "Động từ", "functions": "Trật tự câu"}
 TOPIC_NAMES_EN = {"variables": "Articles", "conditions": "Cases & prepositions", "loops": "Verbs", "functions": "Word order"}
-PY_TOPIC_NAMES_VI = {"variables": "Biến", "conditions": "Điều kiện", "loops": "Vòng lặp", "functions": "Hàm"}
-PY_TOPIC_NAMES_EN = {"variables": "Variables", "conditions": "Conditions", "loops": "Loops", "functions": "Functions"}
-PREDICT_TRACE_STEPS = 40
 
 
-# --------------------------------------------------------------------------- Code Rescue
+# --------------------------------------------------------------------------- Wort Rescue
 
 
 @app.get("/api/health")
@@ -406,13 +377,7 @@ def puzzle_next(req: NextRequest):
 
 
 def _get_puzzle(puzzle_id: str) -> dict:
-    """Bank puzzle, or a custom one (ids ``c-<set>-<n>``)."""
-    return custom.get_puzzle(puzzle_id) if custom.is_custom_id(puzzle_id) else bank.get_puzzle(puzzle_id)
-
-
-def _diagnoser(puzzle_id: str):
-    """Custom puzzles run their parsons check in the sandbox child process, never in this process."""
-    return custom.diagnose if custom.is_custom_id(puzzle_id) else None
+    return bank.get_puzzle(puzzle_id)
 
 
 @app.post("/api/puzzle/{puzzle_id}/answer")
@@ -421,14 +386,14 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
     result = bank.check_answer(
         row, option_id=req.option_id,
         order=[o.model_dump() for o in req.order] if req.order is not None else None,
-        line_id=req.line_id, reveal=req.reveal, diagnose=_diagnoser(puzzle_id))
-    if req.room and req.player_token and not custom.is_custom_id(puzzle_id):
+        line_id=req.line_id, reveal=req.reveal)
+    if req.room and req.player_token:
         rooms.log_answer(req.room, req.player_token, row, req.option_id, result)  # never raises
-    if req.run_id and req.run_token and not custom.is_custom_id(puzzle_id):
+    if req.run_id and req.run_token:
         ranked.record_answer(req.run_id, req.run_token, puzzle_id, result["correct"])  # never raises
-    if req.match_id and req.match_token and not custom.is_custom_id(puzzle_id):
+    if req.match_id and req.match_token:
         pvp.record_answer(req.match_id, req.match_token, puzzle_id, result["correct"])  # never raises
-    if row["data"].get("lang") == "de" and result["solution_code"]:
+    if result["solution_code"]:
         if voice := misaki_voice.issue(row["solution_code"], "de"):
             result["sentence_voice"] = voice
     return result
@@ -442,20 +407,15 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
                 match_token: Optional[str] = Query(default=None, max_length=64)):
     puzzle = _get_puzzle(puzzle_id)
     hint = hints.puzzle_hint(puzzle, level)
-    if run_id and run_token and not custom.is_custom_id(puzzle_id):
+    if run_id and run_token:
         ranked.record_hint(run_id, run_token, puzzle_id, level)  # never raises
-    if match_id and match_token and not custom.is_custom_id(puzzle_id):
+    if match_id and match_token:
         pvp.record_hint(match_id, match_token, puzzle_id, level)  # never raises
     if coach:
         public = bank.public_puzzle(puzzle)
-        context = {"goal": public["prompt"], "type": public["type"], "code": public["code"],
-                   "lines": public["lines"], "hint_level": level, "reference": hint["text"]}
-        if public["lang"] == "de":
-            context = {**bank.german_context(puzzle, public["code"] if public["type"] != "parsons" else ""),
-                       "prompt": public["prompt"], "type": public["type"], "hint_level": level,
-                       "reference": hint["text"]}
-        else:
-            context["lang"] = "py"
+        context = {**bank.german_context(puzzle, public["code"] if public["type"] != "parsons" else ""),
+                   "prompt": public["prompt"], "type": public["type"], "hint_level": level,
+                   "reference": hint["text"]}
         return {"level": level, **tutor.feedback("coach", context, hint["text"], client=_client_ip(request))}
     return hint
 
@@ -465,22 +425,20 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
                    level: Level = "intermediate"):
     puzzle = _get_puzzle(puzzle_id)
     order = [item.model_dump() for item in req.order] if req.order is not None else None
-    result = bank.check_answer(puzzle, option_id=req.option_id, order=order, reveal=req.reveal if coach else True,
-                               diagnose=_diagnoser(puzzle_id))
+    result = bank.check_answer(puzzle, option_id=req.option_id, order=order, reveal=req.reveal if coach else True)
     if result["correct"] and not coach:
         raise HTTPException(422, tr("Câu trả lời này đã đúng.", "This answer is already correct."))
     evidence = bank.attempt_context(puzzle, result, option_id=req.option_id, order=order)
     completed = result["correct"] or req.reveal
-    followup = bank.prediction_followup(puzzle, level) if coach and completed and not custom.is_custom_id(puzzle_id) else None
     if coach:
         evidence["correct"] = result["correct"]
-        evidence["follow_up_available"] = followup is not None
+        evidence["follow_up_available"] = False
         if result["correct"] and req.previous:
             previous = req.previous
             previous_order = [o.model_dump() for o in previous.order] if previous.order is not None else None
             try:
                 before = bank.check_answer(puzzle, option_id=previous.option_id, order=previous_order,
-                                           reveal=True, diagnose=_diagnoser(puzzle_id))
+                                           reveal=True)
                 if not before["correct"]:
                     evidence["previous_attempt"] = bank.attempt_context(
                         puzzle, before, option_id=previous.option_id, order=previous_order)
@@ -488,22 +446,18 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
                 pass  # the current checked answer is still usable
     reply = tutor.feedback("explain" if not coach or completed else "coach",
                            evidence, result["explanation"] or result["message"], client=_client_ip(request))
-    if followup:
-        reply["follow_up"] = followup
     return reply
 
 
 @app.get("/api/puzzle/{puzzle_id}/rematch")
 def puzzle_rematch(puzzle_id: str, request: Request, level: Level = "intermediate"):
-    if custom.is_custom_id(puzzle_id):
-        raise HTTPException(422, tr("Câu đố tự tạo không có bản luyện lại.", "Custom puzzles have no rematch."))
     original = bank.get_puzzle(puzzle_id)
     followup = bank.select_puzzle(
         kind="rescue", topic=original["topic"], tier=original["tier"], level=level,
         template_id=original["template_id"], exclude_ids=[original["id"]], exclude_templates=[],
     )
     intro = tutor.feedback("rematch", {
-        "lang": original["data"].get("lang", "py"),
+        "lang": "de",
         "previous_prompt": i18n.pick(original, "prompt"), "next_prompt": i18n.pick(followup, "prompt"),
         "topic": original["topic"], "hint": i18n.pick(followup, "hints")[0],
     }, tr("Thử áp dụng lại quy tắc vừa gặp vào câu đố mới này.",
@@ -515,26 +469,23 @@ def puzzle_rematch(puzzle_id: str, request: Request, level: Level = "intermediat
 def rescue_debrief(req: DebriefRequest, request: Request):
     """End-of-run summary. Everything in the context comes from the bank; the client sends ids only."""
     mistakes: list[dict] = []
-    puzzle_lang = bank.content_language()
     for item in req.wrong:
         try:
             puzzle = bank.get_puzzle(item.puzzle_id)
         except bank.NotFound:
             continue  # unknown ids are skipped silently
-        puzzle_lang = puzzle["data"].get("lang", "py")
         diagnosis = None
         evidence = {}
         if item.option_id is not None or item.order is not None or item.line_id is not None:
             try:
                 result = bank.check_answer(
-                    puzzle, option_id=item.option_id, line_id=item.line_id, reveal=puzzle_lang != "de",
+                    puzzle, option_id=item.option_id, line_id=item.line_id, reveal=False,
                     order=[o.model_dump() for o in item.order] if item.order is not None else None)
                 if result["correct"]:
                     continue
                 diagnosis = result["message"]
-                if puzzle_lang == "de":
-                    evidence = bank.attempt_context(puzzle, result, option_id=item.option_id,
-                                                   order=[o.model_dump() for o in item.order] if item.order is not None else None)
+                evidence = bank.attempt_context(puzzle, result, option_id=item.option_id,
+                                               order=[o.model_dump() for o in item.order] if item.order is not None else None)
             except bank.BankError:
                 pass  # an invalid attempt only loses its diagnosis
         mistakes.append({"topic": puzzle["topic"], "type": puzzle["type"],
@@ -550,12 +501,10 @@ def rescue_debrief(req: DebriefRequest, request: Request):
         except bank.BankError:
             continue
         if result["correct"]:
-            puzzle_lang = puzzle["data"].get("lang", "py")
             topic = puzzle["topic"]
             strengths[topic] = strengths.get(topic, 0) + 1
-            if puzzle_lang == "de":
-                correct_attempts.append(bank.attempt_context(puzzle, result, option_id=item.option_id,
-                    order=[o.model_dump() for o in item.order] if item.order is not None else None))
+            correct_attempts.append(bank.attempt_context(puzzle, result, option_id=item.option_id,
+                order=[o.model_dump() for o in item.order] if item.order is not None else None))
     if not mistakes and not strengths:
         raise HTTPException(422, tr("Không có lỗi nào để tổng kết.", "There are no mistakes to sum up."))
     topic_counts: dict[str, int] = {}
@@ -564,8 +513,8 @@ def rescue_debrief(req: DebriefRequest, request: Request):
     focus_counts = topic_counts or strengths
     focus_topic = max(focus_counts, key=focus_counts.get)  # ties: first in order of appearance
     count = topic_counts.get(focus_topic, 0)
-    names_vi = TOPIC_NAMES_VI if puzzle_lang == "de" else PY_TOPIC_NAMES_VI
-    names_en = TOPIC_NAMES_EN if puzzle_lang == "de" else PY_TOPIC_NAMES_EN
+    names_vi = TOPIC_NAMES_VI
+    names_en = TOPIC_NAMES_EN
     fallback = tr(
         f"Ván này bạn sai nhiều nhất ở chủ đề {names_vi.get(focus_topic, focus_topic)} ({count} lần). "
         "Hãy chơi Luyện tập chủ đề này để quen lại quy tắc trước ván sau.",
@@ -579,31 +528,17 @@ def rescue_debrief(req: DebriefRequest, request: Request):
         fallback = tr(f"Bạn đã giải đúng {strengths[strength]} câu về {names_vi[strength]}. ",
                       f"You answered {strengths[strength]} on {names_en[strength]} correctly. ") + fallback
     if req.end_reason == "crash":
-        fallback += tr(" Nhớ rằng hai câu trả lời sai sẽ kết thúc một ván Code Rescue.",
-                       " Remember that two wrong answers end a Code Rescue game.")
+        fallback += tr(" Nhớ rằng hai câu trả lời sai sẽ kết thúc một ván Wort Rescue.",
+                       " Remember that two wrong answers end a Wort Rescue game.")
     context = {"level": req.level, "mode": req.mode, "end_reason": req.end_reason,
                "topic_counts": topic_counts, "focus_topic": focus_topic, "mistakes": mistakes}
-    if puzzle_lang == "de":
-        context["lang"] = "de"
+    context["lang"] = "de"
     if strengths:
         context["correct_topic_counts"] = strengths
     if correct_attempts:
         context["correct_attempts"] = correct_attempts
     reply = tutor.feedback("debrief", context, fallback, client=_client_ip(request))
     return {**reply, "focus_topic": focus_topic}
-
-
-# --------------------------------------------------------------------------- custom puzzle sets
-
-
-@app.post("/api/custom/sets")
-def custom_create(req: CustomSetRequest, request: Request):
-    return custom.create_set(req.code, req.level, _client_ip(request))
-
-
-@app.get("/api/custom/sets/{set_id}")
-def custom_get(set_id: str, level: Level = "intermediate"):
-    return custom.get_set(set_id, level)
 
 
 # --------------------------------------------------------------------------- Chat with Misaki (docs/misaki-chat.md)
@@ -615,7 +550,7 @@ def _attach_voice(reply: dict, text_key: str, req: MisakiVoiceOptions, client: O
         language = req.translation_language()
         text = reply[text_key]
         spoken = (spoken or misaki.translate_speech(text, language, client)) if language else text
-        speech_lang = (language or i18n.cur()) if bank.content_language() == "de" else language
+        speech_lang = (language or i18n.cur())
         if spoken and (voice := misaki_voice.issue(spoken, speech_lang)):
             reply["voice"] = voice
     return reply
@@ -656,15 +591,6 @@ async def misaki_speech(req: MisakiVoiceRequest, request: Request):
     if not wav:
         raise HTTPException(503, "Giọng nói của Misaki chưa sẵn sàng. Bạn thử lại sau nhé.")
     return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
-
-
-@app.post("/api/misaki/puzzle")
-def misaki_puzzle(req: MisakiPuzzleRequest, request: Request):
-    """A custom puzzle set that Misaki wrote (or an authored one): ``{set, source: ai|canned, note}``."""
-    client = _client_ip(request)
-    reply = misaki.make_puzzle(req.topic, req.idea, req.level, client,
-                               voice_language=req.translation_language(), rehearsal=req.rehearsal)
-    return _attach_voice(reply, "note", req, client)
 
 
 # --------------------------------------------------------------------------- live classroom
@@ -807,7 +733,7 @@ async def pvp_ws(ws: WebSocket, ticket: str = Query(default="", max_length=64),
     await pvp.serve_socket(ws, ticket, lang)
 
 
-# --------------------------------------------------------------------------- Syntax Rows
+# --------------------------------------------------------------------------- Satz Rows
 
 
 @app.get("/api/rows/levels")
@@ -825,11 +751,10 @@ def rows_run(level_id: str, req: RunRequest):
     lv = rows.get_level(level_id)
     result = rows.run_level(lv, [r.model_dump() for r in req.rows], include_trace=req.trace,
                             prediction=req.prediction)
-    if lv.get("kind") == "satz":
-        for sentence in result["sentences"]:
-            if sentence["passed"]:
-                if voice := misaki_voice.issue(lv["sentences"][sentence["row"]]["target"], "de"):
-                    sentence["sentence_voice"] = voice
+    for sentence in result["sentences"]:
+        if sentence["passed"]:
+            if voice := misaki_voice.issue(lv["sentences"][sentence["row"]]["target"], "de"):
+                sentence["sentence_voice"] = voice
     return result
 
 
@@ -838,82 +763,10 @@ def rows_practice(level_id: str):
     return {"rows": rows.practice_rows(rows.get_level(level_id))}
 
 
-@app.post("/api/rows/levels/{level_id}/twist")
-def rows_twist(level_id: str, req: RowsTwistRequest):
-    lv = rows.get_level(level_id)
-    return rows.run_twist(lv, [r.model_dump() for r in req.baseline],
-                          [r.model_dump() for r in req.rows], include_trace=req.trace)
-
-
-@app.post("/api/rows/levels/{level_id}/teach-back")
-def rows_teach_back(level_id: str, req: TeachBackRequest, request: Request):
-    lv = rows.get_level(level_id)
-    reflection = req.reflection.strip()
-    if not reflection:
-        raise HTTPException(422, tr("Hãy viết lời giải thích của bạn.", "Please write your explanation."))
-    result = rows.run_level(lv, [r.model_dump() for r in req.rows])
-    if not result["passed"]:
-        raise HTTPException(422, tr("Hãy hoàn thành màn trước khi giải thích.",
-                                    "Finish the level before you explain it."))
-    if lv.get("kind") == "satz":
-        return tutor.feedback("teach_back", {**rows.tutor_context(lv, result), "learner_explanation": reflection},
-                              tr("Bạn đã dùng quy tắc nào để chọn mạo từ và vị trí động từ?",
-                                 "Which rule helped you choose the article and verb position?"), client=_client_ip(request))
-    return tutor.feedback("teach_back", {
-        "lang": "py",
-        "goal": i18n.pick(lv, "goal"), "code": result["code"], "output": result["actual_output"],
-        "learner_explanation": reflection,
-    }, tr("Nếu đổi đúng một mảnh mã, đầu ra sẽ thay đổi thế nào? / What would change in the output if you swapped one tile?",
-          "What would change in the output if you swapped one tile?"),
-        client=_client_ip(request))
-
-
-@app.post("/api/rows/levels/{level_id}/explain-prediction")
-def rows_explain_prediction(level_id: str, req: RunRequest, request: Request, rehearsal: bool = False):
-    """Explain a wrong output prediction. The server re-runs the board; the client sends its guess."""
-    lv = rows.get_level(level_id)
-    if lv.get("kind") == "satz":
-        raise rows.RowsError(tr("Tính năng này chưa có cho màn tiếng Đức.",
-                                "This feature isn't available for German levels yet."))
-    prediction = (req.prediction or "").strip()
-    if not prediction:
-        raise HTTPException(422, tr("Hãy nhập dự đoán của bạn.", "Please enter your prediction."))
-    result = rows.run_level(lv, [r.model_dump() for r in req.rows], include_trace=True,
-                            prediction=prediction)
-    verdict = result["prediction"]["correct"]
-    if verdict is None or result["actual_output"] is None:
-        raise HTTPException(422, tr("Chương trình chưa chạy xong để đối chiếu dự đoán.",
-                                    "The program did not finish running, so the prediction can't be checked."))
-    if verdict:
-        raise HTTPException(422, tr("Dự đoán này đã đúng.", "This prediction is already correct."))
-    actual = result["actual_output"]
-    steps = result["trace"]["steps"]
-    context = {
-        "lang": "py",
-        "goal": i18n.pick(lv, "goal"), "code": result["code"], "prediction": V.normalize_output(prediction),
-        "actual_output": actual, "expected_output": result["expected_output"],
-        "passed": result["passed"], "trace": steps[:PREDICT_TRACE_STEPS],
-        "trace_truncated": result["trace"]["truncated"] or len(steps) > PREDICT_TRACE_STEPS,
-    }
-    guess = V.normalize_output(prediction)
-    fallback = tr(
-        f"Bạn đoán:\n{guess}\nChương trình in:\n{actual or '(không in gì)'}\n"
-        "Mở «Theo dõi từng bước» để xem mỗi dòng print chạy lúc nào.",
-        f"You predicted:\n{guess}\nThe program prints:\n{actual or '(nothing)'}\n"
-        "Open \"Step-by-step trace\" to see when each print line runs.")
-    if rehearsal:
-        if (i18n.cur() == "en" and level_id == "r3" and actual == "0\n1" and guess == "0\n1\n2"
-                and result["code"].strip().replace(" :", ":") == "for i in range(2):\n    print(i)"):
-            fallback = "You predicted 0, 1, and 2. The trace shows `range(2)` stops before 2, so the loop prints 0 and 1."
-        return {"text": fallback, "source": "canned"}
-    return tutor.feedback("predict", context, fallback, client=_client_ip(request))
-
-
 @app.get("/api/rows/levels/{level_id}/hint")
 def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
               error_group: Optional[Literal[
-                  "syntax", "bad_indent", "missing_colon", "wrong_order", "output_mismatch",
-                  "missing_construct", "empty", "missing_element", "verb_position", "extra_word",
+                   "missing_element", "verb_position", "extra_word",
                   "wrong_preposition", "wrong_case", "wrong_article", "wrong_conjugation", "wrong_meaning"]] = None):
     return hints.rows_hint(rows.get_level(level_id), level, error_group)
 
@@ -925,74 +778,26 @@ def rows_coach(level_id: str, req: RowsHintRequest, request: Request,
     diagnosis = rows.run_level(config, [row.model_dump() for row in req.rows],
                                include_trace=req.trace_step is not None)
     hint = hints.rows_hint(config, level, diagnosis["error_group"])
-    if config.get("kind") == "satz":
-        if diagnosis["passed"] and not req.review:
-            return hint
-        context = {**rows.tutor_context(config, diagnosis), "hint_level": level, "reference": hint["text"]}
-        task, fallback = "coach", hint["text"]
-        if req.review:
-            task = "explain"
-            context["next_step"] = "try another scene" if diagnosis["passed"] else "review the relevant sentence"
-            fallback = diagnosis["message"]
-            if diagnosis["passed"]:
-                fallback += tr(" Thử một cảnh khác để luyện tiếp nhé.", " Try another scene to keep practicing.")
-            if req.previous_rows is not None:
-                before = rows.run_level(config, [row.model_dump() for row in req.previous_rows])
-                if not before["passed"]:
-                    context["previous_attempt"] = rows.tutor_context(config, before)
-        if req.trace_step is not None:
-            steps = diagnosis["trace"]["steps"]
-            if req.trace_step >= len(steps):
-                raise HTTPException(422, tr("Không có cụm từ này trong câu.", "This phrase is not in the sentence."))
-            context["current_phrase"] = steps[req.trace_step]
-        return {"level": level, **tutor.feedback(task, context, fallback, client=_client_ip(request))}
-    if req.preview:
-        if not diagnosis["code"]:
-            return hint
-        return {"level": level, **tutor.feedback("coach", {
-            "lang": "py",
-            "goal": i18n.pick(config, "goal"), "code": diagnosis["code"],
-            "hint_level": level, "reference": hint["text"],
-        }, hint["text"], client=_client_ip(request))}
-    if req.review and diagnosis["code"]:
-        has_twist = diagnosis["passed"] and config.get("twist_output") is not None
-        context = {
-            "lang": "py",
-            "goal": i18n.pick(config, "goal"), "code": diagnosis["code"], "correct": diagnosis["passed"],
-            "diagnosis": diagnosis["message"], "actual_output": diagnosis["actual_output"],
-            "expected_output": diagnosis["expected_output"],
-            "next_step": "change one tile" if has_twist else "try another level" if diagnosis["passed"] else "review the relevant row",
-        }
+    if diagnosis["passed"] and not req.review:
+        return hint
+    context = {**rows.tutor_context(config, diagnosis), "hint_level": level, "tier": level, "reference": hint["text"]}
+    task, fallback = "coach", hint["text"]
+    if req.review:
+        task = "explain"
+        context["next_step"] = "try another scene" if diagnosis["passed"] else "review the relevant sentence"
+        fallback = diagnosis["message"]
+        if diagnosis["passed"]:
+            fallback += tr(" Thử một cảnh khác để luyện tiếp nhé.", " Try another scene to keep practicing.")
         if req.previous_rows is not None:
             before = rows.run_level(config, [row.model_dump() for row in req.previous_rows])
             if not before["passed"]:
-                context["previous_attempt"] = {key: before[key] for key in ("code", "message", "row", "actual_output")}
-        step = tr(" Hãy thử đổi một mảnh mã rồi dự đoán đầu ra mới.",
-                  " Try changing one tile and predicting the new output.") if has_twist else ""
-        if diagnosis["passed"] and not step:
-            step = tr(" Chọn một màn khác để áp dụng lại quy tắc vừa học.",
-                      " Try another level to apply the same rule again.")
-        fallback = diagnosis["message"] + step
-        return {"level": level, **tutor.feedback("explain", context, fallback, client=_client_ip(request))}
-    if diagnosis["passed"] or not diagnosis["code"]:
-        return hint
-    context = {
-        "lang": "py",
-        "goal": i18n.pick(config, "goal"),
-        "hint_level": level,
-        "tier": level,  # deprecated alias of hint_level, kept for existing n8n workflows
-        "code": diagnosis["code"],
-        "diagnosis": diagnosis["message"], "error_group": diagnosis["error_group"],
-        "error_row": diagnosis["row"], "actual_output": diagnosis["actual_output"],
-        "expected_output": diagnosis["expected_output"], "reference": hint["text"],
-    }
+                context["previous_attempt"] = rows.tutor_context(config, before)
     if req.trace_step is not None:
         steps = diagnosis["trace"]["steps"]
         if req.trace_step >= len(steps):
-            raise HTTPException(422, tr("Bước chạy này không có trong chương trình.",
-                                        "This step is not in the program."))
-        context["current_step"] = {"step": req.trace_step + 1, **steps[req.trace_step]}
-    return {"level": level, **tutor.feedback("coach", context, hint["text"], client=_client_ip(request))}
+            raise HTTPException(422, tr("Không có cụm từ này trong câu.", "This phrase is not in the sentence."))
+        context["current_phrase"] = steps[req.trace_step]
+    return {"level": level, **tutor.feedback(task, context, fallback, client=_client_ip(request))}
 
 
 # --------------------------------------------------------------------------- static frontend

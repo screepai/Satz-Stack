@@ -13,6 +13,7 @@ from pathlib import Path
 import random
 import re
 import sys
+import sqlite3
 from collections import Counter
 from types import SimpleNamespace
 
@@ -22,10 +23,63 @@ BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from generate_bank import (  # noqa: E402
-    DEFAULT_SEED, MAX_DISTRACTORS, MIN_CELL_VARIANTS, MIN_TEMPLATE_VARIANTS,
-    TOPICS, TYPES, Drop, write_db,
-)
+DEFAULT_SEED = 20260516
+MAX_DISTRACTORS = 4
+MIN_CELL_VARIANTS = 20
+MIN_TEMPLATE_VARIANTS = 20
+TOPICS = ["variables", "conditions", "loops", "functions"]
+TYPES = ["parsons", "fill_blank", "predict_output", "find_bug"]
+
+
+class Drop(Exception):
+    """A variant rejected by a verification rule."""
+
+
+SCHEMA = """
+CREATE TABLE puzzles (
+    id TEXT PRIMARY KEY,
+    template_id TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    type TEXT NOT NULL,
+    tier INTEGER NOT NULL,
+    debug_only INTEGER NOT NULL DEFAULT 0,
+    prompt TEXT NOT NULL,
+    code TEXT,
+    expected_output TEXT NOT NULL,
+    solution_code TEXT NOT NULL,
+    explanation TEXT NOT NULL,
+    hints TEXT NOT NULL,
+    data TEXT NOT NULL,
+    prompt_en TEXT NOT NULL,
+    explanation_en TEXT NOT NULL,
+    hints_en TEXT NOT NULL
+);
+CREATE INDEX idx_puzzles_select ON puzzles (topic, tier, debug_only);
+CREATE INDEX idx_puzzles_template ON puzzles (template_id);
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+"""
+
+
+def write_db(path: Path, puzzles: list[dict], seed: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        path.unlink()
+    con = sqlite3.connect(path)
+    try:
+        con.executescript(SCHEMA)
+        con.executemany(
+            "INSERT INTO puzzles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [(p["id"], p["template_id"], p["topic"], p["type"], p["tier"], p["debug_only"], p["prompt"],
+              p["code"], p["expected_output"], p["solution_code"], p["explanation"],
+              json.dumps(p["hints"], ensure_ascii=False), json.dumps(p["data"], ensure_ascii=False),
+              p["prompt_en"], p["explanation_en"], json.dumps(p["hints_en"], ensure_ascii=False))
+             for p in puzzles])
+        con.execute("INSERT INTO meta VALUES ('seed', ?)", (str(seed),))
+        con.commit()
+    finally:
+        con.close()
+
+
 from app.checker import (  # noqa: E402
     CASES, DEFINITE, DETERMINERS, EIN_ENDINGS, GENDERS, PRONOUNS, REFLEXIVES,
     check_sentence, sentence_text, sentence_tokens,

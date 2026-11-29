@@ -7,12 +7,12 @@ is the leaderboard (score / status / bugs fixed via ``progress``), and even that
 the board shows the in-game score the browser reports, but ``record_progress`` stores
 ``min(reported score, score_ceiling(...))``, a ceiling derived from the correct answers the server itself
 logged for that player (``bugs_fixed`` is capped by the same count). An honest score is never clipped; a
-faked one cannot exceed what those verified answers could ever earn in Code Rescue (see ``score_ceiling``).
+faked one cannot exceed what those verified answers could ever earn in Wort Rescue (see ``score_ceiling``).
 It is a ceiling, not a replay: a cheater who really answered many puzzles can still post up to it, but 99999
 with a handful of answers is stored as the ceiling. Exact verification is what ranked runs and races do
-(``ranked.py``). Syntax Rows has no room plumbing (no room or token on its endpoints, and ``progress`` only
-means Code Rescue), so there is nothing to bound there. Only nicknames are stored, in their
-own SQLite file next to the custom-sets file (``rooms.sqlite``). A room expires 12 hours after its
+(``ranked.py``). Satz Rows has no room plumbing (no room or token on its endpoints, and ``progress`` only
+means Wort Rescue), so there is nothing to bound there. Only nicknames are stored, in their
+own SQLite file in the existing data directory (``rooms.sqlite``). A room expires 12 hours after its
 last student activity (create, join, answer, progress); expired rooms are purged lazily.
 """
 from __future__ import annotations
@@ -34,11 +34,11 @@ from typing import Optional
 
 import yaml
 
-from . import bank, custom, nicknames, rescue_engine
+from . import bank, nicknames, rescue_engine
 from . import i18n
 from .i18n import tr
 
-DB_PATH = Path(os.environ.get("SYNTAX_STACK_ROOMS_DB", custom.DB_PATH.parent / "rooms.sqlite"))
+DB_PATH = Path(os.environ.get("SYNTAX_STACK_ROOMS_DB", Path(os.environ.get("SYNTAX_STACK_CUSTOM_DB", Path(__file__).resolve().parents[1] / "data" / "custom.sqlite")).parent / "rooms.sqlite"))
 TTL_S = 12 * 3600
 RATE_LIMIT = 5              # new rooms per client per window
 RATE_WINDOW_S = 3600
@@ -59,16 +59,16 @@ _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "p
                 "parsons": "parsons", "bug": "find_bug"}
 
 GROUP_LABELS = {
-    "output_mismatch": "Sai kết quả đầu ra", "wrong_order": "Sai thứ tự", "bad_indent": "Sai thụt lề",
-    "syntax": "Lỗi cú pháp", "wrong_fix": "Sửa sai dòng", "wrong_line": "Sửa nhầm dòng",
-    "runtime": "Lỗi khi chạy", "wrong_choice": "Chọn sai đáp án", "other": "Lỗi khác",
+    "output_mismatch": "Sai nghĩa câu", "wrong_order": "Sai thứ tự", "bad_indent": "Sai vị trí từ",
+    "syntax": "Lỗi cú pháp", "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ",
+    "runtime": "Câu chưa đúng", "wrong_choice": "Chọn sai đáp án", "other": "Lỗi khác",
 }
 GROUP_LABELS_EN = {
-    "output_mismatch": "Wrong output", "wrong_order": "Wrong order", "bad_indent": "Wrong indentation",
-    "syntax": "Syntax error", "wrong_fix": "Wrong fix", "wrong_line": "Fixed the wrong line",
-    "runtime": "Error while running", "wrong_choice": "Wrong choice", "other": "Other mistake",
+    "output_mismatch": "Wrong meaning", "wrong_order": "Wrong order", "bad_indent": "Wrong word position",
+    "syntax": "Syntax error", "wrong_fix": "Wrong fix", "wrong_line": "Fixed the wrong word",
+    "runtime": "Incorrect sentence", "wrong_choice": "Wrong choice", "other": "Other mistake",
 }
-MISTAKES_FILE = Path(__file__).resolve().parents[1] / "content" / "mistakes.yaml"
+MISTAKES_FILE = Path(__file__).resolve().parents[1] / "content" / "mistakes_de.yaml"
 LABEL_MAX = 60
 
 _CODE_RE = re.compile(rf"^[{CODE_ALPHABET}]{{{CODE_LEN}}}$")
@@ -94,14 +94,11 @@ _notes_en: dict = {}
 
 
 def _mistake_notes() -> dict:
-    """The Vietnamese notes (content/mistakes.yaml); the ``<name>_en`` siblings are kept apart in ``_notes_en``."""
+    """The Vietnamese notes (content/mistakes_de.yaml); the ``<name>_en`` siblings are kept apart in ``_notes_en``."""
     global _notes, _notes_en
     if _notes is None:
         try:
             raw = yaml.safe_load(MISTAKES_FILE.read_text(encoding="utf-8")) or {}
-            german = MISTAKES_FILE.with_name("mistakes_de.yaml")
-            if german.exists():
-                raw.update(yaml.safe_load(german.read_text(encoding="utf-8")) or {})
             _notes, _notes_en = i18n.split_en(raw)
         except (OSError, yaml.YAMLError):
             _notes, _notes_en = {}, {}
@@ -455,7 +452,7 @@ _BOMB_EVERY = 3    # ...and is earned at most once per 3 correct lock answers (t
 
 
 def _answer_ceiling() -> dict[int, int]:
-    """The most points one correct answer to a tier-t puzzle can add to a Code Rescue score, for t = 1, 2, 3.
+    """The most points one correct answer to a tier-t puzzle can add to a Wort Rescue score, for t = 1, 2, 3.
 
     Read from game.js / rescue_engine.py. A score is the sum of (a) the cells of every placed piece (1 point each)
     and (b) rewards: a lock's ``base * hint factor * streak factor`` and 150 per fixed bug. Last Commit, items and
@@ -510,7 +507,7 @@ def counted_correct(answers) -> dict[int, int]:
 
 
 def score_ceiling(correct_by_tier) -> int:
-    """The most a Code Rescue run can score, given the player's server-verified correct answers.
+    """The most a Wort Rescue run can score, given the player's server-verified correct answers.
 
     ``correct_by_tier``: ``{1: n1, 2: n2, 3: n3}`` (see ``counted_correct``). Returns
     ``64 + sum(n_t * PER_ANSWER_CEILING[t])``: the 64 is one full board of placements, and every correct answer adds

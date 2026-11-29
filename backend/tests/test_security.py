@@ -36,7 +36,7 @@ def test_streamed_body_over_the_limit_is_cut_off(client):
 
 def test_normal_requests_still_work(client):
     body = {"topic": "loops", "tier": 1, "level": "beginner", "kind": "rescue",
-            "exclude_ids": [f"loops_range_fill__{i:03d}" for i in range(500)], "exclude_templates": []}
+            "exclude_ids": [f"verben_fill__{i:03d}" for i in range(500)], "exclude_templates": []}
     assert client.post(NEXT, json=body).status_code == 200
 
 
@@ -51,7 +51,7 @@ def test_oversized_lists_and_ids_are_422(client, field, value):
 
 def test_oversized_board_is_422(client):
     rows = [{"row": i, "tokens": []} for i in range(31)]
-    assert client.post("/api/rows/levels/r3/run", json={"rows": rows}).status_code == 422
+    assert client.post("/api/rows/levels/d1/run", json={"rows": rows}).status_code == 422
 
 
 # ---------------------------------------------------------------- docs and headers
@@ -123,11 +123,13 @@ def test_client_ip_is_never_kept_in_clear(monkeypatch):
     assert "203.0.113.7" not in json.dumps(tutor._per_client)
 
 
-def test_endpoint_uses_the_cloudflare_visitor_ip(client, monkeypatch):
-    _configure(monkeypatch, client_limit=1)
-    url = "/api/rows/levels/r4/teach-back"
-    ask = lambda text, ip: client.post(url, json={"rows": canon("r4"), "reflection": text},
-                                       headers={"CF-Connecting-IP": ip}).json()["source"]
-    assert ask("lần một", "203.0.113.7") == "ai"
-    assert ask("lần hai", "203.0.113.7") == "canned"      # same visitor, new text: over quota
-    assert ask("lần ba", "198.51.100.2") == "ai"          # a different visitor is unaffected
+def test_endpoint_uses_the_cloudflare_visitor_ip(client,monkeypatch):
+    from app import rows
+    _configure(monkeypatch,client_limit=1)
+    url="/api/rows/levels/d1/hint?level=1"
+    def ask(board,ip):
+        return client.post(url,json={"rows":board,"review":True},headers={"CF-Connecting-IP":ip}).json()["source"]
+    lv=rows.get_level("d1")
+    assert ask(rows.practice_rows(lv),"203.0.113.7") == "ai"
+    assert ask(rows.canonical_rows(lv),"203.0.113.7") == "canned"
+    assert ask(rows.canonical_rows(lv),"198.51.100.2") == "ai"

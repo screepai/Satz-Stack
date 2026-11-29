@@ -8,7 +8,7 @@
 //   bomb      main.js onBomb       after Game.bomb cleared cells
 //   shuffle   main.js onItem       after Game.shuffle succeeded
 //   bugfix    main.js onBugTap     after the debug puzzle was answered, right before the result is applied
-//   lastCommit main.js afterResolution after the Last Commit puzzle was answered, right before the result is applied
+//   lastCommit main.js afterResolution after the last-chance puzzle was answered, right before the result is applied
 //   end       main.js finish       when the game ends (crash | nofit | quit)
 // Puzzle outcomes (correct / wrong / hints) are NOT in the log: the server records them from the API calls.
 

@@ -77,7 +77,7 @@ def test_lock_lines_and_land_mirror_the_engine():
         assert bits_to_set(clear) == (set(lock["cells"]) if lock else set())
         # landing k rows
         k = rng.choice((1, 2, 3, 4, 9))
-        g.pending = [{"topic": "loops", "template_id": "loops_bug"}] * k
+        g.pending = [{"topic": "loops", "template_id": "verben_bug"}] * k
         o2, n2, lost = pvp_bot.land(occ, normal, k)
         assert lost == sum(1 for r in range(min(k, 8)) for c in range(8) if g.grid[r][c])
         g.land_pending()
@@ -210,7 +210,7 @@ def test_suggestions_are_legal_on_the_current_state():
         g = random_midgame(200 + seed, 8 + seed % 32)
         if g.phase == "over":
             continue
-        g.queue_incoming([{"topic": "loops", "template_id": "loops_bug"}] * (seed % 3))
+        g.queue_incoming([{"topic": "loops", "template_id": "verben_bug"}] * (seed % 3))
         sg = pvp_bot.suggest(g)
         assert sg is not None
         piece = g.tray[sg.i]
@@ -288,14 +288,14 @@ def test_coach_state_kinds_danger_bugline_and_nofit():
     c = pvp_coach.Coach(9)
     assert c.observe(g, 0.0) is None
     g.grid[0][3] = {"topic": "loops", "bug": False, "bug_id": None}
-    g.pending = [{"topic": "loops", "template_id": "loops_bug"}] * 2
+    g.pending = [{"topic": "loops", "template_id": "verben_bug"}] * 2
     m = c.observe(g, 1.0)
     assert m["kind"] == "danger" and m["cells"] == [[0, 3]] and "2" in m["text"] and len(m["text"]) <= 120
     assert c.observe(g, 6.0) is None                     # not again within 15 s while it lasts
     assert c.observe(g, 17.0)["kind"] == "danger"
     # a bug line unfixed for 30 s (once per bug line)
     g2 = E.RescueGame(4, "intermediate", "pvp")
-    g2.bug_lines = [{"id": 1, "cells": [(7, 0)], "topic": "loops", "template_id": "loops_bug"}]
+    g2.bug_lines = [{"id": 1, "cells": [(7, 0)], "topic": "loops", "template_id": "verben_bug"}]
     c2 = pvp_coach.Coach(9)
     assert c2.observe(g2, 100.0) is None
     assert c2.observe(g2, 129.0) is None
@@ -521,7 +521,7 @@ def test_training_coach_warns_about_danger_with_the_cells(tc, monkeypatch):
     with pvp._lock:
         g = side.game
         g.grid[0][2] = {"topic": "loops", "bug": False, "bug_id": None}
-        g.queue_incoming([{"topic": "loops", "template_id": "loops_bug"}] * 2)
+        g.queue_incoming([{"topic": "loops", "template_id": "verben_bug"}] * 2)
         match_of(c).push_state(side)
         match_of(c).coach_look(side)
     m = c.until("coach")

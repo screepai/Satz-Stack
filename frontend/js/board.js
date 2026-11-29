@@ -1,4 +1,4 @@
-// Code Rescue board + tray + items: rendering, input (pointer drag, tap-to-place, keyboard) and the motion table.
+// Wort Rescue board + tray + items: rendering, input (pointer drag, tap-to-place, keyboard) and the motion table.
 import { SIZE, canPlace, fitsAnywhere, completedLines } from './game.js';
 import { sfx } from './sound.js';
 import { TOPIC_NAMES, TOPIC_GLYPH } from './pieces.js';
@@ -7,10 +7,10 @@ import { icon } from './icons.js';
 import { keycap, setLegend } from './keycap.js';
 
 const ITEM_DEFS = [
-  { key: 'bomb', icon: 'bomb', label: 'Bom', tip: 'Xóa vùng 3×3 (trừ ô bug)', active: true },
+  { key: 'bomb', icon: 'bomb', label: 'Bom', tip: 'Xóa vùng 3×3 (trừ ô lỗi)', active: true },
   { key: 'shuffle', icon: 'shuffle', label: 'Xáo khối', tip: 'Đổi 3 khối trong khay', active: true },
   { key: 'undo', icon: 'undo', label: 'Hoàn tác', tip: 'Dùng khi hàng bị khóa', active: false },
-  { key: 'debugger', icon: 'search', label: 'Debugger', tip: 'Câu đố tiếp theo: Gợi ý 2 miễn phí', active: false },
+  { key: 'debugger', icon: 'search', label: 'Soi lỗi', tip: 'Câu đố tiếp theo: Gợi ý 2 miễn phí', active: false },
 ];
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -101,7 +101,7 @@ export class Board {
           cls.push('empty');
         } else {
           key.className = 'key t-' + (g.bug ? 'bug' : g.topic);
-          setLegend(key, g.bug ? 'ERR' : TOPIC_GLYPH[g.topic]);
+          setLegend(key, g.bug ? '✕' : TOPIC_GLYPH[g.topic]);
           if (g.bug && s.phase === 'play') cls.push('tappable');
         }
         if (locked.has(k)) cls.push('locked');
@@ -122,7 +122,7 @@ export class Board {
   label(g, r, c) {
     const pos = `Hàng ${r + 1}, cột ${c + 1}`;
     if (!g) return pos + ': trống';
-    return pos + ': ' + (g.bug ? 'bug' : TOPIC_NAMES[g.topic]);
+    return pos + ': ' + (g.bug ? 'hàng lỗi' : TOPIC_NAMES[g.topic]);
   }
 
   renderTray(s, ui) {
@@ -614,7 +614,7 @@ export class Board {
     for (const [r, c] of cells) {
       const key = this.keyOf(r, c);
       key.className = 'key t-bug';
-      setLegend(key, 'ERR');
+      setLegend(key, '✕');
       this.cell(r, c).classList.remove('locked');
     }
     for (const l of this.lockEls) l.remove();

@@ -318,7 +318,7 @@ def feedback(task: str, context: dict, fallback: str, client: Optional[str] = No
 
 def ask_json(task: str, context: dict, fallback: dict, validate: Callable[[dict], dict],
              client: Optional[str] = None, lang: Optional[str] = None, *, cache: bool = True) -> dict:
-    """Like ``feedback`` for tasks that need a structured reply (``misaki_chat``, ``misaki_puzzle``).
+    """Like ``feedback`` for tasks that need a structured reply (``misaki_chat``).
 
     Same quotas, slots, cache, day roll and log line. ``validate(raw_reply_object)`` returns the cleaned dict or raises
     ``ValueError`` / ``KeyError`` / ``TypeError``; any such error means the AI failed. Returns

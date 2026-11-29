@@ -3,7 +3,7 @@
 //
 // Lookup order for one string:
 //   1. exact match in EN (trimmed text, then whitespace-collapsed)
-//   2. "# " / "· " prefixes (code-comment style lines and fragments) are peeled off and the rest is translated
+//   2. "# " / "· " prefixes (fragments) are peeled off and the rest is translated
 //   3. EN_PATTERNS (only for text that has Vietnamese letters, so plain English and numbers never touch a regex)
 //   4. split on " · " (or " vs ") and translate each part (most concatenated labels are built that way)
 //   5. ALL-CAPS text (e.g. "ĐỐI KHÁNG · MÀN 3"): translated in lower / sentence case and upper-cased again

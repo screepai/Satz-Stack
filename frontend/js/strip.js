@@ -1,4 +1,4 @@
-// The indicator strip (header): wordmark, mode label, streak, BUILD/WARN/CRASH LEDs, score.
+// The indicator strip (header): wordmark, mode label, streak, status LEDs, score.
 import { icon } from './icons.js';
 import { rollNumber, reducedMotion } from './ui.js';
 import { isMuted, setMuted, sfx } from './sound.js';
@@ -57,15 +57,15 @@ export function setStreak(n) {
   s.classList.toggle('hot', n >= 2);
   s.textContent = '';
   s.append(icon('flame', { size: 18 }), `×${n}`);
-  s.setAttribute('aria-label', `Streak Clean Build ${n}`);
+  s.setAttribute('aria-label', `Chuỗi ${n} câu đúng liên tiếp`);
 }
 
 const LED_MODES = {
-  rescue: { labels: ['BUILD', 'WARN', 'CRASH'], colors: ['var(--ok)', 'var(--warn)', 'var(--crash)'], index: { ok: 0, warn: 1, crash: 2 },
-    aria: { ok: 'Trạng thái: ổn định', warn: 'Trạng thái: cảnh báo', crash: 'Trạng thái: crash' } },
-  // Syntax Rows: nothing lit while idle, RUN while a run is in flight, then FAIL or PASS.
-  rows: { labels: ['RUN', 'FAIL', 'PASS'], colors: ['var(--warn)', 'var(--crash)', 'var(--ok)'], index: { run: 0, fail: 1, pass: 2 },
-    aria: { run: 'Đang chạy kiểm tra', fail: 'Lần chạy gần nhất: chưa đạt', pass: 'Lần chạy gần nhất: đạt' } },
+  rescue: { labels: ['ỔN', 'NGUY', 'SẬP'], colors: ['var(--ok)', 'var(--warn)', 'var(--crash)'], index: { ok: 0, warn: 1, crash: 2 },
+    aria: { ok: 'Trạng thái: ổn định', warn: 'Trạng thái: cảnh báo', crash: 'Trạng thái: sập' } },
+  // Satz Rows: nothing lit while idle, KIỂM while a check is in flight, then SAI or ĐÚNG.
+  rows: { labels: ['KIỂM', 'SAI', 'ĐÚNG'], colors: ['var(--warn)', 'var(--crash)', 'var(--ok)'], index: { run: 0, fail: 1, pass: 2 },
+    aria: { run: 'Đang kiểm tra', fail: 'Lần kiểm tra gần nhất: chưa đạt', pass: 'Lần kiểm tra gần nhất: đạt' } },
 };
 let ledMode = 'rescue';
 
@@ -94,6 +94,6 @@ export function setStatus(next, { blink = true } = {}) {
       led.classList.add('blink');
     }
   });
-  $('strip-leds').setAttribute('aria-label', next == null ? 'Chưa chạy kiểm tra' : cfg.aria[next]);
+  $('strip-leds').setAttribute('aria-label', next == null ? 'Chưa kiểm tra' : cfg.aria[next]);
   status = next;
 }

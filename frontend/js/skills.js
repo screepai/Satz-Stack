@@ -1,9 +1,9 @@
 // Skill map ("Bản đồ kỹ năng"): 4 topics x 4 puzzle types laid out as a keyboard section.
-// Fully client-side: reads the outcomes puzzle-modal.js records in storage. No network except the optional Syntax Rows stars.
+// Fully client-side: reads the outcomes puzzle-modal.js records in storage. No network except the optional Satz Rows stars.
 import * as api from './api.js';
 import * as store from './storage.js';
 import * as R from './rows-game.js';
-import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES_DE as TYPE_NAMES, TYPE_SHORT } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
 import { el, anim, EASE } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
@@ -16,7 +16,7 @@ let view = null; // { map, levels }
 let token = 0;
 
 const LEVEL_WORD = ['chưa có dữ liệu', 'đang học', 'khá tốt', 'thành thạo'];
-const TYPE_GLYPH = { fill_blank: '___', predict_output: '>>', parsons: '≡', find_bug: '!' };
+const TYPE_GLYPH = { fill_blank: '___', predict_output: '?', parsons: '≡', find_bug: '!' };
 
 export function initSkills(n) {
   nav = { ...nav, ...n };
@@ -136,10 +136,10 @@ function renderDetail() {
       el('span', { class: 'sk-state l' + m.level, text: LEVEL_WORD[m.level] })),
     m.attempts
       ? el('dl', { class: 'receipt sk-stats' },
-          el('div', {}, el('dt', { text: 'accuracy' }), el('dd', { text: pct + '%' })),
-          el('div', {}, el('dt', { text: 'attempts' }), el('dd', { text: `${m.correct}/${m.attempts}` })),
-          el('div', {}, el('dt', { text: 'recent' }), el('dd', {}, dots(m.recent))))
-      : el('p', { class: 'cm', text: 'Chưa có lượt nào. Giải câu đố loại này trong Code Rescue để mở khóa phím.' }),
+          el('div', {}, el('dt', { text: 'Độ chính xác' }), el('dd', { text: pct + '%' })),
+          el('div', {}, el('dt', { text: 'Lượt trả lời' }), el('dd', { text: `${m.correct}/${m.attempts}` })),
+          el('div', {}, el('dt', { text: 'Gần đây' }), el('dd', {}, dots(m.recent))))
+      : el('p', { class: 'cm', text: 'Chưa có lượt nào. Giải câu đố loại này trong Wort Rescue để mở khóa phím.' }),
     m.lastWrongPrompt ? el('p', { class: 'cm sk-wrong' }, el('span', { class: 'sk-wrong-l', text: 'Lần sai gần nhất: ' }), m.lastWrongPrompt) : null,
     el('div', { class: 'sk-card-act' }, practice)));
 }
@@ -147,7 +147,7 @@ function renderDetail() {
 function renderSummary(mastered, stars) {
   const p = $('sk-summary');
   p.replaceChildren(el('span', { class: 'stat' }, icon('check', { size: 14 }), el('b', { text: `${mastered}/16` }), ' kỹ năng thành thạo'));
-  if (stars) p.append(el('span', { class: 'stat' }, icon('star', { size: 14, fill: true }), el('b', { text: `${stars.stars}/${stars.max}` }), ' sao Syntax Rows'));
+  if (stars) p.append(el('span', { class: 'stat' }, icon('star', { size: 14, fill: true }), el('b', { text: `${stars.stars}/${stars.max}` }), ' sao Satz Rows'));
 }
 
 /** opts.sample: skills object shown instead of storage (QA demo; nothing is saved). */
@@ -171,10 +171,10 @@ export function openSkills({ sample = null } = {}) {
   const slot = $('sk-empty');
   slot.hidden = !empty;
   if (empty) {
-    const cta = keycap({ tag: 'button', topic: 'neutral', legend: 'Chơi Code Rescue', legendClass: 'kb-label', variant: 'btn', enter: true });
+    const cta = keycap({ tag: 'button', topic: 'neutral', legend: 'Chơi Wort Rescue', legendClass: 'kb-label', variant: 'btn', enter: true });
     cta.type = 'button';
     cta.addEventListener('click', () => nav.play());
-    slot.replaceChildren(el('p', { class: 'sk-empty-t', text: 'Chưa có dữ liệu. Mỗi câu đố bạn giải trong Code Rescue sẽ bật sáng một phím trên bản đồ này.' }), cta);
+    slot.replaceChildren(el('p', { class: 'sk-empty-t', text: 'Chưa có dữ liệu. Mỗi câu đố bạn giải trong Wort Rescue sẽ bật sáng một phím trên bản đồ này.' }), cta);
   }
   renderDetail();
   $('sk-title').focus({ preventScroll: true });
@@ -191,7 +191,7 @@ export function openSkills({ sample = null } = {}) {
   }
   if (!sample) store.saveSkillsSeen(levels);
 
-  // Syntax Rows stars: never block the screen on the network.
+  // Satz Rows stars: never block the screen on the network.
   api.rowsLevels().then((lv) => {
     if (mine !== token || $('screen-skills').hidden) return;
     renderSummary(mastered, R.totals(lv, store.loadRowsProgress()));

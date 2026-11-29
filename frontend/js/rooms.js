@@ -1,7 +1,7 @@
 // Live classroom ("Lớp học trực tiếp"): teacher create + dashboard, student join, progress reporting.
 // Pure presentation + thin API glue. The server owns all data; nothing here decides scores.
 import * as api from './api.js';
-import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES_DE as TYPE_NAMES, TYPE_SHORT } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
 import { el, anim, toast, confirmDialog, wait } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
@@ -607,7 +607,7 @@ export async function openJoin(code) {
   if (mine !== form._tok) return;
   form._info = info;
   $('rj-title').textContent = info.title || 'Vào phòng';
-  $('rj-sub').textContent = `Cấp độ ${LEVEL_NAME[info.level] || info.level} · Code Rescue · ${info.players} người đã vào`;
+  $('rj-sub').textContent = `Cấp độ ${LEVEL_NAME[info.level] || info.level} · Wort Rescue · ${info.players} người đã vào`;
   if (info.open === false) {
     showErr('rj-err', 'Phòng đã đóng');
     $('rj-title').focus({ preventScroll: true });
@@ -636,7 +636,7 @@ function flush() {
   api.roomProgress(s.code, { player_token: s.player_token, ...p }).catch(() => {});
 }
 
-/** G = the Code Rescue game state. Sends on change, at most every 2 s; the final state is sent at once.
+/** G = the Wort Rescue game state. Sends on change, at most every 2 s; the final state is sent at once.
  *  Rescue games only: the server bounds the score by Rescue rules, and a Practice score must not overwrite it. */
 export function reportProgress(G, { force = false } = {}) {
   if (!getStudent() || !G || G.mode !== 'rescue') return;

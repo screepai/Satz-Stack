@@ -1,16 +1,15 @@
-// Syntax Rows screens: level select + game. Glue between rows-game.js (rules), rows-board.js (board), the API and the strip.
+// Satz Rows screens: level select + game. Glue between rows-game.js (rules), rows-board.js (board), the API and the strip.
 import * as api from './api.js';
 import * as store from './storage.js';
 import * as R from './rows-game.js';
 import { RowsBoard } from './rows-board.js';
-import { el, anim, EASE, wait, toast, reducedMotion } from './ui.js';
+import { el, anim, EASE, toast, reducedMotion } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
-import { titleBar, codeBlock, terminal, comment, tutorNote } from './editor.js';
+import { titleBar, sentenceList, note, tutorNote } from './editor.js';
 import { showStrip, setMode, setScore, setStatus, setStreak, setLedMode } from './strip.js';
 import { setLevelTitle } from './title.js';
 import { sfx } from './sound.js';
-import { rehearsing } from './misaki-rehearsal.js';
 import { sentenceListen } from './sentence-voice.js';
 
 const $ = (id) => document.getElementById(id);
@@ -48,38 +47,6 @@ function stepKey(name, label, onclick) {
   k.setAttribute('aria-label', label);
   k.addEventListener('click', onclick);
   return k;
-}
-
-/** Textarea that grows with its content (CSS sets min 3 / max 8 lines). */
-function autoGrow(ta) {
-  ta.style.height = 'auto';
-  ta.style.height = ta.scrollHeight + 2 + 'px';
-}
-
-function terminalInput(attrs) {
-  const ta = el('textarea', { class: 'rg-input', rows: 3, spellcheck: 'false', autocomplete: 'off', ...attrs });
-  ta.addEventListener('input', () => autoGrow(ta));
-  return ta;
-}
-
-/** kind: 'bonus' | 'ok' (correct) | 'bad' (wrong) | 'none' (could not compare) | null (clear). */
-function setPrediction(node, kind, onWhy = null) {
-  if (kind === 'bonus') sfx('chime');
-  node.className = 'rg-prediction' + (kind === 'ok' || kind === 'bonus' ? ' ok' : kind === 'bad' ? ' bad' : '');
-  // Any new status (or clear) drops the old explanation and invalidates a request still in flight.
-  node.whyToken = (node.whyToken || 0) + 1;
-  node.whyBox?.replaceChildren();
-  if (kind == null) node.replaceChildren();
-  else if (kind === 'bonus') node.replaceChildren(icon('check', { size: 16 }), el('span', {}, 'Dự đoán đúng. ', el('b', { class: 'rg-bonus', text: `+${R.PREDICT_BONUS} Đọc code` })));
-  else if (kind === 'ok') node.replaceChildren(icon('check', { size: 16 }), el('span', { text: 'Dự đoán đúng' }));
-  else if (kind === 'bad') {
-    node.replaceChildren(icon('x', { size: 16 }), el('span', { text: 'Dự đoán chưa đúng, so sánh với đầu ra thực tế' }));
-    if (onWhy) {
-      const why = el('button', { class: 'rg-why', type: 'button', text: 'Vì sao?' });
-      why.addEventListener('click', () => onWhy(why));
-      node.append(why);
-    }
-  } else node.replaceChildren(el('span', { text: 'Chương trình chưa chạy xong để đối chiếu dự đoán.' }));
 }
 
 // ---- helpers ------------------------------------------------------------------------------------------
@@ -121,7 +88,7 @@ export async function openSelect() {
   G = null;
   nav.show('screen-rows-select');
   showStrip(true, { back: nav.home, backLabel: 'Về màn hình chính' });
-  setMode('SYNTAX ROWS');
+  setMode('SATZ ROWS');
   setLedMode('rows');
   setStreak(null);
   const err = $('rs-error');
@@ -188,9 +155,6 @@ function edit(fn) {
   fn();
   const traceWasOpen = G.parts.trace.open;
   setTrace(null);
-  G.parts.predictInput.value = '';
-  autoGrow(G.parts.predictInput);
-  setPrediction(G.parts.predictionResult, null);
   if (traceWasOpen) {
     renderPane();
     renderActions();
@@ -203,7 +167,7 @@ function edit(fn) {
   G.parts.pane.classList.toggle('stale', G.view === 'fail');
 }
 
-export async function openLevel(id, { startingRows = [], baseline = null, returnTo = null } = {}) {
+export async function openLevel(id, { startingRows = [], returnTo = null } = {}) {
   ensureBoard();
   if (!levels) {
     try {
@@ -223,7 +187,7 @@ export async function openLevel(id, { startingRows = [], baseline = null, return
   const meta = levels.find((l) => l.id === id) || { concept: 'variables', order: level.order };
   G = {
     state: R.newState(level), concept: meta.concept, busy: false, view: 'idle', resp: null,
-    parts: {}, baseline, returnTo, next: levels[levels.findIndex((l) => l.id === id) + 1] || null,
+    parts: {}, returnTo, next: levels[levels.findIndex((l) => l.id === id) + 1] || null,
   };
   for (const row of startingRows) {
     for (const token of row.tokens) R.place(G.state, token.id, row.row, token.col);
@@ -231,7 +195,7 @@ export async function openLevel(id, { startingRows = [], baseline = null, return
   nav.show('screen-rows');
   $('screen-rows').className = 'screen rows-screen t-' + meta.concept;
   showStrip(true, { back: returnTo || openSelect, backLabel: returnTo ? 'Về bài luyện' : 'Về danh sách màn' });
-  setMode(`SYNTAX ROWS · MÀN ${meta.order}`);
+  setMode(`SATZ ROWS · MÀN ${meta.order}`);
   setLedMode('rows');
   setStreak(null);
   setScore(R.totals(levels, progress).score, { roll: false });
@@ -240,20 +204,17 @@ export async function openLevel(id, { startingRows = [], baseline = null, return
   chip.textContent = `MÀN ${meta.order}`;
   $('rg-title').textContent = level.title;
   setLevelTitle(meta.order, level.title);
-  $('rg-goal').textContent = baseline ? 'Thay đúng một mảnh mã ở cùng vị trí để có đầu ra mới.' : level.goal;
+  $('rg-goal').textContent = level.goal;
   renderSentenceGoals(level);
-  const trayLabel = R.isSatz(level) ? 'Khay mảnh từ' : 'Khay mảnh mã';
-  document.querySelector('.rows-tray-l span').textContent = trayLabel;
-  $('rows-tray').setAttribute('aria-label', trayLabel);
   board.setLevel(G.state);
   buildSide();
   return G;
 }
 
-/** German sentence scenes: one goal per row, listed under the intro paragraph. */
+/** One goal per row, listed under the intro paragraph. */
 function renderSentenceGoals(level) {
   $('rg-sentence-goals')?.remove();
-  if (!R.isSatz(level) || !level.sentence_goals?.length) return;
+  if (!level.sentence_goals?.length) return;
   const ol = el('ol', { class: 'rg-sentence-goals', id: 'rg-sentence-goals' },
     level.sentence_goals.map((g) => el('li', { text: g })));
   $('rg-goal').after(ol);
@@ -264,7 +225,6 @@ export async function openPracticeRows(id, mode, returnTo, previousRows = null) 
     const startingRows = previousRows || (await api.rowsPractice(id)).rows;
     const game = await openLevel(id, { startingRows, returnTo });
     if (!game) return;
-    if (mode === 'predict') game.parts.predict.open = true;
     if (mode === 'trace') {
       await run();
       if (G === game && game.trace?.steps.length) game.parts.trace.open = true;
@@ -280,10 +240,6 @@ function buildSide() {
     bar: el('div'),
     vwrap: el('div'),
     code: el('div'),
-    predict: null,
-    predictInput: terminalInput({ maxlength: 240, 'aria-label': 'Đầu ra dự đoán', placeholder: 'Mỗi giá trị trên một dòng' }),
-    predictionResult: el('p', { class: 'rg-prediction', role: 'status' }),
-    predictionWhy: el('div', { class: 'rg-why-note', role: 'status' }),
     trace: null,
     traceStep: el('div', { class: 'rg-trace-step', 'aria-live': 'polite' }),
     tracePrev: stepKey('chevron-left', 'Bước trước', () => moveTrace(-1)),
@@ -293,18 +249,7 @@ function buildSide() {
     actions: el('div', { class: 'rg-actions' }),
     result: el('div'),
   });
-  const options = (G.state.level.predictions || []).map((guess) =>
-    el('button', { type: 'button', class: 'btn', text: guess.replaceAll('\n', ' · '),
-      onclick: () => { if (!p.predictInput.disabled) { p.predictInput.value = guess; autoGrow(p.predictInput); } } }));
-  p.predict = disclosure('Dự đoán đầu ra',
-    el('div', { class: 'rg-trace-body' },
-      comment(`Đoán chương trình của bạn sẽ in gì trước khi chạy. Đoán đúng đầu ra của một chương trình chưa đạt: +${R.PREDICT_BONUS} điểm Đọc code (1 lần mỗi màn).`),
-      options.length ? el('div', { class: 'rg-trace-controls' }, options) : null,
-      el('div', { class: 'rg-field' }, el('div', { class: 'term-ps', text: '$ dự đoán' }), p.predictInput)));
-  p.predictionResult.whyBox = p.predictionWhy;
-  p.predict.hidden = !!G.baseline || R.isSatz(G.state.level);
-  p.predict.addEventListener('toggle', () => autoGrow(p.predictInput));
-  p.trace = disclosure(R.isSatz(G.state.level) ? 'Phân tích câu' : 'Theo dõi từng bước',
+  p.trace = disclosure('Phân tích câu',
     el('div', { class: 'rg-trace-body' }, p.traceStep,
       el('div', { class: 'rg-stepper' }, p.tracePrev, p.traceTrack, p.traceNext)));
   p.trace.hidden = true;
@@ -315,7 +260,7 @@ function buildSide() {
     renderPane();
     renderActions();
   });
-  const editor = el('div', { class: 'editor rg-editor' }, p.bar, p.vwrap, p.code, p.predict, p.predictionResult, p.predictionWhy, p.trace, p.pane);
+  const editor = el('div', { class: 'editor rg-editor' }, p.bar, p.vwrap, p.code, p.trace, p.pane);
   $('rg-side').replaceChildren(editor, p.actions, p.result);
   renderBar();
   renderCode();
@@ -325,7 +270,7 @@ function buildSide() {
 
 function renderBar() {
   const s = G.state;
-  G.parts.bar.replaceChildren(titleBar({ file: R.isSatz(s.level) ? 'satz.txt' : 'main.py', meta: s.passed ? 'đã chạy đúng' : `lần chạy ${s.runs}`, check: s.passed }));
+  G.parts.bar.replaceChildren(titleBar({ label: 'Câu của bạn', meta: s.passed ? 'đã đúng' : `lần kiểm tra ${s.runs}`, check: s.passed }));
 }
 
 function renderCode(passed = G.state.passed) {
@@ -335,10 +280,9 @@ function renderCode(passed = G.state.passed) {
     ...l,
     cls: l.row === active ? 'trace-active' : l.row === G.state.errorRow ? 'err' : passed && l.text ? 'ok' : '',
   }));
-  const satz = R.isSatz(G.state.level);
-  const byRow = satz && passed && G.sentences?.length ? new Map(G.sentences.map((x, i) => [x?.row ?? i, x])) : null;
+  const byRow = passed && G.sentences?.length ? new Map(G.sentences.map((x, i) => [x?.row ?? i, x])) : null;
   const extra = byRow ? (l) => { const x = byRow.get(l.row); return x ? sentenceListen(x.sentence_voice, x.sentence || x.text || l.text) : null; } : null;
-  G.parts.code.replaceChildren(codeBlock(lines, { label: satz ? 'Câu đang ghép' : 'Mã đang ghép', plain: satz, extra }));
+  G.parts.code.replaceChildren(sentenceList(lines, { label: 'Câu đang ghép', extra }));
 }
 
 function setTrace(trace) {
@@ -363,7 +307,7 @@ function renderTrace() {
   const step = trace?.steps[index];
   if (!step) return;
   const bindings = Object.entries(step.bindings).map(([name, value]) =>
-    el('code', {}, el('span', { class: 'bn', text: name }), el('span', { class: 'bq', text: ' = ' }), el('span', { class: 'bv', text: String(value) })));
+    el('span', { class: 'rg-bind' }, el('span', { class: 'bn', text: name }), el('span', { class: 'bv', text: String(value) })));
   const last = index === trace.steps.length - 1;
   parts.tracePrev.disabled = index === 0;
   parts.traceNext.disabled = last;
@@ -373,13 +317,11 @@ function renderTrace() {
   parts.traceTrack.replaceChildren(
     el('span', { class: 'rg-dots', 'aria-hidden': 'true' }, trace.steps.map((_, i) => el('i', { class: i === index ? 'cur' : i < index ? 'past' : '' }))),
     el('span', { class: 'rg-count', 'aria-hidden': 'true', text: `${index + 1}/${total}` }));
-  const satz = R.isSatz(G.state.level);
   const snapshot = [
-    el('p', { class: 'rg-trace-position', text: `Hàng ${step.row + 1}${step.scope ? ` · ${step.scope}()` : ''}` }),
-    satz && step.code ? el('p', { class: 'rg-trace-code', text: step.code }) : null,
-    bindings.length ? el('div', { class: 'rg-trace-bindings', 'aria-label': satz ? 'Thành phần câu' : 'Giá trị biến' }, ...bindings) : null,
-    satz ? null : terminal(step.output || '(chưa có đầu ra)', { label: 'đầu ra đến bước này' }),
-    last && trace.truncated ? comment('Bản ghi dừng ở bước này. Chương trình đã tiếp tục chạy.') : null,
+    el('p', { class: 'rg-trace-position', text: `Hàng ${step.row + 1}` }),
+    step.code ? el('p', { class: 'rg-trace-code', lang: 'de', text: step.code }) : null,
+    bindings.length ? el('div', { class: 'rg-trace-bindings', 'aria-label': 'Thành phần câu' }, ...bindings) : null,
+    last && trace.truncated ? note('Bản ghi dừng ở bước này.') : null,
   ];
   parts.traceStep.replaceChildren(...snapshot.filter(Boolean));
 }
@@ -387,18 +329,6 @@ function renderTrace() {
 function renderPane() {
   const { state: s, parts } = G;
   const nodes = [];
-  const expected = G.baseline ? s.level.twist_output : s.level.expected_output;
-  if (!parts.trace.open && !R.isSatz(s.level)) {
-    if (G.view === 'fail' && G.resp?.expected_output != null) {
-      nodes.push(el('div', { class: 'term-cmp' },
-        terminal(G.resp.actual_output || '(không có đầu ra)', { label: 'đầu ra thực tế', cls: 'is-bad' }),
-        terminal(expected, { label: 'đầu ra mong đợi', cls: 'is-ok' })));
-    } else if (G.view === 'pass') {
-      nodes.push(G.passTerm);
-    } else {
-      nodes.push(terminal(expected, { label: 'đầu ra mong đợi' }));
-    }
-  }
   if (s.hintsShown.length && G.view !== 'pass') {
     const hl = el('div', { class: 'hints', 'aria-live': 'polite' });
     s.hintsShown.forEach((h, i) => {
@@ -415,7 +345,6 @@ function renderPane() {
 
 function renderActions() {
   const { state: s, parts } = G;
-  parts.predictInput.disabled = G.busy || s.passed;
   if (s.passed) {
     parts.actions.hidden = true;
     return;
@@ -423,12 +352,12 @@ function renderActions() {
   parts.actions.hidden = false;
   const n = s.hintsShown.length + 1;
   const hintLabel = parts.trace.open ? `Gợi ý bước này · ${n}/3` : 'Hỏi Misaki';
-  const hint = G.baseline ? null : n <= 3
+  const hint = n <= 3
     ? el('button', { class: 'btn', type: 'button', disabled: G.busy || G.hintBusy, onclick: showHint },
         icon('bulb', { size: 18 }), G.hintBusy ? 'Đang tải gợi ý…' : hintLabel,
         el('span', { class: 'pen', text: ` · tối đa ${n === 1 ? 2 : 1} sao` }))
     : el('span', { class: 'hint-done', text: 'Đã xem hết gợi ý' });
-  parts.actions.replaceChildren(...[hint, enterKey(G.busy ? 'Đang chạy…' : 'Chạy kiểm tra', run,
+  parts.actions.replaceChildren(...[hint, enterKey(G.busy ? 'Đang kiểm tra…' : 'Kiểm tra', run,
     { disabled: G.busy || G.hintBusy, id: 'rows-run' })].filter(Boolean));
 }
 
@@ -458,10 +387,10 @@ async function showHint() {
 
 // ---- run ------------------------------------------------------------------------------------------------------------------
 function showValidator(resp) {
-  const row = resp.row != null ? `Hàng ${resp.row + 1} · ` : '';
+  const row = resp.row != null ? `Hàng ${resp.row + 1}` : '';
   const line = el('div', { class: 'vline', role: 'alert' },
     el('span', { class: 'chip', text: R.GROUP_LABEL[resp.error_group] || 'Lỗi' }),
-    el('span', { text: row + resp.message }));
+    el('span', { text: row ? row + ' · ' + resp.message : resp.message }));
   G.parts.vwrap.replaceChildren(line);
   anim(line, [
     { transform: 'translateY(-10px)', opacity: 0, clipPath: 'inset(0 0 100% 0)' },
@@ -475,7 +404,7 @@ function onFail(resp, { local = false } = {}) {
   G.resp = local ? null : resp;
   G.sentences = local ? null : resp.sentences || null;
   setTrace(resp.trace);
-  if (!G.returnTo && !G.baseline && !api.isMock && resp.error_group !== 'empty') {
+  if (!G.returnTo && !api.isMock && resp.error_group !== 'empty') {
     store.recordMistake({ topic: G.concept, levelId: s.level.id, errorGroup: resp.error_group,
       rows: local ? null : G.lastAttempt?.rows });
   }
@@ -484,7 +413,7 @@ function onFail(resp, { local = false } = {}) {
   R.setHintContext(s, resp.error_group);
   board.render(s, { errorRow: s.errorRow });
   board.flagError(s.errorRow);
-  if (R.isSatz(s.level) && !local) {
+  if (!local) {
     board.setErrorTile(resp.tile ?? null);
     board.setPassedRows(resp.rows_passed || []);
   }
@@ -497,30 +426,15 @@ function onFail(resp, { local = false } = {}) {
   $('rg-side').scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
-async function typeInto(node, text) {
-  node.textContent = '';
-  if (reducedMotion()) {
-    node.textContent = text;
-    return;
-  }
-  const chars = [...text];
-  const per = Math.min(20, 600 / Math.max(1, chars.length));
-  for (const ch of chars) {
-    node.textContent += ch;
-    sfx('type');
-    await wait(per);
-  }
-}
-
 async function onPass(resp) {
   const game = G;
   const s = game.state;
   const stars = R.starsFor(s.runs, s.hintsMax);
-  const score = R.scoreFor(stars, resp.unused_distractors || 0, s.readBonus);
-  if (!game.baseline && !game.returnTo) progress = store.recordRowsResult(s.level.id, stars, score);
+  const score = R.scoreFor(stars, resp.unused_distractors || 0);
+  if (!game.returnTo) progress = store.recordRowsResult(s.level.id, stars, score);
   s.passed = true;
   s.errorRow = null;
-  s.result = { stars, score, unused: resp.unused_distractors || 0, runs: s.runs, hints: s.hintsMax, read: s.readBonus };
+  s.result = { stars, score, unused: resp.unused_distractors || 0, runs: s.runs, hints: s.hintsMax };
   G.view = 'pass';
   G.sentences = resp.sentences || null;
   setTrace(resp.trace);
@@ -530,83 +444,11 @@ async function onPass(resp) {
   renderActions();
   setStatus('pass');
   if (s.runs > 1) sfx('resolve');
-  if (R.isSatz(s.level)) {
-    renderPane();
-    await board.animateCompile(R.lines(s));
-  } else {
-    const term = terminal('', { label: 'đầu ra', cls: 'is-ok' });
-    G.passTerm = term;
-    renderPane();
-    const out = term.querySelector('.term-out');
-    const text = resp.actual_output ?? s.level.expected_output;
-    await Promise.all([board.animateCompile(R.lines(s)), wait(260).then(() => typeInto(out, text))]);
-  }
+  renderPane();
+  await board.animateCompile(R.lines(s));
   if (G !== game) return;
   showResult();
   setScore(R.totals(levels, progress).score, { roll: true });
-}
-
-/** On-demand tutor explanation of a wrong prediction. Uses the rows + prediction of the run that was actually sent. */
-async function explainWrongPrediction(game, button) {
-  const status = game.parts.predictionResult;
-  const box = game.parts.predictionWhy;
-  const attempt = game.lastAttempt;
-  if (!attempt || game.lastPrediction == null || button.disabled) return;
-  const token = status.whyToken;
-  button.disabled = true;
-  box.replaceChildren(tutorNote({ loading: true }));
-  try {
-    const levelId = game.state.level.id;
-    const r = await api.explainPrediction(levelId, { rows: attempt.rows, prediction: game.lastPrediction },
-      { rehearsal: rehearsing && levelId === 'r3' });
-    if (game !== G || status.whyToken !== token) return;
-    box.replaceChildren(tutorNote({ text: r.text, source: r.source === 'ai' ? 'ai' : 'canned', context: 'dự đoán' }));
-  } catch (e) {
-    if (game !== G || status.whyToken !== token) return;
-    box.replaceChildren(el('p', { class: 'msg-err' }, icon('x', { size: 14 }), 'Không tải được giải thích: ' + e.message));
-    button.disabled = false;
-  }
-}
-
-function teachBackPanel(game) {
-  const input = terminalInput({ maxlength: 400, required: true,
-    'aria-label': 'Lời giải thích của bạn', placeholder: 'Giải thích bằng tiếng Việt hoặc tiếng Anh' });
-  const reply = el('div', { class: 'rg-teach-reply', role: 'status' });
-  const submit = keycap({ tag: 'button', topic: 'neutral', legend: 'Hỏi Misaki', legendClass: 'kb-label', variant: 'btn', enter: true, cls: 'key-sm' });
-  submit.type = 'submit';
-  const form = el('form', { class: 'rg-trace-body', onsubmit: async (event) => {
-    event.preventDefault();
-    const reflection = input.value.trim();
-    if (!reflection || submit.disabled) return;
-    submit.disabled = true;
-    input.disabled = true;
-    reply.replaceChildren(tutorNote({ loading: true }));
-    try {
-      const feedback = await api.teachBack(game.state.level.id, { ...game.lastAttempt, reflection });
-      reply.replaceChildren(tutorNote({ text: feedback.text, source: feedback.source === 'ai' ? 'ai' : 'canned', context: 'phản hồi' }));
-    } catch (e) {
-      reply.replaceChildren(el('p', { class: 'msg-err' }, icon('x', { size: 14 }), 'Không tải được phản hồi: ' + e.message));
-    } finally {
-      submit.disabled = false;
-      input.disabled = false;
-    }
-  } }, el('div', { class: 'rg-field' }, input),
-    // Responsible-AI rule from the proposal: the learner's own words leave the device, so say so.
-    el('p', { class: 'rg-privacy', id: 'rg-privacy-note', text: 'Lời giải thích của bạn được gửi tới Misaki, gia sư AI. Đừng ghi tên, số điện thoại hay thông tin cá nhân.' }),
-    el('div', { class: 'rg-submit' }, submit), reply);
-  input.setAttribute('aria-describedby', 'rg-privacy-note');
-  const d = disclosure('Giải thích lại', form);
-  d.addEventListener('toggle', () => autoGrow(input));
-  return d;
-}
-
-function twistButton(game) {
-  const { state: { level }, lastAttempt, returnTo } = game;
-  if (level.twist_output == null) return null;
-  const k = keycap({ tag: 'button', topic: 'neutral', legend: el('span', { class: 'kb-inline' }, icon('shuffle', { size: 18 }), 'Đổi một mảnh'), legendClass: 'kb-label', variant: 'btn', cls: 'key-secondary' });
-  k.type = 'button';
-  k.addEventListener('click', () => openLevel(level.id, { startingRows: lastAttempt.rows, baseline: lastAttempt.rows, returnTo }));
-  return k;
 }
 
 function reviewResult(game) {
@@ -629,20 +471,16 @@ function reviewResult(game) {
 function showResult() {
   const game = G;
   const { state: s } = game;
-  if (game.baseline || game.returnTo) {
+  if (game.returnTo) {
     G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
-      el('h2', { text: game.baseline ? 'Đổi một mảnh thành công!' : 'Hoàn thành bài luyện!' }),
-      game.baseline ? null : reviewResult(game),
-      game.baseline ? null : teachBackPanel(game),
-      el('div', { class: 'res-actions' }, el('div', { class: 'res-keys' }, game.baseline ? null : twistButton(game),
-        enterKey(game.returnTo ? 'Về bài luyện' : 'Chọn màn', game.returnTo || openSelect)))));
+      el('h2', { text: 'Hoàn thành bài luyện!' }),
+      reviewResult(game),
+      el('div', { class: 'res-actions' }, el('div', { class: 'res-keys' },
+        enterKey('Về bài luyện', game.returnTo)))));
     return;
   }
   const r = s.result;
-  const satz = R.isSatz(s.level);
-  const receiptRows = satz
-    ? [['Sao', `${r.stars}/3`], ['Lần kiểm tra', r.runs], ['Gợi ý đã dùng', r.hints], ['Từ gây nhiễu chưa dùng', r.unused], ['Điểm màn', r.score]]
-    : [['stars', `${r.stars}/3`], ['runs', r.runs], ['hints_used', r.hints], ['unused_distractors', r.unused], ['read_code', r.read ? `+${R.PREDICT_BONUS}` : '0'], ['level_score', r.score]];
+  const receiptRows = [['Sao', `${r.stars}/3`], ['Lần kiểm tra', r.runs], ['Gợi ý đã dùng', r.hints], ['Từ gây nhiễu chưa dùng', r.unused], ['Điểm màn', r.score]];
   const stars = el('div', { class: 'rg-stars', role: 'img', 'aria-label': `${r.stars} trên 3 sao` }, starIcons(r.stars, 34));
   const next = G.next;
   const reveal = el('div', { class: 'rg-result' },
@@ -650,11 +488,10 @@ function showResult() {
     el('h2', { text: r.stars === 3 ? 'Hoàn hảo!' : 'Hoàn thành!' }),
     el('dl', { class: 'receipt', 'aria-label': 'Kết quả màn chơi' },
       ...receiptRows.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) })))),
-    r.stars < 3 ? comment('Chơi lại để lấy thêm sao: đạt ngay lần chạy đầu, không dùng gợi ý.') : null,
+    r.stars < 3 ? note('Chơi lại để lấy thêm sao: đạt ngay lần kiểm tra đầu, không dùng gợi ý.') : null,
     reviewResult(game),
-    R.isSatz(s.level) ? null : teachBackPanel(game),
     el('div', { class: 'res-actions' },
-      el('div', { class: 'res-keys' }, twistButton(game),
+      el('div', { class: 'res-keys' },
         next ? enterKey('Màn tiếp theo', () => openLevel(next.id), { id: 'rows-next' }) : enterKey('Chọn màn', openSelect, { id: 'rows-next' })),
       el('div', { class: 'res-links' },
         el('button', { class: 'btn', type: 'button', text: 'Chơi lại màn', onclick: () => openLevel(s.level.id) }),
@@ -679,31 +516,20 @@ async function run() {
   if (!G || G.busy || G.hintBusy || G.state.passed) return;
   const game = G;
   const s = game.state;
-  setPrediction(game.parts.predictionResult, null);
-  const local = R.localCheck(s);
-  if (local) {
-    game.lastAttempt = null;
-    sfx('nope');
-    return onFail({ ...local, actual_output: null, expected_output: null }, { local: true });
-  }
   sfx('enter');
   G.busy = true;
   G.note = '';
   setStatus('run', { blink: false });
   renderActions();
   const attempt = R.payload(s);
-  const prediction = game.parts.predict.open ? game.parts.predictInput.value.trimEnd() : '';
   let resp;
   try {
-    const request = { ...attempt, trace: true, prediction: prediction || undefined };
-    resp = game.baseline
-      ? await api.rowsTwist(s.level.id, { ...request, baseline: game.baseline })
-      : await api.rowsRun(s.level.id, request);
+    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true });
   } catch (e) {
     if (game !== G) return;
     G.busy = false;
     setStatus(null);
-    G.note = game.baseline ? e.message : 'Không chạy được: ' + e.message + '. Hãy thử lại.';
+    G.note = 'Không kiểm tra được: ' + e.message + '. Hãy thử lại.';
     renderPane();
     renderActions();
     return;
@@ -711,12 +537,6 @@ async function run() {
   if (game !== G) return;
   game.lastAttempt = attempt;
   if (!resp.passed) game.previousFailed = attempt;
-  game.lastPrediction = prediction || null;
-  const verdict = R.notePrediction(s, attempt, resp);
-  if (verdict) {
-    setPrediction(game.parts.predictionResult, verdict === 'bonus' && game.baseline ? 'ok' : verdict,
-      game.baseline || !prediction ? null : (button) => explainWrongPrediction(game, button));
-  }
   R.recordRun(s);
   if (resp.passed) await onPass(resp);
   else onFail(resp);
@@ -726,7 +546,7 @@ async function run() {
 }
 
 // ---- demo hooks ---------------------------------------------------------------------------------------------------------------
-// ?demo=rows-select | rows-3 | rows-3-fail | rows-trace | rows-pass
+// ?demo=rows-select | rows-partial | rows-fail | rows-trace | rows-pass
 function demoPlace(list) {
   for (const [text, row, col] of list) {
     const t = G.state.level.tokens.find((x) => x.text === text && !G.state.placed[x.id]);
@@ -736,25 +556,27 @@ function demoPlace(list) {
   renderCode();
 }
 
+const DEMO_ROW_1 = [['Ich', 0, 0], ['auf', 0, 3], ['den', 0, 4], ['Bus', 0, 5]];
+const DEMO_ALL = [...DEMO_ROW_1, ['Er', 1, 0], ['an', 1, 3], ['die', 1, 4], ['Prüfung', 1, 5], ['Wir', 2, 0], ['mit', 2, 4], ['der', 2, 5], ['Lehrerin', 2, 6]];
+
 export async function runDemo(name) {
   if (name === 'rows-select') {
-    store.saveRowsProgress({ r1: { stars: 3, score: 400 }, r2: { stars: 2, score: 250 } });
+    store.saveRowsProgress({ d1: { stars: 2, score: 200 } });
     return openSelect();
   }
-  if (name !== 'rows-trace') {
-    store.saveRowsProgress({ r1: { stars: 3, score: 400 }, r2: { stars: 2, score: 250 } });
-  }
-  await openLevel('r3');
-  const head = [['for', 0, 0], ['i', 0, 1], ['in', 0, 2]];
-  if (name === 'rows-3') {
-    demoPlace([...head, ['range(2)', 0, 3], [':', 0, 6]]);
-  } else if (name === 'rows-3-fail' || name === 'rows-trace') {
-    demoPlace([...head, ['range(2)', 0, 3], [':', 0, 6], ['print(i)', 1, 1]]);
+  await openLevel('d1');
+  if (name === 'rows-partial') {
+    demoPlace(DEMO_ROW_1);
+  } else if (name === 'rows-fail') {
+    demoPlace([['Ich', 0, 0], ['auf', 0, 3], ['dem', 0, 4], ['Bus', 0, 5], ['Er', 1, 0], ['an', 1, 3], ['die', 1, 4]]);
     await run();
-    if (name === 'rows-3-fail') await showHint();
-    else if (G?.trace?.steps.length) G.parts.trace.open = true;
+    await showHint();
+  } else if (name === 'rows-trace') {
+    demoPlace(DEMO_ROW_1);
+    await run();
+    if (G?.trace?.steps.length) G.parts.trace.open = true;
   } else if (name === 'rows-pass') {
-    demoPlace([...head, ['range(3)', 0, 3], [':', 0, 6], ['print(i)', 1, 1]]);
+    demoPlace(DEMO_ALL);
     await run();
   }
 }

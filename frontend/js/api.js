@@ -112,7 +112,7 @@ export async function rematch(id, level) {
   return request('GET', '/api/puzzle/' + encodeURIComponent(id) + '/rematch?level=' + encodeURIComponent(level), null, { timeout: TUTOR_TIMEOUT_MS });
 }
 
-// ---- Syntax Rows ----
+// ---- Satz Rows ----
 export async function rowsLevels() {
   if (isMock) return (await mock()).rowsLevels();
   return request('GET', '/api/rows/levels');
@@ -124,38 +124,13 @@ export async function rowsLevel(id) {
 }
 
 export async function rowsRun(id, body) {
-  if (isMock) {
-    const result = await (await mock()).rowsRun(id, body);
-    if (body.prediction != null) {
-      result.prediction = { correct: result.actual_output == null ? null : body.prediction.trimEnd() === result.actual_output };
-    }
-    return result;
-  }
+  if (isMock) return (await mock()).rowsRun(id, body);
   return request('POST', '/api/rows/levels/' + encodeURIComponent(id) + '/run', body);
 }
 
-export function rowsPractice(id) {
+export async function rowsPractice(id) {
+  if (isMock) return (await mock()).rowsPractice(id);
   return request('GET', '/api/rows/levels/' + encodeURIComponent(id) + '/practice');
-}
-
-export function rowsTwist(id, body) {
-  return request('POST', '/api/rows/levels/' + encodeURIComponent(id) + '/twist', body);
-}
-
-export function teachBack(id, body) {
-  if (isMock) return Promise.resolve({ text: 'Nếu đổi một mảnh mã, đầu ra sẽ thay đổi thế nào?', source: 'canned' });
-  return request('POST', '/api/rows/levels/' + encodeURIComponent(id) + '/teach-back', body, { timeout: TUTOR_TIMEOUT_MS });
-}
-
-/** Tutor explains why a wrong output prediction differs from the real output. body: { rows, prediction } */
-export async function explainPrediction(id, body, { rehearsal = false } = {}) {
-  if (isMock) {
-    const m = await mock();
-    const run = await m.rowsRun(id, { rows: body.rows });
-    return m.explainPrediction(body.prediction, run.actual_output);
-  }
-  const path = '/api/rows/levels/' + encodeURIComponent(id) + '/explain-prediction';
-  return request('POST', path + (rehearsal ? '?rehearsal=true' : ''), body, { timeout: TUTOR_TIMEOUT_MS });
 }
 
 /** End-of-run tutor summary. body: { level, mode, end_reason, wrong: [...] } */
@@ -179,20 +154,6 @@ export async function rowsReview(id, attempt, previous) {
   return rowsHint(id, 1, null, { ...attempt, review: true, previous_rows: previous?.rows });
 }
 
-// ---- Custom puzzle sets (pasted code) ----
-const CUSTOM_TIMEOUT_MS = 30000;
-
-/** body: { code, level? } -> { id, topic, code, expected_output, puzzles, skipped }. Errors carry `.status` (422, 429...). */
-export async function createCustomSet(body) {
-  if (isMock) return (await mock()).createCustomSet(body);
-  return request('POST', '/api/custom/sets', body, { timeout: CUSTOM_TIMEOUT_MS });
-}
-
-export async function getCustomSet(id, level) {
-  if (isMock) return (await mock()).getCustomSet(id, level);
-  return request('GET', '/api/custom/sets/' + encodeURIComponent(id) + (level ? '?level=' + encodeURIComponent(level) : ''));
-}
-
 // ---- Chat with Misaki (docs/misaki-chat.md) ----
 const MISAKI_PUZZLE_TIMEOUT_MS = 75000; // tutor (up to ~38 s) + the sandbox that builds the set
 
@@ -204,12 +165,6 @@ export async function misakiChat(body) {
 
 export function misakiVoice(ticket, signal) {
   return request('POST', '/api/misaki/voice', { ticket, stream: true }, { timeout: TUTOR_TIMEOUT_MS, response: true, signal });
-}
-
-/** body: { topic, idea, level } -> { set, source: 'ai'|'canned', note }. `set` has the custom-set shape. 429 = rate limited. */
-export async function misakiPuzzle(body) {
-  if (isMock) return (await mock()).misakiPuzzle(body);
-  return request('POST', '/api/misaki/puzzle', body, { timeout: MISAKI_PUZZLE_TIMEOUT_MS });
 }
 
 // ---- Live classroom ----

@@ -1,7 +1,7 @@
-# German vocabulary templates (Code Rescue puzzles)
+# German vocabulary templates (Wort Rescue puzzles)
 
 One file per topic x type (4 x 4 = 16). `scripts/generate_bank_de.py` expands them into
-`data/puzzles_de.sqlite`, the same schema as the Python bank. Every answer must pass
+`data/puzzles_de.sqlite`, preserving the existing SQLite schema. Every answer must pass
 `app.checker.check_sentence(tokens, goal)` and every distractor must fail it; a variant where a
 distractor passes is dropped and reported, never shipped.
 

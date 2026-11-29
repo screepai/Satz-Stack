@@ -159,7 +159,7 @@ def test_next_hint_and_answer_are_recorded_for_a_valid_run(client):
     assert rec["hint"] == 3 and rec["correct"] == 0 and rec["seq"] == 1
     # the run's level, not the request's, decides how the puzzle is shown (beginner would show 3 options)
     if p["type"] in ("fill_blank", "predict_output"):
-        assert len(p["options"]) == 4
+        assert p["options"] == bank.public_puzzle(row, "intermediate")["options"]
 
 
 def test_a_race_puzzle_sequence_is_the_same_for_every_player(client):
@@ -187,7 +187,7 @@ def test_debug_puzzles_are_deterministic_too(client):
     picks = []
     for _ in range(2):
         run = start(client, kind="race", level=None, race=race["code"])
-        body = {"topic": "loops", "tier": 1, "kind": "debug", "template_id": "loops_range_fill", "level": "beginner",
+        body = {"topic": "loops", "tier": 1, "kind": "debug", "template_id": "verben_fill", "level": "beginner",
                 "run_id": run["run_id"], "run_token": run["run_token"]}
         r = client.post("/api/puzzle/next", json=body)
         assert r.status_code == 200, r.text

@@ -9,7 +9,7 @@
 // Vietnamese strings had to change. The dictionary lives in i18n-en.js, the lookup logic in i18n-core.js.
 //
 // Cost control: results are memoised per string (i18n-core), text without letters is skipped, patterns only run for
-// text that contains Vietnamese letters, and Python code is never touched (see SKIP_CODE below).
+// text that contains Vietnamese letters, and board piece keycaps are never touched (see SKIP_CODE below).
 //
 // Import this module FIRST in the entry module so that the static HTML is already English before the first paint.
 import { EN, EN_PATTERNS } from './i18n-en.js';
@@ -87,14 +87,11 @@ export const t = (vi) => translate(vi);
 // DOM translation (English only)
 // ---------------------------------------------------------------------------------------------------------------
 const ATTRS = ['aria-label', 'placeholder', 'title', 'alt', 'value'];
-// Python code is never translated. Text inside these is left alone:
-//   pre, code, textarea      terminal output, inline code, the "make puzzles" editor
-//   .code, .lt               codeBlock() / diff lines (editor.js)
-//   .rk                      Syntax Rows piece keycaps (rows-board.js)
-//   .opt-text, .opt-code     answer options (puzzle-modal.js)
-//   .pl-text                 Parsons line keycaps (puzzle-modal.js)
-//   .term-out                program output
-const SKIP_CODE = 'pre, code, textarea, .code, .lt, .rk, .opt-text, .opt-code, .pl-text, .term-out, script, style';
+// Text inside these is left alone:
+//   pre, code, textarea      preformatted text and inline code
+//   .lt                      sentence diff lines (puzzle-modal.js)
+//   .rk                      Satz Rows piece keycaps (rows-board.js)
+const SKIP_CODE = 'pre, code, textarea, .lt, .rk, script, style';
 const HAS_LETTER = /[A-Za-zÀ-ỹ]/;
 const MAX_LEN = 1500;
 

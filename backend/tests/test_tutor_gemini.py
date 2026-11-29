@@ -86,24 +86,21 @@ def test_request_shape_header_key_and_no_key_in_url(gemini):
     assert call["trust_env"] is False and call["timeout"] == 38
     body = call["json"]
     assert KEY not in json.dumps(body)
-    assert body["systemInstruction"]["parts"][0]["text"] == tutor_prompts.PY_MISAKI_CHAT + tutor_prompts.LANG_EN
+    assert body["systemInstruction"]["parts"][0]["text"] == tutor_prompts.MISAKI_CHAT + tutor_prompts.LANG_EN
     sent = json.loads(body["contents"][0]["parts"][0]["text"])
-    assert sent == {"task": "misaki_chat", "lang": "en", "context": {"messages": [{"role": "user", "text": "hi"}]}, "content_language": "py"}
+    assert sent == {"task": "misaki_chat", "lang": "en", "context": {"messages": [{"role": "user", "text": "hi"}]}, "content_language": "de"}
     config = body["generationConfig"]
     assert "responseMimeType" not in config and "responseSchema" not in config
-    assert body["tools"] == [{"functionDeclarations": tutor_prompts.PY_CHAT_TOOLS}]
+    assert body["tools"] == [{"functionDeclarations": tutor_prompts.CHAT_TOOLS}]
     assert body["toolConfig"] == {"functionCallingConfig": {"mode": "ANY"}}
     assert (config["maxOutputTokens"], config["temperature"]) == (700, 0.6)
     assert config["thinkingConfig"] == {"thinkingLevel": "MINIMAL"}
 
 
 @pytest.mark.parametrize("task, system, schema, tokens, temp", [
-    ("misaki_chat", tutor_prompts.PY_MISAKI_CHAT, None, 700, 0.6),
-    ("misaki_puzzle", tutor_prompts.MISAKI_PUZZLE, tutor_prompts.PUZZLE_SCHEMA, 1200, 0.5),
-    ("content_review", tutor_prompts.EDITORIAL, tutor_prompts.REVIEW_SCHEMA, 1900, 0.35),
-    ("coach", tutor_prompts.PY_TUTOR, None, 512, 0.35),
-    ("explain", tutor_prompts.PY_TUTOR, None, 512, 0.35),
-    ("teach_back", tutor_prompts.PY_TUTOR, None, 512, 0.35),
+    ("misaki_chat", tutor_prompts.MISAKI_CHAT, None, 700, 0.6),
+    ("coach", tutor_prompts.TUTOR, None, 512, 0.35),
+    ("explain", tutor_prompts.TUTOR, None, 512, 0.35),
 ])
 def test_build_request_per_task(task, system, schema, tokens, temp):
     body = tutor_prompts.build_request({"task": task, "lang": "vi", "context": {"a": "é"}}, "gemini-3.5-flash-lite")
@@ -119,7 +116,7 @@ def test_build_request_per_task(task, system, schema, tokens, temp):
 
 def test_default_models_and_override(gemini, monkeypatch):
     assert tutor_prompts.default_model("coach") == "gemini-3.8-flash"
-    for task in ("misaki_chat", "misaki_puzzle", "content_review", "explain", "teach_back"):
+    for task in ("misaki_chat", "explain", "rematch", "debrief"):
         assert tutor_prompts.default_model(task) == "gemini-3.5-flash-lite"
     tutor.feedback("coach", {"n": 1}, "c")
     assert "/models/gemini-3.8-flash:generateContent" in gemini.calls[-1]["url"]
@@ -130,19 +127,9 @@ def test_default_models_and_override(gemini, monkeypatch):
 
 
 def test_prompts_match_the_n8n_flow():
-    """The Python prompts and schemas are the ones in the n8n node (kept word for word)."""
-    js = next(n for n in json.loads(N8N_JSON.read_text(encoding="utf-8"))["nodes"]
-              if n["name"] == "Build tutor request")["parameters"]["jsCode"]
-    wanted = ("tutor", "editorial", "misakiChat", "misakiPuzzle", "schema", "chatTools", "puzzleSchema")
-    consts = {m.group(1): json.loads(m.group(2)) for m in re.finditer(r"^const (\w+) = (.*);$", js, re.M)
-              if m.group(1) in wanted}
-    assert consts["tutor"] == tutor_prompts.TUTOR
-    assert consts["editorial"] == tutor_prompts.EDITORIAL
-    assert consts["misakiChat"] == tutor_prompts.MISAKI_CHAT
-    assert consts["misakiPuzzle"] == tutor_prompts.MISAKI_PUZZLE
-    assert consts["schema"] == tutor_prompts.REVIEW_SCHEMA
-    assert consts["chatTools"] == tutor_prompts.CHAT_TOOLS
-    assert consts["puzzleSchema"] == tutor_prompts.PUZZLE_SCHEMA
+    js=next(n for n in json.loads(N8N_JSON.read_text(encoding="utf-8"))["nodes"] if n["name"] == "Build tutor request")["parameters"]["jsCode"]
+    consts={m.group(1):json.loads(m.group(2)) for m in re.finditer(r"^const (\w+) = (.*);$",js,re.M) if m.group(1) in ("tutor","misakiChat","chatTools")}
+    assert consts == {"tutor":tutor_prompts.TUTOR,"misakiChat":tutor_prompts.MISAKI_CHAT,"chatTools":tutor_prompts.CHAT_TOOLS}
     assert tutor_prompts.COACH_MODEL in js and tutor_prompts.DEFAULT_MODEL in js
 
 
@@ -190,9 +177,9 @@ def test_unusable_plain_reply_falls_back(gemini, reply):
 
 def test_native_gemini_call_is_parsed_and_validated(gemini):
     gemini.reply = candidate("", extra_parts=[{"thought": True, "text": "hidden"},
-        chat_call("rescue", text="Practice loops with a Code Rescue round.", mode="practice", level="beginner", focus_topic="loops")])
+        chat_call("rescue", text="Practice loops with a Wort Rescue round.", mode="practice", level="beginner", focus_topic="loops")])
     out = tutor.ask_json("misaki_chat", {"m": 1}, {"text": "canned"}, misaki.validate_chat_reply, lang="en")
-    assert out == {"text": "Practice loops with a Code Rescue round.", "mood": "happy", "source": "ai",
+    assert out == {"text": "Practice loops with a Wort Rescue round.", "mood": "happy", "source": "ai",
                    "action": {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "loops"}}
 
 
@@ -206,13 +193,6 @@ def test_missing_or_invalid_chat_tool_falls_back(gemini, reply):
     gemini.reply = reply
     out = tutor.ask_json("misaki_chat", {"m": 1}, {"text": "canned"}, misaki.validate_chat_reply)
     assert out == {"text": "canned", "source": "canned"}
-
-
-@pytest.mark.parametrize("text", ["not json", "[1, 2]", '"str"', ""])
-def test_invalid_generated_puzzle_json_falls_back(gemini, text):
-    gemini.reply = candidate(text)
-    out = tutor.ask_json("misaki_puzzle", {"m": 1}, {"code": "canned"}, misaki.validate_puzzle_reply)
-    assert out == {"code": "canned", "source": "canned"}
 
 
 # --------------------------------------------------------------------------- fallback, quota, cache
@@ -277,7 +257,7 @@ def test_cache_key_separates_models(gemini, monkeypatch):
     assert len(gemini.calls) == 2
 
 
-@pytest.mark.parametrize("task", ["misaki_chat", "misaki_puzzle", "explain", "content_review"])
+@pytest.mark.parametrize("task", ["misaki_chat", "explain", "rematch", "debrief"])
 def test_english_requests_get_the_english_only_line(task):
     en = tutor_prompts.build_request({"task": task, "lang": "en", "context": {}}, "gemini-3.5-flash-lite")
     vi = tutor_prompts.build_request({"task": task, "lang": "vi", "context": {}}, "gemini-3.5-flash-lite")
@@ -294,15 +274,12 @@ def test_n8n_flow_appends_the_same_english_line():
 
 
 def test_speech_translation_prompt_matches_the_n8n_flow():
-    js = next(n for n in json.loads(N8N_JSON.read_text(encoding="utf-8"))["nodes"] if n["name"] == "Build tutor request")["parameters"]["jsCode"]
-    assert "const speechTranslation = " + json.dumps(tutor_prompts.SPEECH_TRANSLATION, ensure_ascii=False) + ";" in js
-    body = {"task": tutor_prompts.CHAT_TASK, "lang": "en", "context": {"voice_language": "ja"}}
-    request = tutor_prompts.build_request(body, tutor_prompts.DEFAULT_MODEL)
-    assert request["systemInstruction"]["parts"][0]["text"].endswith(tutor_prompts.LANG_EN + tutor_prompts.SPEECH_TRANSLATION)
-    for name, prompt, task in (
-        ("puzzleSpeechTranslation", tutor_prompts.PUZZLE_SPEECH_TRANSLATION, "misaki_puzzle"),
-        ("voiceTranslation", tutor_prompts.VOICE_TRANSLATION, tutor_prompts.VOICE_TRANSLATION_TASK),
-    ):
-        assert "const " + name + " = " + json.dumps(prompt, ensure_ascii=False) + ";" in js
-        request = tutor_prompts.build_request({**body, "task": task}, tutor_prompts.DEFAULT_MODEL)
-        assert request["systemInstruction"]["parts"][0]["text"].endswith(prompt)
+    js=next(n for n in json.loads(N8N_JSON.read_text(encoding="utf-8"))["nodes"] if n["name"] == "Build tutor request")["parameters"]["jsCode"]
+    assert "const speechTranslation = " + json.dumps(tutor_prompts.SPEECH_TRANSLATION,ensure_ascii=False)+";" in js
+    body={"task":tutor_prompts.CHAT_TASK,"lang":"en","context":{"voice_language":"ja"}}
+    request=tutor_prompts.build_request(body,tutor_prompts.DEFAULT_MODEL)
+    assert request["systemInstruction"]["parts"][0]["text"].endswith(tutor_prompts.LANG_EN+tutor_prompts.SPEECH_TRANSLATION)
+    prompt=tutor_prompts.VOICE_TRANSLATION
+    assert "const voiceTranslation = " + json.dumps(prompt,ensure_ascii=False)+";" in js
+    request=tutor_prompts.build_request({**body,"task":tutor_prompts.VOICE_TRANSLATION_TASK},tutor_prompts.DEFAULT_MODEL)
+    assert request["systemInstruction"]["parts"][0]["text"].endswith(prompt)

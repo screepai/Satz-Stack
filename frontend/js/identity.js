@@ -116,7 +116,7 @@ export function askNickname({ title = 'Tên của bạn', text = 'Tên được 
     }
 
     const card = el('div', { class: 'dialog-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabindex: '-1' },
-      el('div', { class: 'dlg-bar' }, icon('terminal', { size: 16 }), el('span', { class: 'dlg-file', text: 'name.py' })),
+      el('div', { class: 'dlg-bar' }, el('span', { class: 'dlg-file', text: 'Tên của bạn' })),
       el('div', { class: 'dlg-body' }, el('h2', { id: titleId, text: title }), el('p', { text }),
         el('div', { class: 'dlg-form' }, live, err,
           el('div', { class: 'dialog-actions name-actions' }, dice, later, save))));

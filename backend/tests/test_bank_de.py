@@ -10,7 +10,7 @@ from collections import Counter
 import pytest
 from fastapi.testclient import TestClient
 
-from app import bank, pvp, ranked, rooms, sandbox, validator
+from app import bank, pvp, ranked, rooms
 from app.checker import check_sentence, sentence_text, sentence_tokens
 from app.main import app
 from scripts import generate_bank_de as gen
@@ -35,13 +35,6 @@ def de_rows(de_path):
 def german_bank(de_path, monkeypatch):
     monkeypatch.setattr(bank, "DB_PATH", de_path)
 
-    def forbidden(*args, **kwargs):
-        pytest.fail("A German bank row reached the Python validator/sandbox")
-
-    monkeypatch.setattr(validator, "diagnose", forbidden)
-    monkeypatch.setattr(validator, "run_program", forbidden)
-    monkeypatch.setattr(sandbox, "diagnose", forbidden)
-
 
 def test_generator_schema_coverage_and_determinism(de_path, de_rows, tmp_path):
     primary = [row for row in de_rows if not row["debug_only"]]
@@ -51,8 +44,8 @@ def test_generator_schema_coverage_and_determinism(de_path, de_rows, tmp_path):
     assert min(templates.values()) >= gen.MIN_TEMPLATE_VARIANTS
     assert len(cells) == 12 and min(cells.values()) >= gen.MIN_CELL_VARIANTS
     assert all(row["data"]["lang"] == "de" for row in de_rows)
-    with sqlite3.connect(de_path) as con, sqlite3.connect(bank.DB_PATH) as python:
-        assert con.execute("SELECT sql FROM sqlite_master ORDER BY name").fetchall() == python.execute(
+    with sqlite3.connect(de_path) as con, sqlite3.connect(bank.DB_PATH) as committed:
+        assert con.execute("SELECT sql FROM sqlite_master ORDER BY name").fetchall() == committed.execute(
             "SELECT sql FROM sqlite_master ORDER BY name").fetchall()
     second = tmp_path / "second.sqlite"
     assert gen.main(["--out", str(second)]) == 0
@@ -171,7 +164,6 @@ def test_answer_results_and_reveal(de_rows, german_bank, typ, lang):
         assert not result["correct"] and result["actual_output"] is None
         assert result["solution_code"] == (row["solution_code"] if reveal else None)
         assert bool(result["explanation"]) == reveal
-    assert bank.prediction_followup(row, "intermediate") is None
 
 
 def test_parsons_accepts_alternative_order_and_uses_checker_diagnosis(de_rows, german_bank):

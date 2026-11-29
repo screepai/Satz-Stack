@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from app import tutor
+from app import rows, tutor
 from tests.test_rows import swap
 
 
@@ -141,5 +141,5 @@ def test_coach_context_has_hint_level_and_deprecated_tier(client, monkeypatch):
 
     _configure(monkeypatch)
     monkeypatch.setattr(tutor, "_ask", ask)
-    client.post("/api/rows/levels/r3/hint?level=2", json={"rows": swap("r3", "t4", "t1")})
+    client.post("/api/rows/levels/d1/hint?level=2", json={"rows": rows.practice_rows(rows.get_level("d1"))})
     assert seen["hint_level"] == 2 and seen["tier"] == 2
