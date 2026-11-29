@@ -22,7 +22,7 @@ export function titleBar({ file, meta, check = false }) {
  * Code with a line-number gutter and highlight.
  * lines: array of strings | { text, n, cls }. opts.slot: { text } renders an inline dashed socket for `___`.
  */
-export function codeBlock(lines, { slot = null, label = 'Đoạn mã', raw = null, plain = false } = {}) {
+export function codeBlock(lines, { slot = null, label = 'Đoạn mã', raw = null, plain = false, extra = null } = {}) {
   const wrap = el('div', { class: 'code', role: 'region', 'aria-label': label });
   const list = Array.isArray(lines) ? lines : String(lines).split('\n');
   list.forEach((item, i) => {
@@ -37,6 +37,8 @@ export function codeBlock(lines, { slot = null, label = 'Đoạn mã', raw = nul
     } else if (text) lt.append(plain ? document.createTextNode(text) : highlightPy(text));
     else lt.textContent = ' ';
     row.append(lt);
+    const more = extra && typeof item !== 'string' ? extra(item) : null; // e.g. a per-line "Nghe" button
+    if (more) row.classList.add('has-extra'), row.append(more);
     wrap.append(row);
   });
   return wrap;

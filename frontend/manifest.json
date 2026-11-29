@@ -1,7 +1,7 @@
 {
   "name": "Syntax Stack",
   "short_name": "Syntax Stack",
-  "description": "Game xếp khối mã Python: hàng chỉ biến mất khi chương trình chạy đúng, có gia sư AI giải thích lỗi sai.",
+  "description": "Game xếp khối từ để học tiếng Đức: mỗi hàng là một câu, có gia sư AI giải thích lỗi sai.",
   "lang": "vi",
   "start_url": "/",
   "scope": "/",

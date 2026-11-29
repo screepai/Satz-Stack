@@ -34,6 +34,9 @@
 .code-line { display: grid; grid-template-columns: 38px max-content; min-width: 100%; align-items: baseline; }
 .ln { text-align: right; padding-right: 14px; color: var(--faint); user-select: none; font-variant-numeric: tabular-nums; font-size: 13px; }
 .lt { white-space: pre; padding-right: 16px; color: var(--text); }
+.code-line.has-extra { grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.code-line.has-extra .lt { white-space: normal; overflow-wrap: anywhere; }
+.code-line.has-extra .sv { justify-self: end; }
 .code-line.err { background: rgba(255, 93, 93, 0.1); }
 .code-line.err .ln { color: var(--crash); font-weight: 700; }
 .code-line.ok .ln { color: var(--matcha); }

@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141518">
-  <title>Syntax Stack — Học Python bằng cách xếp khối mã</title>
+  <title>Syntax Stack — Học tiếng Đức bằng cách xếp khối từ</title>
   <!--
     SITE URL: current production domain: https://syntax.screepai.moe
     Places to change (or run: python tools/social/set-site-url.py https://your-domain):
       index.html: canonical, og:url, og:image, twitter:image, JSON-LD url + image
       robots.txt: Sitemap line      sitemap.xml: <loc>
   -->
-  <meta name="description" content="Syntax Stack là game xếp khối mà mỗi khối là mã Python thật. Hàng chỉ biến mất khi chương trình chạy đúng, và gia sư AI giải thích từng lỗi sai của bạn.">
+  <meta name="description" content="Syntax Stack là game xếp khối từ để học tiếng Đức. Mỗi khối là một từ, mỗi hàng là một câu, và gia sư AI giải thích từng lỗi sai của bạn.">
   <link rel="canonical" href="https://syntax.screepai.moe/">
   <meta name="author" content="Nhóm Le Rouge · BTEC FPT">
   <meta name="application-name" content="Syntax Stack">
@@ -20,8 +20,8 @@
   <meta name="format-detection" content="telephone=no">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Syntax Stack">
-  <meta property="og:title" content="Syntax Stack — Học Python bằng cách xếp khối mã">
-  <meta property="og:description" content="Game xếp khối mà mỗi khối là mã Python thật. Hàng chỉ biến mất khi chương trình chạy đúng, có gia sư AI giải thích lỗi sai.">
+  <meta property="og:title" content="Syntax Stack — Học tiếng Đức bằng cách xếp khối từ">
+  <meta property="og:description" content="Game xếp khối từ để học tiếng Đức. Mỗi khối là một từ, mỗi hàng là một câu, có gia sư AI giải thích lỗi sai.">
   <meta property="og:url" content="https://syntax.screepai.moe/">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:image" content="https://syntax.screepai.moe/og-image.png">
@@ -30,8 +30,8 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:alt" content="Syntax Stack: tiêu đề bằng phím bàn phím, bàn Syntax Rows với dòng for i in range(3) và kết quả 0 1 2.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Syntax Stack — Học Python bằng cách xếp khối mã">
-  <meta name="twitter:description" content="Game xếp khối mà mỗi khối là mã Python thật. Hàng chỉ biến mất khi chương trình chạy đúng, có gia sư AI giải thích lỗi sai.">
+  <meta name="twitter:title" content="Syntax Stack — Học tiếng Đức bằng cách xếp khối từ">
+  <meta name="twitter:description" content="Game xếp khối từ để học tiếng Đức. Mỗi khối là một từ, mỗi hàng là một câu, có gia sư AI giải thích lỗi sai.">
   <meta name="twitter:image" content="https://syntax.screepai.moe/og-image.png">
   <meta name="twitter:image:alt" content="Syntax Stack: tiêu đề bằng phím bàn phím, bàn Syntax Rows với dòng for i in range(3) và kết quả 0 1 2.">
   <script type="application/ld+json">
@@ -41,14 +41,14 @@
     "name": "Syntax Stack",
     "url": "https://syntax.screepai.moe/",
     "image": "https://syntax.screepai.moe/og-image.png",
-    "description": "Game xếp khối mà mỗi khối là mã Python thật. Hàng chỉ biến mất khi chương trình chạy đúng, có gia sư AI giải thích lỗi sai.",
+    "description": "Game xếp khối từ để học tiếng Đức. Mỗi khối là một từ, mỗi hàng là một câu, có gia sư AI giải thích lỗi sai.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Web (trình duyệt)",
     "inLanguage": "vi",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" },
     "educationalLevel": "Beginner",
-    "teaches": "Lập trình Python cơ bản",
+    "teaches": "Tiếng Đức A1-A2",
     "creator": { "@type": "Organization", "name": "Nhóm Le Rouge — BTEC FPT" }
   }
   </script>
@@ -105,19 +105,19 @@
         <span id="tk-1" class="tk-row" aria-hidden="true"></span>
         <span id="tk-2" class="tk-row" aria-hidden="true"></span>
       </h1>
-      <p class="lead">Chương trình của bạn là một bàn phím. Mỗi khối là một phím.</p>
+      <p class="lead">Học tiếng Đức bằng cách xếp khối từ.</p>
 
       <div class="modes">
         <article id="card-rescue" class="mode-card">
           <div class="mc-preview" id="pv-rescue" aria-hidden="true"></div>
           <h2>Code Rescue</h2>
-          <p>Xếp khối, giải đố để dọn hàng. Sai 2 lần là sập.</p>
+          <p>Xếp khối, giải đố từ vựng để dọn hàng. Sai 2 lần là sập.</p>
           <button id="btn-play" class="key key-btn enter-key t-neutral" type="button"><span class="cap-top"><span class="kb-label">Chơi Code Rescue</span><span class="ret" aria-hidden="true">↵</span></span></button>
         </article>
         <article id="card-rows" class="mode-card">
           <div class="mc-preview" id="pv-rows" aria-hidden="true"></div>
           <h2>Syntax Rows</h2>
-          <p>Mỗi hàng là một dòng Python. Viết đúng thì hàng biến mất.</p>
+          <p>Mỗi hàng là một câu tiếng Đức. Động từ có sẵn; thêm giới từ, mạo từ và danh từ cho đúng.</p>
           <button id="btn-rows" class="key key-btn enter-key t-neutral" type="button"><span class="cap-top"><span class="kb-label">Chơi Syntax Rows</span><span class="ret" aria-hidden="true">↵</span></span></button>
         </article>
       </div>
@@ -569,8 +569,8 @@
         <div>
           <h2 class="report-h">Cách chơi</h2>
           <ol class="rs-steps">
-            <li><b>01</b><span>Kéo mảnh mã từ khay lên bàn. Mỗi hàng là một dòng lệnh, hai cột đầu là cột thụt lề.</span></li>
-            <li><b>02</b><span>Nhấn Chạy kiểm tra (phím Enter). Hàng chỉ biến mất khi chương trình chạy đúng.</span></li>
+            <li><b>01</b><span>Kéo các mảnh từ từ khay lên bàn. Mỗi hàng là một câu tiếng Đức; động từ đã có sẵn.</span></li>
+            <li><b>02</b><span>Nhấn Chạy kiểm tra (phím Enter). Bộ kiểm tra ngữ pháp chấm từng hàng; hàng chỉ biến mất khi câu đúng.</span></li>
             <li><b>03</b><span>Thử lại không giới hạn. Gợi ý có 3 cấp, mở lần lượt.</span></li>
           </ol>
         </div>
@@ -598,8 +598,8 @@
           <div class="rows-inner" id="rows-inner">
             <div id="rows-board" class="rows-board" role="grid" aria-label="Bàn Syntax Rows" tabindex="0"></div>
             <div class="rows-tray-wrap">
-              <div class="rows-tray-l"><span>Khay mảnh mã</span><span id="rows-tray-count"></span></div>
-              <div id="rows-tray" class="rows-tray" aria-label="Khay mảnh mã"></div>
+              <div class="rows-tray-l"><span>Khay mảnh từ</span><span id="rows-tray-count"></span></div>
+              <div id="rows-tray" class="rows-tray" aria-label="Khay mảnh từ"></div>
             </div>
           </div>
         </div>

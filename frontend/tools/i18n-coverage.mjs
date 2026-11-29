@@ -20,7 +20,7 @@ const JS_DIR = join(ROOT, 'js');
 // `file` (optional) limits the entry to one file; `re` is tested against the extracted string.
 const WHITELIST = [
   { re: /^syntax_stack$/, reason: 'brand wordmark' },
-  { file: 'index.html', re: /^(Syntax Stack: tiêu đề bằng phím|Nhóm Le Rouge|Web \(trình duyệt\)|Lập trình Python cơ bản)/, reason: 'JSON-LD / social-card metadata for crawlers (not rendered UI)' },
+  { file: 'index.html', re: /^(Syntax Stack: tiêu đề bằng phím|Nhóm Le Rouge|Web \(trình duyệt\)|Tiếng Đức A1-A2)/, reason: 'JSON-LD / social-card metadata for crawlers (not rendered UI)' },
   { file: 'index.html', re: /^Language \/ Ngôn ngữ$/, reason: 'the language toggle label is bilingual on purpose, so it reads right in either language' },
   { file: 'i18n.js', re: /./, reason: 'i18n runtime (contains Vietnamese character classes only)' },
   { file: 'i18n-core.js', re: /./, reason: 'i18n core (contains Vietnamese character classes only)' },

@@ -1,5 +1,5 @@
 // Per-screen document.title (tiny helper; no game logic).
-const BASE = 'Syntax Stack — Học Python bằng cách xếp khối mã';
+const BASE = 'Syntax Stack — Học tiếng Đức bằng cách xếp khối từ';
 const TITLES = {
   'screen-start': BASE,
   'screen-game': 'Code Rescue — Syntax Stack',

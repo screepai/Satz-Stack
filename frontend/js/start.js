@@ -50,20 +50,20 @@ export function playWave(keys) {
   });
 }
 
-// ---- home backdrop: desk-lamp spotlight, socket grid, drifting code keycaps ------------------------------------
+// ---- home backdrop: desk-lamp spotlight, socket grid, drifting German word keycaps ------------------------------------
 // Hand-placed along the edges (x/y in % of the viewport) so nothing sits behind the title or the cards.
 // depth: 'near' = larger, clearer, faster; 'far' = smaller, dimmer, blurred. Hidden on phones (game.css).
 const DRIFT = [
-  { t: 'for', topic: 'loops', x: 6, y: 16, d: 'near' },
-  { t: 'x =', topic: 'variables', x: 93, y: 12, d: 'far' },
-  { t: 'def', topic: 'functions', x: 5, y: 36, d: 'far' },
-  { t: 'print()', topic: 'functions', x: 94, y: 40, d: 'near' },
-  { t: 'if', topic: 'conditions', x: 4, y: 58, d: 'far' },
-  { t: 'while', topic: 'loops', x: 95, y: 62, d: 'far' },
-  { t: 'i', topic: 'variables', x: 7, y: 80, d: 'near' },
-  { t: ':', topic: 'neutral', x: 94, y: 84, d: 'near' },
-  { t: 'range(3)', topic: 'loops', x: 5, y: 94, d: 'far' },
-  { t: 'return', topic: 'functions', x: 93, y: 95, d: 'far' },
+  { t: 'Ich', topic: 'variables', x: 6, y: 16, d: 'near' },
+  { t: 'der', topic: 'neutral', x: 93, y: 12, d: 'far' },
+  { t: 'warte', topic: 'loops', x: 5, y: 36, d: 'far' },
+  { t: 'denkt', topic: 'loops', x: 94, y: 40, d: 'near' },
+  { t: 'an', topic: 'conditions', x: 4, y: 58, d: 'far' },
+  { t: 'mit', topic: 'conditions', x: 95, y: 62, d: 'far' },
+  { t: 'Bus', topic: 'variables', x: 7, y: 80, d: 'near' },
+  { t: 'die', topic: 'neutral', x: 94, y: 84, d: 'near' },
+  { t: 'auf', topic: 'conditions', x: 5, y: 94, d: 'far' },
+  { t: 'spricht', topic: 'functions', x: 93, y: 95, d: 'far' },
 ];
 
 export function buildBackdrop() {
@@ -101,7 +101,7 @@ export function buildPreviews() {
   }
   document.getElementById('pv-rescue').replaceChildren(grid);
 
-  // Syntax Rows: a two-line code row of caps
+  // Syntax Rows: two sentence rows of German word caps
   const mk = (n, items, indentSock) => {
     const place = (node, col, span = 1) => {
       node.style.gridRow = '1';
@@ -125,6 +125,6 @@ export function buildPreviews() {
     return row;
   };
   document.getElementById('pv-rows').replaceChildren(el('div', { class: 'mp-code' },
-    mk('1', [['for', 1, 'neutral'], ['i', 1, 'loops'], ['in', 1, 'neutral'], ['range(3)', 3, 'loops'], [':', 1, 'neutral']]),
-    mk('2', [['print(i)', 3, 'loops']], true)));
+    mk('1', [['Ich', 1, 'variables'], ['warte', 2, 'loops'], ['auf', 1, 'conditions'], ['den', 1, 'neutral'], ['Bus', 1, 'variables']]),
+    mk('2', [['Er', 1, 'variables'], ['denkt', 2, 'loops'], ['an', 1, 'conditions'], ['die', 1, 'neutral'], ['Prüfung', 2, 'variables']])));
 }

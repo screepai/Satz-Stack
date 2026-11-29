@@ -336,7 +336,9 @@ function renderCode(passed = G.state.passed) {
     cls: l.row === active ? 'trace-active' : l.row === G.state.errorRow ? 'err' : passed && l.text ? 'ok' : '',
   }));
   const satz = R.isSatz(G.state.level);
-  G.parts.code.replaceChildren(codeBlock(lines, { label: satz ? 'Câu đang ghép' : 'Mã đang ghép', plain: satz }));
+  const byRow = satz && passed && G.sentences?.length ? new Map(G.sentences.map((x, i) => [x?.row ?? i, x])) : null;
+  const extra = byRow ? (l) => { const x = byRow.get(l.row); return x ? sentenceListen(x.sentence_voice, x.sentence || x.text || l.text) : null; } : null;
+  G.parts.code.replaceChildren(codeBlock(lines, { label: satz ? 'Câu đang ghép' : 'Mã đang ghép', plain: satz, extra }));
 }
 
 function setTrace(trace) {
@@ -405,14 +407,6 @@ function renderPane() {
       hl.append(tutorNote({ text: h.text, source: h.source, context, named: true }));
     });
     nodes.push(hl);
-  }
-  if (R.isSatz(s.level) && G.sentences?.length) {
-    const items = G.sentences.map((x, i) => {
-      const listen = sentenceListen(x?.sentence_voice, x?.sentence || x?.text);
-      return listen && el('li', { class: 'sv-line' },
-        el('span', { class: 'sv-text', lang: 'de', text: x.sentence || x.text || x.sentence_voice.transcript || `Hàng ${i + 1}` }), listen);
-    }).filter(Boolean);
-    if (items.length) nodes.push(el('ul', { class: 'sv-list', 'aria-label': 'Nghe các câu đúng' }, ...items));
   }
   if (G.note) nodes.push(el('p', { class: 'msg-err', role: 'alert' }, icon('x', { size: 14 }), G.note));
   parts.pane.replaceChildren(...nodes);
@@ -645,13 +639,17 @@ function showResult() {
     return;
   }
   const r = s.result;
+  const satz = R.isSatz(s.level);
+  const receiptRows = satz
+    ? [['Sao', `${r.stars}/3`], ['Lần kiểm tra', r.runs], ['Gợi ý đã dùng', r.hints], ['Từ gây nhiễu chưa dùng', r.unused], ['Điểm màn', r.score]]
+    : [['stars', `${r.stars}/3`], ['runs', r.runs], ['hints_used', r.hints], ['unused_distractors', r.unused], ['read_code', r.read ? `+${R.PREDICT_BONUS}` : '0'], ['level_score', r.score]];
   const stars = el('div', { class: 'rg-stars', role: 'img', 'aria-label': `${r.stars} trên 3 sao` }, starIcons(r.stars, 34));
   const next = G.next;
   const reveal = el('div', { class: 'rg-result' },
     stars,
     el('h2', { text: r.stars === 3 ? 'Hoàn hảo!' : 'Hoàn thành!' }),
     el('dl', { class: 'receipt', 'aria-label': 'Kết quả màn chơi' },
-      ...[['stars', `${r.stars}/3`], ['runs', r.runs], ['hints_used', r.hints], ['unused_distractors', r.unused], ['read_code', r.read ? `+${R.PREDICT_BONUS}` : '0'], ['level_score', r.score]].map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) })))),
+      ...receiptRows.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) })))),
     r.stars < 3 ? comment('Chơi lại để lấy thêm sao: đạt ngay lần chạy đầu, không dùng gợi ý.') : null,
     reviewResult(game),
     R.isSatz(s.level) ? null : teachBackPanel(game),
