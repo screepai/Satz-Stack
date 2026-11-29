@@ -32,6 +32,46 @@ class HintProvider(Protocol):
 
 # Generic Syntax Rows fallbacks, used when a level file has no hints for an error group.
 GENERIC_ROWS_HINTS: dict[str, list[str]] = {
+    "missing_element": [
+        "Câu còn thiếu một phần: ai, làm gì, với ai hay ở đâu?",
+        "Đọc lại yêu cầu của hàng này và kiểm tra từng ý đã có mảnh nào thể hiện chưa.",
+        "Xem mảnh động từ: nó có cần giới từ, đại từ phản thân hay một phần đứng cuối câu không?",
+    ],
+    "verb_position": [
+        "Trong câu kể tiếng Đức, động từ chia luôn đứng ở vị trí thứ hai.",
+        "Trước động từ chỉ có đúng một thành phần: chủ ngữ, một trạng từ hoặc một cụm từ.",
+        "Nếu câu bắt đầu bằng Heute, chủ ngữ đứng ngay sau động từ: Heute gehe ich ... Phần tách và động từ nguyên mẫu đứng cuối câu.",
+    ],
+    "extra_word": [
+        "Có một mảnh không thuộc câu này.",
+        "Đọc câu thành tiếng: mảnh nào bị lặp hoặc không có chỗ?",
+        "Bỏ mảnh được tô đỏ ra khỏi hàng rồi kiểm tra lại.",
+    ],
+    "wrong_preposition": [
+        "Động từ này luôn đi với một giới từ cố định.",
+        "Học động từ cùng giới từ của nó: warten auf, denken an, sprechen mit.",
+        "Đổi mảnh giới từ được tô đỏ thành giới từ mà động từ cần.",
+    ],
+    "wrong_case": [
+        "Giới từ hoặc động từ quyết định cách của danh từ đi sau.",
+        "Akkusativ: der thành den. Dativ: der thành dem, die thành der, das thành dem.",
+        "Xem từ đứng trước mảnh được tô đỏ: nó cần Akkusativ hay Dativ? Rồi đổi mạo từ cho đúng cách.",
+    ],
+    "wrong_article": [
+        "Mỗi danh từ có một giống: der, die hoặc das.",
+        "Mạo từ phải hợp với giống và số của danh từ.",
+        "Học danh từ cùng mạo từ của nó (der Bus, die Schule, das Kino) rồi chọn lại mạo từ.",
+    ],
+    "wrong_conjugation": [
+        "Động từ chia phải hợp với chủ ngữ.",
+        "ich → -e, du → -st, er/sie/es → -t, wir/sie → -en.",
+        "Tìm chủ ngữ của câu rồi chọn dạng động từ đúng với nó. Sau möchten hay können, động từ chính giữ nguyên mẫu.",
+    ],
+    "wrong_meaning": [
+        "Câu đúng ngữ pháp nhưng chưa nói đúng ý của hàng này.",
+        "So sánh từng từ với câu tiếng Việt: ai, cái gì, ở đâu?",
+        "Có mảnh nào đúng ngữ pháp nhưng sai nghĩa không, ví dụ Zug thay cho Bus?",
+    ],
     "syntax": [
         "Mỗi dòng mã phải viết đúng cú pháp Python.",
         "Đọc lại dòng bị tô đỏ: có mảnh nào thừa, thiếu hoặc nằm sai chỗ không?",
@@ -72,6 +112,46 @@ GENERIC_ROWS_HINTS: dict[str, list[str]] = {
 
 # The same fallbacks in English (same groups, same three levels).
 GENERIC_ROWS_HINTS_EN: dict[str, list[str]] = {
+    "missing_element": [
+        "Part of the sentence is missing: who, does what, with whom or where?",
+        "Read this row's goal again and check that every idea has a tile on the row.",
+        "Look at the verb tile: does it need a preposition, a reflexive pronoun or a part at the end of the sentence?",
+    ],
+    "verb_position": [
+        "In a German statement the conjugated verb is always in second position.",
+        "Exactly one part comes before the verb: the subject, an adverb or a phrase.",
+        "If the sentence starts with Heute, the subject comes right after the verb: Heute gehe ich ... Separable parts and infinitives go at the end.",
+    ],
+    "extra_word": [
+        "One tile doesn't belong in this sentence.",
+        "Read the sentence aloud: which tile is repeated or has no place?",
+        "Take the tile marked in red off the row and check again.",
+    ],
+    "wrong_preposition": [
+        "This verb always goes with one fixed preposition.",
+        "Learn the verb together with its preposition: warten auf, denken an, sprechen mit.",
+        "Swap the red preposition tile for the one the verb needs.",
+    ],
+    "wrong_case": [
+        "The preposition or the verb decides the case of the noun that follows.",
+        "Accusative: der becomes den. Dative: der becomes dem, die becomes der, das becomes dem.",
+        "Look at the word before the red tile: does it need the accusative or the dative? Then change the article to match.",
+    ],
+    "wrong_article": [
+        "Every noun has a gender: der, die or das.",
+        "The article has to match the noun's gender and number.",
+        "Learn each noun with its article (der Bus, die Schule, das Kino), then choose the article again.",
+    ],
+    "wrong_conjugation": [
+        "The verb form has to match the subject.",
+        "ich → -e, du → -st, er/sie/es → -t, wir/sie → -en.",
+        "Find the sentence's subject, then pick the verb form that goes with it. After möchten or können, the main verb stays in the infinitive.",
+    ],
+    "wrong_meaning": [
+        "The sentence is grammatical but doesn't say what this row asks.",
+        "Compare each word with the Vietnamese sentence: who, what, where?",
+        "Is a tile grammatical but wrong in meaning, such as Zug instead of Bus?",
+    ],
     "syntax": [
         "Every line of code has to follow Python's syntax.",
         "Look at the line highlighted in red: is a tile extra, missing or in the wrong place?",

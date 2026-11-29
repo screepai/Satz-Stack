@@ -9,6 +9,31 @@
 // Check coverage with: node frontend/tools/i18n-coverage.mjs
 
 export const EN = new Map([
+  // ---- German sentence scenes (Syntax Rows, kind "satz") ----
+  ["Phân tích câu", "Sentence breakdown"],
+  ["Thành phần câu", "Parts of the sentence"],
+  ["Câu đang ghép", "Sentence so far"],
+  ["Thiếu thành phần", "Missing part"],
+  ["Sai vị trí động từ", "Verb in the wrong place"],
+  ["Thừa từ", "Extra word"],
+  ["Sai giới từ", "Wrong preposition"],
+  ["Sai cách", "Wrong case"],
+  ["Sai mạo từ", "Wrong article"],
+  ["Sai chia động từ", "Wrong verb form"],
+  ["Sai nghĩa", "Wrong meaning"],
+  ["Ở trạm xe buýt", "At the bus stop"],
+  ["Ghép mỗi hàng thành một câu tiếng Đức. Động từ đã có sẵn; hãy thêm giới từ, mạo từ và danh từ.", "Build one German sentence on each row. The verb is already there; add the preposition, article and noun."],
+  ["Tôi đang đợi xe buýt.", "I'm waiting for the bus."],
+  ["Anh ấy đang nghĩ về kỳ thi.", "He is thinking about the exam."],
+  ["Chúng tôi nói chuyện với cô giáo.", "We are talking to the teacher."],
+  ["Chưa có từ nào trên bàn.", "There are no words on the board yet."],
+  ["vai trò", "role"],
+  ["câu", "sentence"],
+  ["Cả ba câu đều đúng.", "All three sentences are correct."],
+  ["Nhiều động từ tiếng Đức luôn đi với một giới từ cố định: warten auf, denken an, sprechen mit.", "Many German verbs always come with a fixed preposition: warten auf, denken an, sprechen mit."],
+  ["Giới từ quyết định cách: auf và an trong hai động từ này đi với Akkusativ, còn mit luôn đi với Dativ.", "The preposition decides the case: auf and an with these two verbs take the accusative, and mit always takes the dative."],
+  ["Bus là der, Prüfung là die, Lehrerin là die. Akkusativ của der là den; Dativ của die là der.", "Bus is der, Prüfung is die, Lehrerin is die. The accusative of der is den; the dative of die is der."],
+  ["Không đặt được mảnh ở vị trí này: ô đã có mảnh, hoặc động từ chỉ di chuyển trong hàng của nó.", "Can't place the piece here: the cell is taken, or the verb only moves within its own row."],
   // ---- index.html: document, start screen ----
   ["Syntax Stack — Học Python bằng cách xếp khối mã", "Syntax Stack — Learn Python by stacking code blocks"],
   ["Syntax Stack là game xếp khối mà mỗi khối là mã Python thật. Hàng chỉ biến mất khi chương trình chạy đúng, và gia sư AI giải thích từng lỗi sai của bạn.", "Syntax Stack is a block-stacking game where every block is real Python code. A row only clears when the program runs correctly, and an AI tutor explains each of your mistakes."],
@@ -148,6 +173,7 @@ export const EN = new Map([
   ["Đạt.", "Pass."],
   ["Bàn Syntax Rows", "Syntax Rows board"],
   ["Khay mảnh mã", "Code piece tray"],
+  ["Khay mảnh từ", "Word tile tray"],
   ["Kéo mảnh lên hàng, hoặc chạm mảnh rồi chạm ô. Chạm mảnh trên lưới để trả về khay.", "Drag a piece onto a row, or tap a piece and then a cell. Tap a piece on the grid to send it back to the tray."],
 
   // ---- title.js / topic + mode names ----
@@ -1013,6 +1039,8 @@ export const EN_PATTERNS = [
   [/^Bàn Syntax Rows, (\d+) hàng, (\d+) cột$/, (m) => `Syntax Rows board, ${m[1]} rows, ${m[2]} columns`],
   [/^Mảnh (.+), hàng (\d+), cột (\d+)\. Chạm để trả về khay\.$/, (m) => `Piece ${m[1]}, row ${m[2]}, column ${m[3]}. Tap to return it to the tray.`],
   [/^Mảnh (.+), (\d+)u\. Kéo lên bàn hoặc chọn rồi chạm ô\.$/, (m) => `Piece ${m[1]}, ${m[2]}u wide. Drag it onto the board, or select it and tap a cell.`],
+  [/^Mảnh (.+), hàng (\d+), cột (\d+), động từ của hàng (\d+), chỉ di chuyển trong hàng$/, (m) => `Piece ${m[1]}, row ${m[2]}, column ${m[3]}, verb of row ${m[4]}, moves only within its row`],
+  [/^Mock: hàng (\d+) chưa đúng\.$/, (m) => `Mock: row ${m[1]} is not right yet.`],
   [/^Hàng (\d+): mảnh đầu tiên phải nằm ở một trong (\d+) cột đầu \(cột thụt lề\)\.$/, (m) => `Row ${m[1]}: the first piece must be in one of the first ${m[2]} columns (the indent columns).`],
   [/^Đã điền: ([\s\S]+)$/, (m) => `Filled: ${m[1]}`],
   [/^Hàng (\d+)(?: · ([\s\S]+))?$/, (m, t) => `Row ${m[1]}` + (m[2] ? ' · ' + t(m[2]) : '')],

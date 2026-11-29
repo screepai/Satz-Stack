@@ -12,6 +12,7 @@ import yaml
 
 from . import i18n
 from . import validator as V
+from .checker import check_sentence
 from .i18n import tr
 
 LEVELS_DIR = Path(os.environ.get("SYNTAX_STACK_LEVELS", Path(__file__).resolve().parents[1] / "content" / "levels"))
@@ -67,6 +68,15 @@ def _prepare(level: dict) -> dict:
     for t in tokens.values():
         if not 1 <= t["w"] <= 3:
             raise ValueError(f"{level['id']}: token {t['id']} width out of range")
+    if level.get("kind") == "satz":
+        if len(level["sentences"]) != level["rows"] or len(level["solution"]) != level["rows"]:
+            raise ValueError(f"{level['id']}: sentence, row and solution counts must match")
+        for sentence, row in zip(level["sentences"], level["solution"]):
+            if sentence["verb"] not in tokens or sentence["verb"] not in row["tokens"]:
+                raise ValueError(f"{level['id']}: sentence verb must be a token in its solution row")
+        for key in ("replace", "with"):
+            if level.get("practice", {}).get(key) not in tokens:
+                raise ValueError(f"{level['id']}: practice {key} must be a token id")
     level["_tokens"] = tokens
     level["_canonical"] = [
         (row["indent"], " ".join(tokens[i]["text"] for i in row["tokens"])) for row in level["solution"]
@@ -94,17 +104,39 @@ def get_level(level_id: str) -> dict:
 
 
 def list_levels(lang: Optional[str] = None) -> list[dict]:
+    levels = list(load_levels().values())
+    sentences = [lv for lv in levels if lv.get("kind") == "satz"]
     return [
-        {"id": lv["id"], "order": lv["order"], "title": i18n.pick(lv, "title", lang), "concept": lv["concept"],
+        {"id": lv["id"], "order": lv["order"], "kind": lv.get("kind", "python"),
+         "title": i18n.pick(lv, "title", lang), "concept": lv["concept"],
          "rows": lv["rows"], "cols": lv["cols"]}
-        for lv in sorted(load_levels().values(), key=lambda l: l["order"])
+        for lv in sorted(sentences or levels, key=lambda l: l["order"])
     ]
 
 
 def public_level(lv: dict, lang: Optional[str] = None) -> dict:
     """Player-facing level: no solution, no ``is_distractor``."""
+    if lv.get("kind") == "satz":
+        pins = {}
+        for i, row in enumerate(lv["solution"]):
+            col = 0
+            for tid in row["tokens"]:
+                if tid == lv["sentences"][i]["verb"]:
+                    pins[tid] = {"row": i, "col": col}
+                col += lv["_tokens"][tid]["w"]
+        return {
+            "id": lv["id"], "order": lv["order"], "kind": "satz",
+            "title": i18n.pick(lv, "title", lang), "concept": lv["concept"],
+            "goal": i18n.pick(lv, "goal", lang),
+            "sentence_goals": [i18n.pick(s, "goal", lang) for s in lv["sentences"]],
+            "expected_output": None, "twist_output": None, "predictions": [],
+            "rows": lv["rows"], "cols": lv["cols"], "indent_cols": lv["cols"],
+            "tokens": [{**{key: t[key] for key in ("id", "text", "w", "topic")},
+                        **({"pinned": pins[t["id"]]} if t["id"] in pins else {})} for t in lv["tokens"]],
+        }
     return {
-        "id": lv["id"], "order": lv["order"], "title": i18n.pick(lv, "title", lang), "concept": lv["concept"],
+        "id": lv["id"], "order": lv["order"], "kind": "python",
+        "title": i18n.pick(lv, "title", lang), "concept": lv["concept"],
         "goal": i18n.pick(lv, "goal", lang), "expected_output": lv["expected_output"],
         "twist_output": lv.get("twist_output"), "predictions": lv.get("predictions", []),
         "rows": lv["rows"], "cols": lv["cols"], "indent_cols": lv.get("indent_cols", 2),
@@ -118,6 +150,8 @@ def public_level(lv: dict, lang: Optional[str] = None) -> dict:
 def assemble(lv: dict, rows: list[dict]) -> list[AsmLine]:
     """Turn the board payload into program lines. Raises RowsError on structural violations."""
     tokens = lv["_tokens"]
+    satz = lv.get("kind") == "satz"
+    verb_rows = {s["verb"]: i for i, s in enumerate(lv["sentences"])} if satz else {}
     cols, indent_cols = lv["cols"], lv.get("indent_cols", 2)
     used: set[str] = set()
     seen_rows: set[int] = set()
@@ -141,6 +175,10 @@ def assemble(lv: dict, rows: list[dict]) -> list[AsmLine]:
                 raise RowsError(tr(f"Mảnh '{tid}' không thuộc màn này.", f"Tile '{tid}' does not belong to this level."))
             if tid in used:
                 raise RowsError(tr(f"Mảnh '{tid}' được dùng nhiều hơn một lần.", f"Tile '{tid}' is used more than once."))
+            if tid in verb_rows and ridx != verb_rows[tid]:
+                text, row = tokens[tid]["text"], verb_rows[tid] + 1
+                raise RowsError(tr(f"Động từ '{text}' phải nằm ở hàng {row}.",
+                                   f"The verb '{text}' must stay in row {row}."))
             used.add(tid)
             col, w = p["col"], tokens[tid]["w"]
             if col < 0 or col + w > cols:
@@ -151,10 +189,11 @@ def assemble(lv: dict, rows: list[dict]) -> list[AsmLine]:
                                    f"Tile '{tid}' overlaps another tile in row {ridx}."))
             prev_end = col + w
         first = placed[0]["col"]
-        if first > indent_cols:
+        if not satz and first > indent_cols:
             raise RowsError(tr(f"Mảnh đầu tiên của hàng {ridx} phải nằm ở cột 0 đến {indent_cols}.",
                                f"The first tile of row {ridx} must be in column 0 to {indent_cols}."))
-        lines.append(AsmLine(ridx, first, [p["id"] for p in placed], [tokens[p["id"]]["text"] for p in placed]))
+        lines.append(AsmLine(ridx, 0 if satz else first, [p["id"] for p in placed],
+                             [tokens[p["id"]]["text"] for p in placed]))
     return lines
 
 
@@ -189,12 +228,60 @@ def _unused_distractors(lv: dict, lines: list[AsmLine]) -> int:
 # --------------------------------------------------------------------------- judging
 
 
+PHRASE_ROLES = {
+    "subject": ("chủ ngữ", "subject"), "verb": ("động từ", "verb"),
+    "object": ("tân ngữ", "object"), "object2": ("tân ngữ thứ hai", "second object"),
+    "reflexive": ("đại từ phản thân", "reflexive pronoun"), "pp": ("cụm giới từ", "prepositional phrase"),
+    "adverb": ("trạng từ", "adverb"), "particle": ("phần tách", "separable part"),
+    "infinitive": ("động từ nguyên mẫu", "infinitive"),
+}
+
+
+def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
+              prediction: Optional[str], lang: str) -> dict:
+    by_row = {line.row: line for line in lines}
+    result = {"passed": True, "rows_passed": [], "error_group": None, "row": None, "tile": None,
+              "message": "", "code": "\n".join(by_row[i].text if i in by_row else "" for i in range(lv["rows"])),
+              "actual_output": None, "expected_output": None, "unused_distractors": None}
+    if prediction is not None:
+        result["prediction"] = {"correct": None}
+    if include_trace:
+        result["trace"] = {"steps": [], "truncated": False}
+    for i, sentence in enumerate(lv["sentences"]):
+        line = by_row.get(i, AsmLine(i, 0, [], []))
+        checked = check_sentence(line.texts, sentence["check"])
+        if checked.ok:
+            result["rows_passed"].append(i)
+        elif result["passed"]:
+            result.update(passed=False, error_group=checked.error_group, row=i,
+                          tile=line.token_ids[checked.tile] if checked.tile is not None else None,
+                          message=checked.message(lang, reveal=False))
+        if include_trace:
+            for phrase in checked.phrases:
+                bindings = {tr("vai trò", "role", lang): tr(*PHRASE_ROLES[phrase.role], lang)}
+                if phrase.case:
+                    bindings[tr("cách", "case", lang)] = {"nom": "Nominativ", "akk": "Akkusativ", "dat": "Dativ"}[phrase.case]
+                if phrase.gender:
+                    bindings[tr("giống", "gender", lang)] = {"m": "der", "f": "die", "n": "das", "pl": "die"}[phrase.gender]
+                if phrase.number:
+                    bindings[tr("số", "number", lang)] = tr("số ít", "singular", lang) if phrase.number == "sg" else tr("số nhiều", "plural", lang)
+                result["trace"]["steps"].append({"row": i, "code": " ".join(line.texts[phrase.start:phrase.end]),
+                                                  "scope": None, "bindings": bindings, "output": ""})
+    if result["passed"]:
+        used = {tid for line in lines for tid in line.token_ids}
+        result.update(message=checked.message(lang, reveal=False),
+                      unused_distractors=sum(t["is_distractor"] and t["id"] not in used for t in lv["tokens"]))
+    return result
+
+
 def run_level(lv: dict, rows: list[dict], *, include_trace: bool = False,
               prediction: Optional[str] = None, target_output: Optional[str] = None,
               lang: Optional[str] = None) -> dict:
     """``lang`` (default: the request's) only chooses the language of ``message``; the verdict never depends on it."""
     lang = i18n.resolve(lang)
     lines = assemble(lv, rows)
+    if lv.get("kind") == "satz":
+        return _run_satz(lv, lines, include_trace, prediction, lang)
     expected = lv["expected_output"] if target_output is None else target_output
     base = {"passed": False, "error_group": None, "row": None, "message": "", "actual_output": None,
             "expected_output": expected, "code": "", "unused_distractors": None}
@@ -294,6 +381,9 @@ def practice_rows(lv: dict) -> list[dict]:
 
 
 def run_twist(lv: dict, original: list[dict], changed: list[dict], *, include_trace: bool) -> dict:
+    if lv.get("kind") == "satz":
+        raise RowsError(tr("Màn này không có thử thách đổi một mảnh.",
+                           "This level has no change-one-tile challenge."))
     target = lv.get("twist_output")
     if target is None or not run_level(lv, original)["passed"]:
         raise RowsError(tr("Hãy hoàn thành màn trước khi bắt đầu thử thách.",

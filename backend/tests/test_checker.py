@@ -219,3 +219,10 @@ def test_extra_tile_is_extra_word(sentence, tile, got):
 
 def test_repeated_possessive_pronoun_is_not_an_extra_word():
     assert check("Ich gebe ihr ihr Buch").ok
+
+
+def test_goal_preposition_selects_the_verb_frame():
+    goal = {"subj": "ich", "verb": "freuen", "pps": [{"prep": "auf", "noun": "Wochenende"}]}
+    result = check("Ich freue mich auf dem Wochenende", goal)
+    assert (result.error_group, result.expected) == ("wrong_case", "das")
+    assert check("Ich freue mich auf das Wochenende", goal).ok

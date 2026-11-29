@@ -99,6 +99,8 @@ def test_no_vietnamese_text_field_is_left_without_a_sibling():
 def test_every_syntax_rows_level_has_english_text():
     for f in sorted(glob.glob(str(CONTENT / "levels" / "*.yaml"))):
         lv, name = load(f), Path(f).name
+        if lv.get("kind") == "satz":
+            continue
         # words that are code or program output (a token, the expected output ...) may stay Vietnamese: "Đậu"
         code_words = set()
         for t in lv["tokens"]:
@@ -299,7 +301,8 @@ def test_rows_levels_in_both_languages(client):
     assert {k: v for k, v in vi.items() if k not in ("title", "goal")} == \
         {k: v for k, v in en.items() if k not in ("title", "goal")}
     assert en["goal"] != vi["goal"] and "Đậu" in en["expected_output"]
-    listing_vi, listing_en = client.get("/api/rows/levels").json(), client.get("/api/rows/levels", headers=EN).json()
+    listing_vi = [client.get(f"/api/rows/levels/r{i}").json() for i in range(1, 6)]
+    listing_en = [client.get(f"/api/rows/levels/r{i}", headers=EN).json() for i in range(1, 6)]
     assert [l["id"] for l in listing_vi] == [l["id"] for l in listing_en]
     assert [l["title"] for l in listing_en] == ["Your first variable", "Pass or fail", "Count to three", "Adding up",
                                               "The doubling function"]

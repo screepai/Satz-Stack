@@ -44,10 +44,12 @@ def place(*rows):
 # ------------------------------------------------------------------ levels listing / GET
 
 
-def test_levels_listing(client):
+def test_levels_listing(client, monkeypatch):
+    monkeypatch.setattr(R, "_cache", {lid: R.get_level(lid) for lid in LEVELS})
     j = client.get("/api/rows/levels").json()
     assert [l["id"] for l in j] == LEVELS
-    assert set(j[0]) == {"id", "order", "title", "concept", "rows", "cols"}
+    assert set(j[0]) == {"id", "order", "kind", "title", "concept", "rows", "cols"}
+    assert all(l["kind"] == "python" for l in j)
     assert [l["concept"] for l in j] == ["variables", "conditions", "loops", "loops", "functions"]
     assert j[0]["title"] == "Biến đầu tiên" and all(l["cols"] == 10 for l in j)
 

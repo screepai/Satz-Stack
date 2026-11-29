@@ -822,7 +822,8 @@ def test_rehearsal_uses_checked_attempts_without_the_tutor_or_voice_provider(cli
 @pytest.mark.parametrize(("completed", "offered", "locked"), [
     ([], "r1", True), (["r1"], "r2", True), (["r1", "r2"], "r3", False),
 ])
-def test_chat_recommends_a_playable_prerequisite_for_a_locked_rows_level(client, ai, completed, offered, locked):
+def test_chat_recommends_a_playable_prerequisite_for_a_locked_rows_level(client, ai, completed, offered, locked, monkeypatch):
+    monkeypatch.setattr(rows, "_cache", {lid: lv for lid, lv in rows.load_levels().items() if lv.get("kind") != "satz"})
     ai.reply["misaki_chat"] = {"text": "Try Count to three.", "mood": "happy", "action": {"type": "rows", "level_id": "r3"}}
     body = say("Open Syntax Rows Level 3") | {"context": {"rows_completed": completed}}
     reply = client.post(CHAT, json=body, headers={"X-Lang": "en"}).json()

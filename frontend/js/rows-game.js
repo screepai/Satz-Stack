@@ -7,8 +7,11 @@ export const DISTRACTOR_BONUS = 50;
 // Smaller than one star (100), so failing on purpose to earn it never pays.
 export const PREDICT_BONUS = 50;
 
+export const isSatz = (lv) => lv?.kind === 'satz';
+export const isPinned = (s, id) => !!tokenOf(s, id)?.pinned;
+
 export function newState(level) {
-  return {
+  const state = {
     level,
     placed: {}, // tokenId -> { row, col }
     runs: 0,
@@ -22,6 +25,9 @@ export function newState(level) {
     readBonus: false, // earned the PREDICT_BONUS this attempt
     seenRuns: [], // board signatures already run: their output is known, so predicting it is not reading code
   };
+  // German sentence scenes: the verb of each row starts placed and only slides within its row.
+  if (isSatz(level)) for (const t of level.tokens) if (t.pinned) state.placed[t.id] = { row: t.pinned.row, col: t.pinned.col };
+  return state;
 }
 
 const indentCols = (lv) => lv.indent_cols ?? DEFAULT_INDENT_COLS;
@@ -39,8 +45,10 @@ export function canPlace(s, id, row, col) {
   const t = tokenOf(s, id);
   const { rows, cols } = s.level;
   if (!t || row < 0 || row >= rows || col < 0 || col + t.w > cols) return false;
+  if (t.pinned && row !== t.pinned.row) return false;
   const others = rowTokens(s, row, id);
   if (others.some((o) => col < o.col + o.w && o.col < col + t.w)) return false;
+  if (isSatz(s.level)) return true; // sentences have no indent rule
   const first = Math.min(col, ...others.map((o) => o.col));
   return first <= indentCols(s.level); // a row may not start further right than the last indent column
 }
@@ -64,6 +72,7 @@ export function place(s, id, row, col) {
 }
 
 export function remove(s, id) {
+  if (isPinned(s, id)) return; // a pinned verb never goes back to the tray
   delete s.placed[id];
 }
 
@@ -75,7 +84,7 @@ export function lines(s) {
   for (let r = 0; r < s.level.rows; r++) {
     const toks = rowTokens(s, r);
     if (!toks.length) continue;
-    const indent = Math.min(toks[0].col, indentCols(s.level));
+    const indent = isSatz(s.level) ? 0 : Math.min(toks[0].col, indentCols(s.level));
     out.push({ row: r, indent, text: toks.map((t) => t.text).join(' '), ids: toks.map((t) => t.id) });
   }
   return out;
@@ -101,6 +110,7 @@ export function payload(s) {
 
 /** Client-side guard for what the server would answer with 422 / bad indent. Returns null when fine. */
 export function localCheck(s) {
+  if (isSatz(s.level)) return null;
   for (let r = 0; r < s.level.rows; r++) {
     const toks = rowTokens(s, r);
     if (toks.length && toks[0].col > indentCols(s.level)) {
@@ -162,6 +172,14 @@ export function addHint(s, hint) {
 
 export const GROUP_LABEL = {
   wrong_order: 'Sai thứ tự',
+  missing_element: 'Thiếu thành phần',
+  verb_position: 'Sai vị trí động từ',
+  extra_word: 'Thừa từ',
+  wrong_preposition: 'Sai giới từ',
+  wrong_case: 'Sai cách',
+  wrong_article: 'Sai mạo từ',
+  wrong_conjugation: 'Sai chia động từ',
+  wrong_meaning: 'Sai nghĩa',
   bad_indent: 'Sai thụt lề',
   syntax: 'Sai cú pháp',
   missing_colon: 'Thiếu dấu hai chấm',

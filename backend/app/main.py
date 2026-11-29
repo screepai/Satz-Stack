@@ -812,6 +812,9 @@ def rows_twist(level_id: str, req: RowsTwistRequest):
 @app.post("/api/rows/levels/{level_id}/teach-back")
 def rows_teach_back(level_id: str, req: TeachBackRequest, request: Request):
     lv = rows.get_level(level_id)
+    if lv.get("kind") == "satz":
+        raise rows.RowsError(tr("Tính năng này chưa có cho màn tiếng Đức.",
+                                "This feature isn't available for German levels yet."))
     reflection = req.reflection.strip()
     if not reflection:
         raise HTTPException(422, tr("Hãy viết lời giải thích của bạn.", "Please write your explanation."))
@@ -831,6 +834,9 @@ def rows_teach_back(level_id: str, req: TeachBackRequest, request: Request):
 def rows_explain_prediction(level_id: str, req: RunRequest, request: Request, rehearsal: bool = False):
     """Explain a wrong output prediction. The server re-runs the board; the client sends its guess."""
     lv = rows.get_level(level_id)
+    if lv.get("kind") == "satz":
+        raise rows.RowsError(tr("Tính năng này chưa có cho màn tiếng Đức.",
+                                "This feature isn't available for German levels yet."))
     prediction = (req.prediction or "").strip()
     if not prediction:
         raise HTTPException(422, tr("Hãy nhập dự đoán của bạn.", "Please enter your prediction."))
@@ -868,7 +874,8 @@ def rows_explain_prediction(level_id: str, req: RunRequest, request: Request, re
 def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
               error_group: Optional[Literal[
                   "syntax", "bad_indent", "missing_colon", "wrong_order", "output_mismatch",
-                  "missing_construct", "empty"]] = None):
+                  "missing_construct", "empty", "missing_element", "verb_position", "extra_word",
+                  "wrong_preposition", "wrong_case", "wrong_article", "wrong_conjugation", "wrong_meaning"]] = None):
     return hints.rows_hint(rows.get_level(level_id), level, error_group)
 
 

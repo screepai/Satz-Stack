@@ -196,6 +196,8 @@ function edit(fn) {
   }
   G.state.errorRow = null;
   board.render(G.state, { errorRow: null });
+  board.setErrorTile(null);
+  board.setPassedRows([]);
   renderCode();
   G.parts.pane.classList.toggle('stale', G.view === 'fail');
 }
@@ -238,9 +240,22 @@ export async function openLevel(id, { startingRows = [], baseline = null, return
   $('rg-title').textContent = level.title;
   setLevelTitle(meta.order, level.title);
   $('rg-goal').textContent = baseline ? 'Thay đúng một mảnh mã ở cùng vị trí để có đầu ra mới.' : level.goal;
+  renderSentenceGoals(level);
+  const trayLabel = R.isSatz(level) ? 'Khay mảnh từ' : 'Khay mảnh mã';
+  document.querySelector('.rows-tray-l span').textContent = trayLabel;
+  $('rows-tray').setAttribute('aria-label', trayLabel);
   board.setLevel(G.state);
   buildSide();
   return G;
+}
+
+/** German sentence scenes: one goal per row, listed under the intro paragraph. */
+function renderSentenceGoals(level) {
+  $('rg-sentence-goals')?.remove();
+  if (!R.isSatz(level) || !level.sentence_goals?.length) return;
+  const ol = el('ol', { class: 'rg-sentence-goals', id: 'rg-sentence-goals' },
+    level.sentence_goals.map((g) => el('li', { text: g })));
+  $('rg-goal').after(ol);
 }
 
 export async function openPracticeRows(id, mode, returnTo, previousRows = null) {
@@ -286,9 +301,9 @@ function buildSide() {
       options.length ? el('div', { class: 'rg-trace-controls' }, options) : null,
       el('div', { class: 'rg-field' }, el('div', { class: 'term-ps', text: '$ dự đoán' }), p.predictInput)));
   p.predictionResult.whyBox = p.predictionWhy;
-  p.predict.hidden = !!G.baseline;
+  p.predict.hidden = !!G.baseline || R.isSatz(G.state.level);
   p.predict.addEventListener('toggle', () => autoGrow(p.predictInput));
-  p.trace = disclosure('Theo dõi từng bước',
+  p.trace = disclosure(R.isSatz(G.state.level) ? 'Phân tích câu' : 'Theo dõi từng bước',
     el('div', { class: 'rg-trace-body' }, p.traceStep,
       el('div', { class: 'rg-stepper' }, p.tracePrev, p.traceTrack, p.traceNext)));
   p.trace.hidden = true;
@@ -309,7 +324,7 @@ function buildSide() {
 
 function renderBar() {
   const s = G.state;
-  G.parts.bar.replaceChildren(titleBar({ file: 'main.py', meta: s.passed ? 'đã chạy đúng' : `lần chạy ${s.runs}`, check: s.passed }));
+  G.parts.bar.replaceChildren(titleBar({ file: R.isSatz(s.level) ? 'satz.txt' : 'main.py', meta: s.passed ? 'đã chạy đúng' : `lần chạy ${s.runs}`, check: s.passed }));
 }
 
 function renderCode(passed = G.state.passed) {
@@ -319,7 +334,8 @@ function renderCode(passed = G.state.passed) {
     ...l,
     cls: l.row === active ? 'trace-active' : l.row === G.state.errorRow ? 'err' : passed && l.text ? 'ok' : '',
   }));
-  G.parts.code.replaceChildren(codeBlock(lines, { label: 'Mã đang ghép' }));
+  const satz = R.isSatz(G.state.level);
+  G.parts.code.replaceChildren(codeBlock(lines, { label: satz ? 'Câu đang ghép' : 'Mã đang ghép', plain: satz }));
 }
 
 function setTrace(trace) {
@@ -354,10 +370,12 @@ function renderTrace() {
   parts.traceTrack.replaceChildren(
     el('span', { class: 'rg-dots', 'aria-hidden': 'true' }, trace.steps.map((_, i) => el('i', { class: i === index ? 'cur' : i < index ? 'past' : '' }))),
     el('span', { class: 'rg-count', 'aria-hidden': 'true', text: `${index + 1}/${total}` }));
+  const satz = R.isSatz(G.state.level);
   const snapshot = [
     el('p', { class: 'rg-trace-position', text: `Hàng ${step.row + 1}${step.scope ? ` · ${step.scope}()` : ''}` }),
-    bindings.length ? el('div', { class: 'rg-trace-bindings', 'aria-label': 'Giá trị biến' }, ...bindings) : null,
-    terminal(step.output || '(chưa có đầu ra)', { label: 'đầu ra đến bước này' }),
+    satz && step.code ? el('p', { class: 'rg-trace-code', text: step.code }) : null,
+    bindings.length ? el('div', { class: 'rg-trace-bindings', 'aria-label': satz ? 'Thành phần câu' : 'Giá trị biến' }, ...bindings) : null,
+    satz ? null : terminal(step.output || '(chưa có đầu ra)', { label: 'đầu ra đến bước này' }),
     last && trace.truncated ? comment('Bản ghi dừng ở bước này. Chương trình đã tiếp tục chạy.') : null,
   ];
   parts.traceStep.replaceChildren(...snapshot.filter(Boolean));
@@ -367,7 +385,7 @@ function renderPane() {
   const { state: s, parts } = G;
   const nodes = [];
   const expected = G.baseline ? s.level.twist_output : s.level.expected_output;
-  if (!parts.trace.open) {
+  if (!parts.trace.open && !R.isSatz(s.level)) {
     if (G.view === 'fail' && G.resp?.expected_output != null) {
       nodes.push(el('div', { class: 'term-cmp' },
         terminal(G.resp.actual_output || '(không có đầu ra)', { label: 'đầu ra thực tế', cls: 'is-bad' }),
@@ -462,6 +480,10 @@ function onFail(resp, { local = false } = {}) {
   R.setHintContext(s, resp.error_group);
   board.render(s, { errorRow: s.errorRow });
   board.flagError(s.errorRow);
+  if (R.isSatz(s.level) && !local) {
+    board.setErrorTile(resp.tile ?? null);
+    board.setPassedRows(resp.rows_passed || []);
+  }
   if (!local) sfx('bzzt');
   renderBar();
   renderCode();
@@ -503,12 +525,17 @@ async function onPass(resp) {
   renderActions();
   setStatus('pass');
   if (s.runs > 1) sfx('resolve');
-  const term = terminal('', { label: 'đầu ra', cls: 'is-ok' });
-  G.passTerm = term;
-  renderPane();
-  const out = term.querySelector('.term-out');
-  const text = resp.actual_output ?? s.level.expected_output;
-  await Promise.all([board.animateCompile(R.lines(s)), wait(260).then(() => typeInto(out, text))]);
+  if (R.isSatz(s.level)) {
+    renderPane();
+    await board.animateCompile(R.lines(s));
+  } else {
+    const term = terminal('', { label: 'đầu ra', cls: 'is-ok' });
+    G.passTerm = term;
+    renderPane();
+    const out = term.querySelector('.term-out');
+    const text = resp.actual_output ?? s.level.expected_output;
+    await Promise.all([board.animateCompile(R.lines(s)), wait(260).then(() => typeInto(out, text))]);
+  }
   if (G !== game) return;
   showResult();
   setScore(R.totals(levels, progress).score, { roll: true });
@@ -616,7 +643,7 @@ function showResult() {
       ...[['stars', `${r.stars}/3`], ['runs', r.runs], ['hints_used', r.hints], ['unused_distractors', r.unused], ['read_code', r.read ? `+${R.PREDICT_BONUS}` : '0'], ['level_score', r.score]].map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) })))),
     r.stars < 3 ? comment('Chơi lại để lấy thêm sao: đạt ngay lần chạy đầu, không dùng gợi ý.') : null,
     reviewResult(game),
-    teachBackPanel(game),
+    R.isSatz(s.level) ? null : teachBackPanel(game),
     el('div', { class: 'res-actions' },
       el('div', { class: 'res-keys' }, twistButton(game),
         next ? enterKey('Màn tiếp theo', () => openLevel(next.id), { id: 'rows-next' }) : enterKey('Chọn màn', openSelect, { id: 'rows-next' })),

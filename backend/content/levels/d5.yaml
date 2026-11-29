@@ -1,0 +1,60 @@
+# German sentence scene. Schema: see d1.yaml.
+id: d5
+kind: satz
+order: 5
+title: "Cuối tuần"
+title_en: "The weekend"
+concept: variables
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Có những phần phải đứng ở cuối câu."
+goal_en: "Build one German sentence on each row. Some parts have to go at the end of the sentence."
+practice: {replace: t15, with: t17}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi mong chờ cuối tuần."
+    goal_en: "I'm looking forward to the weekend."
+    target: "Ich freue mich auf das Wochenende."
+    verb: t2
+    check: {subj: ich, verb: freuen, pps: [{prep: auf, noun: Wochenende}]}
+  - goal: "Tôi gọi điện cho bà tôi."
+    goal_en: "I'm calling my grandma."
+    target: "Ich rufe meine Oma an."
+    verb: t8
+    check: {subj: ich, verb: anrufen, obj: {noun: Oma, det: poss}}
+  - goal: "Chúng tôi muốn đi xem phim."
+    goal_en: "We would like to go to the cinema."
+    target: "Wir möchten ins Kino gehen."
+    verb: t13
+    check: {subj: wir, verb: gehen, modal: möchten, pps: [{prep: in, noun: Kino}]}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "freue", w: 2, topic: functions, is_distractor: false}
+  - {id: t3, text: "mich", w: 1, topic: variables, is_distractor: false}
+  - {id: t4, text: "auf", w: 1, topic: conditions, is_distractor: false}
+  - {id: t5, text: "das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t6, text: "Wochenende", w: 3, topic: variables, is_distractor: false}
+  - {id: t7, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "rufe", w: 2, topic: functions, is_distractor: false}
+  - {id: t9, text: "meine", w: 2, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Oma", w: 1, topic: variables, is_distractor: false}
+  - {id: t11, text: "an", w: 1, topic: functions, is_distractor: false}
+  - {id: t12, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t13, text: "möchten", w: 2, topic: functions, is_distractor: false}
+  - {id: t14, text: "ins", w: 1, topic: conditions, is_distractor: false}
+  - {id: t15, text: "gehen", w: 2, topic: functions, is_distractor: false}
+  - {id: t16, text: "Kino", w: 2, topic: variables, is_distractor: false}
+  - {id: t17, text: "gehe", w: 2, topic: functions, is_distractor: true}
+  - {id: t18, text: "mir", w: 1, topic: variables, is_distractor: true}
+  - {id: t19, text: "dem", w: 1, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6]}
+  - {indent: 0, tokens: [t7, t8, t9, t10, t11]}
+  - {indent: 0, tokens: [t12, t13, t14, t16, t15]}
+hints:
+  - "Màn này có ba kiểu câu: động từ phản thân (sich freuen), động từ tách (anrufen) và động từ khuyết thiếu (möchten)."
+  - "Động từ tách để phần an ở cuối câu. Sau möchten, động từ chính ở dạng nguyên mẫu và đứng cuối câu."
+  - "sich freuen auf + Akkusativ: Ich freue mich auf das Wochenende. Oma là die, nên meine Oma."
+hints_en:
+  - "This level has three sentence types: a reflexive verb (sich freuen), a separable verb (anrufen) and a modal verb (möchten)."
+  - "A separable verb puts its an at the end. After möchten, the main verb stays in the infinitive at the end."
+  - "sich freuen auf + accusative: Ich freue mich auf das Wochenende. Oma is die, so meine Oma."

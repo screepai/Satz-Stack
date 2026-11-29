@@ -1,0 +1,59 @@
+# German sentence scene. Schema: see d1.yaml.
+id: d2
+kind: satz
+order: 2
+title: "Ở đâu?"
+title_en: "Where are you?"
+concept: conditions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức nói ai đang ở đâu."
+goal_en: "Build one German sentence on each row that says where someone is."
+practice: {replace: t4, with: t16}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi đang ở trường."
+    goal_en: "I'm at school."
+    target: "Ich bin in der Schule."
+    verb: t2
+    check: {subj: ich, verb: sein, pps: [{prep: in, noun: Schule}]}
+  - goal: "Bà tôi sống ở thành phố."
+    goal_en: "My grandma lives in the city."
+    target: "Meine Oma wohnt in der Stadt."
+    verb: t8
+    check: {subj: {noun: Oma, det: poss}, verb: wohnen, pps: [{prep: in, noun: Stadt}]}
+  - goal: "Chúng tôi đang ở công viên."
+    goal_en: "We are in the park."
+    target: "Wir sind im Park."
+    verb: t13
+    check: {subj: wir, verb: sein, pps: [{prep: in, noun: Park}]}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "bin", w: 1, topic: functions, is_distractor: false}
+  - {id: t3, text: "in", w: 1, topic: conditions, is_distractor: false}
+  - {id: t4, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t5, text: "Schule", w: 2, topic: variables, is_distractor: false}
+  - {id: t6, text: "Meine", w: 2, topic: syntax, is_distractor: false}
+  - {id: t7, text: "Oma", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "wohnt", w: 2, topic: functions, is_distractor: false}
+  - {id: t9, text: "in", w: 1, topic: conditions, is_distractor: false}
+  - {id: t10, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t11, text: "Stadt", w: 2, topic: variables, is_distractor: false}
+  - {id: t12, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t13, text: "sind", w: 2, topic: functions, is_distractor: false}
+  - {id: t14, text: "im", w: 1, topic: conditions, is_distractor: false}
+  - {id: t15, text: "Park", w: 2, topic: variables, is_distractor: false}
+  - {id: t16, text: "die", w: 1, topic: syntax, is_distractor: true}
+  - {id: t17, text: "ins", w: 1, topic: conditions, is_distractor: true}
+  - {id: t18, text: "den", w: 1, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5]}
+  - {indent: 0, tokens: [t6, t7, t8, t9, t10, t11]}
+  - {indent: 0, tokens: [t12, t13, t14, t15]}
+hints:
+  - "Câu hỏi wo? (ở đâu) dùng Dativ sau in, an, auf."
+  - "Dativ: der thành dem, die thành der, das thành dem. in + dem viết gọn thành im."
+  - "Schule và Stadt là die, nên in der; Park là der, nên im Park. Meine Oma là chủ ngữ, ở Nominativ."
+hints_en:
+  - "The question wo? (where) takes the dative after in, an, auf."
+  - "Dative: der becomes dem, die becomes der, das becomes dem. in + dem is shortened to im."
+  - "Schule and Stadt are die, so in der; Park is der, so im Park. Meine Oma is the subject, in the nominative."

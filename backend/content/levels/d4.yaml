@@ -1,0 +1,60 @@
+# German sentence scene. Schema: see d1.yaml.
+id: d4
+kind: satz
+order: 4
+title: "Quà sinh nhật"
+title_en: "Birthday presents"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Chú ý ai là người nhận: người nhận ở Dativ."
+goal_en: "Build one German sentence on each row. Watch who receives something: the receiver is in the dative."
+practice: {replace: t10, with: t17}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi tặng mẹ tôi một quyển sách."
+    goal_en: "I'm giving my mother a book."
+    target: "Ich schenke meiner Mutter ein Buch."
+    verb: t2
+    check: {subj: ich, verb: schenken, obj: {noun: Mutter, det: poss}, obj2: {noun: Buch, det: indef}}
+  - goal: "Anh ấy giúp người hàng xóm."
+    goal_en: "He helps the neighbour."
+    target: "Er hilft dem Nachbarn."
+    verb: t8
+    check: {subj: er, verb: helfen, obj: {noun: Nachbar, det: def}}
+  - goal: "Cô ấy cảm ơn tôi vì món quà."
+    goal_en: "She thanks me for the present."
+    target: "Sie dankt mir für das Geschenk."
+    verb: t12
+    check: {subj: sie, verb: danken, obj: mir, pps: [{prep: für, noun: Geschenk}]}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "schenke", w: 2, topic: functions, is_distractor: false}
+  - {id: t3, text: "meiner", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Mutter", w: 2, topic: variables, is_distractor: false}
+  - {id: t5, text: "ein", w: 1, topic: syntax, is_distractor: false}
+  - {id: t6, text: "Buch", w: 2, topic: variables, is_distractor: false}
+  - {id: t7, text: "Er", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "hilft", w: 2, topic: functions, is_distractor: false}
+  - {id: t9, text: "dem", w: 1, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Nachbarn", w: 3, topic: variables, is_distractor: false}
+  - {id: t11, text: "Sie", w: 1, topic: variables, is_distractor: false}
+  - {id: t12, text: "dankt", w: 2, topic: functions, is_distractor: false}
+  - {id: t13, text: "mir", w: 1, topic: variables, is_distractor: false}
+  - {id: t14, text: "für", w: 1, topic: conditions, is_distractor: false}
+  - {id: t15, text: "das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t16, text: "Geschenk", w: 3, topic: variables, is_distractor: false}
+  - {id: t17, text: "Nachbar", w: 2, topic: variables, is_distractor: true}
+  - {id: t18, text: "meine", w: 2, topic: syntax, is_distractor: true}
+  - {id: t19, text: "mich", w: 1, topic: variables, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6]}
+  - {indent: 0, tokens: [t7, t8, t9, t10]}
+  - {indent: 0, tokens: [t11, t12, t13, t14, t15, t16]}
+hints:
+  - "Người nhận (tặng ai, giúp ai, cảm ơn ai) ở Dativ; vật được tặng ở Akkusativ."
+  - "helfen và danken luôn cần Dativ. Một số danh từ giống đực thêm -n ở Dativ: dem Nachbarn."
+  - "Mutter là die, nên meiner Mutter; Buch là das, nên ein Buch; ich ở Dativ là mir."
+hints_en:
+  - "The receiver (give to whom, help whom, thank whom) is in the dative; the thing given is in the accusative."
+  - "helfen and danken always take the dative. Some masculine nouns add -n in the dative: dem Nachbarn."
+  - "Mutter is die, so meiner Mutter; Buch is das, so ein Buch; ich in the dative is mir."

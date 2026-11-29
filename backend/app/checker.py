@@ -91,6 +91,32 @@ MESSAGES = {
 }
 
 
+RULE_MESSAGES = {
+    "preposition": ("'{verb}' cần một giới từ đi kèm. Giới từ nào?",
+                    "'{verb}' needs a preposition. Which one?"),
+    "article": ("'{noun}' cần một mạo từ đứng trước.", "'{noun}' needs an article in front of it."),
+    "reflexive": ("'sich {verb}' cần một đại từ phản thân.", "'sich {verb}' needs a reflexive pronoun."),
+    "particle": ("'{verb}' là động từ tách: còn thiếu một phần ở cuối câu.",
+                 "'{verb}' is a separable verb: a part is missing at the end of the sentence."),
+    "goal": ("Câu chưa nói đủ ý của hàng này.", "The sentence doesn't say everything this row asks for yet."),
+    "wrong_preposition": ("'{verb}' không đi với '{got}'.", "'{verb}' doesn't go with '{got}'."),
+    "fixed_case": ("'{verb} {prep}' đi với {case_vi}: hãy xem lại '{got}'.",
+                   "'{verb} {prep}' takes the {case_en}: check '{got}' again."),
+    "pp_case": ("Sau '{prep}' ở đây cần {case_vi}: hãy xem lại '{got}'.",
+                "After '{prep}' here you need the {case_en}: check '{got}' again."),
+    "object_case": ("'{verb}' cần {case_vi}: hãy xem lại '{got}'.",
+                    "'{verb}' takes the {case_en}: check '{got}' again."),
+    "subject_case": ("Chủ ngữ phải ở {case_vi}: hãy xem lại '{got}'.",
+                     "The subject must be in the {case_en}: check '{got}' again."),
+    "wrong_article": ("'{noun}' là {gender_vi}: hãy xem lại '{got}'.",
+                      "'{noun}' is {gender_en}: check '{got}' again."),
+    "wrong_conjugation": ("Động từ chưa hợp với chủ ngữ '{subj}': hãy xem lại '{got}'.",
+                          "The verb doesn't match the subject '{subj}': check '{got}' again."),
+    "infinitive": ("Sau động từ khuyết thiếu, động từ chính ở dạng nguyên mẫu: hãy xem lại '{got}'.",
+                   "After a modal verb, the main verb stays in the infinitive: check '{got}' again."),
+}
+
+
 @dataclass(frozen=True)
 class Issue:
     group: str
@@ -99,17 +125,19 @@ class Issue:
     _template: str = field(default="wrong_meaning", repr=False)
     _values: dict = field(default_factory=dict, repr=False)
 
-    def message(self, lang: str = "vi") -> str:
+    def message(self, lang: str = "vi", reveal: bool = True) -> str:
         values = dict(self._values, expected=self.expected)
         if "case" in values:
             values["case_vi"], values["case_en"] = CASES[values["case"]]
         if "gender" in values:
             values["gender_vi"], values["gender_en"] = GENDERS[values["gender"]]
-        vi, en = MESSAGES[self._template]
+        vi, en = (RULE_MESSAGES.get(self._template, MESSAGES[self._template])
+                  if not reveal else MESSAGES[self._template])
         return tr(vi, en, resolve(lang)).format(**values)
 
-    def to_dict(self, lang: str = "vi") -> dict:
-        return {"group": self.group, "tile": self.tile, "expected": self.expected, "message": self.message(lang)}
+    def to_dict(self, lang: str = "vi", reveal: bool = True) -> dict:
+        return {"group": self.group, "tile": self.tile, "expected": self.expected,
+                "message": self.message(lang, reveal)}
 
 
 @dataclass(frozen=True)
@@ -133,16 +161,16 @@ class CheckResult:
     issues: list[Issue]
     phrases: list[Phrase]
 
-    def message(self, lang: str = "vi") -> str:
+    def message(self, lang: str = "vi", reveal: bool = True) -> str:
         if self.issues:
-            return self.issues[0].message(lang)
+            return self.issues[0].message(lang, reveal)
         return tr("Chính xác! Câu đúng ngữ pháp và đúng ý.",
                   "Correct! The sentence is grammatical and says the right thing.", resolve(lang))
 
-    def to_dict(self, lang: str = "vi") -> dict:
+    def to_dict(self, lang: str = "vi", reveal: bool = True) -> dict:
         return {"passed": self.ok, "error_group": self.error_group, "tile": self.tile,
-                "expected": self.expected, "message": self.message(lang),
-                "issues": [issue.to_dict(lang) for issue in self.issues],
+                "expected": self.expected, "message": self.message(lang, reveal),
+                "issues": [issue.to_dict(lang, reveal) for issue in self.issues],
                 "phrases": [asdict(phrase) for phrase in self.phrases]}
 
 
@@ -496,6 +524,15 @@ def _goal_issues(goal, choices, main, modal, finite_index, frame, lex):
     return issues
 
 
+def _goal_frames(verb, goal):
+    """A goal that names a preposition the verb fixes (freuen auf) selects that frame, so a wrong case
+    cannot slip through as a free place adjunct under another frame (freuen über)."""
+    frames = verb["frames"] or [{}]
+    wanted = {spec.get("prep") for spec in (goal or {}).get("pps", [])} - {None}
+    fixed = [f for f in frames if wanted & {pp.get("prep") for pp in f.get("pps", [])}]
+    return fixed or frames
+
+
 def _analyses(tokens, lex, goal):
     for finite_index, surface in enumerate(tokens):
         for finite_lemma in lex.verb_forms.get(surface.casefold(), ()):
@@ -543,7 +580,8 @@ def _analyses(tokens, lex, goal):
                         if end_index is not None and end_index != len(tokens) - 1:
                             common.append(_issue("verb_position", end_index, None, "end", got=tokens[end_index]))
                     if infinitive_index is not None and tokens[infinitive_index].casefold() != main_lemma.casefold():
-                        common.append(_issue("wrong_conjugation", infinitive_index, main_lemma, "infinitive"))
+                        common.append(_issue("wrong_conjugation", infinitive_index, main_lemma, "infinitive",
+                                             got=tokens[infinitive_index]))
                     subjects = [(i, choice) for i, node in enumerate(nodes) if node.kind == "np"
                                 for choice in _np_choices(node, "nom", "subject", main_lemma, tokens, lex)]
                     if not subjects:
@@ -556,7 +594,7 @@ def _analyses(tokens, lex, goal):
                             label = " ".join(tokens[subject.phrase.start:subject.phrase.end]) or "ich"
                             agreement.append(_issue("wrong_conjugation", finite_index, expected,
                                                     subj=label, got=surface))
-                        for frame in main["frames"] or [{}]:
+                        for frame in _goal_frames(main, goal):
                             errors, choices = _assign(nodes, subject_index, subject, frame, main, tokens, lex, goal)
                             choices = ([subject] if subject_index >= 0 else []) + choices
                             errors = common + subject.issues + agreement + errors

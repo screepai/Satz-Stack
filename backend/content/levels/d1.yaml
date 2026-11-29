@@ -1,0 +1,63 @@
+# German sentence scene. Schema: see docs/deutsch-plan.md section 3.
+# kind: satz -> each board row is one sentence, checked by app/checker.py against sentences[i].check.
+# sentences[i].verb is the token id of the verb given to the learner: it starts in row i and cannot leave it.
+# Word classes use the colour slots: verbs functions, nouns/pronouns variables, prepositions conditions,
+# articles and everything else syntax (neutral). Colours never encode gender.
+id: d1
+kind: satz
+order: 1
+title: "Ở trạm xe buýt"
+title_en: "At the bus stop"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Động từ đã có sẵn; hãy thêm giới từ, mạo từ và danh từ."
+goal_en: "Build one German sentence on each row. The verb is already there; add the preposition, article and noun."
+practice: {replace: t4, with: t16}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi đang đợi xe buýt."
+    goal_en: "I'm waiting for the bus."
+    target: "Ich warte auf den Bus."
+    verb: t2
+    check: {subj: ich, verb: warten, pps: [{prep: auf, noun: Bus}]}
+  - goal: "Anh ấy đang nghĩ về kỳ thi."
+    goal_en: "He is thinking about the exam."
+    target: "Er denkt an die Prüfung."
+    verb: t7
+    check: {subj: er, verb: denken, pps: [{prep: an, noun: Prüfung}]}
+  - goal: "Chúng tôi nói chuyện với cô giáo."
+    goal_en: "We are talking to the teacher."
+    target: "Wir sprechen mit der Lehrerin."
+    verb: t12
+    check: {subj: wir, verb: sprechen, pps: [{prep: mit, noun: Lehrerin}]}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "warte", w: 2, topic: functions, is_distractor: false}
+  - {id: t3, text: "auf", w: 1, topic: conditions, is_distractor: false}
+  - {id: t4, text: "den", w: 1, topic: syntax, is_distractor: false}
+  - {id: t5, text: "Bus", w: 1, topic: variables, is_distractor: false}
+  - {id: t6, text: "Er", w: 1, topic: variables, is_distractor: false}
+  - {id: t7, text: "denkt", w: 2, topic: functions, is_distractor: false}
+  - {id: t8, text: "an", w: 1, topic: conditions, is_distractor: false}
+  - {id: t9, text: "die", w: 1, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Prüfung", w: 2, topic: variables, is_distractor: false}
+  - {id: t11, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t12, text: "sprechen", w: 3, topic: functions, is_distractor: false}
+  - {id: t13, text: "mit", w: 1, topic: conditions, is_distractor: false}
+  - {id: t14, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t15, text: "Lehrerin", w: 3, topic: variables, is_distractor: false}
+  - {id: t16, text: "dem", w: 1, topic: syntax, is_distractor: true}
+  - {id: t17, text: "für", w: 1, topic: conditions, is_distractor: true}
+  - {id: t18, text: "zu", w: 1, topic: conditions, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5]}
+  - {indent: 0, tokens: [t6, t7, t8, t9, t10]}
+  - {indent: 0, tokens: [t11, t12, t13, t14, t15]}
+hints:
+  - "Nhiều động từ tiếng Đức luôn đi với một giới từ cố định: warten auf, denken an, sprechen mit."
+  - "Giới từ quyết định cách: auf và an trong hai động từ này đi với Akkusativ, còn mit luôn đi với Dativ."
+  - "Bus là der, Prüfung là die, Lehrerin là die. Akkusativ của der là den; Dativ của die là der."
+hints_en:
+  - "Many German verbs always come with a fixed preposition: warten auf, denken an, sprechen mit."
+  - "The preposition decides the case: auf and an with these two verbs take the accusative, and mit always takes the dative."
+  - "Bus is der, Prüfung is die, Lehrerin is die. The accusative of der is den; the dative of die is der."

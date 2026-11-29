@@ -1,0 +1,60 @@
+# German sentence scene. Schema: see d1.yaml.
+id: d3
+kind: satz
+order: 3
+title: "Đi đâu?"
+title_en: "Where to?"
+concept: loops
+goal: "Ghép mỗi hàng thành một câu tiếng Đức nói ai đi đâu. Chú ý: động từ chia luôn đứng thứ hai."
+goal_en: "Build one German sentence on each row that says where someone is going. Remember: the conjugated verb is always second."
+practice: {replace: t9, with: t17}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi đi đến trường."
+    goal_en: "I'm going to school."
+    target: "Ich gehe in die Schule."
+    verb: t2
+    check: {subj: ich, verb: gehen, pps: [{prep: in, noun: Schule}]}
+  - goal: "Hôm nay chúng tôi đi xem phim."
+    goal_en: "Today we're going to the cinema."
+    target: "Heute gehen wir ins Kino."
+    verb: t7
+    check: {subj: wir, verb: gehen, adverbs: [heute], pps: [{prep: in, noun: Kino}]}
+  - goal: "Anh ấy đi tàu về nhà."
+    goal_en: "He takes the train home."
+    target: "Er fährt mit dem Zug nach Hause."
+    verb: t12
+    check: {subj: er, verb: fahren, pps: [{prep: mit, noun: Zug}, {phrase: "nach Hause"}]}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "gehe", w: 2, topic: functions, is_distractor: false}
+  - {id: t3, text: "in", w: 1, topic: conditions, is_distractor: false}
+  - {id: t4, text: "die", w: 1, topic: syntax, is_distractor: false}
+  - {id: t5, text: "Schule", w: 2, topic: variables, is_distractor: false}
+  - {id: t6, text: "Heute", w: 2, topic: syntax, is_distractor: false}
+  - {id: t7, text: "gehen", w: 2, topic: functions, is_distractor: false}
+  - {id: t8, text: "wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t9, text: "ins", w: 1, topic: conditions, is_distractor: false}
+  - {id: t10, text: "Kino", w: 2, topic: variables, is_distractor: false}
+  - {id: t11, text: "Er", w: 1, topic: variables, is_distractor: false}
+  - {id: t12, text: "fährt", w: 2, topic: functions, is_distractor: false}
+  - {id: t13, text: "mit", w: 1, topic: conditions, is_distractor: false}
+  - {id: t14, text: "dem", w: 1, topic: syntax, is_distractor: false}
+  - {id: t15, text: "Zug", w: 1, topic: variables, is_distractor: false}
+  - {id: t16, text: "nach Hause", w: 3, topic: conditions, is_distractor: false}
+  - {id: t17, text: "im", w: 1, topic: conditions, is_distractor: true}
+  - {id: t18, text: "der", w: 1, topic: syntax, is_distractor: true}
+  - {id: t19, text: "den", w: 1, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5]}
+  - {indent: 0, tokens: [t6, t7, t8, t9, t10]}
+  - {indent: 0, tokens: [t11, t12, t13, t14, t15, t16]}
+hints:
+  - "Câu hỏi wohin? (đi đâu) dùng Akkusativ sau in, an, auf."
+  - "Akkusativ: die vẫn là die, das vẫn là das. in + das viết gọn thành ins. mit luôn đi với Dativ."
+  - "Động từ chia luôn đứng thứ hai: Heute gehen wir, không phải Heute wir gehen. Zug là der, nên mit dem Zug."
+hints_en:
+  - "The question wohin? (where to) takes the accusative after in, an, auf."
+  - "Accusative: die stays die, das stays das. in + das is shortened to ins. mit always takes the dative."
+  - "The conjugated verb is always second: Heute gehen wir, not Heute wir gehen. Zug is der, so mit dem Zug."

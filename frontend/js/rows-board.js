@@ -51,7 +51,7 @@ export class RowsBoard {
     this.socks = [];
     this.gut = [];
     this.hl = [];
-    const ic = state.level.indent_cols ?? 2;
+    const ic = R.isSatz(state.level) ? 0 : (state.level.indent_cols ?? 2);
     if (ic > 0) {
       const cap = el('span', { class: 'indent-cap', 'aria-hidden': 'true', text: 'thụt lề' });
       cap.style.gridRow = '1';
@@ -81,6 +81,7 @@ export class RowsBoard {
       const k = keycap({ tag: 'button', topic: t.topic === 'syntax' ? 'neutral' : t.topic, legend: t.text, legendClass: 'legend legend-c', cls: 'rk' });
       k.type = 'button';
       k.dataset.id = t.id;
+      if (t.pinned) k.classList.add('is-pinned');
       k.style.setProperty('--w', t.w);
       k.style.setProperty('--ch', [...t.text].length);
       k.firstElementChild.append(el('i', { class: 'flash', 'aria-hidden': 'true' }));
@@ -105,7 +106,9 @@ export class RowsBoard {
         k.style.gridRow = String(p.row + 1);
         k.style.gridColumn = `${p.col + 2} / span ${t.w}`;
         if (k.parentElement !== this.boardEl) this.boardEl.append(k);
-        k.setAttribute('aria-label', `Mảnh ${t.text}, hàng ${p.row + 1}, cột ${p.col + 1}. Chạm để trả về khay.`);
+        k.setAttribute('aria-label', t.pinned
+          ? `Mảnh ${t.text}, hàng ${p.row + 1}, cột ${p.col + 1}, động từ của hàng ${t.pinned.row + 1}, chỉ di chuyển trong hàng`
+          : `Mảnh ${t.text}, hàng ${p.row + 1}, cột ${p.col + 1}. Chạm để trả về khay.`);
       } else {
         k.classList.remove('on-board');
         k.style.gridRow = '';
@@ -129,9 +132,20 @@ export class RowsBoard {
     this.paintKb();
   }
 
+  /** Satz feedback: rows that passed get the ok tint; null/[] clears. */
+  setPassedRows(rows = []) {
+    this.hl.forEach((h, r) => h.classList.toggle('ok', rows.includes(r)));
+    this.gut.forEach((g, r) => g.classList.toggle('ok', rows.includes(r)));
+  }
+
   setErrorRow(row, cls = 'err') {
     this.hl.forEach((h, r) => { h.classList.toggle('err', r === row && cls === 'err'); });
     this.gut.forEach((g, r) => { g.classList.toggle('err', r === row && cls === 'err'); });
+  }
+
+  /** Satz feedback: mark the single wrong tile (null clears it). */
+  setErrorTile(id) {
+    for (const [tid, k] of Object.entries(this.els)) k.classList.toggle('is-err', tid === id);
   }
 
   setTraceRow(row) {
@@ -151,7 +165,9 @@ export class RowsBoard {
     if (c == null) {
       this.shake();
       sfx('nope');
-      this.h.onHint?.('Không đặt được mảnh ở vị trí này: hàng đã có mảnh, hoặc mảnh đầu tiên phải nằm trong 3 cột đầu.');
+      this.h.onHint?.(R.isSatz(s.level)
+        ? 'Không đặt được mảnh ở vị trí này: ô đã có mảnh, hoặc động từ chỉ di chuyển trong hàng của nó.'
+        : 'Không đặt được mảnh ở vị trí này: hàng đã có mảnh, hoặc mảnh đầu tiên phải nằm trong 3 cột đầu.');
       return false;
     }
     this.place(id, row, c);
@@ -187,7 +203,7 @@ export class RowsBoard {
 
   onKeyboardActivate(id) {
     const s = this.h.getState();
-    if (s.placed[id]) return this.remove(id);
+    if (s.placed[id]) return R.isPinned(s, id) ? undefined : this.remove(id);
     this.select(this.selected === id ? null : id);
     if (this.selected) this.boardEl.focus();
   }
@@ -205,7 +221,7 @@ export class RowsBoard {
       e.preventDefault();
       if (this.selected) return void this.tryPlace(this.selected, this.kb.r, this.kb.c);
       const hit = R.rowTokens(s, this.kb.r).find((t) => this.kb.c >= t.col && this.kb.c < t.col + t.w);
-      if (hit) this.remove(hit.id);
+      if (hit && !R.isPinned(s, hit.id)) this.remove(hit.id);
     } else if (e.key === 'Escape' && this.selected) {
       this.select(null);
     }
@@ -284,8 +300,8 @@ export class RowsBoard {
         d.target = { row, col: c };
         this.showPreview(d.id, row, c);
       }
-    } else if (overTray) d.target = { tray: true };
-    this.ghost.classList.toggle('bad', !d.target && !overTray);
+    } else if (overTray && !R.isPinned(s, d.id)) d.target = { tray: true };
+    this.ghost.classList.toggle('bad', !d.target && !(overTray && !R.isPinned(s, d.id)));
   }
 
   showPreview(id, row, col) {
@@ -374,7 +390,7 @@ export class RowsBoard {
       d.k.classList.remove('dragging');
       if (cancelled) return;
       // tap: board token returns to the tray, tray token toggles selection
-      if (d.fromBoard) this.remove(d.id);
+      if (d.fromBoard) { if (!R.isPinned(this.h.getState(), d.id)) this.remove(d.id); }
       else this.select(this.selected === d.id ? null : d.id);
     }
   }

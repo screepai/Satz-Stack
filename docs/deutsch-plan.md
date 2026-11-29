@@ -1,6 +1,16 @@
 # German version: plan (draft)
 
-Status: step 1 (checker + starter lexicon) built and tested, 2026-11-29. Steps 2 to 5 not started.
+Status (2026-11-29): steps 1 and 2 built and tested. Steps 3 to 5 not started.
+
+Step 2 ships five sentence scenes, `backend/content/levels/d1.yaml` to `d5.yaml` (`kind: satz`). Syntax Rows
+now lists only these scenes; the Python levels r1–r5 stay reachable by id until step 5 removes them. A run
+checks each row against its sentence goal and reports the first failing row and tile with a rule-only
+message ("'warten auf' takes the accusative: check 'dem' again"), so the right form is not given away.
+The verb starts in its row and can move only along that row. The trace panel shows the sentence breakdown.
+Prediction, twist and teach-back are hidden and return 422 for German scenes. Tests: `tests/test_satz.py`.
+
+Known gaps after step 2: Misaki's chat still opens and recommends the Python levels (step 4); the level
+result receipt still shows Python-era fields such as `read_code`; the header still says "Syntax Rows".
 
 Step 1 ships `backend/app/checker.py` (`check_sentence(tokens, goal)`), `backend/app/lexicon.py`, the
 lexicon in `backend/content/lexicon/` (98 nouns, 48 verbs, 22 prepositions, 14 adverbs, contractions
