@@ -1,0 +1,181 @@
+"""Validated, cached vocabulary for the deterministic sentence checker."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+
+
+class LexiconError(ValueError):
+    """Invalid authored vocabulary (including an unknown sentence tile)."""
+
+
+@dataclass(frozen=True)
+class Noun:
+    lemma: str
+    gender: str
+    plural: str | None
+    oblique: str | None = None
+    mass: bool = False
+
+    @property
+    def dative_plural(self) -> str | None:
+        if self.plural is None:
+            return None
+        return self.plural if self.plural.endswith(("n", "s")) else self.plural + "n"
+
+    def form(self, case: str, number: str = "sg") -> str:
+        if number == "pl":
+            return self.dative_plural if case == "dat" else self.plural
+        return self.oblique if case != "nom" and self.oblique else self.lemma
+
+
+@dataclass(frozen=True)
+class Lexicon:
+    nouns: dict[str, Noun]
+    verbs: dict[str, dict]
+    prepositions: dict[str, dict]
+    roles: dict[str, dict]
+    contractions: dict[str, dict]
+    phrases: dict[str, dict]
+    adverbs: dict[str, dict]
+    noun_forms: dict[str, tuple[tuple[Noun, str], ...]]
+    verb_forms: dict[str, tuple[str, ...]]
+
+
+DEFAULT_PATH = Path(__file__).resolve().parents[1] / "content" / "lexicon"
+
+
+def _require(condition: bool, where: str, problem: str) -> None:
+    if not condition:
+        raise LexiconError(f"{where}: {problem}")
+
+
+def _text(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _entries(data: dict, key: str, where: str, field: str = "lemma") -> dict:
+    rows = data.get(key)
+    _require(isinstance(rows, list), where, f"{key} must be a list")
+    result = {}
+    for index, row in enumerate(rows):
+        loc = f"{where}.{key}[{index}]"
+        _require(isinstance(row, dict), loc, "entry must be a mapping")
+        _require(_text(row.get(field)), loc, f"{field} must be a non-empty string")
+        name = row[field]
+        _require(name not in result, loc, f"duplicate {field} {name!r}")
+        result[name] = row
+    return result
+
+
+@lru_cache(maxsize=None)
+def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
+    """Load each directory once; an explicit directory supports authoring tests."""
+    path = Path(path)
+    documents = {}
+    for name in ("nouns", "verbs", "words"):
+        source = path / f"{name}.yaml"
+        try:
+            data = yaml.safe_load(source.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, yaml.YAMLError) as exc:
+            raise LexiconError(f"{source}: {exc}") from exc
+        _require(isinstance(data, dict), str(source), "root must be a mapping")
+        documents[name] = data
+
+    raw_nouns = _entries(documents["nouns"], "nouns", "nouns.yaml")
+    verbs = _entries(documents["verbs"], "verbs", "verbs.yaml")
+    words = documents["words"]
+    preps = _entries(words, "prepositions", "words.yaml")
+    contractions = _entries(words, "contractions", "words.yaml", "form")
+    phrases = _entries(words, "phrases", "words.yaml", "form")
+    adverbs = _entries(words, "adverbs", "words.yaml")
+    nouns = {}
+    for lemma, row in raw_nouns.items():
+        loc = f"nouns.yaml: {lemma}"
+        _require(lemma[0].isupper(), loc, "noun lemma must be capitalised")
+        _require(row.get("gender") in ("m", "f", "n"), loc, "gender must be m, f or n")
+        _require("plural" in row and (row["plural"] is None or _text(row["plural"])),
+                 loc, "plural must be a string or null")
+        for field in ("plural", "oblique"):
+            if row.get(field) is not None:
+                _require(_text(row[field]) and row[field][0].isupper(), loc,
+                         f"{field} must be a capitalised string")
+        _require("oblique" not in row or _text(row["oblique"]), loc, "oblique must be a string")
+        _require("mass" not in row or type(row["mass"]) is bool, loc, "mass must be boolean")
+        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False))
+
+    for lemma, row in preps.items():
+        _require(row.get("case") in ("akk", "dat", "wechsel"), f"words.yaml: {lemma}",
+                 "preposition case must be akk, dat or wechsel")
+    roles = words.get("roles")
+    _require(isinstance(roles, dict), "words.yaml", "roles must be a mapping")
+    for role, case in (("place", "dat"), ("direction", "akk")):
+        row = roles.get(role)
+        loc = f"words.yaml.roles.{role}"
+        _require(isinstance(row, dict), loc, "role must be a mapping")
+        _require(row.get("wechsel") == case, loc, f"wechsel must be {case}")
+        _require(isinstance(row.get("also"), list), loc, "also must be a list")
+        _require(all(_text(p) and p in preps for p in row["also"]), loc, "also refers to an unknown prep")
+    for form, row in contractions.items():
+        _require(_text(row.get("prep")) and row["prep"] in preps, f"words.yaml: {form}",
+                 "contraction refers to an unknown prep")
+        _require(row.get("article") in ("der", "die", "das", "den", "dem"), f"words.yaml: {form}",
+                 "contraction must contain a definite article")
+    for form, row in phrases.items():
+        _require(_text(row.get("role")) and row["role"] in roles, f"words.yaml: {form}", "unknown phrase role")
+
+    for lemma, row in verbs.items():
+        loc = f"verbs.yaml: {lemma}"
+        forms = row.get("present")
+        _require(isinstance(forms, list) and len(forms) == 6 and all(_text(f) for f in forms),
+                 loc, "present must contain exactly six non-empty forms")
+        for flag in ("modal", "motion"):
+            _require(flag not in row or type(row[flag]) is bool, loc, f"{flag} must be boolean")
+        _require("particle" not in row or _text(row["particle"]), loc, "particle must be a string")
+        _require("reflexive" not in row or row["reflexive"] in ("akk", "dat"), loc,
+                 "reflexive must be akk or dat")
+        _require(isinstance(row.get("frames"), list), loc, "frames must be a list")
+        for index, frame in enumerate(row["frames"]):
+            here = f"{loc}.frames[{index}]"
+            _require(isinstance(frame, dict), here, "frame must be a mapping")
+            _require(not (frame.keys() - {"obj", "obj2", "pps"}), here, "unknown frame field")
+            if "obj" in frame:
+                _require(frame["obj"] in ("akk", "dat"), here, "obj must be akk or dat")
+            if "obj2" in frame:
+                _require(frame["obj2"] == "akk" and frame.get("obj") == "dat", here,
+                         "obj2 requires obj: dat and obj2: akk")
+            _require(isinstance(frame.get("pps", []), list), here, "pps must be a list")
+            for pp in frame.get("pps", []):
+                _require(isinstance(pp, dict), here, "pp must be a mapping")
+                if "role" in pp:
+                    _require(set(pp) == {"role"} and _text(pp["role"]) and pp["role"] in roles,
+                             here, "invalid pp role")
+                else:
+                    _require(set(pp) == {"prep", "case"} and _text(pp.get("prep"))
+                             and pp["prep"] in preps and pp.get("case") in ("akk", "dat"),
+                             here, "pp needs a known prep and case akk or dat")
+                    prep_case = preps[pp["prep"]]["case"]
+                    _require(prep_case == "wechsel" or prep_case == pp["case"], here,
+                             "pp case contradicts its preposition")
+
+    noun_forms = {}
+    for noun in nouns.values():
+        for number in ("sg", "pl"):
+            if number == "pl" and noun.plural is None:
+                continue
+            for case in ("nom", "akk", "dat"):
+                reading = (noun, number)
+                bucket = noun_forms.setdefault(noun.form(case, number), [])
+                if reading not in bucket:
+                    bucket.append(reading)
+    verb_forms = {}
+    for lemma, row in verbs.items():
+        for form in dict.fromkeys([lemma, *row["present"]]):
+            verb_forms.setdefault(form.casefold(), []).append(lemma)
+    return Lexicon(nouns, verbs, preps, roles, contractions,
+                   {form.casefold(): row for form, row in phrases.items()}, adverbs,
+                   {k: tuple(v) for k, v in noun_forms.items()},
+                   {k: tuple(v) for k, v in verb_forms.items()})

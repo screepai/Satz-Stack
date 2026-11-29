@@ -1,0 +1,68 @@
+# Closed word classes the checker needs besides nouns and verbs. Articles, possessives and pronouns are
+# declension tables in backend/app/checker.py, not data.
+#
+# prepositions.case: akk | dat | wechsel (two-way: wo? -> Dat., wohin? -> Akk.)
+prepositions:
+  - {lemma: für, case: akk, vi: "cho, vì"}
+  - {lemma: durch, case: akk, vi: "xuyên qua"}
+  - {lemma: gegen, case: akk, vi: "chống lại, khoảng (giờ)"}
+  - {lemma: ohne, case: akk, vi: "không có"}
+  - {lemma: um, case: akk, vi: "quanh, lúc (giờ)"}
+  - {lemma: mit, case: dat, vi: "với, bằng"}
+  - {lemma: nach, case: dat, vi: "sau, đến (nơi)"}
+  - {lemma: bei, case: dat, vi: "ở chỗ, ở nhà (ai)"}
+  - {lemma: seit, case: dat, vi: "từ khi"}
+  - {lemma: von, case: dat, vi: "từ, của"}
+  - {lemma: zu, case: dat, vi: "đến"}
+  - {lemma: aus, case: dat, vi: "từ (trong ra)"}
+  - {lemma: gegenüber, case: dat, vi: "đối diện"}
+  - {lemma: in, case: wechsel, vi: "trong, vào"}
+  - {lemma: an, case: wechsel, vi: "ở cạnh, sát"}
+  - {lemma: auf, case: wechsel, vi: "trên (mặt)"}
+  - {lemma: über, case: wechsel, vi: "phía trên, về"}
+  - {lemma: unter, case: wechsel, vi: "dưới"}
+  - {lemma: vor, case: wechsel, vi: "trước"}
+  - {lemma: hinter, case: wechsel, vi: "sau"}
+  - {lemma: neben, case: wechsel, vi: "bên cạnh"}
+  - {lemma: zwischen, case: wechsel, vi: "giữa"}
+
+# Which prepositions can fill a {role: place} or {role: direction} frame slot.
+# place:     wo?    two-way prepositions with the dative, plus bei
+# direction: wohin? two-way prepositions with the accusative, plus zu and nach (both dative)
+roles:
+  place: {wechsel: dat, also: [bei]}
+  direction: {wechsel: akk, also: [zu, nach]}
+
+# One tile that stands for a preposition plus a definite article.
+contractions:
+  - {form: im, prep: in, article: dem}
+  - {form: ins, prep: in, article: das}
+  - {form: am, prep: an, article: dem}
+  - {form: ans, prep: an, article: das}
+  - {form: zum, prep: zu, article: dem}
+  - {form: zur, prep: zu, article: der}
+  - {form: beim, prep: bei, article: dem}
+  - {form: vom, prep: von, article: dem}
+
+# Fixed phrases that work as one place or direction phrase.
+phrases:
+  - {form: "nach Hause", role: direction, vi: "về nhà"}
+  - {form: "zu Hause", role: place, vi: "ở nhà"}
+
+# Adverbs: one constituent each, allowed before the verb (Heute gehe ich ...) or after it.
+# The checker does not judge where "nicht" sits in phase 1.
+adverbs:
+  - {lemma: heute, vi: "hôm nay"}
+  - {lemma: morgen, vi: "ngày mai"}
+  - {lemma: jetzt, vi: "bây giờ"}
+  - {lemma: dann, vi: "sau đó"}
+  - {lemma: bald, vi: "sắp, chẳng bao lâu"}
+  - {lemma: oft, vi: "thường xuyên"}
+  - {lemma: immer, vi: "luôn luôn"}
+  - {lemma: gern, vi: "thích, sẵn lòng"}
+  - {lemma: auch, vi: "cũng"}
+  - {lemma: nicht, vi: "không"}
+  - {lemma: hier, vi: "ở đây"}
+  - {lemma: dort, vi: "ở đó"}
+  - {lemma: morgens, vi: "vào buổi sáng"}
+  - {lemma: abends, vi: "vào buổi tối"}

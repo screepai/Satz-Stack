@@ -1,0 +1,324 @@
+# Starter A1-A2 verbs. Every entry must be checked by a German teacher before it reaches students.
+#
+# present:  the six present-tense forms in this order: ich, du, er/sie/es, wir, ihr, sie/Sie
+# particle: separable verbs only; the particle goes to the end of a main clause (Ich rufe dich an)
+# motion:   true for verbs of movement; a two-way preposition after them points somewhere (wohin? -> Akk.)
+# modal:    true for modal verbs; the main verb goes to the end as an infinitive
+# reflexive: akk when the verb needs a reflexive pronoun (Ich freue mich ...)
+#
+# frames: what a verb allows besides the subject (always nominative). A verb may list several frames.
+#   obj:  akk | dat          one object
+#   obj2: akk                a second object, together with obj: dat (Ich gebe dem Kind ein Buch)
+#   pps:  prepositional phrases the verb takes:
+#         {prep: auf, case: akk}   a fixed preposition with its case (warten auf + Akk.)
+#         {role: place}            wo?    a place preposition with the dative (in der Schule, bei der Oma)
+#         {role: direction}        wohin? a two-way preposition with the accusative, or zu / nach + Dat.
+# Frame slots are allowed, not required: "Ich warte." is a correct sentence. Whether a slot must be
+# filled comes from the level's goal, not from the lexicon.
+verbs:
+  - lemma: sein
+    vi: "thì, là, ở"
+    present: [bin, bist, ist, sind, seid, sind]
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: haben
+    vi: "có"
+    present: [habe, hast, hat, haben, habt, haben]
+    frames:
+      - {obj: akk}
+
+  - lemma: gehen
+    vi: "đi (bộ)"
+    present: [gehe, gehst, geht, gehen, geht, gehen]
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: fahren
+    vi: "đi (bằng xe), lái xe"
+    present: [fahre, fährst, fährt, fahren, fahrt, fahren]
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: kommen
+    vi: "đến"
+    present: [komme, kommst, kommt, kommen, kommt, kommen]
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+      - {pps: [{prep: aus, case: dat}]}
+
+  - lemma: wohnen
+    vi: "sống, ở"
+    present: [wohne, wohnst, wohnt, wohnen, wohnt, wohnen]
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: arbeiten
+    vi: "làm việc"
+    present: [arbeite, arbeitest, arbeitet, arbeiten, arbeitet, arbeiten]
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: liegen
+    vi: "nằm (ở đâu)"
+    present: [liege, liegst, liegt, liegen, liegt, liegen]
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: stehen
+    vi: "đứng (ở đâu)"
+    present: [stehe, stehst, steht, stehen, steht, stehen]
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: legen
+    vi: "đặt nằm (vào đâu)"
+    present: [lege, legst, legt, legen, legt, legen]
+    frames:
+      - {obj: akk, pps: [{role: direction}]}
+
+  - lemma: stellen
+    vi: "đặt đứng (vào đâu)"
+    present: [stelle, stellst, stellt, stellen, stellt, stellen]
+    frames:
+      - {obj: akk, pps: [{role: direction}]}
+
+  - lemma: warten
+    vi: "chờ, đợi"
+    present: [warte, wartest, wartet, warten, wartet, warten]
+    frames:
+      - {pps: [{prep: auf, case: akk}]}
+
+  - lemma: denken
+    vi: "nghĩ"
+    present: [denke, denkst, denkt, denken, denkt, denken]
+    frames:
+      - {pps: [{prep: an, case: akk}]}
+
+  - lemma: sprechen
+    vi: "nói chuyện"
+    present: [spreche, sprichst, spricht, sprechen, sprecht, sprechen]
+    frames:
+      - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
+
+  - lemma: helfen
+    vi: "giúp đỡ"
+    present: [helfe, hilfst, hilft, helfen, helft, helfen]
+    frames:
+      - {obj: dat}
+
+  - lemma: danken
+    vi: "cảm ơn"
+    present: [danke, dankst, dankt, danken, dankt, danken]
+    frames:
+      - {obj: dat, pps: [{prep: für, case: akk}]}
+
+  - lemma: gefallen
+    vi: "làm (ai) thích"
+    present: [gefalle, gefällst, gefällt, gefallen, gefallt, gefallen]
+    frames:
+      - {obj: dat}
+
+  - lemma: gehören
+    vi: "thuộc về"
+    present: [gehöre, gehörst, gehört, gehören, gehört, gehören]
+    frames:
+      - {obj: dat}
+
+  - lemma: antworten
+    vi: "trả lời"
+    present: [antworte, antwortest, antwortet, antworten, antwortet, antworten]
+    frames:
+      - {obj: dat, pps: [{prep: auf, case: akk}]}
+
+  - lemma: fragen
+    vi: "hỏi"
+    present: [frage, fragst, fragt, fragen, fragt, fragen]
+    frames:
+      - {obj: akk, pps: [{prep: nach, case: dat}]}
+
+  - lemma: geben
+    vi: "đưa, cho"
+    present: [gebe, gibst, gibt, geben, gebt, geben]
+    frames:
+      - {obj: dat, obj2: akk}
+
+  - lemma: schenken
+    vi: "tặng"
+    present: [schenke, schenkst, schenkt, schenken, schenkt, schenken]
+    frames:
+      - {obj: dat, obj2: akk}
+
+  - lemma: zeigen
+    vi: "chỉ, cho xem"
+    present: [zeige, zeigst, zeigt, zeigen, zeigt, zeigen]
+    frames:
+      - {obj: dat, obj2: akk}
+
+  - lemma: schreiben
+    vi: "viết"
+    present: [schreibe, schreibst, schreibt, schreiben, schreibt, schreiben]
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk, pps: [{prep: an, case: akk}]}
+
+  - lemma: lesen
+    vi: "đọc"
+    present: [lese, liest, liest, lesen, lest, lesen]
+    frames:
+      - {obj: akk}
+
+  - lemma: sehen
+    vi: "nhìn thấy, xem"
+    present: [sehe, siehst, sieht, sehen, seht, sehen]
+    frames:
+      - {obj: akk}
+
+  - lemma: essen
+    vi: "ăn"
+    present: [esse, isst, isst, essen, esst, essen]
+    frames:
+      - {obj: akk}
+
+  - lemma: trinken
+    vi: "uống"
+    present: [trinke, trinkst, trinkt, trinken, trinkt, trinken]
+    frames:
+      - {obj: akk}
+
+  - lemma: kaufen
+    vi: "mua"
+    present: [kaufe, kaufst, kauft, kaufen, kauft, kaufen]
+    frames:
+      - {obj: akk}
+
+  - lemma: brauchen
+    vi: "cần"
+    present: [brauche, brauchst, braucht, brauchen, braucht, brauchen]
+    frames:
+      - {obj: akk}
+
+  - lemma: suchen
+    vi: "tìm"
+    present: [suche, suchst, sucht, suchen, sucht, suchen]
+    frames:
+      - {obj: akk}
+
+  - lemma: finden
+    vi: "tìm thấy"
+    present: [finde, findest, findet, finden, findet, finden]
+    frames:
+      - {obj: akk}
+
+  - lemma: besuchen
+    vi: "thăm"
+    present: [besuche, besuchst, besucht, besuchen, besucht, besuchen]
+    frames:
+      - {obj: akk}
+
+  - lemma: lernen
+    vi: "học"
+    present: [lerne, lernst, lernt, lernen, lernt, lernen]
+    frames:
+      - {obj: akk}
+
+  - lemma: spielen
+    vi: "chơi"
+    present: [spiele, spielst, spielt, spielen, spielt, spielen]
+    frames:
+      - {obj: akk}
+
+  - lemma: freuen
+    vi: "vui mừng (sich freuen)"
+    present: [freue, freust, freut, freuen, freut, freuen]
+    reflexive: akk
+    frames:
+      - {pps: [{prep: auf, case: akk}]}   # something coming up: Ich freue mich auf das Wochenende.
+      - {pps: [{prep: über, case: akk}]}  # something now or past: Ich freue mich über das Geschenk.
+
+  - lemma: interessieren
+    vi: "quan tâm (sich interessieren)"
+    present: [interessiere, interessierst, interessiert, interessieren, interessiert, interessieren]
+    reflexive: akk
+    frames:
+      - {pps: [{prep: für, case: akk}]}
+
+  # separable verbs
+  - lemma: anrufen
+    vi: "gọi điện"
+    present: [rufe, rufst, ruft, rufen, ruft, rufen]
+    particle: an
+    frames:
+      - {obj: akk}
+
+  - lemma: einkaufen
+    vi: "đi mua sắm"
+    present: [kaufe, kaufst, kauft, kaufen, kauft, kaufen]
+    particle: ein
+    frames:
+      - {}
+
+  - lemma: aufstehen
+    vi: "thức dậy"
+    present: [stehe, stehst, steht, stehen, steht, stehen]
+    particle: auf
+    frames:
+      - {}
+
+  - lemma: mitkommen
+    vi: "đi cùng"
+    present: [komme, kommst, kommt, kommen, kommt, kommen]
+    particle: mit
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: fernsehen
+    vi: "xem ti vi"
+    present: [sehe, siehst, sieht, sehen, seht, sehen]
+    particle: fern
+    frames:
+      - {}
+
+  # modal verbs: the frame comes from the infinitive at the end. Frames listed here apply only when
+  # the modal stands without an infinitive (Ich möchte einen Kaffee).
+  - lemma: können
+    vi: "có thể"
+    present: [kann, kannst, kann, können, könnt, können]
+    modal: true
+    frames: []
+
+  - lemma: müssen
+    vi: "phải"
+    present: [muss, musst, muss, müssen, müsst, müssen]
+    modal: true
+    frames: []
+
+  - lemma: wollen
+    vi: "muốn"
+    present: [will, willst, will, wollen, wollt, wollen]
+    modal: true
+    frames:
+      - {obj: akk}
+
+  - lemma: möchten
+    vi: "muốn (lịch sự)"
+    present: [möchte, möchtest, möchte, möchten, möchtet, möchten]
+    modal: true
+    frames:
+      - {obj: akk}
+
+  - lemma: dürfen
+    vi: "được phép"
+    present: [darf, darfst, darf, dürfen, dürft, dürfen]
+    modal: true
+    frames: []
+
+  - lemma: sollen
+    vi: "nên"
+    present: [soll, sollst, soll, sollen, sollt, sollen]
+    modal: true
+    frames: []

@@ -1,0 +1,604 @@
+"""Deterministic A1–A2 main-clause analysis; vocabulary errors belong to authors."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+
+from .i18n import resolve, tr
+from .lexicon import Lexicon, LexiconError, Noun, load_lexicon
+
+
+CASES = {
+    "nom": ("Nominativ (cách 1)", "nominative"),
+    "akk": ("Akkusativ (cách 4)", "accusative"),
+    "dat": ("Dativ (cách 3)", "dative"),
+}
+GENDERS = {
+    "m": ("giống đực (der)", "masculine (der)"),
+    "f": ("giống cái (die)", "feminine (die)"),
+    "n": ("giống trung (das)", "neuter (das)"),
+    "pl": ("số nhiều (die)", "plural (die)"),
+}
+PRIORITY = {group: i for i, group in enumerate((
+    "empty", "missing_element", "verb_position", "extra_word", "wrong_preposition", "wrong_case",
+    "wrong_article", "wrong_conjugation", "wrong_meaning",
+), 1)}
+DEFINITE = {"m": ("der", "den", "dem"), "f": ("die", "die", "der"),
+            "n": ("das", "das", "dem"), "pl": ("die", "die", "den")}
+EIN_ENDINGS = {"m": ("", "en", "em"), "f": ("e", "e", "er"),
+               "n": ("", "", "em"), "pl": ("e", "e", "en")}
+DETERMINERS = {}  # surface -> (kind, stem, gender/number, case) readings
+for _stem, _kind in (("der", "def"), ("ein", "indef"), ("kein", "neg"),
+                     *((s, "poss") for s in ("mein", "dein", "sein", "ihr", "unser", "euer"))):
+    for _gender in DEFINITE:
+        if _stem == "ein" and _gender == "pl":
+            continue
+        for _i, _case in enumerate(CASES):
+            _ending = EIN_ENDINGS[_gender][_i]
+            _form = DEFINITE[_gender][_i] if _kind == "def" else (
+                ("eur" if _stem == "euer" and _ending else _stem) + _ending)
+            DETERMINERS.setdefault(_form, []).append((_kind, _stem, _gender, _case))
+
+# lemma, person key, gender, number, nominative/accusative/dative
+PRONOUNS = (
+    ("ich", 0, None, "sg", ("ich", "mich", "mir")),
+    ("du", 1, None, "sg", ("du", "dich", "dir")),
+    ("er", 2, "m", "sg", ("er", "ihn", "ihm")),
+    ("sie", 2, "f", "sg", ("sie", "sie", "ihr")),
+    ("es", 2, "n", "sg", ("es", "es", "ihm")),
+    ("wir", 3, None, "pl", ("wir", "uns", "uns")),
+    ("ihr", 4, None, "pl", ("ihr", "euch", "euch")),
+    ("sie", 5, None, "pl", ("sie", "sie", "ihnen")),
+    ("Sie", 5, None, "pl", ("Sie", "Sie", "Ihnen")),
+)
+REFLEXIVES = {"akk": ("mich", "dich", "sich", "uns", "euch", "sich"),
+              "dat": ("mir", "dir", "sich", "uns", "euch", "sich")}
+MESSAGES = {
+    "empty": ("Hàng này còn trống. Hãy kéo các mảnh từ lên.", "This row is empty. Drag word tiles onto it."),
+    "preposition": ("'{verb}' cần giới từ '{prep}': {verb} {prep} + {case_vi}.",
+                    "'{verb}' needs the preposition '{prep}': {verb} {prep} + {case_en}."),
+    "subject": ("Câu còn thiếu chủ ngữ (ai làm việc này?).", "The sentence has no subject (who is doing this?)."),
+    "article": ("'{noun}' cần một mạo từ đứng trước, ví dụ '{expected}'.",
+                "'{noun}' needs an article in front of it, such as '{expected}'."),
+    "reflexive": ("'sich {verb}' cần đại từ phản thân, ví dụ '{expected}'.",
+                  "'sich {verb}' needs a reflexive pronoun, such as '{expected}'."),
+    "particle": ("'{verb}' là động từ tách: '{particle}' phải đứng cuối câu.",
+                 "'{verb}' is a separable verb: '{particle}' goes at the end of the sentence."),
+    "goal": ("Câu chưa nói đủ ý: còn thiếu '{expected}'.",
+             "The sentence doesn't say everything yet: '{expected}' is missing."),
+    "v2": ("Động từ chia '{got}' phải đứng ở vị trí thứ hai trong câu.",
+           "The conjugated verb '{got}' must be in second position."),
+    "end": ("'{got}' phải đứng ở cuối câu.", "'{got}' must go at the end of the sentence."),
+    "extra_word": ("'{got}' không có chỗ trong câu này. Hãy bỏ mảnh này ra.",
+                   "'{got}' has no place in this sentence. Take this tile out."),
+    "wrong_preposition": ("'{verb}' đi với '{expected}', không phải '{got}'.",
+                          "'{verb}' goes with '{expected}', not '{got}'."),
+    "fixed_case": ("'{verb} {prep}' + {case_vi}: dùng '{expected}', không phải '{got}'.",
+                   "'{verb} {prep}' takes the {case_en}: use '{expected}', not '{got}'."),
+    "pp_case": ("Sau '{prep}' dùng {case_vi}: '{expected}', không phải '{got}'.",
+                "After '{prep}' use the {case_en}: '{expected}', not '{got}'."),
+    "object_case": ("'{verb}' cần {case_vi}: '{expected}', không phải '{got}'.",
+                    "'{verb}' takes the {case_en}: '{expected}', not '{got}'."),
+    "subject_case": ("Chủ ngữ ở {case_vi}: '{expected}', không phải '{got}'.",
+                     "The subject is in the {case_en}: '{expected}', not '{got}'."),
+    "wrong_article": ("'{noun}' là {gender_vi}, nên dùng '{expected}', không phải '{got}'.",
+                      "'{noun}' is {gender_en}, so use '{expected}', not '{got}'."),
+    "wrong_conjugation": ("Với '{subj}', động từ chia là '{expected}', không phải '{got}'.",
+                          "With '{subj}', the verb form is '{expected}', not '{got}'."),
+    "infinitive": ("Sau động từ khuyết thiếu, động từ chính ở dạng nguyên mẫu: '{expected}'.",
+                   "After a modal verb, the main verb stays in the infinitive: '{expected}'."),
+    "wrong_meaning": ("Câu đúng ngữ pháp nhưng chưa đúng ý cần nói.",
+                      "The sentence is grammatical, but it doesn't say what the goal asks."),
+}
+
+
+@dataclass(frozen=True)
+class Issue:
+    group: str
+    tile: int | None
+    expected: str | None = None
+    _template: str = field(default="wrong_meaning", repr=False)
+    _values: dict = field(default_factory=dict, repr=False)
+
+    def message(self, lang: str = "vi") -> str:
+        values = dict(self._values, expected=self.expected)
+        if "case" in values:
+            values["case_vi"], values["case_en"] = CASES[values["case"]]
+        if "gender" in values:
+            values["gender_vi"], values["gender_en"] = GENDERS[values["gender"]]
+        vi, en = MESSAGES[self._template]
+        return tr(vi, en, resolve(lang)).format(**values)
+
+    def to_dict(self, lang: str = "vi") -> dict:
+        return {"group": self.group, "tile": self.tile, "expected": self.expected, "message": self.message(lang)}
+
+
+@dataclass(frozen=True)
+class Phrase:
+    start: int
+    end: int
+    role: str
+    lemma: str
+    case: str | None = None
+    gender: str | None = None
+    number: str | None = None
+    prep: str | None = None
+
+
+@dataclass
+class CheckResult:
+    ok: bool
+    error_group: str | None
+    tile: int | None
+    expected: str | None
+    issues: list[Issue]
+    phrases: list[Phrase]
+
+    def message(self, lang: str = "vi") -> str:
+        if self.issues:
+            return self.issues[0].message(lang)
+        return tr("Chính xác! Câu đúng ngữ pháp và đúng ý.",
+                  "Correct! The sentence is grammatical and says the right thing.", resolve(lang))
+
+    def to_dict(self, lang: str = "vi") -> dict:
+        return {"passed": self.ok, "error_group": self.error_group, "tile": self.tile,
+                "expected": self.expected, "message": self.message(lang),
+                "issues": [issue.to_dict(lang) for issue in self.issues],
+                "phrases": [asdict(phrase) for phrase in self.phrases]}
+
+
+def _issue(group, tile=None, expected=None, template=None, **values):
+    return Issue(group, tile, expected, template or group, values)
+
+
+def _ordered(issues):
+    return sorted(issues, key=lambda i: (PRIORITY[i.group], i.tile if i.tile is not None else -1))
+
+
+def _score(issues):
+    # Compare the worst issues first, then use leftmost primary issues for stable ties.
+    return (len(issues), tuple(sorted((PRIORITY[i.group] for i in issues), reverse=True)),
+            tuple((PRIORITY[i.group], i.tile if i.tile is not None else -1) for i in _ordered(issues)))
+
+
+@dataclass(frozen=True)
+class _Reading:
+    lemma: str
+    gender: str | None
+    number: str
+    person: int
+    noun: Noun | None = None
+    forms: tuple[str, ...] = ()
+
+
+@dataclass
+class _Node:
+    start: int
+    end: int
+    kind: str
+    readings: tuple[_Reading, ...] = ()
+    det: str | None = None
+    det_tile: int | None = None
+    head_tile: int | None = None
+    prep: str | None = None
+    contraction: str | None = None
+    lemma: str = ""
+    fixed_role: str | None = None
+
+
+@dataclass
+class _Choice:
+    phrase: Phrase
+    issues: list[Issue]
+    person: int = 2
+    det_kind: str | None = None
+
+
+def _pronouns(surface):
+    return tuple(_Reading(lemma, gender, number, person, forms=forms)
+                 for lemma, person, gender, number, forms in PRONOUNS
+                 if surface.casefold() in [f.casefold() for f in forms]
+                 and not (lemma == "Sie" and surface.casefold() == "sie" and not surface[0].isupper()))
+
+
+def _readings(surface, lex):
+    return tuple(_Reading(n.lemma, n.gender, num, 5 if num == "pl" else 2, noun=n)
+                 for n, num in lex.noun_forms.get(surface, ())) + _pronouns(surface)
+
+
+def _parse(tokens, removed, lex):
+    """Segment contiguous tiles; removed verb/particle tiles never join an NP."""
+    nodes = []
+    i = 0
+    while i < len(tokens):
+        if i in removed:
+            i += 1
+            continue
+        start, word = i, tokens[i].casefold()
+        if word in lex.phrases:
+            entry = lex.phrases[word]
+            nodes.append(_Node(i, i + 1, "pp", lemma=entry["form"], fixed_role=entry["role"]))
+            i += 1
+            continue
+        if word in lex.adverbs:
+            nodes.append(_Node(i, i + 1, "adverb", lemma=word))
+            i += 1
+            continue
+        prep = contraction = det = det_tile = None
+        if word in lex.contractions:
+            row = lex.contractions[word]
+            prep, det, contraction, det_tile = row["prep"], row["article"], word, i
+            i += 1
+        elif word in lex.prepositions:
+            prep = word
+            i += 1
+        # An article that cannot attach (after a contraction, or before a second article) is one tile too
+        # many: strand it alone so the phrase around it still parses. Pronoun readings ("ihr") stay.
+        while (i + 1 < len(tokens) and i not in removed and i + 1 not in removed
+               and tokens[i].casefold() in DETERMINERS and not _pronouns(tokens[i])
+               and ((det is not None and tokens[i + 1] in lex.noun_forms)
+                    or (det is None and tokens[i + 1].casefold() in DETERMINERS))):
+            nodes.append(_Node(i, i + 1, "stranded", lemma=tokens[i]))
+            i += 1
+        if i < len(tokens) and i not in removed and det is None:
+            # A determiner attaches only to a following noun, so "ihr" can remain a pronoun.
+            if (tokens[i].casefold() in DETERMINERS and i + 1 < len(tokens)
+                    and i + 1 not in removed and tokens[i + 1] in lex.noun_forms):
+                det, det_tile = tokens[i].casefold(), i
+                i += 1
+        if i < len(tokens) and i not in removed:
+            readings = _readings(tokens[i], lex)
+            if readings:
+                nodes.append(_Node(start, i + 1, "pp" if prep else "np", readings,
+                                   det, det_tile, i, prep, contraction))
+                i += 1
+                continue
+            if tokens[i].casefold() == "sich":
+                nodes.append(_Node(start, i + 1, "pp" if prep else "np", (),
+                                   det, det_tile, i, prep, contraction))
+                i += 1
+                continue
+        # Known but stranded tiles are learner errors, not unknown vocabulary.
+        end = max(start + 1, i)
+        nodes.append(_Node(start, end, "stranded", lemma=tokens[start]))
+        i = end
+    return nodes
+
+
+def _det_form(stem, kind, gender, case):
+    index = tuple(CASES).index(case)
+    if kind == "def":
+        return DEFINITE[gender][index]
+    ending = EIN_ENDINGS[gender][index]
+    return ("eur" if stem == "euer" and ending else stem) + ending
+
+
+def _np_choices(node, case, role, verb, tokens, lex, context=None):
+    context = dict(context or {})
+    template = context.pop("template", "subject_case" if role == "subject" else "object_case")
+    choices = []
+    for reading in node.readings:
+        issues = []
+        gender = "pl" if reading.number == "pl" else reading.gender
+        kinds = [(None, None)] if node.det is None else list(dict.fromkeys(
+            (kind, stem) for kind, stem, _, _ in DETERMINERS[node.det]))
+        for kind, stem in kinds:
+            current = list(issues)
+            def case_error(tile, expected, got):
+                return _issue("wrong_case", tile, expected, template, verb=verb, case=case, got=got, **context)
+            if reading.noun:
+                noun = reading.noun
+                if kind is None and not node.contraction and reading.number == "sg" and not noun.mass:
+                    current.append(_issue("missing_element", node.head_tile, DEFINITE[gender][tuple(CASES).index(case)],
+                                          "article", noun=noun.lemma))
+                if kind:
+                    expected = (DEFINITE[gender][tuple(CASES).index(case)]
+                                if kind == "indef" and reading.number == "pl" else
+                                _det_form(stem, kind, gender, case))
+                    if node.det != expected or (kind == "indef" and reading.number == "pl"):
+                        got = tokens[node.det_tile]
+                        same_gender = any(k == kind and s == stem and g == gender
+                                          for k, s, g, _ in DETERMINERS[node.det])
+                        if node.contraction:
+                            expected = next((form for form, row in lex.contractions.items()
+                                             if row["prep"] == node.prep and row["article"] == expected),
+                                            f"{node.prep} {expected}")
+                        if same_gender:
+                            current.append(case_error(node.det_tile, expected, got))
+                        else:
+                            current.append(_issue("wrong_article", node.det_tile, expected, noun=noun.lemma,
+                                                  gender=gender, got=got))
+                expected_noun = noun.form(case, reading.number)
+                if tokens[node.head_tile] != expected_noun:
+                    current.append(case_error(node.head_tile, expected_noun, tokens[node.head_tile]))
+            else:
+                expected = reading.forms[tuple(CASES).index(case)]
+                if tokens[node.head_tile].casefold() != expected.casefold():
+                    current.append(case_error(node.head_tile, expected, tokens[node.head_tile]))
+            phrase = Phrase(node.start, node.end, role, reading.lemma, case,
+                            reading.gender, reading.number, node.prep)
+            choices.append(_Choice(phrase, current, reading.person, kind))
+    return choices
+
+
+def _pp_compatible(node, slot, lex):
+    if node.fixed_role:
+        return slot.get("role") == node.fixed_role
+    if "prep" in slot:
+        return node.prep == slot["prep"]
+    role = lex.roles[slot["role"]]
+    return lex.prepositions[node.prep]["case"] == "wechsel" or node.prep in role["also"]
+
+
+def _pp_choice(node, slot, verb, tokens, lex):
+    if node.fixed_role:
+        return _Choice(Phrase(node.start, node.end, "pp", node.lemma, "dat", number="sg"), [])
+    prep_case = lex.prepositions[node.prep]["case"]
+    fixed = slot is not None and "prep" in slot
+    case = (slot["case"] if fixed else
+            lex.roles[slot["role"]]["wechsel"] if slot and prep_case == "wechsel" else
+            "dat" if prep_case == "wechsel" else prep_case)
+    context = {"template": "fixed_case" if fixed else "pp_case",
+               "prep": slot["prep"] if fixed else node.prep}
+    choices = _np_choices(node, case, "pp", verb, tokens, lex, context)
+    if not choices:
+        return _Choice(Phrase(node.start, node.end, "pp", node.prep, case, prep=node.prep),
+                       [_issue("missing_element", node.start, node.prep, "goal")])
+    choice = min(choices, key=lambda c: _score(c.issues))
+    if fixed and node.prep != slot["prep"]:
+        choice.issues.append(_issue("wrong_preposition", node.start, slot["prep"], verb=verb, got=node.prep))
+    return choice
+
+
+def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal):
+    """DP over occupied slots: O(nodes * slots * 2**slots), not a reading product."""
+    slots = [(role, frame[role]) for role in ("obj", "obj2") if role in frame]
+    slots += [("pp", pp) for pp in frame.get("pps", [])]
+    if verb.get("reflexive"):
+        slots.append(("reflexive", verb["reflexive"]))
+    states = {0: ([], [])}
+    for index, node in enumerate(nodes):
+        if index == subject_index:
+            continue
+        next_states = {}
+        for mask, (issues, choices) in states.items():
+            alternatives = []
+            if node.kind == "adverb":
+                alternatives.append((mask, _Choice(Phrase(node.start, node.end, "adverb", node.lemma), [])))
+            elif node.kind == "pp":
+                compatible = [j for j, (role, slot) in enumerate(slots)
+                              if role == "pp" and not mask & (1 << j) and _pp_compatible(node, slot, lex)]
+                for j, (role, slot) in enumerate(slots):
+                    if role != "pp" or mask & (1 << j):
+                        continue
+                    if j in compatible or (not compatible and "prep" in slot and not node.fixed_role):
+                        alternatives.append((mask | (1 << j), _pp_choice(node, slot, verb["lemma"], tokens, lex)))
+                # A matching frame owns a PP's case; optional slots cannot turn direction into place.
+                if not compatible:
+                    alternatives.append((mask, _pp_choice(node, None, verb["lemma"], tokens, lex)))
+            elif node.kind == "np":
+                for j, (role, slot) in enumerate(slots):
+                    if mask & (1 << j):
+                        continue
+                    if role in ("obj", "obj2"):
+                        for choice in _np_choices(node, slot, "object" if role == "obj" else "object2",
+                                                  verb["lemma"], tokens, lex):
+                            alternatives.append((mask | (1 << j), choice))
+                    elif role == "reflexive" and node.det is None and not any(r.noun for r in node.readings):
+                        expected = REFLEXIVES[slot][subject.person]
+                        got = tokens[node.head_tile]
+                        errors = [] if got.casefold() == expected else [
+                            _issue("wrong_case", node.head_tile, expected, "object_case",
+                                   verb=verb["lemma"], case=slot, got=got)]
+                        alternatives.append((mask | (1 << j), _Choice(
+                            Phrase(node.start, node.end, "reflexive", "sich", slot,
+                                   number=subject.phrase.number), errors)))
+                    elif role == "pp" and "prep" in slot:
+                        for choice in _np_choices(node, slot["case"], "pp", verb["lemma"], tokens, lex,
+                                                  {"template": "fixed_case", "prep": slot["prep"]}):
+                            choice.issues.append(_issue("missing_element", node.start, slot["prep"], "preposition",
+                                                        verb=verb["lemma"], prep=slot["prep"], case=slot["case"]))
+                            alternatives.append((mask | (1 << j), choice))
+            if not alternatives:
+                # No slot or adjunct can take this phrase: it is a tile too many, not a meaning error.
+                alternatives.append((mask, _Choice(Phrase(node.start, node.end, "object", node.lemma),
+                                                   [_issue("extra_word", node.start, None,
+                                                           got=" ".join(tokens[node.start:node.end]))])))
+            for new_mask, choice in alternatives:
+                candidate = (issues + choice.issues, choices + [choice])
+                def state_score(state):
+                    errors, selected = state
+                    # Meaning only breaks ties between grammatical readings of ambiguous pronouns.
+                    mismatch = sum(not _matches(c, goal[key]) for c in selected
+                                   for key, role in (("obj", "object"), ("obj2", "object2"))
+                                   if goal and key in goal and c.phrase.role == role) if not errors else 0
+                    return _score(errors), mismatch
+                if new_mask not in next_states or state_score(candidate) < state_score(next_states[new_mask]):
+                    next_states[new_mask] = candidate
+        states = next_states
+    candidates = []
+    for mask, (issues, choices) in states.items():
+        for j, (role, case) in enumerate(slots):
+            if role == "reflexive" and not mask & (1 << j):
+                issues = issues + [_issue("missing_element", None, REFLEXIVES[case][subject.person],
+                                          "reflexive", verb=verb["lemma"])]
+        candidates.append((issues, choices))
+    return min(candidates, key=lambda c: _score(c[0]))
+
+
+def _hint(spec, case, lex):
+    if isinstance(spec, str):
+        return spec
+    if "phrase" in spec:
+        return spec["phrase"]
+    noun = lex.nouns[spec["noun"]]
+    kind = spec.get("det", "def")
+    stem = {"indef": "ein", "neg": "kein", "poss": "mein"}.get(kind, "der")
+    article = _det_form(stem, "def" if stem == "der" else kind, noun.gender, case)
+    return f"{article} {noun.form(case)}"
+
+
+def _matches(choice, spec):
+    if isinstance(spec, str):
+        # Pronoun goals may use an inflected form, e.g. obj: dich.
+        if spec == "Sie":
+            return choice.phrase.lemma == "Sie"
+        readings = _pronouns(spec)
+        case_index = tuple(CASES).index(choice.phrase.case) if choice.phrase.case in CASES else 0
+        lemmas = {r.lemma for r in readings if r.forms[case_index].casefold() == spec.casefold()}
+        lemmas = lemmas or {r.lemma for r in readings} or {spec}
+        return choice.phrase.lemma in lemmas
+    return (choice.phrase.lemma == spec.get("noun", spec.get("phrase"))
+            and (spec.get("det", "any") == "any" or choice.det_kind == spec["det"]))
+
+
+def _goal_issues(goal, choices, main, modal, finite_index, frame, lex):
+    issues = []
+    for role, phrase_role in (("subj", "subject"), ("obj", "object"), ("obj2", "object2")):
+        if role not in goal:
+            continue
+        found = next((c for c in choices if c.phrase.role == phrase_role), None)
+        if found is None:
+            case = "nom" if role == "subj" else frame.get(role, "akk")
+            issues.append(_issue("missing_element", None, _hint(goal[role], case, lex), "goal"))
+        elif not _matches(found, goal[role]):
+            issues.append(_issue("wrong_meaning", found.phrase.start))
+    if goal.get("verb", main) != main:
+        if modal is None and lex.verbs[main].get("modal") and goal.get("modal") == main:
+            issues.append(_issue("missing_element", None, goal["verb"], "goal"))
+        else:
+            issues.append(_issue("wrong_meaning", finite_index))
+    elif goal.get("modal", modal) != modal:
+        issues.append(_issue("wrong_meaning", finite_index))
+    pps = [c for c in choices if c.phrase.role == "pp"]
+    for spec in goal.get("pps", []):
+        exact = next((c for c in pps if _matches(c, spec) and c.phrase.prep == spec.get("prep")), None)
+        if exact is not None:
+            pps.remove(exact)
+            continue
+        same_role = next((c for c in pps if c.phrase.prep == spec.get("prep")), None)
+        if same_role is None and pps:
+            same_role = pps[0]
+        if same_role:
+            issues.append(_issue("wrong_meaning", same_role.phrase.start))
+            pps.remove(same_role)
+        else:
+            prep = spec.get("prep")
+            case = lex.prepositions[prep]["case"] if prep else "dat"
+            if case == "wechsel":
+                fixed = next((pp for pp in frame.get("pps", []) if pp.get("prep") == prep), None)
+                role = next((pp["role"] for pp in frame.get("pps", []) if "role" in pp), "place")
+                case = fixed["case"] if fixed else lex.roles[role]["wechsel"]
+            hint = _hint(spec, case, lex)
+            issues.append(_issue("missing_element", None, f"{prep} {hint}" if prep else hint, "goal"))
+    for adverb in goal.get("adverbs", []):
+        if not any(c.phrase.role == "adverb" and c.phrase.lemma == adverb.casefold() for c in choices):
+            issues.append(_issue("missing_element", None, adverb, "goal"))
+    return issues
+
+
+def _analyses(tokens, lex, goal):
+    for finite_index, surface in enumerate(tokens):
+        for finite_lemma in lex.verb_forms.get(surface.casefold(), ()):
+            finite = lex.verbs[finite_lemma]
+            target = lex.verbs.get(goal.get("verb"), {}) if goal else {}
+            if (target.get("particle") and not finite.get("modal") and finite_lemma != goal["verb"]
+                    and surface.casefold() in [f.casefold() for f in target["present"]]
+                    and target["particle"] not in [t.casefold() for t in tokens]):
+                # Only a goal can distinguish "kaufe" from an intended "kaufe ... ein".
+                continue
+            if surface.casefold() not in [f.casefold() for f in finite["present"]]:
+                # An infinitive in the finite slot is still correctable to the subject's form.
+                if surface.casefold() != finite_lemma.casefold():
+                    continue
+            mains = [(None, finite_lemma)]
+            if finite.get("modal"):
+                other_verbs = [(i, lemma) for i, token in enumerate(tokens) if i != finite_index
+                               for lemma in lex.verb_forms.get(token.casefold(), ())
+                               if not lex.verbs[lemma].get("modal")]
+                mains += other_verbs
+            for infinitive_index, main_lemma in mains:
+                main = lex.verbs[main_lemma]
+                particle = main.get("particle") if infinitive_index is None else None
+                particle_indices = [i for i, token in enumerate(tokens)
+                                    if i != finite_index and token.casefold() == particle] if particle else []
+                if particle_indices:
+                    endings = particle_indices
+                elif particle:
+                    # A shared finite form without a particle identifies its ordinary base verb.
+                    base_exists = any(not lex.verbs[v].get("particle") for v in lex.verb_forms[surface.casefold()])
+                    if base_exists and (not goal or goal.get("verb") != main_lemma):
+                        continue
+                    endings = [None]
+                else:
+                    endings = [None]
+                for particle_index in endings:
+                    removed = {i for i in (finite_index, infinitive_index, particle_index) if i is not None}
+                    nodes = _parse(tokens, removed, lex)
+                    common = []
+                    if sum(node.end <= finite_index for node in nodes) != 1:
+                        common.append(_issue("verb_position", finite_index, None, "v2", got=surface))
+                    if particle and particle_index is None:
+                        common.append(_issue("missing_element", None, particle, "particle", verb=main_lemma, particle=particle))
+                    for end_index in (particle_index, infinitive_index):
+                        if end_index is not None and end_index != len(tokens) - 1:
+                            common.append(_issue("verb_position", end_index, None, "end", got=tokens[end_index]))
+                    if infinitive_index is not None and tokens[infinitive_index].casefold() != main_lemma.casefold():
+                        common.append(_issue("wrong_conjugation", infinitive_index, main_lemma, "infinitive"))
+                    subjects = [(i, choice) for i, node in enumerate(nodes) if node.kind == "np"
+                                for choice in _np_choices(node, "nom", "subject", main_lemma, tokens, lex)]
+                    if not subjects:
+                        subjects = [(-1, _Choice(Phrase(0, 0, "subject", "ich", "nom", number="sg"),
+                                                 [_issue("missing_element", None, None, "subject")], 0))]
+                    for subject_index, subject in subjects:
+                        agreement = []
+                        expected = finite["present"][subject.person]
+                        if surface.casefold() != expected.casefold():
+                            label = " ".join(tokens[subject.phrase.start:subject.phrase.end]) or "ich"
+                            agreement.append(_issue("wrong_conjugation", finite_index, expected,
+                                                    subj=label, got=surface))
+                        for frame in main["frames"] or [{}]:
+                            errors, choices = _assign(nodes, subject_index, subject, frame, main, tokens, lex, goal)
+                            choices = ([subject] if subject_index >= 0 else []) + choices
+                            errors = common + subject.issues + agreement + errors
+                            phrases = [c.phrase for c in choices]
+                            phrases.append(Phrase(finite_index, finite_index + 1, "verb", finite_lemma))
+                            if infinitive_index is not None:
+                                phrases.append(Phrase(infinitive_index, infinitive_index + 1, "infinitive", main_lemma))
+                            if particle_index is not None:
+                                phrases.append(Phrase(particle_index, particle_index + 1, "particle", particle))
+                            yield errors, phrases, choices, main_lemma, finite_lemma if infinitive_index is not None else None, finite_index, frame
+
+
+def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
+    """Choose the least-corrected grammatical reading, then check the requested meaning."""
+    lex = load_lexicon()
+    tokens = list(tokens)
+    if tokens and tokens[-1] == ".":
+        tokens.pop()
+    if not tokens:
+        issue = _issue("empty")
+        return CheckResult(False, issue.group, None, None, [issue], [])
+    known = (set(DETERMINERS) | {f.casefold() for row in PRONOUNS for f in row[4]}
+             | {"sich"} | set(lex.verb_forms) | set(lex.prepositions) | set(lex.contractions)
+             | {form.casefold() for form in lex.phrases} | set(lex.adverbs)
+             | {v["particle"] for v in lex.verbs.values() if "particle" in v})
+    for index, token in enumerate(tokens):
+        if not isinstance(token, str) or (token not in lex.noun_forms and token.casefold() not in known):
+            raise LexiconError(f"Unknown tile {index}: {token!r}")
+    best = None
+    for analysis in _analyses(tokens, lex, goal):
+        errors, phrases, choices, main, modal, finite_index, frame = analysis
+        grammar_score = _score(errors)
+        goal_errors = _goal_issues(goal, choices, main, modal, finite_index, frame, lex) if not errors and goal else []
+        score = (grammar_score, _score(goal_errors))
+        if best is None or score < best[0]:
+            best = (score, errors + goal_errors, phrases)
+    if best is None:
+        issues = [_issue("missing_element", None, goal.get("verb", "Verb") if goal else "Verb", "goal")]
+        phrases = []
+    else:
+        _, issues, phrases = best
+    issues = _ordered(issues)
+    primary = issues[0] if issues else None
+    return CheckResult(not issues, primary.group if primary else None, primary.tile if primary else None,
+                       primary.expected if primary else None, issues, sorted(phrases, key=lambda p: p.start))
