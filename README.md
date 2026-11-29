@@ -41,6 +41,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python scripts\generate_bank.py        # optional: data\puzzles.sqlite is already committed
+.venv\Scripts\python scripts\generate_bank_de.py     # builds the default German bank
 .venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
 
@@ -51,6 +52,7 @@ cd backend
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python scripts/generate_bank.py            # optional: data/puzzles.sqlite is already committed
+.venv/bin/python scripts/generate_bank_de.py         # builds the default German bank
 .venv/bin/python -m uvicorn app.main:app --port 8000
 ```
 

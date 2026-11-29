@@ -1,0 +1,88 @@
+id: satzbau_fill
+lang: de
+topic: functions
+type: fill_blank
+hints:
+  - "Trong câu tiếng Đức, động từ chia luôn đứng ở vị trí thứ hai."
+  - "Nếu câu bắt đầu bằng heute, morgen, dann..., chủ ngữ đứng ngay sau động từ. Động từ tách để phần đầu ở cuối câu."
+  - "Đáp án: {answer}."
+hints_en:
+  - "In a German sentence the conjugated verb is always in second place."
+  - "If the sentence starts with heute, morgen, dann ..., the subject comes right after the verb. A separable verb sends its prefix to the end."
+  - "The answer is {answer}."
+explanation: "Đáp án: {answer}."
+explanation_en: "The answer is {answer}."
+blocks:
+  - tier: 1
+    count: 9
+    params:
+      X:
+        - {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", g: {obj: {noun: Arzt, det: def}}}
+        - {v: anrufen, r: "die Lehrerin", vi: "gọi điện cho cô giáo", g: {obj: {noun: Lehrerin, det: def}}}
+        - {v: einkaufen, r: "heute", vi: "đi mua sắm hôm nay", g: {adverbs: [heute]}}
+        - {v: einkaufen, r: "morgen", vi: "đi mua sắm ngày mai", g: {adverbs: [morgen]}}
+        - {v: aufstehen, r: "morgens", vi: "dậy vào buổi sáng", g: {adverbs: [morgens]}}
+        - {v: aufstehen, r: "heute", vi: "hôm nay thức dậy", g: {adverbs: [heute]}}
+        - {v: fernsehen, r: "abends", vi: "xem TV vào buổi tối", g: {adverbs: [abends]}}
+        - {v: fernsehen, r: "oft", vi: "thường xem TV", g: {adverbs: [oft]}}
+      P: [0, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    prompt: "\"{cap(PRON_VI[P])} {X.vi}.\" Động từ {V.lemma} là động từ tách. Điền phần đứng cuối câu."
+    prompt_en: "{V.lemma} ({V.vi}) is a separable verb. Fill in the part that goes at the end."
+    sentence: "{cap(PRON[P])} {pres(V, P)} {X.r} ___."
+    answer: "{V.particle}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}"}
+    goal_extra: "{X.g}"
+    explanation: "{V.lemma} tách thành {pres(V, P)} ... {answer}."
+    explanation_en: "{V.lemma} splits into {pres(V, P)} ... {answer}."
+    distractors:
+      - {name: wrong_particle, frag: "an"}
+      - {name: wrong_particle, frag: "ein"}
+      - {name: wrong_particle, frag: "auf"}
+      - {name: wrong_particle, frag: "mit"}
+  - tier: 2
+    count: 9
+    params:
+      A: [{de: Heute, vi: "Hôm nay"}, {de: Morgen, vi: "Ngày mai"}, {de: Jetzt, vi: "Bây giờ"}, {de: Dann, vi: "Sau đó"}]
+      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "in die Stadt", vi: "đi vào thành phố", g: {pps: [{prep: in, noun: Stadt}]}}, {v: gehen, r: "in den Park", vi: "đi công viên", g: {pps: [{prep: in, noun: Park}]}}, {v: fahren, r: "nach Hause", vi: "đi về nhà", g: {pps: [{phrase: "nach Hause"}]}}]
+      P: [0, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    prompt: "\"{A.vi} {PRON_VI[P]} {X.vi}.\" Điền động từ và chủ ngữ theo đúng thứ tự."
+    prompt_en: "Fill in the verb and the subject in the right order."
+    sentence: "{A.de} ___ {X.r}."
+    answer: "{pres(V, P)} {PRON[P]}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A.de}"]}
+    goal_extra: "{X.g}"
+    explanation: "{A.de} đứng đầu, nên động từ {pres(V, P)} đứng thứ hai và chủ ngữ {PRON[P]} đứng sau nó."
+    explanation_en: "{A.de} comes first, so the verb {pres(V, P)} is second and the subject {PRON[P]} follows it."
+    distractors:
+      - {name: verb_not_second, frag: "{PRON[P]} {pres(V, P)}"}
+      - {name: wrong_person, frag: "{pres(V, 3 if P != 3 else 0)} {PRON[P]}"}
+  - tier: 3
+    count: 9
+    params:
+      X:
+        - {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", g: {obj: {noun: Arzt, det: def}}}
+        - {v: anrufen, r: "die Lehrerin", vi: "gọi điện cho cô giáo", g: {obj: {noun: Lehrerin, det: def}}}
+        - {v: einkaufen, r: "heute", vi: "đi mua sắm hôm nay", g: {adverbs: [heute]}}
+        - {v: aufstehen, r: "morgen", vi: "dậy vào ngày mai", g: {adverbs: [morgen]}}
+        - {v: fernsehen, r: "abends", vi: "xem TV vào buổi tối", g: {adverbs: [abends]}}
+      Q: [{m: möchten, vi: "muốn"}, {m: müssen, vi: "phải"}, {m: können, vi: "có thể"}]
+      P: [0, 2, 3]
+    derived:
+      V: "verb(X.v)"
+      M: "verb(Q.m)"
+    prompt: "\"{cap(PRON_VI[P])} {Q.vi} {X.vi}.\" Điền động từ đứng cuối câu."
+    prompt_en: "Fill in the verb that goes at the end ({Q.m} + {V.lemma})."
+    sentence: "{cap(PRON[P])} {pres(M, P)} {X.r} ___."
+    answer: "{V.lemma}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q.m}"}
+    goal_extra: "{X.g}"
+    explanation: "Sau {Q.m}, động từ tách đứng cuối câu ở dạng nguyên mẫu viết liền: {answer}."
+    explanation_en: "After {Q.m}, the separable verb goes last as one word in the infinitive: {answer}."
+    distractors:
+      - {name: infinitive_conjugated, frag: "{pres(V, P)} {V.particle}"}
+      - {name: particle_not_last, frag: "{V.particle} {pres(V, P)}"}
+      - {name: particle_missing, frag: "{V.lemma[len(V.particle):]}"}

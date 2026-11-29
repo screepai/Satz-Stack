@@ -20,26 +20,34 @@ def _signature(key: bytes, payload: str) -> str:
     return hmac.digest(key, b"misaki-voice:" + payload.encode(), "sha256").hex()
 
 
-def issue(text: str) -> dict | None:
+def issue(text: str, lang: str | None = None) -> dict | None:
     key = _key()
     text = text.replace("`", "").strip()[:MAX_SPEECH]
     if not key or not text or tutor.daily_limit() == 0:
         return None
     expires = int(time.time()) + TICKET_TTL
     transcript = base64.urlsafe_b64encode(text.encode()).decode()
-    payload = f"{expires}.{transcript}"
-    return {"ticket": f"{payload}.{_signature(key, payload)}", "expires": expires, "transcript": text}
+    if lang not in (None, "de", "vi", "en", "ja"):
+        raise ValueError("Unsupported speech language")
+    payload = f"{expires}.{lang or ''}.{transcript}"
+    return {"ticket": f"{payload}.{_signature(key, payload)}", "expires": expires, "transcript": text,
+            **({"lang": lang} if lang else {})}
 
 
-def read_ticket(ticket: str) -> str | None:
+def read_ticket(ticket: str) -> dict | None:
     key = _key()
     payload, sep, signature = ticket.rpartition(".")
     if not key or not sep or not signature.isascii() or not hmac.compare_digest(signature, _signature(key, payload)):
         return None
-    expires, transcript = payload.split(".", 1)
+    parts = payload.split(".", 2)
+    if len(parts) == 2:  # Tickets issued before language-aware speech expire within four hours.
+        expires, transcript = parts
+        lang = ""
+    else:
+        expires, lang, transcript = parts
     if int(expires) <= time.time():
         return None
-    return base64.urlsafe_b64decode(transcript).decode()
+    return {"text": base64.urlsafe_b64decode(transcript).decode(), **({"lang": lang} if lang else {})}
 
 
 def _validate_wave(raw: dict) -> dict:
@@ -52,6 +60,6 @@ def _validate_wave(raw: dict) -> dict:
     return {"wav": wav}
 
 
-def synthesize(text: str, client: str | None) -> bytes | None:
-    reply = tutor.ask_json(tutor_prompts.VOICE_TASK, {"text": text}, {}, _validate_wave, client=client, cache=False)
+def synthesize(speech: dict, client: str | None) -> bytes | None:
+    reply = tutor.ask_json(tutor_prompts.VOICE_TASK, speech, {}, _validate_wave, client=client, cache=False)
     return reply.get("wav")

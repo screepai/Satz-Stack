@@ -3,7 +3,7 @@
 import * as api from './api.js';
 import * as store from './storage.js';
 import * as R from './rows-game.js';
-import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES_DE as TYPE_NAMES, TYPE_SHORT } from './pieces.js';
 import { el, anim, EASE } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';

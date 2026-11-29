@@ -1,0 +1,79 @@
+id: satzbau_context
+lang: de
+topic: functions
+type: predict_output
+hints:
+  - "Đếm vị trí: động từ chia phải đứng thứ hai."
+  - "Phần đầu của động từ tách và động từ nguyên mẫu sau möchten/müssen/können đứng cuối câu."
+  - "Câu đúng: {answer}"
+hints_en:
+  - "Count the positions: the conjugated verb has to be second."
+  - "The prefix of a separable verb, and the infinitive after möchten/müssen/können, go at the end."
+  - "The right sentence is: {answer}"
+explanation: "Câu đúng: {answer}"
+explanation_en: "The right sentence is: {answer}"
+blocks:
+  - tier: 1
+    count: 9
+    params:
+      A: [{de: Heute, vi: "Hôm nay"}, {de: Morgen, vi: "Ngày mai"}, {de: Dann, vi: "Sau đó"}, {de: Jetzt, vi: "Bây giờ"}]
+      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "nach Hause", vi: "đi về nhà", g: {pps: [{phrase: "nach Hause"}]}}, {v: gehen, r: "in die Schule", vi: "đi học", g: {pps: [{prep: in, noun: Schule}]}}, {v: fahren, r: "mit dem Bus", vi: "đi bằng xe buýt", g: {pps: [{prep: mit, noun: Bus}]}}]
+      P: [0, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    prompt: "Chọn câu đúng: \"{A.vi} {PRON_VI[P]} {X.vi}.\""
+    prompt_en: "Pick the right sentence ({A.de} ... {V.lemma})."
+    sentence: "{A.de} {pres(V, P)} {PRON[P]} {X.r}."
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A.de}"]}
+    goal_extra: "{X.g}"
+    explanation: "{A.de} đứng đầu, nên động từ {pres(V, P)} đứng thứ hai, chủ ngữ {PRON[P]} sau động từ."
+    explanation_en: "{A.de} comes first, so the verb {pres(V, P)} is second and the subject {PRON[P]} follows it."
+    distractors:
+      - {name: verb_not_second, sentence: "{A.de} {PRON[P]} {pres(V, P)} {X.r}."}
+      - {name: verb_not_second, sentence: "{cap(PRON[P])} {A.de.lower()} {X.r} {pres(V, P)}."}
+  - tier: 2
+    count: 9
+    params:
+      X:
+        - {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", g: {obj: {noun: Arzt, det: def}}}
+        - {v: anrufen, r: "die Oma", vi: "gọi điện cho bà", g: {obj: {noun: Oma, det: def}}}
+        - {v: einkaufen, r: "heute", vi: "hôm nay đi mua sắm", g: {adverbs: [heute]}}
+        - {v: aufstehen, r: "morgens", vi: "dậy vào buổi sáng", g: {adverbs: [morgens]}}
+        - {v: fernsehen, r: "abends", vi: "xem TV vào buổi tối", g: {adverbs: [abends]}}
+      P: [0, 1, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    prompt: "Chọn câu đúng: \"{cap(PRON_VI[P])} {X.vi}.\""
+    prompt_en: "Pick the right sentence with {V.lemma} ({V.vi})."
+    sentence: "{cap(PRON[P])} {pres(V, P)} {X.r} {V.particle}."
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}"}
+    goal_extra: "{X.g}"
+    explanation: "{V.lemma} là động từ tách: {pres(V, P)} đứng thứ hai, {V.particle} đứng cuối câu."
+    explanation_en: "{V.lemma} is separable: {pres(V, P)} goes second, {V.particle} goes last."
+    distractors:
+      - {name: particle_not_last, sentence: "{cap(PRON[P])} {pres(V, P)} {V.particle} {X.r}."}
+      - {name: infinitive_conjugated, sentence: "{cap(PRON[P])} {V.lemma} {X.r}."}
+  - tier: 3
+    count: 9
+    params:
+      X:
+        - {v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}
+        - {v: fahren, r: "nach Hause", vi: "về nhà", g: {pps: [{phrase: "nach Hause"}]}}
+        - {v: trinken, r: "einen Kaffee", vi: "uống một cốc cà phê", g: {obj: {noun: Kaffee, det: indef}}}
+        - {v: kaufen, r: "ein Fahrrad", vi: "mua một chiếc xe đạp", g: {obj: {noun: Fahrrad, det: indef}}}
+        - {v: lernen, r: "heute", vi: "học hôm nay", g: {adverbs: [heute]}}
+      Q: [{m: möchten, vi: "muốn"}, {m: müssen, vi: "phải"}, {m: können, vi: "có thể"}]
+      P: [0, 2, 3]
+    derived:
+      M: "verb(Q.m)"
+      V: "verb(X.v)"
+    prompt: "Chọn câu đúng: \"{cap(PRON_VI[P])} {Q.vi} {X.vi}.\""
+    prompt_en: "Pick the right sentence with {Q.m} + {X.v}."
+    sentence: "{cap(PRON[P])} {pres(M, P)} {X.r} {X.v}."
+    goal: {subj: "{PRON[P]}", verb: "{X.v}", modal: "{Q.m}"}
+    goal_extra: "{X.g}"
+    explanation: "{Q.m} đứng thứ hai ({pres(M, P)}), động từ chính {X.v} ở dạng nguyên mẫu, cuối câu."
+    explanation_en: "{Q.m} is second ({pres(M, P)}), the main verb {X.v} is in the infinitive at the end."
+    distractors:
+      - {name: infinitive_not_last, sentence: "{cap(PRON[P])} {pres(M, P)} {X.v} {X.r}."}
+      - {name: infinitive_conjugated, sentence: "{cap(PRON[P])} {pres(M, P)} {X.r} {pres(V, P)}."}

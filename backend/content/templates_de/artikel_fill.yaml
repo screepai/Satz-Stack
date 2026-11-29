@@ -1,0 +1,94 @@
+id: artikel_fill
+lang: de
+topic: variables
+type: fill_blank
+hints:
+  - "Mỗi danh từ tiếng Đức có một giống: der (đực), die (cái), das (trung). Hãy học danh từ cùng mạo từ của nó."
+  - "Mạo từ đổi theo cách: Nominativ (chủ ngữ), Akkusativ (tân ngữ trực tiếp), Dativ (sau mit, helfen...)."
+  - "Đáp án: {answer}."
+hints_en:
+  - "Every German noun has a gender: der (masculine), die (feminine), das (neuter). Learn each noun with its article."
+  - "The article changes with the case: nominative (subject), accusative (direct object), dative (after mit, helfen ...)."
+  - "The answer is {answer}."
+explanation: "{N.lemma} là {gname(N)}. Ở vị trí này cần {answer}."
+explanation_en: "{N.lemma} is {gname_en(N)}. This position needs {answer}."
+blocks:
+  - tier: 1
+    count: 10
+    nouns: [N]
+    params:
+      N: [Hund, Katze, Buch, Tisch, Tasche, Handy, Stuhl, Fenster, Tür, Bus, Fahrkarte, Heft, Stift, Computer, Zeitung]
+    prompt: "Điền mạo từ xác định (der/die/das): {N.lemma} = {N.vi}."
+    prompt_en: "Fill in the definite article (der/die/das): {N.lemma} = {N.vi}."
+    sentence: "___ {N.lemma} ist hier."
+    answer: "{cap(art('def', N, 'nom'))}"
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
+    distractors:
+      - {name: wrong_gender, frag: "Der"}
+      - {name: wrong_gender, frag: "Die"}
+      - {name: wrong_gender, frag: "Das"}
+      - {name: akk_for_nom, frag: "Den"}
+  - tier: 2
+    count: 6
+    nouns: [N]
+    params:
+      N: [Hund, Katze, Buch, Tisch, Tasche, Handy, Stuhl, Fahrkarte, Heft, Stift, Computer, Zeitung, Apfel]
+    prompt: "Điền mạo từ xác định. Vật được tìm là tân ngữ (Akkusativ): {N.lemma} = {N.vi}."
+    prompt_en: "Fill in the definite article. The thing searched for is the object (accusative): {N.lemma} = {N.vi}."
+    sentence: "Ich suche ___ {N.lemma}."
+    answer: "{art('def', N, 'akk')}"
+    goal: {subj: ich, verb: suchen, obj: {noun: "{N.lemma}", det: def}}
+    distractors:
+      - {name: nom_for_akk, frag: "{art('def', N, 'nom')}"}
+      - {name: dat_for_akk, frag: "{art('def', N, 'dat')}"}
+      - {name: wrong_gender, frag: "den"}
+      - {name: wrong_gender, frag: "die"}
+      - {name: wrong_gender, frag: "das"}
+  - tier: 2
+    count: 5
+    nouns: [N]
+    params:
+      N: [Hund, Katze, Buch, Tisch, Tasche, Handy, Fahrrad, Auto, Frage, Termin, Computer, Apfel]
+    prompt: "Điền mạo từ không xác định (ein/eine/einen): {N.lemma} = {N.vi}."
+    prompt_en: "Fill in the indefinite article (ein/eine/einen): {N.lemma} = {N.vi}."
+    sentence: "Ich habe ___ {N.lemma}."
+    answer: "{art('indef', N, 'akk')}"
+    goal: {subj: ich, verb: haben, obj: {noun: "{N.lemma}", det: indef}}
+    distractors:
+      - {name: wrong_gender, frag: "ein"}
+      - {name: wrong_gender, frag: "eine"}
+      - {name: nom_for_akk, frag: "{art('indef', N, 'nom')}"}
+      - {name: dat_for_akk, frag: "{art('indef', N, 'dat')}"}
+      - {name: wrong_gender, frag: "einen"}
+  - tier: 3
+    count: 6
+    nouns: [N]
+    params:
+      N: [Mutter, Vater, Bruder, Schwester, Oma, Opa, Freund, Freundin, Nachbar, Kollege, Lehrerin, Kind]
+    prompt: "helfen luôn đi với Dativ. Điền mein- đúng dạng: {N.lemma} = {N.vi}."
+    prompt_en: "helfen always takes the dative. Fill in the right form of mein-: {N.lemma} = {N.vi}."
+    sentence: "Ich helfe ___ {nf(N, 'dat')}."
+    answer: "{art('mein', N, 'dat')}"
+    goal: {subj: ich, verb: helfen, obj: {noun: "{N.lemma}", det: poss}}
+    distractors:
+      - {name: akk_for_dat, frag: "{art('mein', N, 'akk')}"}
+      - {name: nom_for_akk, frag: "{art('mein', N, 'nom')}"}
+      - {name: wrong_gender, frag: "meinem"}
+      - {name: wrong_gender, frag: "meiner"}
+  - tier: 3
+    count: 5
+    nouns: [N]
+    params:
+      N: [Kind, Freund, Hund, Bruder, Freundin, Schwester, Lehrer, Mann]
+    where:
+      - "nf(N, 'dat', 'pl') != N.plural"
+    prompt: "Sau mit là Dativ. Ở Dativ số nhiều, danh từ thêm -n. Điền dạng đúng của {N.lemma} (số nhiều: {N.plural})."
+    prompt_en: "After mit comes the dative. In the dative plural the noun adds -n. Fill in the right form of {N.lemma} (plural: {N.plural})."
+    sentence: "Ich spiele mit den ___."
+    answer: "{nf(N, 'dat', 'pl')}"
+    goal: {subj: ich, verb: spielen, pps: [{prep: mit, noun: "{N.lemma}"}]}
+    explanation: "Số nhiều của {N.lemma} là {N.plural}; ở Dativ số nhiều thêm -n: mit den {answer}."
+    explanation_en: "The plural of {N.lemma} is {N.plural}; the dative plural adds -n: mit den {answer}."
+    distractors:
+      - {name: dat_plural_n, frag: "{N.plural}"}
+      - {name: plural_form, frag: "{N.lemma}"}

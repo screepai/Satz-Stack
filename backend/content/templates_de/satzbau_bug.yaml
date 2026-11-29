@@ -1,0 +1,81 @@
+id: satzbau_bug
+lang: de
+topic: functions
+type: find_bug
+hints:
+  - "Nhìn vào động từ: nó có đứng đúng chỗ và đúng dạng không?"
+  - "Động từ tách cần đúng phần đầu (an, ein, auf, fern). Sau möchten/müssen, động từ chính ở nguyên mẫu. Khi câu đảo, động từ vẫn chia theo chủ ngữ."
+  - "Từ sai cần đổi thành {answer}."
+hints_en:
+  - "Look at the verb: is it in the right place and the right form?"
+  - "A separable verb needs the right prefix (an, ein, auf, fern). After möchten/müssen the main verb is an infinitive. When the sentence is inverted, the verb still agrees with the subject."
+  - "The wrong word should be {answer}."
+explanation: "Đúng phải là {answer}."
+explanation_en: "It should be {answer}."
+blocks:
+  - tier: 1
+    count: 9
+    params:
+      X:
+        - {v: anrufen, r: "den Arzt", g: {obj: {noun: Arzt, det: def}}}
+        - {v: anrufen, r: "die Oma", g: {obj: {noun: Oma, det: def}}}
+        - {v: einkaufen, r: "heute", g: {adverbs: [heute]}}
+        - {v: aufstehen, r: "morgens", g: {adverbs: [morgens]}}
+        - {v: fernsehen, r: "abends", g: {adverbs: [abends]}}
+      W: [an, ein, auf, fern, mit]
+      P: [0, 2]
+    derived:
+      V: "verb(X.v)"
+    where:
+      - "W != V.particle"
+    prompt: "Một từ trong câu sai; tìm và sửa nó. ({V.lemma} = {V.vi})"
+    prompt_en: "One word in the sentence is wrong; find it and fix it. ({V.lemma} = {V.vi})"
+    sentence: "{cap(PRON[P])} {pres(V, P)} {X.r} [{W}]."
+    fix: "{V.particle}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}"}
+    goal_extra: "{X.g}"
+    mistake: wrong_particle
+    explanation: "{V.lemma} tách thành {pres(V, P)} ... {answer}."
+    explanation_en: "{V.lemma} splits into {pres(V, P)} ... {answer}."
+    distractors: []
+  - tier: 2
+    count: 9
+    params:
+      X: [{v: einkaufen, a: heute}, {v: fernsehen, a: abends}, {v: aufstehen, a: morgen}, {v: einkaufen, a: morgen}]
+      Q: [möchten, müssen, können]
+      P: [0, 1, 2]
+    derived:
+      V: "verb(X.v)"
+      M: "verb(Q)"
+    prompt: "Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(PRON[P])} {pres(M, P)} {X.a} [{pres(V, P)}]."
+    fix: "{V.lemma}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q}", adverbs: ["{X.a}"]}
+    mistake: infinitive_conjugated
+    explanation: "Sau {Q}, động từ tách ở dạng nguyên mẫu viết liền, cuối câu: {answer}."
+    explanation_en: "After {Q}, the separable verb is one infinitive word at the end: {answer}."
+    distractors:
+      - {name: particle_missing, rep: "{V.lemma[len(V.particle):]}"}
+  - tier: 3
+    count: 9
+    params:
+      A: [Heute, Morgen, Dann, Jetzt]
+      X: [{v: gehen, r: "ins Kino", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "nach Hause", g: {pps: [{phrase: "nach Hause"}]}}, {v: fahren, r: "in die Stadt", g: {pps: [{prep: in, noun: Stadt}]}}]
+      P: [0, 1, 2, 3]
+      Q: [0, 1, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    where:
+      - "pres(V, Q) != pres(V, P)"
+    prompt: "Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "One word in the sentence is wrong; find it and fix it."
+    sentence: "{A} [{pres(V, Q)}] {PRON[P]} {X.r}."
+    fix: "{pres(V, P)}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A}"]}
+    goal_extra: "{X.g}"
+    mistake: wrong_person
+    explanation: "Câu đảo vẫn chia động từ theo chủ ngữ {PRON[P]}: {answer}."
+    explanation_en: "An inverted sentence still agrees with the subject {PRON[P]}: {answer}."
+    distractors:
+      - {name: infinitive_conjugated, rep: "{V.lemma}"}

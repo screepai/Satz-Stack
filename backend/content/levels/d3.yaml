@@ -4,7 +4,7 @@ kind: satz
 order: 3
 title: "Đi đâu?"
 title_en: "Where to?"
-concept: loops
+concept: conditions
 goal: "Ghép mỗi hàng thành một câu tiếng Đức nói ai đi đâu. Chú ý: động từ chia luôn đứng thứ hai."
 goal_en: "Build one German sentence on each row that says where someone is going. Remember: the conjugated verb is always second."
 practice: {replace: t9, with: t17}
@@ -28,17 +28,17 @@ sentences:
     check: {subj: er, verb: fahren, pps: [{prep: mit, noun: Zug}, {phrase: "nach Hause"}]}
 tokens:
   - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
-  - {id: t2, text: "gehe", w: 2, topic: functions, is_distractor: false}
+  - {id: t2, text: "gehe", w: 2, topic: loops, is_distractor: false}
   - {id: t3, text: "in", w: 1, topic: conditions, is_distractor: false}
   - {id: t4, text: "die", w: 1, topic: syntax, is_distractor: false}
   - {id: t5, text: "Schule", w: 2, topic: variables, is_distractor: false}
   - {id: t6, text: "Heute", w: 2, topic: syntax, is_distractor: false}
-  - {id: t7, text: "gehen", w: 2, topic: functions, is_distractor: false}
+  - {id: t7, text: "gehen", w: 2, topic: loops, is_distractor: false}
   - {id: t8, text: "wir", w: 1, topic: variables, is_distractor: false}
   - {id: t9, text: "ins", w: 1, topic: conditions, is_distractor: false}
   - {id: t10, text: "Kino", w: 2, topic: variables, is_distractor: false}
   - {id: t11, text: "Er", w: 1, topic: variables, is_distractor: false}
-  - {id: t12, text: "fährt", w: 2, topic: functions, is_distractor: false}
+  - {id: t12, text: "fährt", w: 2, topic: loops, is_distractor: false}
   - {id: t13, text: "mit", w: 1, topic: conditions, is_distractor: false}
   - {id: t14, text: "dem", w: 1, topic: syntax, is_distractor: false}
   - {id: t15, text: "Zug", w: 1, topic: variables, is_distractor: false}

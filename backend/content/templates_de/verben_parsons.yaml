@@ -1,0 +1,66 @@
+id: verben_parsons
+lang: de
+topic: loops
+type: parsons
+hints:
+  - "Tìm động từ chia trước: nó đứng thứ hai."
+  - "Động từ tách: phần đầu (an, ein, auf) ở cuối câu. Động từ khuyết thiếu: động từ chính nguyên mẫu ở cuối. Động từ phản thân: mich/dich/sich đứng ngay sau động từ hoặc sau chủ ngữ."
+  - "Một thứ tự đúng: {answer}"
+hints_en:
+  - "Find the conjugated verb first: it goes second."
+  - "Separable verb: the prefix (an, ein, auf) goes last. Modal verb: the main verb's infinitive goes last. Reflexive verb: mich/dich/sich right after the verb or the subject."
+  - "One right order: {answer}"
+explanation: "Câu đúng: {answer}"
+explanation_en: "Right sentence: {answer}"
+blocks:
+  - tier: 1
+    count: 9
+    nouns: [N]
+    params:
+      N: [Arzt, Ärztin, Lehrer, Lehrerin, Nachbar, Freund, Freundin, Oma, Opa]
+      P: [0, 2, 3]
+    derived:
+      V: "verb('anrufen')"
+    prompt: "Xếp các mảnh thành câu: \"{cap(PRON_VI[P])} gọi điện cho {N.vi}.\""
+    prompt_en: "Put the pieces in order: \"{cap(PRON_EN[P])} call(s) the {N.lemma}.\""
+    chunks: "{PRON[P]} | {pres(V, P)} | {art('def', N, 'akk')} {nf(N, 'akk')} | an"
+    goal: {subj: "{PRON[P]}", verb: anrufen, obj: {noun: "{N.lemma}", det: def}}
+    explanation: "anrufen tách: {pres(V, P)} đứng thứ hai, an đứng cuối câu."
+    explanation_en: "anrufen splits: {pres(V, P)} goes second, an goes last."
+    distractors:
+      - {name: particle_not_last, sentence: "{PRON[P]} {pres(V, P)} an {art('def', N, 'akk')} {nf(N, 'akk')}"}
+  - tier: 2
+    count: 9
+    params:
+      X: [{v: trinken, o: "einen Kaffee", vi: "uống một cốc cà phê"}, {v: trinken, o: "einen Tee", vi: "uống một cốc trà"}, {v: essen, o: "einen Apfel", vi: "ăn một quả táo"}, {v: kaufen, o: "ein Buch", vi: "mua một quyển sách"}, {v: kaufen, o: "ein Fahrrad", vi: "mua một chiếc xe đạp"}]
+      Q: [{m: möchten, vi: "muốn"}, {m: wollen, vi: "muốn"}, {m: müssen, vi: "phải"}]
+      P: [0, 2, 3]
+    derived:
+      M: "verb(Q.m)"
+    prompt: "Xếp các mảnh thành câu: \"{cap(PRON_VI[P])} {Q.vi} {X.vi}.\""
+    prompt_en: "Put the pieces in order: \"{cap(PRON_EN[P])} {Q.m} {X.v} {X.o}.\""
+    chunks: "{PRON[P]} | {pres(M, P)} | {X.o} | {X.v}"
+    goal: {subj: "{PRON[P]}", verb: "{X.v}", modal: "{Q.m}", obj: {noun: "{X.o.split()[1]}", det: indef}}
+    explanation: "{Q.m} đứng thứ hai ({pres(M, P)}), động từ chính {X.v} nguyên mẫu ở cuối câu."
+    explanation_en: "{Q.m} goes second ({pres(M, P)}), the main verb {X.v} stays in the infinitive at the end."
+    distractors:
+      - {name: infinitive_not_last, sentence: "{PRON[P]} {pres(M, P)} {X.v} {X.o}"}
+  - tier: 3
+    count: 9
+    nouns: [N]
+    params:
+      X: [{v: freuen, p: auf}, {v: interessieren, p: für}]
+      N: [Wochenende, Party, Urlaub, Geburtstag, Film, Spiel]
+      P: [0, 1, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    where:
+      - "X.v == 'freuen' or N.lemma in ('Film', 'Spiel')"
+    prompt: "Xếp các mảnh thành câu với sich {V.lemma} {X.p} ({V.vi})."
+    prompt_en: "Put the pieces in order with sich {V.lemma} {X.p} ({V.vi})."
+    chunks: "{PRON[P]} | {pres(V, P)} | {refl(P)} | {X.p} {art('def', N, 'akk')} {N.lemma}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
+    explanation: "Động từ phản thân: {PRON[P]} {pres(V, P)} {refl(P)}. Giới từ {X.p} + Akkusativ."
+    explanation_en: "Reflexive verb: {PRON[P]} {pres(V, P)} {refl(P)}. The preposition {X.p} + accusative."
+    distractors:
+      - {name: verb_not_second, sentence: "{PRON[P]} {refl(P)} {pres(V, P)} {X.p} {art('def', N, 'akk')} {N.lemma}"}

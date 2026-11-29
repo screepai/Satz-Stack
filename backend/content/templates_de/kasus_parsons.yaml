@@ -1,0 +1,54 @@
+id: kasus_parsons
+lang: de
+topic: conditions
+type: parsons
+hints:
+  - "Giới từ, mạo từ và danh từ đi thành một cụm: mit dem Bus, in die Stadt. Đừng tách cụm."
+  - "Động từ chia đứng thứ hai. Nếu câu bắt đầu bằng heute/morgen, chủ ngữ đứng sau động từ."
+  - "Một thứ tự đúng: {answer}"
+hints_en:
+  - "Preposition, article and noun form one phrase: mit dem Bus, in die Stadt. Don't split the phrase."
+  - "The conjugated verb is second. If the sentence starts with heute/morgen, the subject comes after the verb."
+  - "One right order: {answer}"
+explanation: "Câu đúng: {answer}"
+explanation_en: "Right sentence: {answer}"
+blocks:
+  - tier: 1
+    count: 9
+    nouns: [N, S]
+    params:
+      N: [Bus, Zug, Auto, Fahrrad]
+      S: [Stadt, Schule, Arbeit, Bank, Post, Bäckerei]
+    prompt: "Xếp các mảnh thành câu: \"Tôi đi bằng {N.vi} đến {S.vi}.\""
+    prompt_en: "Put the pieces in order: \"I go to the {S.lemma} by {N.lemma}.\""
+    chunks: "ich | fahre | mit {art('def', N, 'dat')} {N.lemma} | {contr('zu', art('def', S, 'dat'))} {S.lemma}"
+    goal: {subj: ich, verb: fahren, pps: [{prep: mit, noun: "{N.lemma}"}, {prep: zu, noun: "{S.lemma}"}]}
+    distractors:
+      - {name: verb_not_second, sentence: "ich mit {art('def', N, 'dat')} {N.lemma} fahre {contr('zu', art('def', S, 'dat'))} {S.lemma}"}
+  - tier: 2
+    count: 9
+    nouns: [N]
+    params:
+      N: [Bus, Zug, Auto, Fahrrad]
+      A: [{de: heute, vi: "Hôm nay", en: "Today"}, {de: morgen, vi: "Ngày mai", en: "Tomorrow"}, {de: dann, vi: "Sau đó", en: "Then"}]
+      P: [0, 2, 3]
+    prompt: "Xếp các mảnh thành câu: \"{A.vi} {PRON_VI[P]} đi bằng {N.vi} về nhà.\""
+    prompt_en: "Put the pieces in order: \"{A.en} {PRON_EN[P]} go home by {N.lemma}.\""
+    chunks: "{A.de} | {pres(verb('fahren'), P)} | {PRON[P]} | mit {art('def', N, 'dat')} {N.lemma} | nach Hause"
+    goal: {subj: "{PRON[P]}", verb: fahren, adverbs: ["{A.de}"], pps: [{prep: mit, noun: "{N.lemma}"}, {phrase: "nach Hause"}]}
+    distractors:
+      - {name: verb_not_second, sentence: "{A.de} {PRON[P]} {pres(verb('fahren'), P)} mit {art('def', N, 'dat')} {N.lemma} nach Hause"}
+  - tier: 3
+    count: 9
+    nouns: [N, S]
+    params:
+      N: [Freund, Freundin, Bruder, Schwester, Mutter, Vater, Kollege, Nachbar]
+      S: [Kino, Park, Stadt, Restaurant, Supermarkt, Schule]
+    prompt: "Xếp các mảnh thành câu: \"Ngày mai tôi đi {S.vi} cùng {N.vi} của tôi.\""
+    prompt_en: "Put the pieces in order: \"Tomorrow I'm going to the {S.lemma} with my {N.lemma}.\""
+    chunks: "morgen | gehe | ich | mit {art('mein', N, 'dat')} {nf(N, 'dat')} | {contr('in', art('def', S, 'akk'))} {S.lemma}"
+    goal: {subj: ich, verb: gehen, adverbs: [morgen], pps: [{prep: mit, noun: "{N.lemma}"}, {prep: in, noun: "{S.lemma}"}]}
+    explanation: "mit + Dativ ({art('mein', N, 'dat')} {nf(N, 'dat')}); đi đâu (wohin?) + Akkusativ ({contr('in', art('def', S, 'akk'))} {S.lemma}). Động từ đứng thứ hai."
+    explanation_en: "mit + dative ({art('mein', N, 'dat')} {nf(N, 'dat')}); where to (wohin?) + accusative ({contr('in', art('def', S, 'akk'))} {S.lemma}). The verb is second."
+    distractors:
+      - {name: verb_not_second, sentence: "morgen ich gehe mit {art('mein', N, 'dat')} {nf(N, 'dat')} {contr('in', art('def', S, 'akk'))} {S.lemma}"}

@@ -11,6 +11,7 @@ import { showStrip, setMode, setScore, setStatus, setStreak, setLedMode } from '
 import { setLevelTitle } from './title.js';
 import { sfx } from './sound.js';
 import { rehearsing } from './misaki-rehearsal.js';
+import { sentenceListen } from './sentence-voice.js';
 
 const $ = (id) => document.getElementById(id);
 let nav = { show: () => {}, home: () => {} };
@@ -405,6 +406,14 @@ function renderPane() {
     });
     nodes.push(hl);
   }
+  if (R.isSatz(s.level) && G.sentences?.length) {
+    const items = G.sentences.map((x, i) => {
+      const listen = sentenceListen(x?.sentence_voice, x?.sentence || x?.text);
+      return listen && el('li', { class: 'sv-line' },
+        el('span', { class: 'sv-text', lang: 'de', text: x.sentence || x.text || x.sentence_voice.transcript || `Hàng ${i + 1}` }), listen);
+    }).filter(Boolean);
+    if (items.length) nodes.push(el('ul', { class: 'sv-list', 'aria-label': 'Nghe các câu đúng' }, ...items));
+  }
   if (G.note) nodes.push(el('p', { class: 'msg-err', role: 'alert' }, icon('x', { size: 14 }), G.note));
   parts.pane.replaceChildren(...nodes);
   parts.pane.classList.remove('stale');
@@ -470,6 +479,7 @@ function onFail(resp, { local = false } = {}) {
   const s = G.state;
   G.view = 'fail';
   G.resp = local ? null : resp;
+  G.sentences = local ? null : resp.sentences || null;
   setTrace(resp.trace);
   if (!G.returnTo && !G.baseline && !api.isMock && resp.error_group !== 'empty') {
     store.recordMistake({ topic: G.concept, levelId: s.level.id, errorGroup: resp.error_group,
@@ -518,6 +528,7 @@ async function onPass(resp) {
   s.errorRow = null;
   s.result = { stars, score, unused: resp.unused_distractors || 0, runs: s.runs, hints: s.hintsMax, read: s.readBonus };
   G.view = 'pass';
+  G.sentences = resp.sentences || null;
   setTrace(resp.trace);
   G.parts.vwrap.replaceChildren();
   renderBar();

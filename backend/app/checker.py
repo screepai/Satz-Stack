@@ -7,6 +7,30 @@ from .i18n import resolve, tr
 from .lexicon import Lexicon, LexiconError, Noun, load_lexicon
 
 
+def sentence_tokens(sentence: str) -> list[str]:
+    """Split bank sentences, preserving authored lexicon phrases as single tiles."""
+    words = sentence.strip().removesuffix(".").split()
+    phrases = sorted(load_lexicon().phrases, key=lambda p: len(p.split()), reverse=True)
+    tokens = []
+    i = 0
+    while i < len(words):
+        for phrase in phrases:
+            size = len(phrase.split())
+            if " ".join(words[i:i + size]).casefold() == phrase:
+                tokens.append(" ".join(words[i:i + size]))
+                i += size
+                break
+        else:
+            tokens.append(words[i])
+            i += 1
+    return tokens
+
+
+def sentence_text(chunks: list[str]) -> str:
+    text = " ".join(chunks).strip().removesuffix(".")
+    return text[:1].upper() + text[1:] + "."
+
+
 CASES = {
     "nom": ("Nominativ (cách 1)", "nominative"),
     "akk": ("Akkusativ (cách 4)", "accusative"),
@@ -172,6 +196,17 @@ class CheckResult:
                 "expected": self.expected, "message": self.message(lang, reveal),
                 "issues": [issue.to_dict(lang, reveal) for issue in self.issues],
                 "phrases": [asdict(phrase) for phrase in self.phrases]}
+
+
+def tutor_evidence(tokens: list[str], goal: dict, checked: CheckResult, *,
+                   lang: str = "vi", reveal: bool = False) -> dict:
+    """Only checker evidence, without expected forms hidden by a rule-only message."""
+    verb = load_lexicon().verbs.get(goal.get("verb"), {})
+    return {"sentence": sentence_text(tokens) if tokens else "", "goal": goal,
+            "passed": checked.ok, "error_group": checked.error_group,
+            "message": checked.message(lang, reveal),
+            "phrases": [asdict(phrase) for phrase in checked.phrases],
+            "verb_frame": verb.get("frames", [])}
 
 
 def _issue(group, tile=None, expected=None, template=None, **values):

@@ -165,8 +165,7 @@ def test_unsupported_features(client, lang):
                 "This feature isn't available for German levels yet.")
     twist_message = ("Màn này không có thử thách đổi một mảnh." if lang == "vi" else
                      "This level has no change-one-tile challenge.")
-    for path, data in [("teach-back", {"rows": payload, "reflection": "because"}),
-                       ("explain-prediction", {"rows": payload, "prediction": "x"}),
+    for path, data in [("explain-prediction", {"rows": payload, "prediction": "x"}),
                        ("twist", {"baseline": payload, "rows": payload})]:
         response = client.post(f"/api/rows/levels/d1/{path}", json=data, headers={"X-Lang": lang})
         assert response.status_code == 422

@@ -1,0 +1,70 @@
+id: verben_context
+lang: de
+topic: loops
+type: predict_output
+hints:
+  - "Động từ phải khớp với chủ ngữ: một người thì -t, nhiều người thì -en."
+  - "Mỗi động từ cần một cách riêng: helfen, danken + Dativ; sehen, besuchen, suchen + Akkusativ; geben, schenken: người nhận Dativ, vật Akkusativ."
+  - "Câu đúng: {answer}"
+hints_en:
+  - "The verb has to match the subject: one person takes -t, several take -en."
+  - "Each verb needs its own case: helfen, danken + dative; sehen, besuchen, suchen + accusative; geben, schenken: receiver dative, thing accusative."
+  - "The right sentence is: {answer}"
+explanation: "Câu đúng: {answer}"
+explanation_en: "The right sentence is: {answer}"
+blocks:
+  - tier: 1
+    count: 9
+    nouns: [N]
+    params:
+      N: [Mann, Frau, Kind, Junge, Mädchen, Lehrer, Lehrerin, Student, Studentin, Freund]
+      X: [{v: trinken, m: Kaffee}, {v: trinken, m: Wasser}, {v: trinken, m: Milch}, {v: kaufen, m: Brot}, {v: essen, m: Brot}]
+    derived:
+      V: "verb(X.v)"
+    prompt: "Chọn câu đúng: \"{N.vi} {V.vi} {noun(X.m).vi}.\""
+    prompt_en: "Pick the right sentence: the {N.lemma} + {V.lemma} ({V.vi}) + {X.m}."
+    sentence: "{cap(art('def', N, 'nom'))} {N.lemma} {pres(V, 2)} {X.m}."
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: "{V.lemma}", obj: {noun: "{X.m}", det: any}}
+    explanation: "Chủ ngữ là một người (er/sie), nên {pres(V, 2)}."
+    explanation_en: "The subject is one person (er/sie), so {pres(V, 2)}."
+    distractors:
+      - {name: plural_verb, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} {pres(V, 3)} {X.m}."}
+      - {name: wrong_person, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} {pres(V, 0)} {X.m}."}
+      - {name: wrong_person, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} {pres(V, 1)} {X.m}."}
+  - tier: 2
+    count: 9
+    nouns: [N]
+    params:
+      N: [Mann, Frau, Kind, Mutter, Vater, Lehrerin, Nachbar, Kollege, Freundin, Junge]
+      X: [{v: helfen, c: dat}, {v: danken, c: dat}, {v: besuchen, c: akk}, {v: suchen, c: akk}, {v: sehen, c: akk}]
+    derived:
+      V: "verb(X.v)"
+      O: "'akk' if X.c == 'dat' else 'dat'"
+    prompt: "Chọn câu đúng: \"Tôi {V.vi} {N.vi}.\""
+    prompt_en: "Pick the right sentence: \"I {V.lemma} the {N.lemma}.\" ({V.vi})"
+    sentence: "Ich {pres(V, 0)} {art('def', N, X.c)} {nf(N, X.c)}."
+    goal: {subj: ich, verb: "{V.lemma}", obj: {noun: "{N.lemma}", det: def}}
+    explanation: "{V.lemma} + {'Dativ' if X.c == 'dat' else 'Akkusativ'}: {art('def', N, X.c)} {nf(N, X.c)}."
+    explanation_en: "{V.lemma} + {'dative' if X.c == 'dat' else 'accusative'}: {art('def', N, X.c)} {nf(N, X.c)}."
+    distractors:
+      - {name: "{'akk_for_dat' if X.c == 'dat' else 'dat_for_akk'}", sentence: "Ich {pres(V, 0)} {art('def', N, O)} {nf(N, O)}."}
+      - {name: nom_for_akk, sentence: "Ich {pres(V, 0)} {art('def', N, 'nom')} {N.lemma}."}
+  - tier: 3
+    count: 9
+    nouns: [R, T]
+    params:
+      R: [Kind, Mutter, Vater, Bruder, Schwester, Freund, Freundin, Nachbar, Oma]
+      T: [Ball, Buch, Apfel, Geschenk, Handy, Brief, Fahrkarte]
+      X: [{v: geben, vi: "đưa"}, {v: schenken, vi: "tặng"}, {v: zeigen, vi: "cho xem"}]
+    derived:
+      V: "verb(X.v)"
+    prompt: "Chọn câu đúng: \"Tôi {X.vi} {R.vi} một {T.vi}.\""
+    prompt_en: "Pick the right sentence: \"I {X.v} the {R.lemma} a {T.lemma}.\""
+    sentence: "Ich {pres(V, 0)} {art('def', R, 'dat')} {nf(R, 'dat')} {art('indef', T, 'akk')} {T.lemma}."
+    goal: {subj: ich, verb: "{V.lemma}", obj: {noun: "{R.lemma}", det: def}, obj2: {noun: "{T.lemma}", det: indef}}
+    explanation: "Người nhận ở Dativ ({art('def', R, 'dat')} {nf(R, 'dat')}), vật ở Akkusativ ({art('indef', T, 'akk')} {T.lemma})."
+    explanation_en: "The receiver is dative ({art('def', R, 'dat')} {nf(R, 'dat')}), the thing is accusative ({art('indef', T, 'akk')} {T.lemma})."
+    distractors:
+      - {name: akk_for_dat, sentence: "Ich {pres(V, 0)} {art('def', R, 'akk')} {nf(R, 'akk')} {art('indef', T, 'akk')} {T.lemma}."}
+      - {name: dat_for_akk, sentence: "Ich {pres(V, 0)} {art('def', R, 'dat')} {nf(R, 'dat')} {art('indef', T, 'dat')} {T.lemma}."}
+      - {name: akk_for_dat, sentence: "Ich {pres(V, 0)} {art('def', R, 'akk')} {nf(R, 'akk')} {art('indef', T, 'dat')} {T.lemma}."}

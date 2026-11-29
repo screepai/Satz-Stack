@@ -69,7 +69,7 @@ Do not use `--reload` in production: Syntax Rows levels are cached after first u
 
 | Variable | Used by | Default | Meaning |
 | --- | --- | --- | --- |
-| `SYNTAX_STACK_DB` | `app/bank.py` (read at import) | `backend/data/puzzles.sqlite` | Path of the puzzle database. |
+| `SYNTAX_STACK_DB` | `app/bank.py` (read at import) | `backend/data/puzzles_de.sqlite` | Path of the puzzle database. |
 | `SYNTAX_STACK_LEVELS` | `app/rows.py` (read at import) | `backend/content/levels` | Folder with Syntax Rows level YAML files. |
 | `SYNTAX_STACK_TUTOR_URL` | `app/tutor.py` (read on every call) | unset | n8n webhook URL, used when the token is also set. |
 | `SYNTAX_STACK_TUTOR_TOKEN` | `app/tutor.py` (read on every call) | unset | Shared secret, sent as header `X-Syntax-Stack-Token`. |
@@ -114,6 +114,7 @@ after changing those files.
 ```bash
 cd backend
 .venv/bin/python scripts/generate_bank.py             # Windows: .venv\Scripts\python scripts\generate_bank.py
+.venv/bin/python scripts/generate_bank_de.py          # default German bank; reports every rejected variant
 .venv/bin/python scripts/generate_bank.py --verbose   # also shows why variants were dropped
 .venv/bin/python scripts/generate_bank.py --out /tmp/test.sqlite --seed 7   # experiments, leaves the real file alone
 ```
@@ -202,6 +203,7 @@ thing to deploy and no separate web server is required.
 
 - `backend/app/*.py`, `backend/requirements.txt`
 - `backend/data/puzzles.sqlite` (read-only at run time)
+- `backend/data/puzzles_de.sqlite` (default German bank, read-only at run time)
 - `backend/content/levels/*.yaml` (needed at run time)
 - `backend/content/templates/*.yaml` and `backend/scripts/*.py` (only for regenerating or review; the
   image includes them)

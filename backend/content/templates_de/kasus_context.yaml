@@ -1,0 +1,89 @@
+id: kasus_context
+lang: de
+topic: conditions
+type: predict_output
+hints:
+  - "Đọc nghĩa: ai ở đâu (wo?) hay ai đi đâu (wohin?)? Ai đi cùng ai, làm gì cho ai?"
+  - "Sau mit là Dativ, sau für là Akkusativ. Với in/an/auf: ở đâu thì Dativ, đi đâu thì Akkusativ."
+  - "Câu đúng: {answer}"
+hints_en:
+  - "Read the meaning: where is someone (wo?) or where are they going (wohin?)? With whom, for whom?"
+  - "mit takes the dative, für takes the accusative. With in/an/auf: where = dative, where to = accusative."
+  - "The right sentence is: {answer}"
+explanation: "Câu đúng: {answer}"
+explanation_en: "The right sentence is: {answer}"
+blocks:
+  - tier: 1
+    count: 9
+    nouns: [N]
+    params:
+      N: [Mutter, Vater, Bruder, Schwester, Oma, Opa, Freund, Freundin, Lehrerin, Nachbar, Kollege, Kind]
+      X: [{p: mit, c: dat, vi: "cùng với"}, {p: für, c: akk, vi: "cho"}]
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi mua quà {X.vi} {N.vi} của tôi.\""
+    prompt_en: "Pick the right sentence for: \"I buy a present {X.p} my {N.lemma}.\""
+    sentence: "Ich kaufe ein Geschenk {X.p} {art('mein', N, X.c)} {nf(N, X.c)}."
+    goal: {subj: ich, verb: kaufen, obj: {noun: Geschenk, det: indef}, pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
+    explanation: "{X.p} đi với {'Dativ' if X.c == 'dat' else 'Akkusativ'}: {X.p} {art('mein', N, X.c)} {nf(N, X.c)}."
+    explanation_en: "{X.p} takes the {'dative' if X.c == 'dat' else 'accusative'}: {X.p} {art('mein', N, X.c)} {nf(N, X.c)}."
+    distractors:
+      - {name: "{'akk_for_dat' if X.c == 'dat' else 'dat_for_akk'}", sentence: "Ich kaufe ein Geschenk {X.p} {art('mein', N, 'akk' if X.c == 'dat' else 'dat')} {nf(N, 'akk' if X.c == 'dat' else 'dat')}."}
+      - {name: nom_for_akk, sentence: "Ich kaufe ein Geschenk {X.p} {art('mein', N, 'nom')} {N.lemma}."}
+      - {name: wrong_prep, sentence: "Ich kaufe ein Geschenk {'für' if X.p == 'mit' else 'mit'} {art('mein', N, X.c)} {nf(N, X.c)}."}
+  - tier: 2
+    count: 5
+    nouns: [N]
+    params:
+      N: [Schule, Stadt, Park, Kino, Supermarkt, Restaurant, Bank, Krankenhaus, Büro, Zimmer]
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi đang ở {N.vi}.\" (wo?)"
+    prompt_en: "Pick the right sentence for: \"I'm at the {N.lemma}.\" (wo?)"
+    sentence: "Ich bin {contr('in', art('def', N, 'dat'))} {N.lemma}."
+    goal: {subj: ich, verb: sein, pps: [{prep: in, noun: "{N.lemma}"}]}
+    explanation: "wo? → Dativ: {contr('in', art('def', N, 'dat'))} {N.lemma}."
+    explanation_en: "wo? → dative: {contr('in', art('def', N, 'dat'))} {N.lemma}."
+    distractors:
+      - {name: dat_for_akk, sentence: "Ich bin {contr('in', art('def', N, 'akk'))} {N.lemma}."}
+      - {name: akk_for_dat, sentence: "Ich gehe {contr('in', art('def', N, 'dat'))} {N.lemma}."}
+  - tier: 2
+    count: 5
+    nouns: [N]
+    params:
+      N: [Schule, Stadt, Park, Kino, Supermarkt, Restaurant, Bank, Krankenhaus, Büro, Zimmer]
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi đi vào {N.vi}.\" (wohin?)"
+    prompt_en: "Pick the right sentence for: \"I'm going to the {N.lemma}.\" (wohin?)"
+    sentence: "Ich gehe {contr('in', art('def', N, 'akk'))} {N.lemma}."
+    goal: {subj: ich, verb: gehen, pps: [{prep: in, noun: "{N.lemma}"}]}
+    explanation: "wohin? → Akkusativ: {contr('in', art('def', N, 'akk'))} {N.lemma}."
+    explanation_en: "wohin? → accusative: {contr('in', art('def', N, 'akk'))} {N.lemma}."
+    distractors:
+      - {name: akk_for_dat, sentence: "Ich gehe {contr('in', art('def', N, 'dat'))} {N.lemma}."}
+      - {name: dat_for_akk, sentence: "Ich bin {contr('in', art('def', N, 'akk'))} {N.lemma}."}
+  - tier: 3
+    count: 5
+    nouns: [N, S]
+    params:
+      N: [Buch, Heft, Handy, Brief, Zeitung, Ticket, Fahrkarte, Tasche]
+      S: [Tisch, Stuhl, Bett]
+    prompt: "Chọn câu đúng cho nghĩa: \"{N.vi} nằm trên {S.vi}.\""
+    prompt_en: "Pick the right sentence for: \"The {N.lemma} is lying on the {S.lemma}.\""
+    sentence: "{cap(art('def', N, 'nom'))} {N.lemma} liegt auf {art('def', S, 'dat')} {S.lemma}."
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: liegen, pps: [{prep: auf, noun: "{S.lemma}"}]}
+    explanation: "liegen nói vị trí (wo?), nên auf + Dativ: auf {art('def', S, 'dat')} {S.lemma}."
+    explanation_en: "liegen says where something is (wo?), so auf + dative: auf {art('def', S, 'dat')} {S.lemma}."
+    distractors:
+      - {name: dat_for_akk, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} liegt auf {art('def', S, 'akk')} {S.lemma}."}
+      - {name: liegen_legen, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} legt auf {art('def', S, 'dat')} {S.lemma}."}
+  - tier: 3
+    count: 5
+    nouns: [N, S]
+    params:
+      N: [Buch, Heft, Handy, Brief, Zeitung, Ticket, Fahrkarte, Tasche]
+      S: [Tisch, Stuhl, Bett]
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi đặt {N.vi} lên {S.vi}.\""
+    prompt_en: "Pick the right sentence for: \"I put the {N.lemma} on the {S.lemma}.\""
+    sentence: "Ich lege {art('def', N, 'akk')} {N.lemma} auf {art('def', S, 'akk')} {S.lemma}."
+    goal: {subj: ich, verb: legen, obj: {noun: "{N.lemma}", det: def}, pps: [{prep: auf, noun: "{S.lemma}"}]}
+    explanation: "legen nói hướng đặt (wohin?), nên auf + Akkusativ: auf {art('def', S, 'akk')} {S.lemma}."
+    explanation_en: "legen says where something is put (wohin?), so auf + accusative: auf {art('def', S, 'akk')} {S.lemma}."
+    distractors:
+      - {name: akk_for_dat, sentence: "Ich lege {art('def', N, 'akk')} {N.lemma} auf {art('def', S, 'dat')} {S.lemma}."}
+      - {name: liegen_legen, sentence: "Ich liege {art('def', N, 'akk')} {N.lemma} auf {art('def', S, 'akk')} {S.lemma}."}

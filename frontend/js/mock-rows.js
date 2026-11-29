@@ -141,8 +141,15 @@ function satzRun(body) {
   const code = SATZ_SOLUTION.map((_, r) => (byRow.get(r) || []).map(satzText).join(' ')).join('\n');
   const steps = SATZ_SOLUTION.flatMap((_, r) => (byRow.get(r)?.length ? [{ row: r, code: (byRow.get(r) || []).map(satzText).join(' '), scope: null, bindings: { 'vai trò': 'câu' }, output: '' }] : []));
   const trace = { steps, truncated: false };
-  if (!bad) return { passed: true, error_group: null, row: null, tile: null, message: 'Cả ba câu đều đúng.', rows_passed: rowsPassed, code, actual_output: null, expected_output: null, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
-  return { passed: false, error_group: 'wrong_case', row: bad.row, tile: bad.tile, message: `Mock: hàng ${bad.row + 1} chưa đúng.`, rows_passed: rowsPassed, code, actual_output: null, expected_output: null, unused_distractors: null, trace };
+  // fake voice tickets on passed rows (playback fails in the mock; the quiet error text is expected)
+  const voice = (text) => ({ ticket: 'mock-ticket', expires: Math.floor(Date.now() / 1000) + 14400, transcript: text, lang: 'de' });
+  const sentences = SATZ_SOLUTION.map((sol, r) => {
+    const text = (byRow.get(r) || []).map(satzText).join(' ');
+    const passed = rowsPassed.includes(r);
+    return { row: r, sentence: text, passed, error_group: null, message: '', phrases: [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
+  });
+  if (!bad) return { passed: true, error_group: null, row: null, tile: null, message: 'Cả ba câu đều đúng.', rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
+  return { passed: false, error_group: 'wrong_case', row: bad.row, tile: bad.tile, message: `Mock: hàng ${bad.row + 1} chưa đúng.`, rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };
 }
 
 export async function rowsRun(id, body) {

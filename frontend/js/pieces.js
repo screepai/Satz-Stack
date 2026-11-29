@@ -1,12 +1,12 @@
 // Piece shapes and random piece generation. No DOM.
 export const TOPICS = ['variables', 'conditions', 'loops', 'functions'];
 export const TOPIC_NAMES = {
-  variables: 'Biến',
-  conditions: 'Điều kiện',
-  loops: 'Vòng lặp',
-  functions: 'Hàm',
+  variables: 'Mạo từ',
+  conditions: 'Cách & giới từ',
+  loops: 'Động từ',
+  functions: 'Trật tự câu',
 };
-export const TOPIC_GLYPH = { variables: 'x=', conditions: 'if', loops: 'for', functions: 'f()' };
+export const TOPIC_GLYPH = { variables: 'der', conditions: 'mit', loops: 'V', functions: 'SVO' };
 
 // Base shapes as [row, col]. Rotations are generated on pick.
 const BASE = {
@@ -67,4 +67,7 @@ export function makePiece(rng = Math.random, weights = null) {
 // Puzzle types: stable order = column order of the skill map.
 export const PUZZLE_TYPES = ['fill_blank', 'predict_output', 'parsons', 'find_bug'];
 export const TYPE_NAMES = { fill_blank: 'Điền chỗ trống', predict_output: 'Dự đoán đầu ra', parsons: 'Sắp xếp dòng', find_bug: 'Sửa lỗi' };
+// German puzzles (puzzle.lang === 'de') use their own type names; pick with typeName(type, lang).
+export const TYPE_NAMES_DE = { fill_blank: 'Điền chỗ trống', predict_output: 'Chọn câu đúng', parsons: 'Sắp xếp câu', find_bug: 'Sửa lỗi' };
+export const typeName = (type, lang = 'py') => (lang === 'de' ? TYPE_NAMES_DE : TYPE_NAMES)[type] || type;
 export const TYPE_SHORT = { fill_blank: 'Điền', predict_output: 'Đoán', parsons: 'Xếp', find_bug: 'Sửa' };

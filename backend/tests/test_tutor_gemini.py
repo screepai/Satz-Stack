@@ -86,24 +86,24 @@ def test_request_shape_header_key_and_no_key_in_url(gemini):
     assert call["trust_env"] is False and call["timeout"] == 38
     body = call["json"]
     assert KEY not in json.dumps(body)
-    assert body["systemInstruction"]["parts"][0]["text"] == tutor_prompts.MISAKI_CHAT + tutor_prompts.LANG_EN
+    assert body["systemInstruction"]["parts"][0]["text"] == tutor_prompts.PY_MISAKI_CHAT + tutor_prompts.LANG_EN
     sent = json.loads(body["contents"][0]["parts"][0]["text"])
-    assert sent == {"task": "misaki_chat", "lang": "en", "context": {"messages": [{"role": "user", "text": "hi"}]}}
+    assert sent == {"task": "misaki_chat", "lang": "en", "context": {"messages": [{"role": "user", "text": "hi"}]}, "content_language": "py"}
     config = body["generationConfig"]
     assert "responseMimeType" not in config and "responseSchema" not in config
-    assert body["tools"] == [{"functionDeclarations": tutor_prompts.CHAT_TOOLS}]
+    assert body["tools"] == [{"functionDeclarations": tutor_prompts.PY_CHAT_TOOLS}]
     assert body["toolConfig"] == {"functionCallingConfig": {"mode": "ANY"}}
     assert (config["maxOutputTokens"], config["temperature"]) == (700, 0.6)
     assert config["thinkingConfig"] == {"thinkingLevel": "MINIMAL"}
 
 
 @pytest.mark.parametrize("task, system, schema, tokens, temp", [
-    ("misaki_chat", tutor_prompts.MISAKI_CHAT, None, 700, 0.6),
+    ("misaki_chat", tutor_prompts.PY_MISAKI_CHAT, None, 700, 0.6),
     ("misaki_puzzle", tutor_prompts.MISAKI_PUZZLE, tutor_prompts.PUZZLE_SCHEMA, 1200, 0.5),
     ("content_review", tutor_prompts.EDITORIAL, tutor_prompts.REVIEW_SCHEMA, 1900, 0.35),
-    ("coach", tutor_prompts.TUTOR, None, 512, 0.35),
-    ("explain", tutor_prompts.TUTOR, None, 512, 0.35),
-    ("teach_back", tutor_prompts.TUTOR, None, 512, 0.35),
+    ("coach", tutor_prompts.PY_TUTOR, None, 512, 0.35),
+    ("explain", tutor_prompts.PY_TUTOR, None, 512, 0.35),
+    ("teach_back", tutor_prompts.PY_TUTOR, None, 512, 0.35),
 ])
 def test_build_request_per_task(task, system, schema, tokens, temp):
     body = tutor_prompts.build_request({"task": task, "lang": "vi", "context": {"a": "é"}}, "gemini-3.5-flash-lite")

@@ -1,7 +1,7 @@
 // Live classroom ("Lớp học trực tiếp"): teacher create + dashboard, student join, progress reporting.
 // Pure presentation + thin API glue. The server owns all data; nothing here decides scores.
 import * as api from './api.js';
-import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES_DE as TYPE_NAMES, TYPE_SHORT } from './pieces.js';
 import { el, anim, toast, confirmDialog, wait } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';

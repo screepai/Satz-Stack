@@ -290,7 +290,7 @@ def test_voice_language_changes_only_the_playback_transcript(client, ai, site, v
     assert reply["source"] == "ai" and reply["text"] == text
     assert "speech_text" not in reply
     assert reply["voice"]["transcript"] == spoken
-    assert misaki_voice.read_ticket(reply["voice"]["ticket"]) == spoken
+    assert misaki_voice.read_ticket(reply["voice"]["ticket"]) == {"text": spoken, "lang": voice_language}
 
 
 def test_missing_translation_keeps_the_written_reply(client, ai):

@@ -229,7 +229,9 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
     if limit == 0:
         return _finish(task, started, "canned:limit", None, fallback)
     try:
-        payload = json.dumps({"task": task, "lang": lang, "context": context}, ensure_ascii=False)
+        from . import bank
+        payload = json.dumps({"task": task, "lang": lang, "context": context,
+                              "content_language": context.get("lang", bank.content_language())}, ensure_ascii=False)
     except (TypeError, ValueError):
         return _finish(task, started, "canned:error", None, fallback)
     key = (url, lang, payload)
@@ -256,7 +258,7 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
         return _finish(task, started, "ai", reply, fallback)
 
 
-async def stream_voice(text: str, client: Optional[str], *, max_bytes: int):
+async def stream_voice(speech: dict, client: Optional[str], *, max_bytes: int):
     """Relay Gemini's 24 kHz mono PCM audio within the same tutor quota and concurrency limit."""
     started = time.monotonic()
     count = 0
@@ -268,7 +270,7 @@ async def stream_voice(text: str, client: Optional[str], *, max_bytes: int):
         try:
             async with httpx.AsyncClient(timeout=12, trust_env=False) as session:
                 for fallback in (False, True):
-                    body = tutor_prompts.build_voice_request({"context": {"text": text, "fallback": fallback}})
+                    body = tutor_prompts.build_voice_request({"context": {**speech, "fallback": fallback}})
                     body.update(stream=True, response_format={"type": "audio", "mime_type": "audio/l16", "sample_rate": 24000})
                     async with session.stream("POST", tutor_prompts.VOICE_ENDPOINT, json=body,
                                               headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]}) as response:

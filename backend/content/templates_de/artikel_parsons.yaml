@@ -1,0 +1,55 @@
+id: artikel_parsons
+lang: de
+topic: variables
+type: parsons
+hints:
+  - "Mạo từ luôn đứng ngay trước danh từ của nó."
+  - "Động từ chia đứng ở vị trí thứ hai. Phần đứng đầu có thể là chủ ngữ hoặc một phần khác."
+  - "Một thứ tự đúng: {answer}"
+hints_en:
+  - "The article always comes right before its noun."
+  - "The conjugated verb goes in second place. The first part can be the subject or something else."
+  - "One right order: {answer}"
+explanation: "Câu đúng: {answer} Mạo từ đi liền với danh từ, động từ đứng thứ hai."
+explanation_en: "Right sentence: {answer} The article sticks to its noun, and the verb is second."
+blocks:
+  - tier: 1
+    count: 8
+    nouns: [N]
+    params:
+      N: [Hund, Katze, Buch, Tisch, Kind, Auto, Fahrrad, Tasche, Computer, Handy, Bus, Zug]
+    prompt: "Xếp các mảnh thành câu: \"{N.vi} ở đây.\""
+    prompt_en: "Put the pieces in order: \"The {N.lemma} is here.\""
+    chunks: "{art('def', N, 'nom')} | {N.lemma} | ist | hier"
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
+    distractors:
+      - {name: article_after_noun, sentence: "{N.lemma} {art('def', N, 'nom')} ist hier"}
+      - {name: verb_not_second, sentence: "{art('def', N, 'nom')} {N.lemma} hier ist"}
+  - tier: 2
+    count: 8
+    nouns: [N]
+    params:
+      N: [Apfel, Buch, Ball, Computer, Handy, Fahrrad, Tasche, Zeitung, Fahrkarte, Geschenk]
+      A: [heute, morgen, jetzt]
+    prompt: "Xếp các mảnh thành câu: \"{A} tôi mua một {N.vi}.\""
+    prompt_en: "Put the pieces in order: \"I'm buying a {N.lemma} ({A}).\""
+    chunks: "{A} | kaufe | ich | {art('indef', N, 'akk')} | {N.lemma}"
+    goal: {subj: ich, verb: kaufen, adverbs: ["{A}"], obj: {noun: "{N.lemma}", det: indef}}
+    distractors:
+      - {name: verb_not_second, sentence: "{A} ich kaufe {art('indef', N, 'akk')} {N.lemma}"}
+      - {name: article_after_noun, sentence: "{A} kaufe ich {N.lemma} {art('indef', N, 'akk')}"}
+  - tier: 3
+    count: 8
+    nouns: [R, T]
+    params:
+      R: [Kind, Mutter, Vater, Bruder, Schwester, Freund, Freundin, Nachbar]
+      T: [Ball, Buch, Apfel, Geschenk, Handy, Brief]
+    prompt: "Xếp các mảnh thành câu: \"Tôi đưa cho {R.vi} một {T.vi}.\""
+    prompt_en: "Put the pieces in order: \"I give the {R.lemma} a {T.lemma}.\""
+    chunks: "ich | gebe | {art('def', R, 'dat')} | {nf(R, 'dat')} | {art('indef', T, 'akk')} | {T.lemma}"
+    goal: {subj: ich, verb: geben, obj: {noun: "{R.lemma}", det: def}, obj2: {noun: "{T.lemma}", det: indef}}
+    explanation: "Người nhận ở Dativ ({art('def', R, 'dat')} {nf(R, 'dat')}), vật được đưa ở Akkusativ ({art('indef', T, 'akk')} {T.lemma})."
+    explanation_en: "The receiver is dative ({art('def', R, 'dat')} {nf(R, 'dat')}), the thing given is accusative ({art('indef', T, 'akk')} {T.lemma})."
+    distractors:
+      - {name: article_after_noun, sentence: "ich gebe {nf(R, 'dat')} {art('def', R, 'dat')} {art('indef', T, 'akk')} {T.lemma}"}
+      - {name: verb_not_second, sentence: "ich {art('def', R, 'dat')} {nf(R, 'dat')} gebe {art('indef', T, 'akk')} {T.lemma}"}

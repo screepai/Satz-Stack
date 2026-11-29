@@ -1,8 +1,8 @@
 """Code Rescue puzzle bank access, selection and answer checking.
 
-The bank (``data/puzzles.sqlite``) is produced offline by ``scripts/generate_bank.py``.
-At play time nothing is generated: puzzles are only *selected* from the bank. Parsons answers are
-run through the shared validator because the player's arrangement is free-form.
+The default German bank is produced offline by ``scripts/generate_bank_de.py``; the
+Python bank remains selectable through ``SYNTAX_STACK_DB``. At play time puzzles are
+selected from the bank and answers use the sentence checker or Python validator by row language.
 """
 from __future__ import annotations
 
@@ -16,8 +16,9 @@ from typing import Optional
 from . import i18n
 from . import validator as V
 from .i18n import tr
+from .checker import check_sentence, sentence_text, sentence_tokens, tutor_evidence
 
-DB_PATH = Path(os.environ.get("SYNTAX_STACK_DB", Path(__file__).resolve().parents[1] / "data" / "puzzles.sqlite"))
+DB_PATH = Path(os.environ.get("SYNTAX_STACK_DB", Path(__file__).resolve().parents[1] / "data" / "puzzles_de.sqlite"))
 
 TOPICS = ("variables", "conditions", "loops", "functions")
 TYPES = ("parsons", "fill_blank", "predict_output", "find_bug")
@@ -51,8 +52,8 @@ class Malformed(BankError):
 
 def _connect() -> sqlite3.Connection:
     if not DB_PATH.exists():
-        raise NotFound(tr(f"Chưa có ngân hàng câu đố ({DB_PATH.name}). Chạy scripts/generate_bank.py trước.",
-                          f"The puzzle bank ({DB_PATH.name}) is missing. Run scripts/generate_bank.py first."))
+        raise NotFound(tr(f"Chưa có ngân hàng câu đố ({DB_PATH.name}). Chạy scripts/generate_bank_de.py trước.",
+                          f"The puzzle bank ({DB_PATH.name}) is missing. Run scripts/generate_bank_de.py first."))
     con = sqlite3.connect(f"{DB_PATH.as_uri()}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     return con
@@ -73,6 +74,18 @@ def count_puzzles() -> int:
     con = _connect()
     try:
         return con.execute("SELECT COUNT(*) FROM puzzles WHERE debug_only = 0").fetchone()[0]
+    finally:
+        con.close()
+
+
+def content_language() -> str:
+    """Display-only bank language, including banks selected through SYNTAX_STACK_DB."""
+    if not DB_PATH.exists():
+        return "de"
+    con = _connect()
+    try:
+        row = con.execute("SELECT data FROM puzzles LIMIT 1").fetchone()
+        return json.loads(row["data"]).get("lang", "py") if row else "de"
     finally:
         con.close()
 
@@ -118,7 +131,10 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
         "tier": row["tier"], "prompt": i18n.pick(row, "prompt", lang), "code": row["code"],
         "expected_output": None if typ == "predict_output" else row["expected_output"],
         "lines": None, "options": None,
+        "lang": data.get("lang", "py"),
     }
+    if out["lang"] == "de":
+        out["expected_output"] = None
     if typ in ("fill_blank", "predict_output"):
         out["options"] = _public_options(data["options"], row["id"], level)
     elif typ == "parsons":
@@ -148,6 +164,11 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
                 raise Malformed(tr("kind 'debug' cần có template_id.", "kind 'debug' needs a template_id."))
             rows = con.execute("SELECT id, type, debug_only FROM puzzles WHERE template_id = ?",
                                (template_id,)).fetchall()
+            if not rows and template_id in {f"{t}_bug" for t in TOPICS}:
+                # PvP's incoming rows without a source template use the topic's default bug family.
+                rows = con.execute("SELECT id, type, debug_only FROM puzzles "
+                                   "WHERE topic = ? AND type = 'find_bug' AND debug_only = 0",
+                                   (template_id.removesuffix("_bug"),)).fetchall()
             if not rows:
                 raise NotFound(tr(f"Không tìm thấy mẫu câu đố '{template_id}'.",
                                   f"Puzzle template '{template_id}' was not found."))
@@ -192,6 +213,8 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
 
 def prediction_followup(row: dict, level: str) -> Optional[dict]:
     """A checked prediction from the same template family when one is available."""
+    if row["data"].get("lang") == "de":
+        return None
     stem, _, suffix = row["template_id"].rpartition("_")
     preferred = f"{stem}_predict" if suffix in {"fill", "predict", "parsons", "bug"} else row["template_id"]
     con = _connect()
@@ -240,22 +263,36 @@ def attempt_context(row: dict, result: dict, *, option_id: Optional[str] = None,
                     order: Optional[list[dict]] = None) -> dict:
     """Tutor evidence for an already checked attempt, limited to what the game revealed."""
     typ, data = row["type"], row["data"]
+    if data.get("lang") == "de":
+        sentence = german_answer_sentence(row, option_id=option_id, order=order)
+        evidence = german_context(row, sentence, reveal=result["solution_code"] is not None)
+        return {**evidence, "prompt": i18n.pick(row, "prompt"), "type": typ,
+                "choice": sentence, "diagnosis": result["message"], "correct": result["correct"],
+                "reference": result["explanation"], "solution": result["solution_code"],
+                "actual_output": None, "expected_output": None}
     code = row["code"]
     if typ == "parsons":
         lines = {line["id"]: line["text"] for line in data["lines"]}
-        choice = "\n".join("    " * item["indent"] + lines[item["line_id"]] for item in order or [])
+        if data.get("lang") == "de":
+            choice = sentence_text([lines[item["line_id"]] for item in order or []])
+        else:
+            choice = "\n".join("    " * item["indent"] + lines[item["line_id"]] for item in order or [])
     else:
         option = _find_option(data, option_id)
         choice = option["text"]
         if typ == "find_bug":
             number = next(i for i, line in enumerate(data["lines"], 1) if line["id"] == option["line_id"])
-            choice = tr(f"Dòng {number}: {choice}", f"Line {number}: {choice}")
-            code = "\n".join("    " * line["indent"] + line["text"] for line in data["lines"])
+            if data.get("lang") == "de":
+                choice = tr(f"Từ {number}: {choice}", f"Word {number}: {choice}")
+            else:
+                choice = tr(f"Dòng {number}: {choice}", f"Line {number}: {choice}")
+                code = "\n".join("    " * line["indent"] + line["text"] for line in data["lines"])
     return {
         "prompt": i18n.pick(row, "prompt"), "type": typ, "code": code,
         "choice": choice, "diagnosis": result["message"], "actual_output": result["actual_output"],
-        "expected_output": row["expected_output"] if typ != "predict_output" or result["solution_code"] is not None else None,
-        "reference": result["explanation"], "solution": result["solution_code"],
+        "expected_output": (row["expected_output"] if data.get("lang") != "de" and
+                            (typ != "predict_output" or result["solution_code"] is not None) else None),
+        "reference": result["explanation"], "solution": result["solution_code"], "lang": data.get("lang", "py"),
     }
 
 
@@ -266,6 +303,8 @@ def check_answer(row: dict, *, option_id: Optional[str] = None, order: Optional[
     ``lang`` (default: the request's) only chooses the language of the messages; the verdict never depends on it."""
     typ, data = row["type"], row["data"]
     lang = i18n.resolve(lang)
+    if data.get("lang") == "de":
+        return _check_german(row, option_id, order, reveal, lang)
     ok_msg = tr("Chính xác! Chương trình in đúng đầu ra.", "Correct! The program prints the right output.", lang)
 
     def opt_text(opt: dict, field: str) -> Optional[str]:
@@ -311,6 +350,72 @@ def check_answer(row: dict, *, option_id: Optional[str] = None, order: Optional[
         return _check_parsons(row, order, reveal, diagnose or V.diagnose, lang)
 
     raise Malformed(tr("Loại câu đố không được hỗ trợ.", "This puzzle type is not supported."))  # pragma: no cover
+
+
+def german_edit_sentence(lines: list[dict], line_id: str, replacement: str,
+                         bug_line: str, bug_span: int = 1) -> str:
+    """Apply a word edit; authored multiword bug fragments occupy a contiguous span."""
+    index = next(i for i, line in enumerate(lines) if line["id"] == line_id)
+    span = bug_span if line_id == bug_line else 1
+    words = [replacement if i == index else line["text"] for i, line in enumerate(lines)
+             if not index < i < index + span]
+    return sentence_text(words)
+
+
+def german_answer_sentence(row: dict, *, option_id: Optional[str] = None,
+                           order: Optional[list[dict]] = None) -> str:
+    """Reconstruct the learner's sentence using server-owned chunks/options only."""
+    data = row["data"]
+    if row["type"] == "parsons":
+        texts = {line["id"]: line["text"] for line in data["lines"]}
+        return sentence_text([texts[o["line_id"]] for o in order or []])
+    opt = _find_option(data, option_id)
+    if row["type"] == "fill_blank":
+        return row["code"].replace("___", opt["text"])
+    if row["type"] == "predict_output":
+        return opt["text"]
+    return german_edit_sentence(data["lines"], opt["line_id"], opt["text"],
+                                data["bug_line"], data.get("bug_span", 1))
+
+
+def german_context(row: dict, sentence: str, *, reveal: bool = False) -> dict:
+    tokens = sentence_tokens(sentence.replace("___", ""))
+    goal = row["data"]["goal"]
+    checked = check_sentence(tokens, goal)
+    return {"lang": "de", **tutor_evidence(tokens, goal, checked, lang=i18n.cur(), reveal=reveal)}
+
+
+def _check_german(row, option_id, order, reveal, lang):
+    typ, data = row["type"], row["data"]
+    note = None
+    group = None
+    if typ == "parsons":
+        texts = {line["id"]: line["text"] for line in data["lines"]}
+        if not order or sorted(o["line_id"] for o in order) != sorted(texts):
+            raise Malformed(tr("'order' phải chứa mỗi mảnh đúng một lần.",
+                               "'order' must contain every chunk exactly once.", lang))
+        if any(o["indent"] != 0 for o in order):
+            raise Malformed(tr("Câu tiếng Đức cần indent bằng 0.", "German sentences require indent 0.", lang))
+        sentence = german_answer_sentence(row, order=order)
+        for distractor in data.get("distractors", []):
+            if sentence.casefold() == sentence_text([distractor["sentence"]]).casefold():
+                note = i18n.pick_get(distractor, "note", lang)
+                break
+    else:
+        opt = _find_option(data, option_id)
+        note = i18n.pick_get(opt, "note", lang)
+        if typ in ("fill_blank", "predict_output", "find_bug"):
+            sentence = german_answer_sentence(row, option_id=option_id)
+        if typ == "find_bug":
+            group = "wrong_line" if opt["line_id"] != data["bug_line"] else "wrong_fix"
+        elif typ not in ("fill_blank", "predict_output"):
+            raise Malformed(tr("Loại câu đố không được hỗ trợ.", "This puzzle type is not supported.", lang))
+    diag = check_sentence(sentence_tokens(sentence), data["goal"])
+    message = (tr("Chính xác! Câu này đúng.", "Correct! The sentence is right.", lang)
+               if diag.ok else diag.message(lang, reveal))
+    if not diag.ok and group == "wrong_line":
+        message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
+    return _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang)
 
 
 def _check_parsons(row: dict, order: Optional[list[dict]], reveal: bool, diagnose, lang: str) -> dict:

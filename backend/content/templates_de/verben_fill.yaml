@@ -1,0 +1,109 @@
+id: verben_fill
+lang: de
+topic: loops
+type: fill_blank
+hints:
+  - "Động từ đổi đuôi theo chủ ngữ: ich -e, du -st, er/sie/es -t, wir -en, ihr -t, sie/Sie -en."
+  - "Nhiều động từ đi với một giới từ cố định (warten auf, denken an). Động từ tách để phần đầu ở cuối câu (rufe ... an)."
+  - "Đáp án: {answer}."
+hints_en:
+  - "The verb ending follows the subject: ich -e, du -st, er/sie/es -t, wir -en, ihr -t, sie/Sie -en."
+  - "Many verbs come with a fixed preposition (warten auf, denken an). A separable verb sends its prefix to the end (rufe ... an)."
+  - "The answer is {answer}."
+explanation: "Đáp án: {answer}."
+explanation_en: "The answer is {answer}."
+blocks:
+  - tier: 1
+    count: 10
+    params:
+      X: [{v: trinken, m: Kaffee}, {v: trinken, m: Tee}, {v: trinken, m: Wasser}, {v: trinken, m: Milch}, {v: essen, m: Brot}, {v: kaufen, m: Brot}, {v: kaufen, m: Milch}]
+      P: [0, 1, 2, 3, 4]
+    derived:
+      V: "verb(X.v)"
+      M: "noun(X.m)"
+    prompt: "Chia động từ {V.lemma} ({V.vi}) cho chủ ngữ {PRON[P]}."
+    prompt_en: "Conjugate {V.lemma} ({V.vi}) for the subject {PRON[P]}."
+    sentence: "{cap(PRON[P])} ___ {M.lemma}."
+    answer: "{pres(V, P)}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", obj: {noun: "{M.lemma}", det: any}}
+    explanation: "{PRON[P]} + {V.lemma} → {answer}."
+    explanation_en: "{PRON[P]} + {V.lemma} → {answer}."
+    distractors:
+      - {name: wrong_person, frag: "{pres(V, 0)}"}
+      - {name: wrong_person, frag: "{pres(V, 1)}"}
+      - {name: wrong_person, frag: "{pres(V, 2)}"}
+      - {name: infinitive_conjugated, frag: "{V.lemma}"}
+  - tier: 2
+    count: 10
+    params:
+      X:
+        - {v: warten, p: auf, n: Bus, c: akk}
+        - {v: warten, p: auf, n: Zug, c: akk}
+        - {v: warten, p: auf, n: Antwort, c: akk}
+        - {v: denken, p: an, n: Prüfung, c: akk}
+        - {v: denken, p: an, n: Familie, c: akk}
+        - {v: denken, p: an, n: Urlaub, c: akk}
+        - {v: freuen, p: auf, n: Wochenende, c: akk}
+        - {v: freuen, p: auf, n: Party, c: akk}
+        - {v: freuen, p: auf, n: Geburtstag, c: akk}
+        - {v: interessieren, p: für, n: Film, c: akk}
+        - {v: interessieren, p: für, n: Spiel, c: akk}
+        - {v: sprechen, p: mit, n: Lehrerin, c: dat}
+        - {v: sprechen, p: mit, n: Arzt, c: dat}
+      P: [0, 2, 3]
+    derived:
+      V: "verb(X.v)"
+      N: "noun(X.n)"
+    prompt: "Điền giới từ đi với {V.lemma} ({V.vi})."
+    prompt_en: "Fill in the preposition that goes with {V.lemma} ({V.vi})."
+    sentence: "{cap(PRON[P])} {pres(V, P)}{(' ' + refl(P)) if V.reflexive else ''} ___ {art('def', N, X.c)} {nf(N, X.c)}."
+    answer: "{X.p}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
+    explanation: "Học cả cụm: {'sich ' if V.reflexive else ''}{V.lemma} {X.p} + {'Dativ' if X.c == 'dat' else 'Akkusativ'}."
+    explanation_en: "Learn the whole chunk: {'sich ' if V.reflexive else ''}{V.lemma} {X.p} + {'dative' if X.c == 'dat' else 'accusative'}."
+    distractors:
+      - {name: wrong_prep, frag: "auf"}
+      - {name: wrong_prep, frag: "an"}
+      - {name: wrong_prep, frag: "für"}
+      - {name: wrong_prep, frag: "mit"}
+      - {name: wrong_prep, frag: "zu"}
+  - tier: 3
+    count: 6
+    nouns: [N]
+    params:
+      N: [Arzt, Ärztin, Lehrer, Lehrerin, Nachbar, Freund, Freundin]
+      P: [0, 1, 2, 3, 4]
+    derived:
+      V: "verb('anrufen')"
+    prompt: "anrufen (gọi điện) là động từ tách. Điền phần động từ đứng thứ hai cho chủ ngữ {PRON[P]}."
+    prompt_en: "anrufen (to call) is a separable verb. Fill in the part that stands second for the subject {PRON[P]}."
+    sentence: "{cap(PRON[P])} ___ {art('def', N, 'akk')} {nf(N, 'akk')} an."
+    answer: "{pres(V, P)}"
+    goal: {subj: "{PRON[P]}", verb: anrufen, obj: {noun: "{N.lemma}", det: def}}
+    explanation: "anrufen tách thành {answer} ... an: phần chia đứng thứ hai, an đứng cuối câu."
+    explanation_en: "anrufen splits into {answer} ... an: the conjugated part is second, an goes to the end."
+    distractors:
+      - {name: infinitive_conjugated, frag: "anrufen"}
+      - {name: wrong_person, frag: "{pres(V, 0)}"}
+      - {name: wrong_person, frag: "{pres(V, 2)}"}
+      - {name: wrong_person, frag: "{pres(V, 3)}"}
+  - tier: 3
+    count: 6
+    verbs: [V]
+    params:
+      V: [einkaufen, fernsehen, aufstehen]
+      Q: [{m: müssen, vi: "phải"}, {m: möchten, vi: "muốn"}, {m: können, vi: "có thể"}]
+      A: [heute, morgen]
+      P: [0, 2, 3]
+    derived:
+      M: "verb(Q.m)"
+    prompt: "\"{cap(PRON_VI[P])} {Q.vi} {V.vi}.\" Sau động từ khuyết thiếu, điền động từ chính."
+    prompt_en: "After the modal verb {Q.m}, fill in the main verb {V.lemma} ({V.vi})."
+    sentence: "{cap(PRON[P])} {pres(M, P)} {A} ___."
+    answer: "{V.lemma}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q.m}", adverbs: ["{A}"]}
+    explanation: "Sau {Q.m}, động từ chính ở dạng nguyên mẫu và đứng cuối câu; động từ tách viết liền: {answer}."
+    explanation_en: "After {Q.m}, the main verb is in the infinitive at the end; a separable verb is written as one word: {answer}."
+    distractors:
+      - {name: infinitive_conjugated, frag: "{pres(V, P)}"}
+      - {name: particle_missing, frag: "{V.lemma[len(V.particle):]}"}

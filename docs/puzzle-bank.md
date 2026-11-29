@@ -22,6 +22,32 @@ Files:
 Current bank (seed `20260516`): **706 rows = 559 playable puzzles + 147 debug-only `find_bug` forms**.
 `GET /api/health` reports 559, because `count_puzzles()` counts only `debug_only = 0`.
 
+## German bank
+
+From `backend/`, run `python scripts/generate_bank_de.py` to build the default
+`data/puzzles_de.sqlite` (seed `20260516`). The generator reads the 16 unchanged
+`content/templates_de/*.yaml` files and `content/mistakes_de.yaml`; the exact expression
+contract is in `content/templates_de/README.md`. It shares the Python generator's SQLite
+writer, schema and coverage minimums. Every answer must pass `check_sentence` with its
+goal; every distractor must fail. Ambiguous variants are dropped and individually
+reported, with kept/dropped counts per block and template. Failed coverage leaves the
+existing bank untouched.
+
+The German bank has **448 playable puzzles and 122 debug-only forms**. The first
+`kasus_fill` block requests at most five variants but has only four parameter combinations.
+Public puzzles
+carry `lang: de` (`py` for Python rows), with no expected program output. Fill options are
+fragments, prediction options are sentences, Parsons lines are shuffled chunks with zero
+indent, and bug lines are words with replacement options. Multiword marked bugs retain
+their word lines and store a span so a replacement can contract or expand the fragment.
+Parsons accepts every order the checker approves, including adverb-first sentences.
+German answers never execute Python, and prediction follow-ups are disabled.
+
+`SYNTAX_STACK_DB` still overrides the default. The existing suite explicitly uses
+`data/puzzles.sqlite`; `tests/test_bank_de.py` builds and exercises the German bank.
+Docker builds the German bank during image creation. The generated report is kept at
+`backend/data/generator-de-report.txt`, including every rejected variant and its reason.
+
 ## 1. Template YAML schema
 
 A template file is named after its `id` (`loops_range_fill.yaml`). The generator exits if the file

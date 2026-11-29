@@ -6,6 +6,8 @@ import { highlightPy } from './highlight.js';
 
 export const FILE_NAMES = { variables: 'bien.py', conditions: 'dieu_kien.py', loops: 'vong_lap.py', functions: 'ham.py' };
 
+export const FILE_NAMES_DE = { variables: 'mao_tu.de', conditions: 'cach_gioi_tu.de', loops: 'dong_tu.de', functions: 'trat_tu.de' };
+
 /** Title bar with a file tab (3px top border in the accent colour) and a mono meta label on the right. */
 export function titleBar({ file, meta, check = false }) {
   return el('div', { class: 'ed-bar' },

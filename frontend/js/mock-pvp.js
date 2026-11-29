@@ -30,7 +30,7 @@ const MK_KEY = 'syntaxstack.mock.misaki';
 const MK_NAMES = ['', 'Tập sự', 'Khá', 'Giỏi', 'Bậc thầy'];
 const MK_ACC = [0, 0.6, 0.72, 0.84, 0.93];
 const MK_PACE = [0, 1.7, 1.3, 1, 0.7]; // multiplies the fake opponent's think time
-const TOPIC_VI = { variables: 'Biến', conditions: 'Điều kiện', loops: 'Vòng lặp', functions: 'Hàm' };
+const TOPIC_VI = { variables: 'Mạo từ', conditions: 'Cách & giới từ', loops: 'Động từ', functions: 'Trật tự câu' };
 // Misaki's coaching lines (a short copy of backend/content/misaki_coach.yaml; the server picks the real ones)
 const COACH = {
   danger: ['Cẩn thận! {n} dòng lỗi sắp đẩy bàn lên. Dọn các ô đỏ ở trên cùng trước nhé.', 'Vùng đỏ là chỗ sắp bị đẩy ra ngoài. Đừng đặt khối ở {n} hàng trên cùng lúc này.'],
@@ -497,7 +497,7 @@ class Sim {
       this.every(5000, () => {
         const kind = kinds[k++ % kinds.length];
         const cells = kind === 'danger' || kind === 'bugline' ? [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1]] : null;
-        this.coach(kind, { n: 2, topic: 'Vòng lặp' }, cells, true);
+        this.coach(kind, { n: 2, topic: 'Động từ' }, cells, true);
       });
     }
   }

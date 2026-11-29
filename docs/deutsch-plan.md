@@ -1,6 +1,24 @@
 # German version: plan (draft)
 
-Status (2026-11-29): steps 1 and 2 built and tested. Steps 3 to 5 not started.
+Status (2026-11-29): steps 1 to 4 built and tested. Step 5 not started.
+
+Step 4 makes Misaki a German tutor. Her prompts, chat replies and recommendations are about German;
+tutor contexts carry the checker's evidence (sentence, error group, phrase breakdown, goal, verb
+frame). For German content she offers practice instead of writing puzzles. Correct German sentences
+come with a voice ticket (`sentence_voice`), and the game shows a "Nghe" button that reads the
+sentence with German pronunciation. API details: [deutsch-misaki-report.md](deutsch-misaki-report.md).
+Tests: `tests/test_misaki_de.py`. Real audio has not been checked (no AI key locally).
+
+Step 3 replaces the Code Rescue bank. `backend/content/templates_de/` holds 16 templates (4 topics x 4
+types; schema in its README) that `scripts/generate_bank_de.py` expands into `data/puzzles_de.sqlite`:
+448 puzzles plus debug forms. Every answer passes the checker and every distractor fails it.
+The German bank is the default; tests still run on the Python bank (`tests/conftest.py`). Topics are
+renamed: Mạo từ, Cách & giới từ, Động từ, Trật tự câu. Tests: `tests/test_bank_de.py`.
+
+Known gaps after step 4: the level result receipt still shows Python-era fields such as `read_code`;
+the home page, page title and Syntax Rows help still talk about Python; the Misaki presenter
+rehearsal is still the Python demo; `test_pvp_match.py::test_bot_match_runs_to_the_end_without_rating`
+fails about one run in six (Python bank, flaky since step 2).
 
 Step 2 ships five sentence scenes, `backend/content/levels/d1.yaml` to `d5.yaml` (`kind: satz`). Syntax Rows
 now lists only these scenes; the Python levels r1–r5 stay reachable by id until step 5 removes them. A run

@@ -535,7 +535,7 @@ def test_the_tutor_body_carries_the_language_and_the_cache_never_mixes_them(n8n)
     en2 = tutor.feedback("coach", ctx, "fallback", lang="en")
     vi2 = tutor.feedback("coach", ctx, "fallback", lang="vi")
     assert len(n8n) == 2 and en2["text"] == en1["text"] and vi2["text"] == vi1["text"]    # now both are cached
-    assert all(set(c) == {"task", "lang", "context"} for c in n8n)
+    assert all(set(c) == {"task", "lang", "context", "content_language"} for c in n8n)
     tutor.feedback("coach", ctx, "fallback")                           # default: the request's language (vi)
     assert len(n8n) == 2
 

@@ -231,3 +231,41 @@
   .pz-clock i { animation: none; transition: none; }
   .pz-clock-chip[data-s="crit"] { animation: none; }
 }
+
+/* German puzzles (puzzle.lang === 'de'): plain sentences in the UI face, no gutter, no highlighter */
+.sent { font: 500 20px/1.9 var(--f-ui); padding: 14px 16px; background: var(--case); color: var(--text); border-radius: var(--r-ctl); overflow-wrap: anywhere; }
+.sent .blank { min-width: 4.5ch; height: 1.3em; font-weight: 700; vertical-align: -0.22em; margin: 0 3px; }
+.sent .blank.filled { color: var(--text); }
+.sent-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 10px 12px; background: var(--plate); }
+.word { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dashed var(--faint); border-radius: 6px 6px 0 0; padding: 0 6px; min-height: 44px; cursor: pointer; transition: background-color 120ms ease; }
+.word:disabled { cursor: default; }
+.word:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+.word[aria-selected='true'] { background: rgba(255, 93, 93, 0.14); border-bottom: 2px solid var(--crash); }
+.word.target:not([aria-selected='true']) { background: rgba(242, 193, 78, 0.1); border-bottom: 2px solid var(--mustard); }
+@media (hover: hover) and (pointer: fine) { .word:not(:disabled):hover { background: rgba(236, 232, 223, 0.08); } }
+.opt-de { font: 700 16px/1.4 var(--f-ui); color: var(--legend); text-align: left; overflow-wrap: anywhere; }
+.opt-de-key.opt-find .cap-top { gap: 3px; }
+.pl-de { flex-direction: row; flex-wrap: wrap; gap: 10px; }
+.pcard-de { margin-left: 0; max-width: 100%; }
+.pchunk .cap-top { min-height: 44px; padding: 8px 16px; align-items: center; }
+.chunk-text { font: 700 17px/1.2 var(--f-ui); color: var(--legend); user-select: none; overflow-wrap: anywhere; }
+.pchunk { touch-action: none; cursor: grab; }
+.pchunk:disabled { cursor: default; }
+.pcard-de.active .pchunk .cap-top { box-shadow: inset 0 -3px 0 var(--mustard), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.pcard-de.dragging { transform: scale(1.06); opacity: 0.85; }
+.parsons-de .pv .sent { background: var(--plate); min-height: 3em; }
+.diff-de { font: 500 17px/1.6 var(--f-ui); padding: 6px 0; }
+.diff-de .lt { white-space: normal; padding: 2px 14px 2px 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .pcard-de.dragging { transform: none; } .word { transition: none; } }
+.opt-de-key .opt-fl { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.opt-de-key .opt-line { text-transform: none; letter-spacing: 0; font-size: 11px; }
+
+/* "Nghe" button for a correct German sentence (sentence-voice.js) */
+.sv { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.sv-btn { color: var(--ice); padding: 10px 8px; }
+.sv-btn.is-loading { opacity: 0.7; cursor: progress; }
+.sv-status { color: var(--muted); font: 500 13px/1.3 var(--f-ui); }
+.sv-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; margin: 4px 0; }
+.sv-line .sv-text { font: 500 17px/1.5 var(--f-ui); color: var(--text); overflow-wrap: anywhere; }
+.sv-list { display: grid; gap: 2px; margin: 10px 0 0; padding: 0; list-style: none; }
+@media (prefers-reduced-motion: reduce) { .sv-btn { transition: none; } }

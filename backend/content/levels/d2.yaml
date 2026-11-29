@@ -28,18 +28,18 @@ sentences:
     check: {subj: wir, verb: sein, pps: [{prep: in, noun: Park}]}
 tokens:
   - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
-  - {id: t2, text: "bin", w: 1, topic: functions, is_distractor: false}
+  - {id: t2, text: "bin", w: 1, topic: loops, is_distractor: false}
   - {id: t3, text: "in", w: 1, topic: conditions, is_distractor: false}
   - {id: t4, text: "der", w: 1, topic: syntax, is_distractor: false}
   - {id: t5, text: "Schule", w: 2, topic: variables, is_distractor: false}
   - {id: t6, text: "Meine", w: 2, topic: syntax, is_distractor: false}
   - {id: t7, text: "Oma", w: 1, topic: variables, is_distractor: false}
-  - {id: t8, text: "wohnt", w: 2, topic: functions, is_distractor: false}
+  - {id: t8, text: "wohnt", w: 2, topic: loops, is_distractor: false}
   - {id: t9, text: "in", w: 1, topic: conditions, is_distractor: false}
   - {id: t10, text: "der", w: 1, topic: syntax, is_distractor: false}
   - {id: t11, text: "Stadt", w: 2, topic: variables, is_distractor: false}
   - {id: t12, text: "Wir", w: 1, topic: variables, is_distractor: false}
-  - {id: t13, text: "sind", w: 2, topic: functions, is_distractor: false}
+  - {id: t13, text: "sind", w: 2, topic: loops, is_distractor: false}
   - {id: t14, text: "im", w: 1, topic: conditions, is_distractor: false}
   - {id: t15, text: "Park", w: 2, topic: variables, is_distractor: false}
   - {id: t16, text: "die", w: 1, topic: syntax, is_distractor: true}

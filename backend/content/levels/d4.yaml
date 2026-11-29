@@ -4,7 +4,7 @@ kind: satz
 order: 4
 title: "Quà sinh nhật"
 title_en: "Birthday presents"
-concept: functions
+concept: loops
 goal: "Ghép mỗi hàng thành một câu tiếng Đức. Chú ý ai là người nhận: người nhận ở Dativ."
 goal_en: "Build one German sentence on each row. Watch who receives something: the receiver is in the dative."
 practice: {replace: t10, with: t17}
@@ -28,17 +28,17 @@ sentences:
     check: {subj: sie, verb: danken, obj: mir, pps: [{prep: für, noun: Geschenk}]}
 tokens:
   - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
-  - {id: t2, text: "schenke", w: 2, topic: functions, is_distractor: false}
+  - {id: t2, text: "schenke", w: 2, topic: loops, is_distractor: false}
   - {id: t3, text: "meiner", w: 2, topic: syntax, is_distractor: false}
   - {id: t4, text: "Mutter", w: 2, topic: variables, is_distractor: false}
   - {id: t5, text: "ein", w: 1, topic: syntax, is_distractor: false}
   - {id: t6, text: "Buch", w: 2, topic: variables, is_distractor: false}
   - {id: t7, text: "Er", w: 1, topic: variables, is_distractor: false}
-  - {id: t8, text: "hilft", w: 2, topic: functions, is_distractor: false}
+  - {id: t8, text: "hilft", w: 2, topic: loops, is_distractor: false}
   - {id: t9, text: "dem", w: 1, topic: syntax, is_distractor: false}
   - {id: t10, text: "Nachbarn", w: 3, topic: variables, is_distractor: false}
   - {id: t11, text: "Sie", w: 1, topic: variables, is_distractor: false}
-  - {id: t12, text: "dankt", w: 2, topic: functions, is_distractor: false}
+  - {id: t12, text: "dankt", w: 2, topic: loops, is_distractor: false}
   - {id: t13, text: "mir", w: 1, topic: variables, is_distractor: false}
   - {id: t14, text: "für", w: 1, topic: conditions, is_distractor: false}
   - {id: t15, text: "das", w: 1, topic: syntax, is_distractor: false}

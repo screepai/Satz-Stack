@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
+os.environ["SYNTAX_STACK_DB"] = str(BACKEND / "data" / "puzzles.sqlite")
 
 from app import bank  # noqa: E402
 

@@ -22,6 +22,7 @@ python -m venv .venv
 ```powershell
 .venv\Scripts\python scripts\generate_bank.py            # writes data\puzzles.sqlite, prints coverage
 .venv\Scripts\python scripts\generate_bank.py --verbose  # also prints why variants were dropped
+.venv\Scripts\python scripts\generate_bank_de.py         # default German bank: data\puzzles_de.sqlite
 ```
 
 The bank is built in a temporary file next to `data/puzzles.sqlite` and only moved over it when the
@@ -31,6 +32,11 @@ Deterministic (fixed seed). Exits non-zero unless every one of the 16 templates 
 variants and every topic x tier cell has at least 20. Nothing is generated at play time.
 `data/puzzles.sqlite` is committed output; regenerate it after editing `content/templates/*.yaml`
 or `content/mistakes.yaml`.
+
+The app defaults to the German bank, built from `content/templates_de/*.yaml` and
+`content/mistakes_de.yaml`. It uses the sentence checker instead of the Python validator.
+Set `SYNTAX_STACK_DB` to an absolute path to select another bank. Tests select the Python
+bank before importing the app and also build and verify the German bank separately.
 
 ## Test
 

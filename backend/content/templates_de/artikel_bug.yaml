@@ -1,0 +1,84 @@
+id: artikel_bug
+lang: de
+topic: variables
+type: find_bug
+hints:
+  - "Tìm mạo từ hoặc danh từ không khớp với giống, số hay cách của nó."
+  - "Hỏi: danh từ này là der, die hay das? Nó đang ở cách nào?"
+  - "Từ sai cần đổi thành {answer}."
+hints_en:
+  - "Find the article or noun that doesn't match its gender, number or case."
+  - "Ask: is this noun der, die or das? Which case is it in?"
+  - "The wrong word should be {answer}."
+explanation: "{N.lemma} là {gname(N)}, nên ở đây phải là {answer}."
+explanation_en: "{N.lemma} is {gname_en(N)}, so this needs {answer}."
+blocks:
+  - tier: 1
+    count: 9
+    nouns: [N]
+    params:
+      N: [Hund, Katze, Buch, Tisch, Tasche, Handy, Stuhl, Fenster, Tür, Heft, Stift, Computer, Zeitung, Auto]
+      W: [Der, Die, Das]
+    where:
+      - "W != cap(art('def', N, 'nom'))"
+    prompt: "Một từ trong câu sai. Tìm và sửa nó. ({N.lemma} = {N.vi})"
+    prompt_en: "One word in the sentence is wrong. Find it and fix it. ({N.lemma} = {N.vi})"
+    sentence: "[{W}] {N.lemma} ist hier."
+    fix: "{cap(art('def', N, 'nom'))}"
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
+    mistake: wrong_gender
+    distractors:
+      - {name: akk_for_nom, rep: "Den"}
+      - {name: dat_for_akk, rep: "Dem"}
+  - tier: 2
+    count: 9
+    nouns: [N]
+    params:
+      N: [Bus, Zug, Antwort, Brief, Freund, Freundin, Film, Party, Termin]
+      W: [dem, der, das, die, den]
+    where:
+      - "W != art('def', N, 'akk')"
+      - "W in (art('def', N, 'nom'), art('def', N, 'dat'))"
+    prompt: "warten auf + Akkusativ. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "warten auf + accusative. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich warte auf [{W}] {N.lemma}."
+    fix: "{art('def', N, 'akk')}"
+    goal: {subj: ich, verb: warten, pps: [{prep: auf, noun: "{N.lemma}"}]}
+    mistake: "{'dat_for_akk' if W == art('def', N, 'dat') else 'nom_for_akk'}"
+    explanation: "Sau warten auf là Akkusativ. {N.lemma} là {gname(N)}, nên auf {answer} {N.lemma}."
+    explanation_en: "warten auf takes the accusative. {N.lemma} is {gname_en(N)}, so auf {answer} {N.lemma}."
+    distractors:
+      - {name: dat_for_akk, rep: "{art('def', N, 'dat')}"}
+      - {name: nom_for_akk, rep: "{art('def', N, 'nom')}"}
+  - tier: 3
+    count: 5
+    nouns: [N]
+    params:
+      N: [Nachbar, Junge, Student, Kollege, Herr, Mensch]
+    prompt: "helfen + Dativ. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "helfen + dative. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich helfe dem [{N.lemma}]."
+    fix: "{nf(N, 'dat')}"
+    goal: {subj: ich, verb: helfen, obj: {noun: "{N.lemma}", det: def}}
+    mistake: weak_noun
+    explanation: "{N.lemma} là danh từ yếu: ở Akkusativ và Dativ nó thêm -n/-en: dem {answer}."
+    explanation_en: "{N.lemma} is a weak noun: in the accusative and dative it adds -n/-en: dem {answer}."
+    distractors:
+      - {name: dat_plural_n, rep: "{nf(N, 'dat', 'pl')}"}
+  - tier: 3
+    count: 5
+    nouns: [N]
+    params:
+      N: [Kind, Freund, Hund, Bruder, Schwester, Lehrer, Mann, Freundin]
+    where:
+      - "nf(N, 'dat', 'pl') != N.plural"
+    prompt: "mit + Dativ số nhiều. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "mit + dative plural. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich spiele mit den [{N.plural}]."
+    fix: "{nf(N, 'dat', 'pl')}"
+    goal: {subj: ich, verb: spielen, pps: [{prep: mit, noun: "{N.lemma}"}]}
+    mistake: dat_plural_n
+    explanation: "Ở Dativ số nhiều, danh từ thêm -n: mit den {answer}."
+    explanation_en: "In the dative plural the noun adds -n: mit den {answer}."
+    distractors:
+      - {name: plural_form, rep: "{N.lemma}"}

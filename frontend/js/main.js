@@ -140,18 +140,16 @@ async function onPresenterShortcut(e) {
   }
 }
 
-const PRACTICE_LEVEL = { variables: 'r1', conditions: 'r2', loops: 'r3', functions: 'r5' };
+const PRACTICE_LEVEL = { variables: 'd2', conditions: 'd3', loops: 'd1', functions: 'd5' };
 
 function showPractice() {
   const saved = store.practiceFocus(TOPICS);
   const topic = saved.topic || 'loops';
-  const level = topic === 'loops' && saved.errorGroup === 'bad_indent' ? 'r4'
-    : Object.values(PRACTICE_LEVEL).includes(saved.levelId) || saved.levelId === 'r4'
-    ? saved.levelId : PRACTICE_LEVEL[topic];
+  const level = ['d1', 'd2', 'd3', 'd4', 'd5'].includes(saved.levelId) ? saved.levelId : PRACTICE_LEVEL[topic];
   const back = () => showPractice();
   const title = $('practice-title');
   title.textContent = 'Luyện theo lỗi';
-  $('practice-focus').textContent = saved.count ? `${TOPIC_NAMES[topic]} · ${saved.count} lần sai gần đây` : 'Bắt đầu với vòng lặp.';
+  $('practice-focus').textContent = saved.count ? `${TOPIC_NAMES[topic]} · ${saved.count} lần sai gần đây` : 'Bắt đầu với động từ.';
   const items = [['Xem từng bước', () => openPracticeRows(level, 'trace', back), 'search', 'Xem giá trị biến sau từng dòng'],
     ['Sửa lỗi trên bàn', () => openPracticeRows(level, 'repair', back, level === saved.levelId ? saved.rows : null), 'bug', 'Bàn có sẵn một lỗi, tìm và sửa']];
   items.push(['Thử lại Code Rescue', async () => {

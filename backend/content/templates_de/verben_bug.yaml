@@ -1,0 +1,82 @@
+id: verben_bug
+lang: de
+topic: loops
+type: find_bug
+hints:
+  - "Tìm động từ: nó có khớp với chủ ngữ không? Giới từ đi kèm có đúng không?"
+  - "Sau động từ khuyết thiếu (möchten, müssen, können), động từ chính ở dạng nguyên mẫu."
+  - "Từ sai cần đổi thành {answer}."
+hints_en:
+  - "Look at the verb: does it match the subject? Is its preposition the right one?"
+  - "After a modal verb (möchten, müssen, können), the main verb is in the infinitive."
+  - "The wrong word should be {answer}."
+explanation: "Đúng phải là {answer}."
+explanation_en: "It should be {answer}."
+blocks:
+  - tier: 1
+    count: 10
+    params:
+      X: [{v: trinken, m: Kaffee}, {v: trinken, m: Tee}, {v: trinken, m: Wasser}, {v: kaufen, m: Brot}, {v: essen, m: Brot}, {v: trinken, m: Milch}]
+      P: [0, 1, 2, 3, 4]
+      Q: [0, 1, 2, 3, 4]
+    derived:
+      V: "verb(X.v)"
+    where:
+      - "pres(V, Q) != pres(V, P)"
+    prompt: "Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(PRON[P])} [{pres(V, Q)}] {X.m}."
+    fix: "{pres(V, P)}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", obj: {noun: "{X.m}", det: any}}
+    mistake: wrong_person
+    explanation: "Chủ ngữ là {PRON[P]}, nên {V.lemma} → {answer}."
+    explanation_en: "The subject is {PRON[P]}, so {V.lemma} → {answer}."
+    distractors:
+      - {name: infinitive_conjugated, rep: "{V.lemma}"}
+  - tier: 2
+    count: 10
+    params:
+      X:
+        - {v: warten, p: auf, n: Bus}
+        - {v: warten, p: auf, n: Zug}
+        - {v: denken, p: an, n: Prüfung}
+        - {v: denken, p: an, n: Familie}
+        - {v: freuen, p: auf, n: Wochenende}
+        - {v: freuen, p: auf, n: Party}
+        - {v: interessieren, p: für, n: Film}
+      W: [auf, an, für, mit, zu]
+      P: [0, 2]
+    derived:
+      V: "verb(X.v)"
+      N: "noun(X.n)"
+    where:
+      - "W != X.p"
+    prompt: "Một từ trong câu sai; tìm và sửa nó. ({V.lemma} = {V.vi})"
+    prompt_en: "One word in the sentence is wrong; find it and fix it. ({V.lemma} = {V.vi})"
+    sentence: "{cap(PRON[P])} {pres(V, P)}{(' ' + refl(P)) if V.reflexive else ''} [{W}] {art('def', N, 'akk')} {N.lemma}."
+    fix: "{X.p}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
+    mistake: wrong_prep
+    explanation: "Học cả cụm: {'sich ' if V.reflexive else ''}{V.lemma} {answer} + Akkusativ."
+    explanation_en: "Learn the whole chunk: {'sich ' if V.reflexive else ''}{V.lemma} {answer} + accusative."
+    distractors:
+      - {name: wrong_prep, rep: "über"}
+  - tier: 3
+    count: 10
+    params:
+      X: [{v: trinken, o: Kaffee}, {v: trinken, o: Tee}, {v: trinken, o: Wasser}, {v: kaufen, o: Brot}, {v: kaufen, o: Milch}, {v: essen, o: Brot}]
+      Q: [möchten, wollen, müssen, können]
+      P: [0, 1, 2, 4]
+    derived:
+      V: "verb(X.v)"
+      M: "verb(Q)"
+    prompt: "Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(PRON[P])} {pres(M, P)} {X.o} [{pres(V, P)}]."
+    fix: "{V.lemma}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q}", obj: {noun: "{X.o}", det: any}}
+    mistake: infinitive_conjugated
+    explanation: "Sau {Q}, động từ chính ở dạng nguyên mẫu: {answer}."
+    explanation_en: "After {Q}, the main verb is in the infinitive: {answer}."
+    distractors:
+      - {name: wrong_person, rep: "{pres(V, 2)}"}

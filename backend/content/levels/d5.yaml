@@ -4,7 +4,7 @@ kind: satz
 order: 5
 title: "Cuối tuần"
 title_en: "The weekend"
-concept: variables
+concept: functions
 goal: "Ghép mỗi hàng thành một câu tiếng Đức. Có những phần phải đứng ở cuối câu."
 goal_en: "Build one German sentence on each row. Some parts have to go at the end of the sentence."
 practice: {replace: t15, with: t17}
@@ -28,22 +28,22 @@ sentences:
     check: {subj: wir, verb: gehen, modal: möchten, pps: [{prep: in, noun: Kino}]}
 tokens:
   - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
-  - {id: t2, text: "freue", w: 2, topic: functions, is_distractor: false}
+  - {id: t2, text: "freue", w: 2, topic: loops, is_distractor: false}
   - {id: t3, text: "mich", w: 1, topic: variables, is_distractor: false}
   - {id: t4, text: "auf", w: 1, topic: conditions, is_distractor: false}
   - {id: t5, text: "das", w: 1, topic: syntax, is_distractor: false}
   - {id: t6, text: "Wochenende", w: 3, topic: variables, is_distractor: false}
   - {id: t7, text: "Ich", w: 1, topic: variables, is_distractor: false}
-  - {id: t8, text: "rufe", w: 2, topic: functions, is_distractor: false}
+  - {id: t8, text: "rufe", w: 2, topic: loops, is_distractor: false}
   - {id: t9, text: "meine", w: 2, topic: syntax, is_distractor: false}
   - {id: t10, text: "Oma", w: 1, topic: variables, is_distractor: false}
-  - {id: t11, text: "an", w: 1, topic: functions, is_distractor: false}
+  - {id: t11, text: "an", w: 1, topic: loops, is_distractor: false}
   - {id: t12, text: "Wir", w: 1, topic: variables, is_distractor: false}
-  - {id: t13, text: "möchten", w: 2, topic: functions, is_distractor: false}
+  - {id: t13, text: "möchten", w: 2, topic: loops, is_distractor: false}
   - {id: t14, text: "ins", w: 1, topic: conditions, is_distractor: false}
-  - {id: t15, text: "gehen", w: 2, topic: functions, is_distractor: false}
+  - {id: t15, text: "gehen", w: 2, topic: loops, is_distractor: false}
   - {id: t16, text: "Kino", w: 2, topic: variables, is_distractor: false}
-  - {id: t17, text: "gehe", w: 2, topic: functions, is_distractor: true}
+  - {id: t17, text: "gehe", w: 2, topic: loops, is_distractor: true}
   - {id: t18, text: "mir", w: 1, topic: variables, is_distractor: true}
   - {id: t19, text: "dem", w: 1, topic: syntax, is_distractor: true}
 solution:

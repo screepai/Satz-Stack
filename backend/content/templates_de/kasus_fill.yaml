@@ -1,0 +1,100 @@
+id: kasus_fill
+lang: de
+topic: conditions
+type: fill_blank
+hints:
+  - "Giới từ quyết định cách. mit, zu, bei, aus, von, nach luôn đi với Dativ; für, ohne, durch luôn đi với Akkusativ."
+  - "in, an, auf: hỏi wo? (ở đâu) thì Dativ, hỏi wohin? (đi đâu) thì Akkusativ."
+  - "Đáp án: {answer}."
+hints_en:
+  - "The preposition decides the case. mit, zu, bei, aus, von, nach always take the dative; für, ohne, durch always take the accusative."
+  - "in, an, auf: wo? (where) takes the dative, wohin? (where to) takes the accusative."
+  - "The answer is {answer}."
+explanation: "Đáp án: {answer}. {N.lemma} là {gname(N)}."
+explanation_en: "The answer is {answer}. {N.lemma} is {gname_en(N)}."
+blocks:
+  - tier: 1
+    count: 5
+    nouns: [N]
+    params:
+      N: [Bus, Zug, Auto, Fahrrad]
+    prompt: "\"Tôi đi bằng {N.vi} vào thành phố.\" Điền giới từ và mạo từ."
+    prompt_en: "\"I go into town by {N.lemma}.\" Fill in the preposition and article."
+    sentence: "Ich fahre ___ {N.lemma} in die Stadt."
+    answer: "mit {art('def', N, 'dat')}"
+    goal: {subj: ich, verb: fahren, pps: [{prep: mit, noun: "{N.lemma}"}, {prep: in, noun: Stadt}]}
+    explanation: "mit luôn đi với Dativ. {N.lemma} là {gname(N)}, nên mit {art('def', N, 'dat')} {N.lemma}."
+    explanation_en: "mit always takes the dative. {N.lemma} is {gname_en(N)}, so mit {art('def', N, 'dat')} {N.lemma}."
+    distractors:
+      - {name: akk_for_dat, frag: "mit {art('def', N, 'akk')}"}
+      - {name: nom_for_akk, frag: "mit {art('def', N, 'nom')}"}
+      - {name: wrong_prep, frag: "für {art('def', N, 'akk')}"}
+      - {name: wrong_gender, frag: "mit der"}
+  - tier: 1
+    count: 6
+    nouns: [N]
+    params:
+      N: [Mutter, Vater, Bruder, Schwester, Oma, Opa, Freund, Freundin, Nachbar, Kind]
+    prompt: "\"Tôi mua một món quà cho {N.vi} của tôi.\" Điền giới từ và mein-."
+    prompt_en: "\"I'm buying a present for my {N.lemma}.\" Fill in the preposition and mein-."
+    sentence: "Ich kaufe ein Geschenk ___ {nf(N, 'akk')}."
+    answer: "für {art('mein', N, 'akk')}"
+    goal: {subj: ich, verb: kaufen, obj: {noun: Geschenk, det: indef}, pps: [{prep: für, noun: "{N.lemma}"}]}
+    explanation: "für luôn đi với Akkusativ: für {art('mein', N, 'akk')} {nf(N, 'akk')}."
+    explanation_en: "für always takes the accusative: für {art('mein', N, 'akk')} {nf(N, 'akk')}."
+    distractors:
+      - {name: dat_for_akk, frag: "für {art('mein', N, 'dat')}"}
+      - {name: wrong_prep, frag: "mit {art('mein', N, 'akk')}"}
+      - {name: wrong_gender, frag: "für meinen"}
+      - {name: wrong_gender, frag: "für meine"}
+  - tier: 2
+    count: 6
+    nouns: [N]
+    params:
+      N: [Schule, Stadt, Park, Kino, Supermarkt, Bäckerei, Restaurant, Bank, Post, Krankenhaus, Apotheke, Büro, Küche, Zimmer]
+    prompt: "wo? — \"Tôi đang ở {N.vi}.\" Điền in + mạo từ (có thể viết gọn)."
+    prompt_en: "wo? — \"I'm at the {N.lemma}.\" Fill in in + article (it may be shortened)."
+    sentence: "Ich bin ___ {N.lemma}."
+    answer: "{contr('in', art('def', N, 'dat'))}"
+    goal: {subj: ich, verb: sein, pps: [{prep: in, noun: "{N.lemma}"}]}
+    explanation: "wo? → Dativ. {N.lemma} là {gname(N)}: {answer} {N.lemma}."
+    explanation_en: "wo? → dative. {N.lemma} is {gname_en(N)}: {answer} {N.lemma}."
+    distractors:
+      - {name: dat_for_akk, frag: "{contr('in', art('def', N, 'akk'))}"}
+      - {name: wrong_gender, frag: "in der"}
+      - {name: wrong_gender, frag: "im"}
+      - {name: nom_for_akk, frag: "in {art('def', N, 'nom')}"}
+  - tier: 2
+    count: 6
+    nouns: [N]
+    params:
+      N: [Schule, Stadt, Park, Kino, Supermarkt, Bäckerei, Restaurant, Bank, Post, Krankenhaus, Apotheke, Büro, Küche, Zimmer]
+    prompt: "wohin? — \"Tôi đi vào {N.vi}.\" Điền in + mạo từ (có thể viết gọn)."
+    prompt_en: "wohin? — \"I'm going to the {N.lemma}.\" Fill in in + article (it may be shortened)."
+    sentence: "Ich gehe ___ {N.lemma}."
+    answer: "{contr('in', art('def', N, 'akk'))}"
+    goal: {subj: ich, verb: gehen, pps: [{prep: in, noun: "{N.lemma}"}]}
+    explanation: "wohin? → Akkusativ. {N.lemma} là {gname(N)}: {answer} {N.lemma}."
+    explanation_en: "wohin? → accusative. {N.lemma} is {gname_en(N)}: {answer} {N.lemma}."
+    distractors:
+      - {name: akk_for_dat, frag: "{contr('in', art('def', N, 'dat'))}"}
+      - {name: wrong_gender, frag: "in die"}
+      - {name: wrong_gender, frag: "ins"}
+      - {name: wrong_gender, frag: "in den"}
+  - tier: 3
+    count: 9
+    nouns: [N]
+    params:
+      N: [Bahnhof, Haltestelle, Flughafen, Arzt, Ärztin, Post, Bank, Supermarkt, Bäckerei, Apotheke, Party, Arbeit]
+    prompt: "\"Tôi đi đến {N.vi}.\" zu luôn đi với Dativ; zu + dem = zum, zu + der = zur."
+    prompt_en: "\"I'm going to the {N.lemma}.\" zu always takes the dative; zu + dem = zum, zu + der = zur."
+    sentence: "Ich gehe ___ {N.lemma}."
+    answer: "{contr('zu', art('def', N, 'dat'))}"
+    goal: {subj: ich, verb: gehen, pps: [{prep: zu, noun: "{N.lemma}"}]}
+    explanation: "zu + Dativ. {N.lemma} là {gname(N)}, nên {answer} {N.lemma}."
+    explanation_en: "zu + dative. {N.lemma} is {gname_en(N)}, so {answer} {N.lemma}."
+    distractors:
+      - {name: wrong_gender, frag: "zum"}
+      - {name: wrong_gender, frag: "zur"}
+      - {name: akk_for_dat, frag: "zu {art('def', N, 'akk')}"}
+      - {name: wrong_prep, frag: "nach {art('def', N, 'dat')}"}

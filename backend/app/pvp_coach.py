@@ -38,8 +38,8 @@ BUGLINE_AFTER_S = 30.0
 COOLDOWN_S = {"danger": 15.0, "nofit_risk": 20.0}
 PRIORITY = {"wrong": 6, "danger": 5, "incoming": 4, "good": 4, "cancel": 3, "streak": 2, "nofit_risk": 2, "bugline": 1}
 EVENT_KINDS = ("incoming", "cancel", "streak", "wrong", "good")      # deferred while throttled
-TOPIC_VI = {"variables": "Biến", "conditions": "Điều kiện", "loops": "Vòng lặp", "functions": "Hàm"}
-TOPIC_EN = {"variables": "Variables", "conditions": "Conditions", "loops": "Loops", "functions": "Functions"}
+TOPIC_VI = {"variables": "Mạo từ", "conditions": "Cách & giới từ", "loops": "Động từ", "functions": "Trật tự câu"}
+TOPIC_EN = {"variables": "Articles", "conditions": "Cases & prepositions", "loops": "Verbs", "functions": "Word order"}
 MAX_TEXT = 120
 
 
@@ -60,7 +60,7 @@ class _Fmt(dict):
 
 
 def topic_name(topic: Optional[str], lang: Optional[str] = None) -> str:
-    """The display name of a topic id (``loops`` -> ``Vòng lặp`` / ``Loops``). Anything else is returned as it is."""
+    """The display name of a topic id (``loops`` -> ``Động từ`` / ``Verbs``). Unknown ids pass through."""
     names = TOPIC_EN if i18n.resolve(lang) == "en" else TOPIC_VI
     return names.get(topic or "", topic or "")
 

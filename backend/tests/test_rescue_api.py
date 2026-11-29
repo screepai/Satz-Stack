@@ -49,7 +49,8 @@ def test_next_reaches_all_four_types_and_never_leaks(client):
                     seen.add(p["type"])
                     assert p["topic"] == topic and p["tier"] == tier
                     assert set(p) == {"id", "template_id", "topic", "type", "tier", "prompt", "code",
-                                      "expected_output", "lines", "options"}
+                                      "expected_output", "lines", "options", "lang"}
+                    assert p["lang"] == "py"
                     text = r.text
                     for word in ("solution", "correct", "explanation", "bug_line", "hints"):
                         assert word not in text, (word, text)

@@ -345,7 +345,7 @@ def test_stored_row_keeps_source_and_a_client_hash_not_the_ip(client, tmp_path):
 FORBIDDEN_KEYS = {"correct", "solution_code", "explanation", "hints", "bug_line", "solution", "distractors",
                   "actual_output", "note", "group", "name", "message", "buggy_output", "buggy_message",
                   "debug_only"}
-VIEW_KEYS = {"id", "template_id", "topic", "type", "tier", "prompt", "code", "expected_output", "lines", "options"}
+VIEW_KEYS = {"id", "template_id", "topic", "type", "tier", "prompt", "code", "expected_output", "lines", "options", "lang"}
 
 
 def _walk_keys(node):
@@ -363,6 +363,7 @@ def test_public_views_never_leak(client, level):
     body = create(client, level=level).json()
     for p in body["puzzles"]:
         assert set(p) == VIEW_KEYS
+        assert p["lang"] == "py"
         assert not FORBIDDEN_KEYS & set(_walk_keys(p)), p["type"]
         if p["type"] == "predict_output":
             assert p["expected_output"] is None

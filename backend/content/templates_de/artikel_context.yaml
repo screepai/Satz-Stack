@@ -1,0 +1,62 @@
+id: artikel_context
+lang: de
+topic: variables
+type: predict_output
+hints:
+  - "Đọc nghĩa tiếng Việt trước, rồi tìm câu có mạo từ đúng giống, đúng số và đúng cách."
+  - "Số nhiều luôn dùng die ở Nominativ và Akkusativ; động từ cũng ở dạng số nhiều."
+  - "Câu đúng: {answer}"
+hints_en:
+  - "Read the Vietnamese meaning first, then look for the sentence whose article has the right gender, number and case."
+  - "The plural always uses die in the nominative and accusative, and the verb is plural too."
+  - "The right sentence is: {answer}"
+explanation: "{answer} {N.lemma} là {gname(N)}."
+explanation_en: "{answer} {N.lemma} is {gname_en(N)}."
+blocks:
+  - tier: 1
+    count: 9
+    nouns: [N]
+    params:
+      N: [Hund, Katze, Buch, Tisch, Stuhl, Kind, Apfel, Auto, Fahrrad, Zimmer, Stift, Heft, Tasche, Freund]
+    where:
+      - "N.plural is not None and N.plural != N.lemma"
+    prompt: "Chọn câu đúng cho nghĩa: \"Những {N.vi} ở đây.\" (số nhiều)"
+    prompt_en: "Pick the right sentence for: \"The {N.lemma} (plural) are here.\""
+    sentence: "Die {N.plural} sind hier."
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
+    explanation: "Số nhiều của {N.lemma} là {N.plural}. Số nhiều dùng die và động từ sind."
+    explanation_en: "The plural of {N.lemma} is {N.plural}. The plural takes die and the verb sind."
+    distractors:
+      - {name: plural_verb, sentence: "Die {N.plural} ist hier."}
+      - {name: wrong_gender, sentence: "{cap(art('def', N, 'nom'))} {N.plural} sind hier."}
+      - {name: plural_form, sentence: "Die {N.lemma} sind hier."}
+  - tier: 2
+    count: 9
+    nouns: [N]
+    params:
+      N: [Apfel, Buch, Tasche, Fahrkarte, Ticket, Computer, Stift, Heft, Zeitung, Ball, Handy, Geschenk]
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi mua một {N.vi}.\""
+    prompt_en: "Pick the right sentence for: \"I'm buying a {N.lemma}.\""
+    sentence: "Ich kaufe {art('indef', N, 'akk')} {N.lemma}."
+    goal: {subj: ich, verb: kaufen, obj: {noun: "{N.lemma}", det: indef}}
+    distractors:
+      - {name: nom_for_akk, sentence: "Ich kaufe {art('indef', N, 'nom')} {N.lemma}."}
+      - {name: dat_for_akk, sentence: "Ich kaufe {art('indef', N, 'dat')} {N.lemma}."}
+      - {name: wrong_gender, sentence: "Ich kaufe eine {N.lemma}."}
+      - {name: wrong_gender, sentence: "Ich kaufe einen {N.lemma}."}
+  - tier: 3
+    count: 9
+    nouns: [N, S]
+    params:
+      N: [Bus, Zug, Auto, Fahrrad]
+      S: [Schule, Stadt, Arbeit, Bäckerei, Bank, Post]
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi đi bằng {N.vi} đến {S.vi}.\""
+    prompt_en: "Pick the right sentence for: \"I go to the {S.lemma} by {N.lemma}.\""
+    sentence: "Ich fahre mit {art('def', N, 'dat')} {N.lemma} {contr('zu', art('def', S, 'dat'))} {S.lemma}."
+    goal: {subj: ich, verb: fahren, pps: [{prep: mit, noun: "{N.lemma}"}, {prep: zu, noun: "{S.lemma}"}]}
+    explanation: "mit luôn đi với Dativ: mit {art('def', N, 'dat')} {N.lemma}. zu cũng đi với Dativ: {contr('zu', art('def', S, 'dat'))} {S.lemma}."
+    explanation_en: "mit always takes the dative: mit {art('def', N, 'dat')} {N.lemma}. zu takes the dative too: {contr('zu', art('def', S, 'dat'))} {S.lemma}."
+    distractors:
+      - {name: akk_for_dat, sentence: "Ich fahre mit {art('def', N, 'akk')} {N.lemma} {contr('zu', art('def', S, 'dat'))} {S.lemma}."}
+      - {name: nom_for_akk, sentence: "Ich fahre mit {art('def', N, 'nom')} {N.lemma} {contr('zu', art('def', S, 'dat'))} {S.lemma}."}
+      - {name: akk_for_dat, sentence: "Ich fahre mit {art('def', N, 'dat')} {N.lemma} zu {art('def', S, 'akk')} {S.lemma}."}

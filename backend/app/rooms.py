@@ -55,7 +55,8 @@ CODE_LEN = 5
 TOPICS = ("variables", "conditions", "loops", "functions")
 TYPES = ("fill_blank", "predict_output", "parsons", "find_bug")
 STATUSES = ("playing", "crash", "nofit")
-_TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "parsons": "parsons", "bug": "find_bug"}
+_TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "predict_output",
+                "parsons": "parsons", "bug": "find_bug"}
 
 GROUP_LABELS = {
     "output_mismatch": "Sai kết quả đầu ra", "wrong_order": "Sai thứ tự", "bad_indent": "Sai thụt lề",
@@ -97,7 +98,11 @@ def _mistake_notes() -> dict:
     global _notes, _notes_en
     if _notes is None:
         try:
-            _notes, _notes_en = i18n.split_en(yaml.safe_load(MISTAKES_FILE.read_text(encoding="utf-8")) or {})
+            raw = yaml.safe_load(MISTAKES_FILE.read_text(encoding="utf-8")) or {}
+            german = MISTAKES_FILE.with_name("mistakes_de.yaml")
+            if german.exists():
+                raw.update(yaml.safe_load(german.read_text(encoding="utf-8")) or {})
+            _notes, _notes_en = i18n.split_en(raw)
         except (OSError, yaml.YAMLError):
             _notes, _notes_en = {}, {}
     return _notes

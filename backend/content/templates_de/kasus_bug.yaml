@@ -1,0 +1,76 @@
+id: kasus_bug
+lang: de
+topic: conditions
+type: find_bug
+hints:
+  - "Tìm cụm giới từ có mạo từ sai cách."
+  - "mit, zu luôn Dativ; für luôn Akkusativ; in/an/auf: wo? Dativ, wohin? Akkusativ."
+  - "Từ sai cần đổi thành {answer}."
+hints_en:
+  - "Find the prepositional phrase whose article is in the wrong case."
+  - "mit, zu always dative; für always accusative; in/an/auf: wo? dative, wohin? accusative."
+  - "The wrong word should be {answer}."
+explanation: "Đúng phải là {answer}."
+explanation_en: "It should be {answer}."
+blocks:
+  - tier: 1
+    count: 8
+    nouns: [N]
+    params:
+      N: [Bus, Zug, Auto, Fahrrad, Freund, Freundin, Bruder, Schwester, Lehrerin, Kind]
+    prompt: "mit + Dativ. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "mit + dative. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich fahre mit [{art('def', N, 'akk')}] {nf(N, 'dat')} in die Stadt."
+    fix: "{art('def', N, 'dat')}"
+    goal: {subj: ich, verb: fahren, pps: [{prep: mit, noun: "{N.lemma}"}, {prep: in, noun: Stadt}]}
+    mistake: akk_for_dat
+    explanation: "mit luôn đi với Dativ. {N.lemma} là {gname(N)}: mit {answer} {nf(N, 'dat')}."
+    explanation_en: "mit always takes the dative. {N.lemma} is {gname_en(N)}: mit {answer} {nf(N, 'dat')}."
+    distractors:
+      - {name: nom_for_akk, rep: "{art('def', N, 'nom')}"}
+  - tier: 2
+    count: 5
+    nouns: [N]
+    params:
+      N: [Kino, Park, Supermarkt, Restaurant, Büro, Zimmer, Krankenhaus]
+    prompt: "wo? (ở đâu) Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "wo? (where) One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich bin [{contr('in', art('def', N, 'akk'))}] {N.lemma}."
+    fix: "{contr('in', art('def', N, 'dat'))}"
+    goal: {subj: ich, verb: sein, pps: [{prep: in, noun: "{N.lemma}"}]}
+    mistake: dat_for_akk
+    explanation: "sein nói vị trí (wo?), nên in + Dativ: {answer} {N.lemma}."
+    explanation_en: "sein says where something is (wo?), so in + dative: {answer} {N.lemma}."
+    distractors:
+      - {name: wrong_gender, rep: "in der"}
+  - tier: 2
+    count: 5
+    nouns: [N]
+    params:
+      N: [Kino, Park, Supermarkt, Restaurant, Büro, Zimmer, Krankenhaus]
+    prompt: "wohin? (đi đâu) Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "wohin? (where to) One word in the sentence is wrong; find it and fix it."
+    sentence: "Wir gehen [{contr('in', art('def', N, 'dat'))}] {N.lemma}."
+    fix: "{contr('in', art('def', N, 'akk'))}"
+    goal: {subj: wir, verb: gehen, pps: [{prep: in, noun: "{N.lemma}"}]}
+    mistake: akk_for_dat
+    explanation: "gehen nói hướng đi (wohin?), nên in + Akkusativ: {answer} {N.lemma}."
+    explanation_en: "gehen says where to (wohin?), so in + accusative: {answer} {N.lemma}."
+    distractors:
+      - {name: wrong_gender, rep: "in die"}
+  - tier: 3
+    count: 8
+    nouns: [N]
+    params:
+      N: [Mutter, Vater, Bruder, Schwester, Oma, Opa, Freund, Freundin, Nachbar, Kind]
+    prompt: "für + Akkusativ. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "für + accusative. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich kaufe ein Geschenk für [{art('mein', N, 'dat')}] {nf(N, 'akk')}."
+    fix: "{art('mein', N, 'akk')}"
+    goal: {subj: ich, verb: kaufen, obj: {noun: Geschenk, det: indef}, pps: [{prep: für, noun: "{N.lemma}"}]}
+    mistake: dat_for_akk
+    explanation: "für luôn đi với Akkusativ: für {answer} {nf(N, 'akk')}."
+    explanation_en: "für always takes the accusative: für {answer} {nf(N, 'akk')}."
+    distractors:
+      - {name: wrong_gender, rep: "meine"}
+      - {name: wrong_gender, rep: "meinen"}

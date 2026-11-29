@@ -40,8 +40,8 @@ const GREETINGS = {
   vi: 'Chào bạn! Hôm nay bạn đang vướng chỗ nào?',
   en: 'Hi! What are you stuck on today?',
 };
-const CHIPS = ['Mình hay sai vòng lặp', 'Mình thấy chán', 'Tạo câu đố cho mình', 'Nên chơi gì tiếp?'];
-const DISCLAIMER = 'Do AI tạo, có thể chưa chính xác. Câu đố Misaki viết luôn được hệ thống kiểm chứng.';
+const CHIPS = ['Giải thích Akkusativ và Dativ', 'Khi nào dùng im, khi nào dùng ins?', 'Gợi ý mình nên chơi gì', 'Mình bị kẹt rồi'];
+const DISCLAIMER = 'Do AI tạo, có thể chưa chính xác. Hãy đối chiếu với đáp án và giải thích của trò chơi.';
 const SAY = {
   vi: {
     offline: 'Mình đang mất kết nối một chút. Bạn gửi lại giúp mình nhé?',
@@ -101,6 +101,7 @@ export function cleanAction(a) {
     case 'pvp_training':
       return isInt(a.misaki) && a.misaki >= 1 && a.misaki <= 4 ? { type: 'pvp_training', misaki: a.misaki } : null;
     case 'make_puzzle': {
+      if (!rehearsing) return null; // Misaki no longer writes puzzles for German; only the scripted demo keeps this path
       const idea = typeof a.idea === 'string' ? a.idea.slice(0, 200) : '';
       return TOPICS.includes(a.topic) ? { type: 'make_puzzle', topic: a.topic, idea } : null;
     }

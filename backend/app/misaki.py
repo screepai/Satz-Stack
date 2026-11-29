@@ -32,13 +32,17 @@ ACTION_TYPES = ("rescue", "rows", "practice_tray", "skills", "pvp_training", "ma
 REHEARSAL_CODE = "for i in range(1, 4):\n    print(i)"
 
 TOPIC_NAMES = {
+    "variables": ("Mạo từ", "Articles"), "conditions": ("Cách & giới từ", "Cases & prepositions"),
+    "loops": ("Động từ", "Verbs"), "functions": ("Trật tự câu", "Word order"),
+}
+PY_TOPIC_NAMES = {
     "variables": ("biến", "variables"), "conditions": ("câu điều kiện", "conditions"),
     "loops": ("vòng lặp", "loops"), "functions": ("hàm", "functions"),
 }
 
 
 def topic_name(topic: str) -> str:
-    vi, en = TOPIC_NAMES[topic]
+    vi, en = (TOPIC_NAMES if bank.content_language() == "de" else PY_TOPIC_NAMES)[topic]
     return tr(vi, en)
 
 
@@ -137,6 +141,8 @@ def safety_reply() -> dict:
 
 
 def rows_level_ids() -> set[str]:
+    if bank.content_language() == "de":
+        return {level["id"] for level in rows.list_levels()}
     return set(rows.load_levels())
 
 
@@ -179,6 +185,8 @@ def validate_action(raw: Any) -> Optional[dict]:
         idea = strip_urls(idea)
         if len(idea) > MAX_IDEA:
             return None
+        if bank.content_language() == "de":
+            return {"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": topic}
         return {"type": "make_puzzle", "topic": topic, "idea": idea}
     return None
 
@@ -231,7 +239,8 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
         action = validate_action(proposal)
     if proposal is not None and action is None:
         raise ValueError("invalid Misaki tool arguments")
-    if follow_up and kind not in ("make_puzzle", "follow_up_puzzle"):
+    if follow_up and kind not in ("make_puzzle", "follow_up_puzzle") and not (
+            bank.content_language() == "de" and action and action["type"] == "rescue" and action["mode"] == "practice"):
         raise ValueError("a requested follow-up needs a playable puzzle")
     action_topic = (action.get("focus_topic") or action.get("topic")) if action else None
     if kind != "repeat_offer" and requested_topic and action_topic and action_topic != requested_topic:
@@ -274,6 +283,12 @@ _TOPIC_STRONG = {
     "variables": re.compile(r"\b(bien|variables?|phep gan|assign\w*)\b"),
 }
 _TOPIC_WEAK = {"conditions": re.compile(r"\b(if)\b")}
+_DE_TOPICS = {
+    "variables": re.compile(r"\b(mao tu|giong|articles?|gender|der|die|das|ein|eine|kein|plural)\b"),
+    "conditions": re.compile(r"\b(cach|gioi tu|cases?|prepositions?|akkusativ|accusative|dativ|dative|nominativ|nominative)\b"),
+    "loops": re.compile(r"\b(dong tu|chia dong tu|verbs?|conjugat\w*|warten|helfen)\b"),
+    "functions": re.compile(r"\b(trat tu cau|word order|v2|separable|modal|weil|dass|satzbau)\b"),
+}
 
 
 # Small talk (all matched on the folded text, so accents and case never matter).
@@ -293,12 +308,13 @@ MAX_GREETING_WORDS = 8   # "hi" inside a long message is rarely a greeting
 
 
 def _strong_topics(folded: str) -> list[str]:
-    return [topic for topic in TOPICS if _TOPIC_STRONG[topic].search(folded)]
+    patterns = _DE_TOPICS if bank.content_language() == "de" else _TOPIC_STRONG
+    return [topic for topic in TOPICS if patterns[topic].search(folded)]
 
 
 def _topic_of(folded: str, mood_word: bool) -> Optional[str]:
     hits = _strong_topics(folded)
-    if not hits and not mood_word:
+    if not hits and not mood_word and bank.content_language() != "de":
         hits = [t for t, rx in _TOPIC_WEAK.items() if rx.search(folded)]
     return hits[0] if hits else None
 
@@ -313,7 +329,7 @@ def canned_chat(messages: list[dict], context: Optional[dict] = None) -> dict:
     topic = _topic_of(folded, bored or stuck)
     if topic:
         name = topic_name(topic)
-        if _PRACTICE.search(folded):
+        if _PRACTICE.search(folded) or bank.content_language() == "de":
             return {"text": tr(f"Được thôi! Mình mở Luyện tập chủ đề {name} cho bạn nhé.",
                                f"Sure! Let's open Practice on {name}."),
                     "mood": "happy",
@@ -350,7 +366,7 @@ def _recommendation(context: dict, level: str) -> dict:
                 "mood": "excited",
                 "action": {"type": "rescue", "mode": "practice", "level": level, "focus_topic": weak}}
     if level == "beginner":
-        levels = rows.load_levels()
+        levels = {lid: lv for lid, lv in rows.load_levels().items() if lid in rows_level_ids()}
         if levels:
             first = min(levels.values(), key=lambda lv: lv.get("order", 0))
             title = tr(first["title"], first.get("title_en") or first["title"])
@@ -363,6 +379,10 @@ def _recommendation(context: dict, level: str) -> dict:
 
 
 def _greetings() -> list[dict]:
+    if bank.content_language() == "de":
+        return [{"text": tr("Chào bạn! Mình là Misaki, cùng luyện tiếng Đức A1–A2 nhé. Bạn muốn ôn mạo từ hay ghép câu?",
+                            "Hi! I'm Misaki. Let's practice A1–A2 German. Would you like to review articles or build sentences?"),
+                 "mood": "happy", "action": None}]
     return [
         {"text": tr("Chào bạn! Mình là Misaki, vui quá được gặp bạn. Hôm nay bạn muốn luyện Python hay chơi một ván cho vui?",
                     "Hi there! I'm Misaki, so happy to see you. Do you want to practice some Python today, or play a quick game?"),
@@ -394,6 +414,10 @@ def _thanks() -> list[dict]:
 
 
 def _catch_all() -> list[dict]:
+    if bank.content_language() == "de":
+        return [{"text": tr("Mình có thể giải thích mạo từ, cách và giới từ, động từ hoặc trật tự câu tiếng Đức, và giúp bạn trong trò chơi. Bạn đang vướng phần nào?",
+                            "I can explain German articles, cases and prepositions, verbs or word order, and help with the game. Which part is troubling you?"),
+                 "mood": "thinking", "action": None}]
     return [
         {"text": tr("Mình giúp được vài việc: giải thích biến, câu điều kiện, vòng lặp hoặc hàm, viết câu đố riêng cho bạn, "
                     "hoặc gợi ý bài tập khi bạn thấy chán hay bị kẹt. Bạn đang vướng chỗ nào?",
@@ -532,7 +556,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
             return {**canned, "source": "canned"}
     elif follow_up:
         canned = {"text": tr("Thử thêm một câu cùng chủ đề nhé.", "Try one more puzzle on the same idea."),
-                  "mood": "thinking", "action": {"type": "make_puzzle", "topic": review_topic, "idea": ""}}
+                  "mood": "thinking", "action": validate_action({"type": "make_puzzle", "topic": review_topic, "idea": ""})}
     else:
         canned = _review_reply(review) if wants_review else canned_chat(messages, context)
     if rehearsal and puzzle_request == "review":

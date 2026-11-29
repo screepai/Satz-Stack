@@ -12,7 +12,7 @@ import yaml
 
 from . import i18n
 from . import validator as V
-from .checker import check_sentence
+from .checker import check_sentence, tutor_evidence
 from .i18n import tr
 
 LEVELS_DIR = Path(os.environ.get("SYNTAX_STACK_LEVELS", Path(__file__).resolve().parents[1] / "content" / "levels"))
@@ -242,7 +242,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
     by_row = {line.row: line for line in lines}
     result = {"passed": True, "rows_passed": [], "error_group": None, "row": None, "tile": None,
               "message": "", "code": "\n".join(by_row[i].text if i in by_row else "" for i in range(lv["rows"])),
-              "actual_output": None, "expected_output": None, "unused_distractors": None}
+              "actual_output": None, "expected_output": None, "unused_distractors": None, "sentences": []}
     if prediction is not None:
         result["prediction"] = {"correct": None}
     if include_trace:
@@ -250,6 +250,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
     for i, sentence in enumerate(lv["sentences"]):
         line = by_row.get(i, AsmLine(i, 0, [], []))
         checked = check_sentence(line.texts, sentence["check"])
+        result["sentences"].append({"row": i, **tutor_evidence(line.texts, sentence["check"], checked, lang=lang)})
         if checked.ok:
             result["rows_passed"].append(i)
         elif result["passed"]:
@@ -272,6 +273,15 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
         result.update(message=checked.message(lang, reveal=False),
                       unused_distractors=sum(t["is_distractor"] and t["id"] not in used for t in lv["tokens"]))
     return result
+
+
+def tutor_context(lv: dict, result: dict) -> dict:
+    """Sentence evidence for Misaki; Python callers retain their existing contexts."""
+    sentences = result["sentences"]
+    primary = sentences[result["row"] if result["row"] is not None else 0]
+    return {**primary, "lang": "de", "scene_goal": i18n.pick(lv, "goal"),
+            "sentences": sentences, "correct": result["passed"],
+            "diagnosis": result["message"], "error_row": result["row"]}
 
 
 def run_level(lv: dict, rows: list[dict], *, include_trace: bool = False,

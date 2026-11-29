@@ -975,7 +975,7 @@ def test_rematch_is_refused_while_playing(tc):
     b.close()
 
 
-def test_a_reloaded_page_resumes_the_lobby_and_the_match_with_the_same_ticket(tc):
+def test_a_reloaded_page_resumes_the_lobby_and_the_match_with_the_same_ticket(tc, monkeypatch):
     made = post(tc, "/api/pvp/private", level="beginner", nickname=nick(1), device_id=dev())
     h1 = Client(tc, made["ticket"])
     assert h1.until("lobby")["opponent"] is None
@@ -986,6 +986,9 @@ def test_a_reloaded_page_resumes_the_lobby_and_the_match_with_the_same_ticket(tc
     g = Client(tc, ticket)
     start_match(h2, g)
     before = h2.state
+    # This compares state restoration, not the accelerated reconnect countdown.
+    frozen = pvp.now()
+    monkeypatch.setattr(pvp, "now", lambda: frozen)
     h2.close()
     h3 = Client(tc, made["ticket"])                       # reload during the match, within the grace
     assert h3.until("start")["match_token"] == h2.tok

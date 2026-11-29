@@ -19,6 +19,7 @@ class Noun:
     plural: str | None
     oblique: str | None = None
     mass: bool = False
+    vi: str = ""
 
     @property
     def dative_plural(self) -> str | None:
@@ -105,7 +106,7 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                          f"{field} must be a capitalised string")
         _require("oblique" not in row or _text(row["oblique"]), loc, "oblique must be a string")
         _require("mass" not in row or type(row["mass"]) is bool, loc, "mass must be boolean")
-        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False))
+        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""))
 
     for lemma, row in preps.items():
         _require(row.get("case") in ("akk", "dat", "wechsel"), f"words.yaml: {lemma}",

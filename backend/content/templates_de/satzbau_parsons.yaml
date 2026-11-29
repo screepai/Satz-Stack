@@ -1,0 +1,67 @@
+id: satzbau_parsons
+lang: de
+topic: functions
+type: parsons
+hints:
+  - "Động từ chia đứng thứ hai. Phần đứng đầu có thể là chủ ngữ hoặc thời gian (heute, morgen)."
+  - "Phần đầu của động từ tách và động từ nguyên mẫu sau möchten/müssen đứng cuối câu."
+  - "Một thứ tự đúng: {answer}"
+hints_en:
+  - "The conjugated verb is second. The first part can be the subject or a time word (heute, morgen)."
+  - "The prefix of a separable verb, and the infinitive after möchten/müssen, go at the end."
+  - "One right order: {answer}"
+explanation: "Câu đúng: {answer} Có thể bắt đầu bằng chủ ngữ hoặc bằng từ chỉ thời gian; động từ chia vẫn đứng thứ hai."
+explanation_en: "Right sentence: {answer} It can start with the subject or the time word; the conjugated verb stays second."
+blocks:
+  - tier: 1
+    count: 9
+    params:
+      A: [{de: heute, vi: "Hôm nay"}, {de: morgen, vi: "Ngày mai"}, {de: dann, vi: "Sau đó"}]
+      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}, {v: gehen, r: "in den Park", vi: "đi công viên", g: {pps: [{prep: in, noun: Park}]}}, {v: fahren, r: "nach Hause", vi: "về nhà", g: {pps: [{phrase: "nach Hause"}]}}, {v: fahren, r: "in die Stadt", vi: "vào thành phố", g: {pps: [{prep: in, noun: Stadt}]}}]
+      P: [0, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    prompt: "Xếp các mảnh thành câu: \"{A.vi} {PRON_VI[P]} {X.vi}.\""
+    prompt_en: "Put the pieces in order: \"{A.de} ... {V.lemma} ...\""
+    chunks: "{A.de} | {pres(V, P)} | {PRON[P]} | {X.r}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A.de}"]}
+    goal_extra: "{X.g}"
+    distractors:
+      - {name: verb_not_second, sentence: "{A.de} {PRON[P]} {pres(V, P)} {X.r}"}
+  - tier: 2
+    count: 9
+    params:
+      X:
+        - {v: einkaufen, a: heute, vi: "hôm nay đi mua sắm"}
+        - {v: einkaufen, a: morgen, vi: "ngày mai đi mua sắm"}
+        - {v: aufstehen, a: morgens, vi: "dậy vào buổi sáng"}
+        - {v: aufstehen, a: heute, vi: "hôm nay thức dậy"}
+        - {v: fernsehen, a: abends, vi: "xem TV vào buổi tối"}
+        - {v: fernsehen, a: oft, vi: "thường xem TV"}
+      P: [0, 2, 3]
+    derived:
+      V: "verb(X.v)"
+    prompt: "Xếp các mảnh thành câu: \"{cap(PRON_VI[P])} {X.vi}.\""
+    prompt_en: "Put the pieces in order with {V.lemma} ({V.vi})."
+    chunks: "{PRON[P]} | {pres(V, P)} | {X.a} | {V.particle}"
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{X.a}"]}
+    distractors:
+      - {name: particle_not_last, sentence: "{PRON[P]} {pres(V, P)} {V.particle} {X.a}"}
+  - tier: 3
+    count: 9
+    params:
+      A: [{de: morgen, vi: "Ngày mai"}, {de: heute, vi: "Hôm nay"}]
+      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "nach Hause", vi: "về nhà", g: {pps: [{phrase: "nach Hause"}]}}, {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", g: {obj: {noun: Arzt, det: def}}}, {v: einkaufen, r: "im Supermarkt", vi: "đi mua sắm ở siêu thị", g: {pps: [{prep: in, noun: Supermarkt}]}}]
+      Q: [{m: möchten, vi: "muốn"}, {m: müssen, vi: "phải"}]
+      P: [0, 3]
+    derived:
+      M: "verb(Q.m)"
+    prompt: "Xếp các mảnh thành câu: \"{A.vi} {PRON_VI[P]} {Q.vi} {X.vi}.\""
+    prompt_en: "Put the pieces in order: {A.de} + {Q.m} + {X.v}."
+    chunks: "{A.de} | {pres(M, P)} | {PRON[P]} | {X.r} | {X.v}"
+    goal: {subj: "{PRON[P]}", verb: "{X.v}", modal: "{Q.m}", adverbs: ["{A.de}"]}
+    goal_extra: "{X.g}"
+    explanation: "{pres(M, P)} đứng thứ hai, {X.v} ở cuối câu."
+    explanation_en: "{pres(M, P)} is second, {X.v} goes last."
+    distractors:
+      - {name: infinitive_not_last, sentence: "{A.de} {pres(M, P)} {PRON[P]} {X.v} {X.r}"}

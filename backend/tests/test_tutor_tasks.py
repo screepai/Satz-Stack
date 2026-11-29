@@ -63,7 +63,7 @@ def test_predict_context_is_built_on_the_server(client, sent):
     (call,) = sent
     assert call["task"] == "predict"
     ctx = call["context"]
-    assert set(ctx) == {"goal", "code", "prediction", "actual_output", "expected_output", "passed",
+    assert set(ctx) == {"lang", "goal", "code", "prediction", "actual_output", "expected_output", "passed",
                         "trace", "trace_truncated"}
     assert ctx["prediction"] == "0 1"
     assert ctx["actual_output"] == "0\n1\n2" and ctx["expected_output"] == "0\n1\n2"
