@@ -306,8 +306,11 @@ export class RowsBoard {
     const cy = top + d.h / 2;
     const row = Math.floor((cy - m.top + (m.sy - m.h) / 2) / m.sy);
     const col = Math.round((left - m.left) / m.sx);
+    // Judge "over the tray" by the lifted piece, not the finger: on touch the finger sits ~52px below the
+    // piece, so aiming at the bottom row put the finger over the tray and every drop flew back.
     const tr = this.trayWrapEl.getBoundingClientRect();
-    const overTray = e.clientX >= tr.left && e.clientX <= tr.right && e.clientY >= tr.top && e.clientY <= tr.bottom;
+    const cx = left + d.w / 2;
+    const overTray = cx >= tr.left && cx <= tr.right && cy >= tr.top && cy <= tr.bottom;
     d.target = null;
     this.clearPreview();
     if (!overTray && row >= 0 && row < s.level.rows) {
