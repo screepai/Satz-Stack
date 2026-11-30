@@ -203,3 +203,26 @@ export function saveMisakiStageHidden(hidden) {
     /* ignore */
   }
 }
+
+// ---- Misaki can build a set from the learner's recent mistakes: the bank puzzle ids they got wrong (never custom "c-" ids) ----
+/** Up to `limit` distinct bank puzzle ids from the recent mistakes, newest first. */
+export function recentMistakePuzzleIds(limit = 5) {
+  const ids = [];
+  for (const entry of practiceHistory().reverse()) {
+    const id = entry?.puzzleId;
+    if (typeof id === 'string' && id && id.length <= 80 && !id.startsWith('c-') && !ids.includes(id)) ids.push(id);
+    if (ids.length >= limit) break;
+  }
+  return ids;
+}
+
+// ---- Listening practice (Wort Rescue practice, sentence ordering): the "Nghe" switch ----
+const LISTEN_KEY = 'syntaxstack.practice.listen';
+
+export function loadListen() {
+  try { return localStorage.getItem(LISTEN_KEY) === '1'; } catch { return false; }
+}
+
+export function saveListen(on) {
+  try { localStorage.setItem(LISTEN_KEY, on ? '1' : '0'); } catch { /* keep the choice in memory */ }
+}

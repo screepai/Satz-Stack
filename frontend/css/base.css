@@ -1,5 +1,5 @@
 /* Satz Stack "Bauhaus blocks": tokens, reset, the block (keycap) component, buttons, indicator strip.
-   Light is the default; dark follows prefers-color-scheme. Class names (.key, .cap-top, .legend) are kept from v2. */
+   Light is the default; dark is :root[data-theme="dark"], set by js/theme-init.js (saved choice, else the system). Class names (.key, .cap-top, .legend) are kept from v2. */
 :root {
   /* surfaces: warm paper */
   --bg: #F2ECE0;
@@ -80,47 +80,46 @@
   --gutter: 16px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16140F;
-    --case: #221F19;
-    --case-hi: #2E2A22;
-    --plate: #100E0B;
-    --ink: #0A0908;
-    --text: #F2ECE0;
-    --muted: #A9A193;
-    --faint: #6B645A;
-    --line: rgba(242, 236, 224, 0.10);
-    --line-2: rgba(242, 236, 224, 0.22);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16140F;
+  --case: #221F19;
+  --case-hi: #2E2A22;
+  --plate: #100E0B;
+  --ink: #0A0908;
+  --text: #F2ECE0;
+  --muted: #A9A193;
+  --faint: #6B645A;
+  --line: rgba(242, 236, 224, 0.10);
+  --line-2: rgba(242, 236, 224, 0.22);
 
-    --red: #EE4B3B;
-    --blue: #4A78E8;
-    --yellow: #F5C21E;
-    --green: #3BAA76;
-    /* white on these brighter fills is under 4.5:1, so dark mode sets ink text on them */
-    --on-red: #0A0908;
-    --on-blue: #0A0908;
-    --on-green: #0A0908;
-    --on-yellow: #0A0908;
+  --red: #EE4B3B;
+  --blue: #4A78E8;
+  --yellow: #F5C21E;
+  --green: #3BAA76;
+  /* white on these brighter fills is under 4.5:1, so dark mode sets ink text on them */
+  --on-red: #0A0908;
+  --on-blue: #0A0908;
+  --on-green: #0A0908;
+  --on-yellow: #0A0908;
 
-    --red-text: #FF6B5A;
-    --blue-text: #86A6F6;
-    --green-text: #5CC795;
-    --yellow-text: #F5C21E;
+  --red-text: #FF6B5A;
+  --blue-text: #86A6F6;
+  --green-text: #5CC795;
+  --yellow-text: #F5C21E;
 
-    --neutral-cap: #E8E1D3;
-    --on-neutral: #141210;
-    --ink-cap: #4A4539;
-    --on-ink: #F2ECE0;
+  --neutral-cap: #E8E1D3;
+  --on-neutral: #141210;
+  --ink-cap: #4A4539;
+  --on-ink: #F2ECE0;
 
-    --focus: #86A6F6;
-  }
+  --focus: #86A6F6;
 }
 
 *, *::before, *::after {
   box-sizing: border-box;
 }
-html { -webkit-text-size-adjust: 100%; color-scheme: light dark; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; }
 body {
   margin: 0;
   background: var(--bg);

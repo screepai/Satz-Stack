@@ -204,7 +204,6 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   border-radius: var(--r-ctl);
   background: var(--case);
   color: var(--text);
-  color-scheme: light dark;
   font: 800 12px/1 var(--f-mono);
   cursor: pointer;
 }

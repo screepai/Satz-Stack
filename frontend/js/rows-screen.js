@@ -168,7 +168,10 @@ function edit(fn) {
   G.parts.pane.classList.toggle('stale', G.view === 'fail');
 }
 
-export async function openLevel(id, { startingRows = [], returnTo = null } = {}) {
+const isCustom = (id) => String(id).startsWith('c-'); // a custom puzzle-set scene: not in the level list, nothing recorded
+
+/** `onPass` (optional): called once when the scene is passed (used by the custom puzzle set to mark its card solved). */
+export async function openLevel(id, { startingRows = [], returnTo = null, onPass = null } = {}) {
   ensureBoard();
   if (!levels) {
     try {
@@ -185,26 +188,29 @@ export async function openLevel(id, { startingRows = [], returnTo = null } = {})
     toast('Không tải được màn chơi: ' + e.message);
     return;
   }
-  const meta = levels.find((l) => l.id === id) || { concept: 'variables', order: level.order };
+  const custom = isCustom(id);
+  const at = levels.findIndex((l) => l.id === id);
+  const meta = levels[at] || { concept: level.concept || 'variables', order: level.order };
   G = {
-    state: R.newState(level), concept: meta.concept, busy: false, view: 'idle', resp: null,
-    parts: {}, returnTo, next: levels[levels.findIndex((l) => l.id === id) + 1] || null,
+    state: R.newState(level), concept: meta.concept, busy: false, view: 'idle', resp: null, custom, onPass,
+    parts: {}, returnTo, next: at >= 0 ? levels[at + 1] || null : null,
   };
   for (const row of startingRows) {
     for (const token of row.tokens) R.place(G.state, token.id, row.row, token.col);
   }
   nav.show('screen-rows');
   $('screen-rows').className = 'screen rows-screen t-' + meta.concept;
-  showStrip(true, { back: returnTo || openSelect, backLabel: returnTo ? 'Về bài luyện' : 'Về danh sách màn' });
-  setMode(`SATZ ROWS · MÀN ${meta.order}`);
+  showStrip(true, { back: returnTo || openSelect, backLabel: returnTo ? (custom ? 'Về bộ câu đố' : 'Về bài luyện') : 'Về danh sách màn' });
+  setMode(custom ? 'SATZ ROWS · CÂU ĐỐ CỦA BẠN' : `SATZ ROWS · MÀN ${meta.order}`);
   setLedMode('rows');
   setStreak(null);
   setScore(R.totals(levels, progress).score, { roll: false });
   const chip = $('rg-num');
   chip.className = 'chip t-' + meta.concept;
-  chip.textContent = `MÀN ${meta.order}`;
+  chip.textContent = custom ? 'TỰ TẠO' : `MÀN ${meta.order}`;
   $('rg-title').textContent = level.title;
-  setLevelTitle(meta.order, level.title);
+  if (custom) document.title = `Satz Rows · ${level.title} — Satz Stack`;
+  else setLevelTitle(meta.order, level.title);
   $('rg-goal').textContent = level.goal;
   renderSentenceGoals(level);
   board.setLevel(G.state);
@@ -356,11 +362,12 @@ function renderActions() {
   }
   parts.actions.hidden = false;
   const n = s.hintsShown.length + 1;
-  const hintLabel = parts.trace.open ? `Gợi ý bước này · ${n}/3` : 'Hỏi Misaki';
+  // A custom scene's hints are static (no Misaki) and it awards no stars, so it shows neither.
+  const hintLabel = parts.trace.open ? `Gợi ý bước này · ${n}/3` : G.custom ? `Gợi ý ${n}/3` : 'Hỏi Misaki';
   const hint = n <= 3
     ? el('button', { class: 'btn', type: 'button', disabled: G.busy || G.hintBusy, onclick: showHint },
         icon('bulb', { size: 18 }), G.hintBusy ? 'Đang tải gợi ý…' : hintLabel,
-        el('span', { class: 'pen', text: ` · tối đa ${n === 1 ? 2 : 1} sao` }))
+        G.custom ? null : el('span', { class: 'pen', text: ` · tối đa ${n === 1 ? 2 : 1} sao` }))
     : el('span', { class: 'hint-done', text: 'Đã xem hết gợi ý' });
   parts.actions.replaceChildren(...[hint, enterKey(G.busy ? 'Đang kiểm tra…' : 'Kiểm tra', run,
     { disabled: G.busy || G.hintBusy, id: 'rows-run' })].filter(Boolean));
@@ -436,11 +443,12 @@ async function onPass(resp) {
   const s = game.state;
   const stars = R.starsFor(s.runs, s.hintsMax);
   const score = R.scoreFor(stars, resp.unused_distractors || 0);
-  if (!game.returnTo) progress = store.recordRowsResult(s.level.id, stars, score);
+  if (!game.returnTo && !game.custom) progress = store.recordRowsResult(s.level.id, stars, score);
   s.passed = true;
   s.errorRow = null;
   s.result = { stars, score, unused: resp.unused_distractors || 0, runs: s.runs, hints: s.hintsMax };
   G.view = 'pass';
+  try { game.onPass?.(); } catch { /* a caller hook must not break the result */ }
   G.sentences = resp.sentences || null;
   setTrace(resp.trace);
   G.parts.vwrap.replaceChildren();
@@ -478,10 +486,10 @@ function showResult() {
   const { state: s } = game;
   if (game.returnTo) {
     G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
-      el('h2', { text: 'Hoàn thành bài luyện!' }),
-      reviewResult(game),
+      el('h2', { text: game.custom ? 'Bạn đã ghép đúng!' : 'Hoàn thành bài luyện!' }),
+      game.custom ? null : reviewResult(game), // the review endpoint rejects custom scenes (422)
       el('div', { class: 'res-actions' }, el('div', { class: 'res-keys' },
-        enterKey('Về bài luyện', game.returnTo)))));
+        enterKey(game.custom ? 'Về bộ câu đố' : 'Về bài luyện', game.returnTo)))));
     return;
   }
   const r = s.result;

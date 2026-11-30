@@ -3,11 +3,12 @@
 import * as api from './api.js';
 import { recordMistake, recordSkill } from './storage.js';
 import { HINT_PENALTY_PCT } from './game.js';
-import { el, anim, EASE, reducedMotion } from './ui.js';
+import { el, anim, EASE, reducedMotion, toast } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { typeName } from './pieces.js';
 import { sentenceListen } from './sentence-voice.js';
+import { speechSupported, isListening, setListening, canSpeak, speak, stopSpeaking } from './speech.js';
 import { TOPIC_NAMES } from './pieces.js';
 import { titleBar, label, note, tutorNote } from './editor.js';
 import { markedText, genderLegend } from './gender.js';
@@ -51,7 +52,8 @@ function enterKey(label, onclick, { id, disabled = false, cls = '' } = {}) {
 export function openPuzzle(opts) {
   const { puzzle, topic, title, boss = null, tag = null, maxAttempts = 1, free = 0, penalties = true,
     awardText, startHint = 0, onResult = null, onAttempt = null, track = true, standalone = false, coachLevel = null,
-    intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null } = opts;
+    intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null, listenToggle = false } = opts;
+  // listenToggle: Wort Rescue practice only. Sentence-ordering puzzles then get the "Nghe" switch (the puzzle carries `speech` when listening was on at fetch time).
   // clock: { get: () => seconds left, total } (PvP lock limit only; solo modes pass nothing). closeOn: a promise that closes the panel when it settles.
   const root = document.getElementById('modal-root');
   const app = document.getElementById('app');
@@ -69,6 +71,8 @@ export function openPuzzle(opts) {
       error: '',
       note: '',
       primary: null,
+      voiceOk: null, // listening: null = still looking for a German voice, true / false = found / none
+      listenNote: '',
     };
     const maxHint = () => Math.max(startHint, st.hints.length);
     const lineById = (id) => puzzle.lines.find((l) => l.id === id);
@@ -328,6 +332,58 @@ export function openPuzzle(opts) {
       return wrap;
     }
 
+    // ---- listening (sentence ordering, practice only): hear the German sentence, build it without the meaning line ----
+    const canListen = listenToggle && puzzle.type === 'parsons';
+    const listening = () => canListen && !!puzzle.speech && isListening() && st.voiceOk !== false;
+    async function checkVoice(autoplay) {
+      st.voiceOk = null;
+      st.listenNote = '';
+      const ok = await canSpeak();
+      if (st.closing) return;
+      st.voiceOk = ok;
+      if (!ok) st.listenNote = speechSupported ? 'Máy này chưa có giọng đọc tiếng Đức, nên bài giữ ở chế độ đọc thường.' : 'Trình duyệt này không đọc to được, nên bài giữ ở chế độ đọc thường.';
+      render();
+      if (ok && autoplay && st.phase === 'answer') speak(puzzle.speech);
+    }
+    function speakerKey(label, aria, slow, name) {
+      const k = keycap({ tag: 'button', topic: 'neutral', legend: el('span', { class: 'ls-in' }, icon('volume', { size: 18 }), el('span', { text: label })), legendClass: 'kb-label', variant: 'btn', cls: 'ls-speak ' + name });
+      k.type = 'button';
+      k.setAttribute('aria-label', aria);
+      k.addEventListener('click', () => { speak(puzzle.speech, { slow }); });
+      return k;
+    }
+    function listenBar() {
+      const on = isListening();
+      const toggle = keycap({ tag: 'button', topic: 'neutral', legend: el('span', { class: 'ls-in' }, icon('volume', { size: 18 }), el('span', { text: 'Nghe' })), legendClass: 'kb-label', variant: 'btn', cls: 'ls-toggle' });
+      toggle.type = 'button';
+      toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      toggle.setAttribute('aria-label', 'Chế độ nghe câu tiếng Đức');
+      toggle.addEventListener('click', () => {
+        const next = !isListening();
+        setListening(next);
+        st.listenNote = '';
+        if (!next) stopSpeaking();
+        else if (!puzzle.speech) st.listenNote = 'Đã bật. Câu đố sắp xếp câu tiếp theo sẽ có âm thanh.';
+        else checkVoice(true);
+        render();
+        body.querySelector('.ls-toggle')?.focus({ preventScroll: true });
+      });
+      const row = el('div', { class: 'ls-row' }, toggle);
+      if (listening() && st.phase === 'answer') {
+        row.append(speakerKey('Nghe câu', 'Nghe câu tiếng Đức', false, 'ls-play'), speakerKey('Chậm', 'Nghe chậm câu tiếng Đức', true, 'ls-slow'));
+      }
+      return el('div', { class: 'ls' }, row,
+        st.listenNote ? el('p', { class: 'ls-note', role: 'status', text: st.listenNote }) : null,
+        listening() && st.phase === 'answer' ? el('p', { class: 'ls-note', text: 'Câu hỏi đã ẩn nghĩa. Nghe rồi sắp xếp các từ.' }) : null);
+    }
+    /** After a sentence-ordering puzzle (when it carries `speech`): hear the finished sentence again. */
+    function replayLine() {
+      if (puzzle.type !== 'parsons' || !puzzle.speech || !speechSupported) return null;
+      const b = el('button', { class: 'btn sv-btn ls-replay', type: 'button', 'aria-label': 'Nghe lại câu: ' + puzzle.speech }, icon('volume', { size: 16 }), el('span', { text: 'Nghe lại câu' }));
+      b.addEventListener('click', async () => { if (!(await speak(puzzle.speech))) toast('Máy này chưa có giọng đọc tiếng Đức.'); });
+      return b;
+    }
+
     // ---- hints ----
     function penaltyText(level) {
       if (!penalties) return 'không ảnh hưởng điểm';
@@ -411,6 +467,7 @@ export function openPuzzle(opts) {
       if (st.closing) return;
       st.closing = true;
       clearInterval(clockTimer);
+      stopSpeaking();
       window.removeEventListener('resize', dock);
       layer.style.pointerEvents = 'none';
       panel.style.pointerEvents = 'none';
@@ -431,7 +488,10 @@ export function openPuzzle(opts) {
       if (clockChip) bar.querySelector('.ed-meta').after(clockChip);
       barHolder.replaceChildren(bar);
       body.textContent = '';
-      body.append(el('h2', { id: titleId, class: 'pz-title lbl', text: `${title} · ${typeName(puzzle.type)}` }), el('p', { class: 'prompt', text: puzzle.prompt }));
+      const hideMeaning = listening() && st.phase !== 'result'; // the prompt carries the Vietnamese / English meaning of the sentence
+      body.append(el('h2', { id: titleId, class: 'pz-title lbl', text: `${title} · ${typeName(puzzle.type)}` }),
+        el('p', { class: 'prompt', text: hideMeaning ? 'Nghe câu tiếng Đức rồi sắp xếp các từ thành câu đúng.' : puzzle.prompt }));
+      if (canListen) body.append(listenBar());
       if (intro) body.append(tutorNote({ text: intro, source: introSource, cls: 'explain' }));
 
       if (puzzle.type === 'fill_blank') {
@@ -576,6 +636,7 @@ export function openPuzzle(opts) {
           marks && solved ? el('div', { class: 'sent sent-solved', role: 'region', 'aria-label': 'Câu tiếng Đức', lang: 'de' }, markedText(solved, marks)) : null,
           marks && solved ? genderLegend() : null,
           listenLine(r?.sentence_voice, r?.solution_code, !(marks && solved)),
+          replayLine(),
           explainControl(),
           enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
       }
@@ -586,6 +647,7 @@ export function openPuzzle(opts) {
         sol ? sentenceDiff(playerText(), sol, marks) : null,
         sol && marks ? genderLegend() : null,
         listenLine(r.sentence_voice, sol, false),
+        replayLine(),
         r.explanation ? note(r.explanation, 'explain') : null,
         explainControl(),
         enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
@@ -599,6 +661,7 @@ export function openPuzzle(opts) {
     dock();
     render();
     panel.focus({ preventScroll: true });
+    if (canListen && puzzle.speech && isListening()) checkVoice(true); // plays once when the puzzle opens
     anim(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: EASE.out, fill: 'backwards' });
     anim(panel,
       desktop()

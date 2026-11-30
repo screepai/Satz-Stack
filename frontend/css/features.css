@@ -102,3 +102,73 @@
 @media (max-width: 559px) {
   .skills .rs-title { font-size: 34px; }
 }
+
+/* ---------------- make puzzles from one German sentence ---------------- */
+.custom { padding: 32px var(--gutter) 72px; display: flex; justify-content: center; }
+.cu-wrap { width: min(100%, 760px); display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.cu-head { display: flex; flex-direction: column; gap: 4px; }
+.cu-form-slot:empty, .cu-result:empty { display: none; }
+.cu-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cu-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.cu-input { flex: 1 1 260px; min-width: 0; width: auto; min-height: 48px; font-size: 18px; line-height: 1.4; resize: none; overflow-y: auto; padding-block: 10px; max-height: calc(6 * 1.4em + 22px); }
+.cu-go { flex: 0 0 auto; min-width: 190px; }
+.cu-help { color: var(--muted); font-size: 14px; }
+.cu-help span { display: inline-block; }
+.cu-err { margin: 0; align-items: flex-start; }
+.cu-err .ico { margin-top: 3px; flex: none; }
+.cu-err span { min-width: 0; overflow-wrap: anywhere; }
+.cu-chips-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; min-width: 0; }
+.cu-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cu-chip {
+  min-height: 44px; max-width: 100%; padding: 8px 14px; border-radius: var(--r-ctl);
+  background: var(--case); color: var(--text); border: var(--bw) solid var(--ink);
+  font: 600 15px/1.3 var(--f-ui); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.cu-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .cu-chip:hover { background: var(--case-hi); } }
+.cu-chip:active { transform: translateY(1px); }
+@media (max-width: 559px) { .cu-go { flex: 1 1 100%; } .cu-input { font-size: 16px; } }
+
+.cu-result { display: flex; flex-direction: column; gap: 16px; min-width: 0; scroll-margin-top: calc(var(--strip-h) + 8px); }
+.cu-loading { display: flex; align-items: center; gap: 10px; font: 500 14px/1.4 var(--f-ui); color: var(--muted); }
+.cu-res-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.cu-res-h { font: 800 22px/1.15 var(--f-display); letter-spacing: -0.02em; }
+.cu-share { display: flex; flex-direction: column; gap: 8px; }
+.cu-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.cu-link { flex: 1 1 240px; min-width: 0; width: auto; text-overflow: ellipsis; font-size: 14px; }
+@media (max-width: 719px) { .cu-link { font-size: 16px; } }
+.cu-copy { flex: none; }
+.cu-list-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.cu-list-head .report-h { margin: 0; }
+.cu-list-head .key { min-width: 190px; }
+.cu-list { display: flex; flex-direction: column; gap: 10px; }
+.cu-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--case); border-radius: var(--r-panel); border-left: 3px solid var(--cap); box-shadow: inset 0 1px 0 var(--case-hi); }
+.cu-card.is-done { border-left-color: var(--ok); }
+.cu-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.cu-card-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.cu-done { display: inline-flex; align-items: center; gap: 4px; font: 700 12px/1 var(--f-mono); color: var(--ok); }
+.cu-prompt { font-size: 15px; overflow-wrap: anywhere; }
+.cu-groups { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cu-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cu-group-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font: 700 14px/1.35 var(--f-ui); min-width: 0; }
+.cu-group-n { font-family: var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; }
+.cu-group-s { font-size: 16px; overflow-wrap: anywhere; min-width: 0; }
+.cu-group-s::before { content: "· "; color: var(--muted); }
+.cu-list-rows { margin-top: 2px; }
+.cu-play { flex: none; width: max-content; min-width: 88px; }
+.cu-play .cap-top { justify-content: center; }
+.cu-skipped { font-size: 13px; color: var(--muted); }
+.cu-missing { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.cu-missing-p { color: var(--muted); max-width: 52ch; }
+.cu-missing .key { align-self: stretch; max-width: 340px; }
+@media (max-width: 559px) {
+  .custom .rs-title { font-size: 34px; }
+  .cu-card { flex-wrap: wrap; }
+  .cu-play { margin-left: auto; }
+}
+
+/* "Mở lớp với bộ này" under the share link */
+.cu-class { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.cu-class .key { min-width: 190px; }
+.cu-class .cu-help { flex: 1 1 220px; min-width: 0; }
+@media (max-width: 559px) { .cu-class .key { flex: 1 1 100%; } }

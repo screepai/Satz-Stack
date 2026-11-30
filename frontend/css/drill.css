@@ -1,0 +1,99 @@
+/* Article drill (js/drill.js): the noun big, three der / die / das keycaps in the gender colours, a 60 s clock.
+   Gender colours are the existing --g-m / --g-f / --g-n tokens (blue / red / green). */
+.drill { padding: 32px var(--gutter) 72px; display: flex; justify-content: center; }
+.dr-wrap { width: min(100%, 640px); display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.dr-head { display: flex; flex-direction: column; gap: 4px; }
+.dr-head .rs-sub:empty { display: none; }
+.dr-body { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.drill .rs-title { overflow-wrap: anywhere; }
+@media (max-width: 559px) { .drill .rs-title { font-size: 34px; } }
+
+/* intro / error / result */
+.dr-intro, .dr-state, .dr-result { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.dr-rules { display: flex; flex-direction: column; gap: 6px; color: var(--text); font-size: 15px; }
+.dr-rules li { padding-left: 14px; position: relative; }
+.dr-rules li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 1px; background: var(--ink); }
+.dr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 4px; }
+.dr-actions .key { min-width: 190px; }
+@media (max-width: 559px) { .dr-actions .key { flex: 1 1 100%; } }
+.dr-none { color: var(--muted); }
+
+/* the round */
+.dr-play { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.dr-top { display: flex; flex-direction: column; gap: 10px; }
+.dr-hud { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dr-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dr-l { font: 800 10px/1 var(--f-ui); letter-spacing: 0.08em; color: var(--muted); }
+.dr-n { font: 800 28px/1 var(--f-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.dr-bar { height: 8px; border: 2px solid var(--ink); border-radius: 3px; background: var(--case-hi); overflow: hidden; }
+.dr-bar i { display: block; height: 100%; background: var(--ink); transform-origin: left center; }
+.dr-play.is-low .dr-stat:first-child .dr-n { color: var(--red-text); }
+.dr-play.is-low .dr-bar i { background: var(--red); }
+.dr-stat.is-hot .dr-n { color: var(--red-text); }
+
+.dr-card {
+  --gc: var(--ink);
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  padding: 18px 16px 14px;
+  background: var(--case); border: var(--bw) solid var(--ink); border-radius: var(--r-panel); box-shadow: 4px 4px 0 var(--ink);
+  min-width: 0;
+}
+/* a fixed-height slot: nouns of any length (even "Geburtstagsgeschenk") never move what is below them */
+.dr-noun-wrap { container-type: inline-size; height: 76px; display: grid; place-items: center; min-width: 0; }
+.dr-noun {
+  --n: 6;
+  max-width: 100%;
+  font: 800 clamp(22px, 9vw, 52px) / 1.1 var(--f-display);
+  font-size: clamp(20px, calc(100cqw / (var(--n) * 0.64)), 52px);
+  letter-spacing: -0.02em; white-space: nowrap; text-align: center; overflow-wrap: normal;
+}
+.dr-noun.g { text-decoration-thickness: 5px; text-underline-offset: 6px; }
+.dr-noun.g::after { font-size: 12px; margin-left: 4px; }
+.dr-gloss { min-height: 3em; text-align: center; color: var(--muted); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* feedback: reserved height, so the keys below never jump */
+.dr-fb { min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; text-align: center; min-width: 0; }
+.dr-fb-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; font: 800 18px/1.3 var(--f-ui); }
+.dr-fb-main .ico { color: var(--gt, var(--text)); }
+.dr-fb-art { color: var(--gt, var(--text)); overflow-wrap: anywhere; }
+.dr-fb.is-wrong .dr-fb-t { color: var(--red-text); }
+.dr-fb-pl { font: 400 15px/1.4 var(--f-ui); color: var(--text); }
+.dr-fb-pl span { color: var(--muted); }
+.dr-fb-pl b { font-weight: 800; }
+.dr-skip { min-height: 32px; padding-block: 2px; margin-top: -2px; }
+
+.dr-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dr-key .cap-top { min-height: 104px; padding: 0 6px; align-items: center; justify-content: center; }
+.dr-k { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.dr-art { font: 800 clamp(30px, 9vw, 44px) / 1 var(--f-display); letter-spacing: -0.02em; color: var(--legend); }
+.dr-kh { font: 800 11px/1 var(--f-ui); letter-spacing: 0.06em; color: var(--legend); opacity: 0.85; }
+.dr-key.dr-g-m { --cap: var(--g-m); --legend: var(--on-blue); }
+.dr-key.dr-g-f { --cap: var(--g-f); --legend: var(--on-red); }
+.dr-key.dr-g-n { --cap: var(--g-n); --legend: var(--on-green); }
+.dr-key.is-dim { opacity: 0.4; }
+.dr-key[aria-disabled='true'] { cursor: default; }
+.dr-mark { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--case); color: var(--text); border: 2px solid var(--ink); }
+.dr-key.is-wrong .cap-top { border-style: dashed; }
+.dr-key.is-right .cap-top { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (hover: none) { .dr-kh { display: none; } }
+@media (max-width: 559px) { .dr-key .cap-top { min-height: 96px; } .dr-hud { gap: 8px; } .dr-n { font-size: 24px; } }
+
+/* result: the missed nouns */
+.dr-missed { display: flex; flex-direction: column; gap: 10px; }
+.dr-miss { display: flex; align-items: stretch; gap: 0; background: var(--case); border: var(--bw) solid var(--ink); border-radius: var(--r-ctl); min-width: 0; }
+.dr-miss-art { flex: none; display: grid; place-items: center; min-width: 60px; padding: 0 8px; background: var(--gc); font: 800 18px/1 var(--f-display); border-right: var(--bw) solid var(--ink); }
+.dr-miss.g-m .dr-miss-art { color: var(--on-blue); }
+.dr-miss.g-f .dr-miss-art { color: var(--on-red); }
+.dr-miss.g-n .dr-miss-art { color: var(--on-green); }
+.dr-miss-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 12px; }
+.dr-miss-w { font: 800 20px/1.2 var(--f-display); overflow-wrap: anywhere; }
+.dr-miss-g { color: var(--muted); font-size: 14px; }
+.dr-miss-pl, .dr-miss-said { flex: 1 0 100%; font-size: 14px; color: var(--text); }
+.dr-miss-said { color: var(--muted); font-size: 13px; }
+.dr-miss-said s { color: var(--red-text); text-decoration-thickness: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dr-card.is-wrong { animation: dr-shake 260ms var(--ease-out); }
+  .dr-bar i { transition: transform 220ms linear; }
+}
+@keyframes dr-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }

@@ -70,6 +70,12 @@ export function setMatchContext(ctx) {
 export async function nextPuzzle(params) {
   if (runCtx) params = { ...params, ...runCtx };
   if (matchCtx) params = { ...params, ...matchCtx };
+  if (roomCtx) params = { ...params, ...roomCtx }; // a classroom with a custom set serves its puzzles in set order
+  // `listen` (a spoken sentence with the puzzle) is for plain practice only: never in ranked, PvP, race or classroom play
+  if (params.listen && (runCtx || matchCtx || roomCtx)) {
+    const { listen, ...rest } = params;
+    params = rest;
+  }
   if (isMock) return (await mock()).nextPuzzle(params);
   return request('POST', '/api/puzzle/next', params);
 }
@@ -154,13 +160,41 @@ export async function rowsReview(id, attempt, previous) {
   return rowsHint(id, 1, null, { ...attempt, review: true, previous_rows: previous?.rows });
 }
 
+// ---- Article drill (der/die/das): practice only, nothing is posted ----
+/** level: beginner|intermediate|advanced -> { nouns: [{ lemma, gender: 'm'|'f'|'n', plural: string|null, vi, en }] } */
+export async function articleDrill(level, n = 20) {
+  if (isMock) return (await mock()).articleDrill(level, n);
+  return request('GET', '/api/drill/articles?level=' + encodeURIComponent(level) + '&n=' + n, null, { timeout: 8000 });
+}
+
+// ---- Custom puzzle sets (one pasted German sentence) ----
+const CUSTOM_TIMEOUT_MS = 30000;
+
+/** body: { text, level? } -> { id, topic, text, puzzles, skipped }. Errors carry `.status` (422 = learner-facing detail, 429 = rate limited). */
+export async function createCustomSet(body) {
+  if (isMock) return (await mock()).createCustomSet(body);
+  return request('POST', '/api/custom/sets', body, { timeout: CUSTOM_TIMEOUT_MS });
+}
+
+/** -> same shape as createCustomSet, with text: null (shared link). */
+export async function getCustomSet(id, level) {
+  if (isMock) return (await mock()).getCustomSet(id, level);
+  return request('GET', '/api/custom/sets/' + encodeURIComponent(id) + (level ? '?level=' + encodeURIComponent(level) : ''));
+}
+
 // ---- Chat with Misaki (docs/misaki-chat.md) ----
-const MISAKI_PUZZLE_TIMEOUT_MS = 75000; // tutor (up to ~38 s) + the sandbox that builds the set
+const MISAKI_PUZZLE_TIMEOUT_MS = 75000; // tutor (up to ~38 s) + the checks that build the set
 
 /** body: { messages: [{role: 'user'|'misaki', text}], context?: { level, weak_topics } } -> { text, source, mood, action }. */
 export async function misakiChat(body) {
   if (isMock) return (await mock()).misakiChat(body);
   return request('POST', '/api/misaki/chat', body, { timeout: TUTOR_TIMEOUT_MS });
+}
+
+/** body: { topic, idea, level, from_puzzles?: up to 5 bank puzzle ids the learner got wrong, voice?, voice_language? } -> { set, source: 'ai'|'canned', note, voice? }. `set` has the custom-set shape. 429 = rate limited. */
+export async function misakiPuzzle(body) {
+  if (isMock) return (await mock()).misakiPuzzle(body);
+  return request('POST', '/api/misaki/puzzle', body, { timeout: MISAKI_PUZZLE_TIMEOUT_MS });
 }
 
 export function misakiVoice(ticket, signal) {
@@ -171,7 +205,8 @@ export function misakiVoice(ticket, signal) {
 const keyHeader = (key) => ({ 'X-Teacher-Key': key });
 const room = (code) => '/api/rooms/' + encodeURIComponent(code);
 
-/** body: { level, title?, names?: 'random'|'free' } -> { code, teacher_key, join_url, level, title, names }. 429 = rate limited. */
+/** body: { level, title?, names?: 'random'|'free' } or { set_id: 'c-…', title?, names? } (never both) -> { code, teacher_key, join_url, level, title, names, set_id? }.
+ *  429 = rate limited; 404 = the custom set is unknown or expired. */
 export async function createRoom(body) {
   if (isMock) return (await mock()).createRoom(body);
   return request('POST', '/api/rooms', body);
@@ -182,7 +217,7 @@ export async function getRoom(code) {
   return request('GET', room(code));
 }
 
-/** Random-names room: `nickname` is omitted and the server assigns one. -> { player_id, player_token, nickname, level }. 409 full, 410 closed, 404, 422 filtered name (free mode). */
+/** Random-names room: `nickname` is omitted and the server assigns one. -> { player_id, player_token, nickname, level, set_id? }. 409 full, 410 closed, 404, 422 filtered name (free mode). */
 export async function joinRoom(code, nickname) {
   if (isMock) return (await mock()).joinRoom(code, nickname);
   return request('POST', room(code) + '/join', nickname ? { nickname } : {});

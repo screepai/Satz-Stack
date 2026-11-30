@@ -239,3 +239,14 @@
 .sent-list .g-legend { padding: 6px 16px 8px 16px; }
 .res .g-legend, .rg-result .g-legend { margin-top: -4px; }
 .sent-solved .g { text-underline-offset: 5px; }
+
+/* listening practice (sentence ordering): the "Nghe" switch, the speaker keys, one quiet note */
+.ls { display: flex; flex-direction: column; gap: 8px; }
+.ls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ls .key-btn .cap-top { min-height: 40px; padding: 0 14px; }
+.ls-in { display: inline-flex; align-items: center; gap: 8px; }
+.ls-in .ico { color: var(--legend); }
+.ls-toggle[aria-pressed='true'] { --cap: var(--yellow); --legend: var(--on-yellow); }
+.ls-play { --cap: var(--blue); --legend: var(--on-blue); }
+.ls-note { color: var(--muted); font: 400 13px/1.4 var(--f-ui); }
+@media (max-width: 380px) { .ls-row { gap: 8px; } .ls .key-btn .cap-top { padding: 0 10px; } }

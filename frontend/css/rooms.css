@@ -202,3 +202,8 @@
   .tp-sync.is-busy .led { animation: none; }
   .hm-cell { transition: none; }
 }
+
+/* classroom from a custom set */
+.rj-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tp-title { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; min-width: 0; }
+.tp-title .chip { font-size: 10px; padding: 4px 6px; }

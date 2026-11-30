@@ -25,44 +25,68 @@ const SATZ_PHRASES = [
   [{ start: 0, end: 1, role: 'subject', lemma: 'er', case: 'Nominativ', gender: 'm', number: 'sg', prep: null }, NP(3, 5, 'Prüfung', 'f')],
   [{ start: 0, end: 1, role: 'subject', lemma: 'wir', case: 'Nominativ', gender: null, number: 'pl', prep: null }, NP(3, 5, 'Lehrerin', 'f')],
 ];
-const satzText = (id) => SATZ.tokens.find((t) => t.id === id).text;
+const satzText = (id) => SATZ.tokens.find((t) => t.id === baseId(id)).text;
 
 export async function rowsLevels() {
   await sleep(120);
   return [{ id: SATZ.id, order: 1, kind: 'satz', title: SATZ.title, concept: SATZ.concept, rows: SATZ.rows, cols: SATZ.cols }];
 }
 
+// custom set scene (c-<set>~<n>): the d1 scene reshaped to n rows (one per sentence); extra rows past 3 reuse d1's sentences
+const isCustomId = (id) => /^c-/.test(id);
+const customRows = (id) => Math.min(5, Math.max(1, Number(/~(\d+)$/.exec(id)?.[1]) || 1));
+const rid = (tid, r) => (r < 3 ? tid : `${tid}_${r}`);
+const baseId = (tid) => String(tid).replace(/_\d+$/, '');
+const customSolution = (n) => Array.from({ length: n }, (_, r) => SATZ_SOLUTION[r % 3].map((t) => rid(t, r)));
+function customScene(id) {
+  const n = customRows(id);
+  const tokens = [];
+  for (let r = 0; r < n; r++) {
+    for (const tid of SATZ_SOLUTION[r % 3]) {
+      const t = SATZ.tokens.find((x) => x.id === tid);
+      tokens.push({ ...t, id: rid(tid, r), ...(t.pinned ? { pinned: { row: r, col: 1 } } : {}) });
+    }
+  }
+  tokens.push(...SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id)));
+  return { ...SATZ, id, order: 0, title: 'Câu của bạn', rows: n, sentence_goals: Array.from({ length: n }, (_, r) => SATZ.sentence_goals[r % 3]),
+    goal: n > 1 ? 'Ghép mỗi hàng thành một câu tiếng Đức. Có mảnh gây nhiễu, đừng dùng hết.' : 'Ghép các mảnh thành một câu tiếng Đức. Có mảnh gây nhiễu, đừng dùng hết.',
+    tokens };
+}
+
 export async function rowsLevel(id) {
   await sleep(120);
+  if (isCustomId(id)) return customScene(id);
   if (id !== SATZ.id) throw new Error('Không tìm thấy màn chơi');
   return { ...SATZ };
 }
 
 export async function rowsRun(id, body) {
   await sleep(260);
-  if (id !== SATZ.id) throw new Error('Không tìm thấy màn chơi');
+  const custom = isCustomId(id);
+  if (id !== SATZ.id && !custom) throw new Error('Không tìm thấy màn chơi');
+  const SOL = custom ? customSolution(customRows(id)) : SATZ_SOLUTION;
   const byRow = new Map((body.rows || []).map((r) => [r.row, [...r.tokens].sort((a, b) => a.col - b.col).map((t) => t.id)]));
   if (![...byRow.values()].some((ids) => ids.length)) {
     return { passed: false, error_group: 'empty', row: null, tile: null, message: 'Chưa có từ nào trên bàn.', rows_passed: [], code: '', actual_output: null, expected_output: null, unused_distractors: null };
   }
   const rowsPassed = [];
   let bad = null;
-  SATZ_SOLUTION.forEach((sol, r) => {
+  SOL.forEach((sol, r) => {
     const ids = byRow.get(r) || [];
     if (ids.join() === sol.join()) rowsPassed.push(r);
     else if (!bad) bad = { row: r, tile: ids.find((tid, i) => tid !== sol[i]) ?? null };
   });
-  const code = SATZ_SOLUTION.map((_, r) => (byRow.get(r) || []).map(satzText).join(' ')).join('\n');
-  const steps = SATZ_SOLUTION.flatMap((_, r) => (byRow.get(r)?.length ? [{ row: r, code: (byRow.get(r) || []).map(satzText).join(' '), scope: null, bindings: { 'vai trò': 'câu' }, output: '' }] : []));
+  const code = SOL.map((_, r) => (byRow.get(r) || []).map(satzText).join(' ')).join('\n');
+  const steps = SOL.flatMap((_, r) => (byRow.get(r)?.length ? [{ row: r, code: (byRow.get(r) || []).map(satzText).join(' '), scope: null, bindings: { 'vai trò': 'câu' }, output: '' }] : []));
   const trace = { steps, truncated: false };
   // fake voice tickets on passed rows (playback fails in the mock; the quiet error text is expected)
   const voice = (text) => ({ ticket: 'mock-ticket', expires: Math.floor(Date.now() / 1000) + 14400, transcript: text, lang: 'de' });
-  const sentences = SATZ_SOLUTION.map((sol, r) => {
+  const sentences = SOL.map((sol, r) => {
     const text = (byRow.get(r) || []).map(satzText).join(' ');
     const passed = rowsPassed.includes(r);
-    return { row: r, sentence: text, passed, error_group: null, message: '', phrases: passed ? SATZ_PHRASES[r] : [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
+    return { row: r, sentence: text, passed, error_group: null, message: '', phrases: passed ? SATZ_PHRASES[r % 3] : [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
   });
-  if (!bad) return { passed: true, error_group: null, row: null, tile: null, message: 'Cả ba câu đều đúng.', rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
+  if (!bad) return { passed: true, error_group: null, row: null, tile: null, message: (custom ? 'Câu đúng rồi.' : 'Cả ba câu đều đúng.'), rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
   return { passed: false, error_group: 'wrong_case', row: bad.row, tile: bad.tile, message: `Mock: hàng ${bad.row + 1} chưa đúng.`, rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };
 }
 
@@ -74,13 +98,14 @@ const SATZ_HINTS = [
 
 export async function rowsHint(id, level) {
   await sleep(100);
-  if (id !== SATZ.id) throw new Error('Không tìm thấy màn chơi');
+  if (id !== SATZ.id && !isCustomId(id)) throw new Error('Không tìm thấy màn chơi');
   return { level: Number(level), text: SATZ_HINTS[Number(level) - 1], source: 'canned' };
 }
 
 // A repair board: row 1 uses "dem" where the sentence needs "den".
 export async function rowsPractice(id) {
   await sleep(100);
+  if (isCustomId(id)) return { rows: [] };
   if (id !== SATZ.id) throw new Error('Không tìm thấy màn chơi');
   return { rows: [{ row: 0, tokens: [{ id: 't1', col: 0 }, { id: 't2', col: 1 }, { id: 't3', col: 3 }, { id: 't16', col: 4 }, { id: 't5', col: 5 }] }] };
 }

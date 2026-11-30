@@ -107,9 +107,10 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 .switch { display: flex; gap: 0; padding: 0; background: none; }
 .switch .key { flex: 1 1 0; }
 /* VI | EN language toggle: a small two-key switch, top-right of the home screen, in flow so it never overlaps the title */
-.lang-switch { align-self: flex-end; margin-bottom: -14px; }
+.start-tools { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-bottom: -14px; }
+.theme-switch .ico { display: block; }
 .lang-switch .key { flex: 0 0 auto; }
-.lang-switch .keyopt .cap-top { padding: 0 12px; min-height: 36px; }
+.lang-switch .keyopt .cap-top, .theme-switch .keyopt .cap-top { padding: 0 12px; min-height: 36px; }
 .lang-switch .kb-label { letter-spacing: 0.06em; }
 .setup-note { font-size: 13px; color: var(--muted); }
 .hs { font: 600 13px/1.4 var(--f-ui); color: var(--muted); min-height: 1em; text-align: center; }

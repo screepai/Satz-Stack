@@ -128,8 +128,18 @@ function showErr(id, msg) {
 }
 const joinHost = () => location.host + '/?room=';
 
+/** A pasted share link (...?set=abc), a bare id or a "c-..." id -> "c-<id>" for POST /api/rooms, or null when it is none of those. */
+export function parseSetRef(text) {
+  let raw = String(text || '').trim();
+  const q = /[?&]set=([^&#\s]+)/i.exec(raw);
+  if (q) raw = decodeURIComponent(q[1]);
+  raw = raw.replace(/^c-/i, '').toLowerCase();
+  return /^[a-z0-9]{4,24}$/.test(raw) ? 'c-' + raw : null;
+}
+
 // ---- teacher: create ---------------------------------------------------------------------------
-export function openRoomNew() {
+/** opts.set: a custom set id (from the custom-set screen) to pre-fill "Bộ câu đố tự tạo". */
+export function openRoomNew({ set = null } = {}) {
   nav.show('screen-room-new');
   showStrip(true, { back: () => nav.home(), backLabel: 'Về màn hình chính' });
   setMode('LỚP HỌC');
@@ -141,6 +151,10 @@ export function openRoomNew() {
   const rn = document.querySelector('input[name=room-names][value=random]');
   if (rn) rn.checked = true;
   paintNamesNote();
+  const source = document.querySelector(`input[name=room-source][value=${set ? 'set' : 'level'}]`);
+  if (source) source.checked = true;
+  $('room-set-in').value = set ? 'c-' + String(set).replace(/^c-/, '') : '';
+  paintSource();
   const form = $('room-new-form');
   const act = $('room-new-act');
   if (!act.firstChild) act.append(submitKey('Mở phòng'));
@@ -149,6 +163,7 @@ export function openRoomNew() {
   if (!form._wired) {
     form._wired = true;
     document.querySelectorAll('input[name=room-names]').forEach((i) => i.addEventListener('change', paintNamesNote));
+    document.querySelectorAll('input[name=room-source]').forEach((i) => i.addEventListener('change', paintSource));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (key.disabled) return;
@@ -158,20 +173,36 @@ export function openRoomNew() {
         const level = document.querySelector('input[name=room-level]:checked')?.value || 'beginner';
         const title = $('room-title-in').value.trim();
         const names = document.querySelector('input[name=room-names]:checked')?.value === 'free' ? 'free' : 'random';
-        const res = await api.createRoom({ level, names, ...(title ? { title } : {}) });
+        const fromSet = document.querySelector('input[name=room-source]:checked')?.value === 'set';
+        const setId = fromSet ? parseSetRef($('room-set-in').value) : null;
+        if (fromSet && !setId) {
+          showErr('room-new-err', 'Hãy dán liên kết bộ câu đố (có ?set=…) hoặc mã bắt đầu bằng c-.');
+          $('room-set-in').focus();
+          return;
+        }
+        // a custom set replaces the level choice: the API rejects a request that sends both
+        const res = await api.createRoom({ ...(setId ? { set_id: setId } : { level }), names, ...(title ? { title } : {}) });
         const all = loadRooms();
         all[res.code] = { teacher_key: res.teacher_key, created: Date.now() };
         saveRooms(all);
         setUrl({ teach: res.code });
         openTeach(res.code);
       } catch (err) {
-        showErr('room-new-err', err.status === 429 ? 'Bạn mở phòng quá nhanh. Hãy đợi một lát rồi thử lại.' : 'Không mở được phòng: ' + err.message);
+        showErr('room-new-err', err.status === 429 ? 'Bạn mở phòng quá nhanh. Hãy đợi một lát rồi thử lại.'
+          : err.status === 404 && document.querySelector('input[name=room-source]:checked')?.value === 'set' ? 'Bộ câu đố đã hết hạn hoặc không tồn tại'
+          : 'Không mở được phòng: ' + err.message);
       } finally {
         setBusy(key, false, 'Mở phòng');
       }
     });
   }
   $('room-new-title').focus({ preventScroll: true });
+}
+
+function paintSource() {
+  const set = document.querySelector('input[name=room-source]:checked')?.value === 'set';
+  $('room-level-group').hidden = set;
+  $('room-set-group').hidden = !set;
 }
 
 function paintNamesNote() {
@@ -329,7 +360,13 @@ function paintOpen(open) {
   const close = $('tp-close');
   close.disabled = !open;
   close.textContent = open ? 'Đóng phòng' : 'Phòng đã đóng';
-  $('tp-title').textContent = (teachView.title ? teachView.title + ' · ' : '') + (open ? LEVEL_NAME[teachView.level] || '' : 'ĐÃ ĐÓNG');
+  const tp = $('tp-title');
+  if (teachView.set) { // a custom-set room shows the set instead of the level
+    tp.replaceChildren(el('span', { text: teachView.title || 'Bộ câu đố' }), el('span', { class: 'chip t-neutral', text: 'TỰ TẠO' }),
+      ...(open ? [] : [el('span', { text: 'ĐÃ ĐÓNG' })]));
+  } else {
+    tp.textContent = (teachView.title ? teachView.title + ' · ' : '') + (open ? LEVEL_NAME[teachView.level] || '' : 'ĐÃ ĐÓNG');
+  }
 }
 
 function renderEmpty() {
@@ -411,7 +448,8 @@ function renderSummary(s) {
   if (!teachView) return;
   teachView.level = s.level;
   teachView.title = s.title || '';
-  if (!same('meta', [s.title, s.level, s.open])) paintOpen(!!s.open);
+  teachView.set = s.set_id || '';
+  if (!same('meta', [s.title, s.level, s.open, s.set_id])) paintOpen(!!s.open);
   const answers = s.totals?.answers || 0;
   $('tp-empty').hidden = answers > 0;
 
@@ -536,6 +574,7 @@ export async function openJoin(code) {
   setMode('LỚP HỌC · ' + code);
   setStreak(null);
   $('rj-code').textContent = 'PHÒNG ' + code;
+  $('rj-set').hidden = true;
   $('rj-title').textContent = 'Vào phòng';
   $('rj-sub').textContent = 'Đang tìm phòng…';
   showErr('rj-err', '');
@@ -572,7 +611,7 @@ export async function openJoin(code) {
       try {
         const r = await api.joinRoom(form._code, nickname);
         const name = r.nickname || nickname;
-        setStudent({ code: form._code, player_token: r.player_token, nickname: name, level: r.level });
+        setStudent({ code: form._code, player_token: r.player_token, nickname: name, level: r.level, set_id: r.set_id || form._info.set_id || null });
         setUrl({ room: form._code });
         if (!free && name) {
           // random mode: show the assigned name for a moment before the game starts
@@ -607,7 +646,8 @@ export async function openJoin(code) {
   if (mine !== form._tok) return;
   form._info = info;
   $('rj-title').textContent = info.title || 'Vào phòng';
-  $('rj-sub').textContent = `Cấp độ ${LEVEL_NAME[info.level] || info.level} · Wort Rescue · ${info.players} người đã vào`;
+  $('rj-set').hidden = !info.set_id;
+  $('rj-sub').textContent = `${info.set_id ? 'Bộ câu đố tự tạo' : `Cấp độ ${LEVEL_NAME[info.level] || info.level}`} · Wort Rescue · ${info.players} người đã vào`;
   if (info.open === false) {
     showErr('rj-err', 'Phòng đã đóng');
     $('rj-title').focus({ preventScroll: true });

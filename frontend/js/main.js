@@ -1,5 +1,6 @@
 // Boot, screens and the Wort Rescue controller (glue between game.js, board.js, the puzzle panel and the API).
 import './i18n.js'; // first: sets <html lang> and translates the static page before anything renders
+import './theme.js'; // wires the light/dark switch (theme-init.js set the theme before first paint)
 import * as Game from './game.js';
 import * as api from './api.js';
 import { isMock } from './api.js';
@@ -18,6 +19,9 @@ import { buildTitle, playWave, buildPreviews, buildBackdrop } from './start.js';
 import { initRows, lockedLevelReferral, openPracticeRows, openSelect, openLevel, runDemo } from './rows-screen.js';
 import { setScreenTitle } from './title.js';
 import { initSkills, openSkills } from './skills.js';
+import { initCustom, openCustom } from './custom.js';
+import { initDrill, openDrill } from './drill.js';
+import { isListening, setListening, speechSupported } from './speech.js';
 import * as Rooms from './rooms.js';
 import { mulberry } from './rng.js';
 import * as RunLog from './runlog.js';
@@ -52,7 +56,7 @@ function show(id) {
   setScreenTitle(id);
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   if (['screen-start', 'screen-end', 'screen-pvp-end'].includes(id)) showStrip(false);
-  $('strip').classList.toggle('strip-plain', ['screen-practice', 'screen-skills', 'screen-leaderboard', 'screen-race-new', 'screen-race', 'screen-pvp', 'screen-misaki'].includes(id));
+  $('strip').classList.toggle('strip-plain', ['screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race', 'screen-pvp', 'screen-misaki', 'screen-drill'].includes(id));
   Rooms.syncChip(id);
   window.scrollTo(0, 0);
 }
@@ -94,7 +98,9 @@ function initStart() {
   $('btn-rows').addEventListener('click', () => openSelect());
   $('btn-practice-tray').addEventListener('click', () => showPractice());
   $('btn-skills').addEventListener('click', () => openSkills());
+  $('btn-custom').addEventListener('click', () => openCustom());
   $('btn-misaki').addEventListener('click', () => openMisakiChat());
+  $('btn-drill').addEventListener('click', () => openDrill());
   $('practice-home').addEventListener('click', goHome);
   for (const [card, btn] of [['card-rescue', 'btn-play'], ['card-rows', 'btn-rows']]) {
     $(card).addEventListener('click', (e) => {
@@ -109,12 +115,13 @@ function initStart() {
   document.addEventListener('keydown', onPresenterShortcut);
 }
 
-// Prepare real screens from home: Ctrl+Alt+1 opens the classroom form, Ctrl+Alt+4 a practice duel with Misaki.
+// Prepare real screens from home: Ctrl+Alt+1 opens the classroom form, Ctrl+Alt+2 the make-puzzles screen, Ctrl+Alt+4 a practice duel with Misaki.
 async function onPresenterShortcut(e) {
   if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey || e.repeat || e.isComposing || e.defaultPrevented) return;
   if ($('screen-start').hidden || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const open = {
     Digit1: () => Rooms.openRoomNew(),
+    Digit2: () => openCustom(),
     Digit4: () => Pvp.openMisakiTraining(),
   }[e.code];
   if (!open) return;
@@ -301,10 +308,30 @@ function banner() {
     el('div', { class: 'lb-sub' }, el('span', { class: 'chip', text: TOPIC_NAMES[L.topic] }), `${tierText} · ${Game.baseFor(L)} điểm gốc`),
     el('div', { class: 'lb-actions' },
       enterKey('Giải đố', runLock, { id: 'btn-solve' }),
+      listenAllowed() ? listenToggle() : null,
       G.items.undo > 0 && G.snapshot
         ? el('button', { class: 'btn', type: 'button', onclick: doUndo }, icon('undo', { size: 16 }), 'Hoàn tác')
         : null),
   );
+}
+
+/** Listening practice is for plain Wort Rescue practice only: never ranked, race, PvP or a classroom. */
+const listenAllowed = () => G.mode === 'practice' && !RunLog.active() && !Rooms.getStudent();
+
+/** "Nghe" switch next to "Giải đố": sentence-ordering puzzles then come with their German sentence to listen to (saved on this device). */
+function listenToggle() {
+  const on = isListening();
+  const k = keycap({ tag: 'button', topic: 'neutral', legend: el('span', { class: 'ls-in' }, icon('volume', { size: 18 }), el('span', { text: 'Nghe câu' })), legendClass: 'kb-label', variant: 'btn', cls: 'ls-toggle' });
+  k.type = 'button';
+  k.setAttribute('aria-pressed', on ? 'true' : 'false');
+  k.setAttribute('aria-label', 'Nghe câu tiếng Đức khi gặp câu đố sắp xếp câu');
+  k.addEventListener('click', () => {
+    setListening(!on);
+    banner();
+    if (!on && !speechSupported) toast('Trình duyệt này không đọc to được. Bài vẫn chạy ở chế độ thường.', 3200);
+    $('lock-banner').querySelector('.ls-toggle')?.focus({ preventScroll: true });
+  });
+  return k;
 }
 
 // ---- input handlers ---------------------------------------------------------------------------
@@ -392,12 +419,19 @@ async function fetchPuzzle(p) {
         template_id: p.template_id ?? null,
         exclude_ids: G.seenIds.slice(-500), // the server caps this list at 1000
         exclude_templates: G.recentTemplates.slice(-3),
+        ...(listenAllowed() && isListening() ? { listen: true } : {}), // the answer comes back as `speech` on sentence-ordering puzzles
       });
       Game.noteSeen(G, puzzle);
       if (demoType && puzzle.type !== demoType && ++demoTries < 80) continue;
       demoType = null;
       return puzzle;
     } catch (e) {
+      if (e.status === 404 && Rooms.getStudent()?.set_id) { // a classroom with a custom set: the set is used up
+        await confirmDialog({ title: 'Bạn đã giải hết bộ câu đố của lớp', text: 'Cảm ơn bạn! Hãy báo cho giáo viên.',
+          buttons: [{ label: 'Về màn hình chính', value: 'home', variant: 'primary' }] });
+        goHome();
+        return new Promise(() => {}); // the game is gone; nothing is left to resume
+      }
       await confirmDialog({
         title: 'Không tải được câu đố',
         text: e.message + '. Kiểm tra kết nối rồi thử lại.',
@@ -442,6 +476,7 @@ async function runLock() {
       maxAttempts: attemptsFor(),
       free,
       coachLevel: G.level,
+      listenToggle: listenAllowed(),
       onAttempt: (answer, result) => recordCorrect(puzzle, 'rescue', answer, result),
       onResult: (r) => { if (!r.correct && G.mode === 'rescue' && G.mistakes >= 1) setStatus('crash'); },
       awardText: (h) => {
@@ -776,6 +811,8 @@ async function boot() {
     practice: (focusTopic) => startGame({ mode: 'practice', level: prefs.level, focusTopic }),
     play: () => playPrefs(),
   });
+  initDrill({ show, home: goHome, level: () => prefs.level });
+  initCustom({ show, home: goHome, level: () => prefs.level, room: (setId) => Rooms.openRoomNew({ set: setId }) });
   initMisakiChat({
     show,
     home: goHome,
@@ -787,6 +824,7 @@ async function boot() {
       rows: ({ level_id }) => openLevel(level_id),
       practice_tray: () => showPractice(),
       skills: () => openSkills(),
+      article_drill: () => openDrill(),
       pvp_training: ({ misaki }) => Pvp.startMisakiTraining(misaki),
     },
   });
@@ -805,10 +843,14 @@ async function boot() {
   if (roomCode) return Rooms.openJoin(roomCode);
   const raceCode = params.get('race');
   if (raceCode) return openRace(raceCode);
+  const setId = params.get('set');
+  if (setId) return openCustom({ shared: setId });
   const demo = params.get('demo');
   if (!demo) return;
   if (demo === 'skills') return openSkills({ sample: demoSkills() });
+  if (demo === 'custom') return openCustom();
   if (demo === 'misaki') return openMisakiChat();
+  if (demo === 'drill') return openDrill();
   if (demo === 'judge') return showPractice(); // legacy URL: ordinary practice, without a separate judge flow
   if (demo.startsWith('rows-')) return runDemo(demo);
   const mode = params.get('mode') || 'rescue';

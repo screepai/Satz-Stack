@@ -6,6 +6,8 @@ const TITLES = {
   'screen-rows-select': 'Satz Rows — Satz Stack',
   'screen-practice': 'Luyện tập — Satz Stack',
   'screen-skills': 'Bản đồ kỹ năng — Satz Stack',
+  'screen-drill': 'Luyện der/die/das — Satz Stack',
+  'screen-custom': 'Tạo câu đố từ câu — Satz Stack',
   'screen-misaki': 'Trò chuyện với Misaki — Satz Stack',
   'screen-room-new': 'Lớp học trực tiếp — Satz Stack',
   'screen-room-teach': 'Bảng điều khiển lớp — Satz Stack',

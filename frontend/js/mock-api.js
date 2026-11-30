@@ -2,7 +2,7 @@
 // Answers live here and are checked client-side for the mock only; the real client never sees them.
 
 import { pvpServed, pvpAnswered, pvpHinted } from './mock-pvp.js';
-import { lang } from './i18n.js';
+import { lang, t } from './i18n.js';
 
 // ---- German bank (?mock=1): one puzzle per type, public shape of the "lang": "de" contract ----
 const dePub = (o) => ({ lang: 'de', tier: 1, code: null, expected_output: null, lines: null, options: null, ...o });
@@ -33,7 +33,11 @@ const DE_BANK = [
       hints: ['Lỗi nằm ở động từ.', 'Chủ ngữ là "ich".', 'ich kaufe.'] } },
 ];
 const deVoice = (transcript) => ({ ticket: 'mock-ticket', expires: Math.floor(Date.now() / 1000) + 14400, transcript, lang: 'de' });
-const byId = (id) => DE_BANK.find((b) => b.pub.id === id);
+// custom-set puzzles are served as c-<set>-<n>; n picks the bank entry they were copied from
+const byId = (id) => {
+  const m = /^c-[a-z0-9]+-(?:s\d+-)?(\d+)$/.exec(String(id));
+  return m ? DE_BANK[Number(m[1]) - 1] : DE_BANK.find((b) => b.pub.id === id);
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 let firstCall = true;
@@ -51,6 +55,8 @@ function publicCopy(entry, level) {
 
 export async function nextPuzzle(req) {
   const puzzle = await nextPuzzleBase(req);
+  // like the server: `speech` only when asked for (listen), only for sentence ordering, never in a ranked run, match or classroom
+  if (req.listen && puzzle.type === 'parsons' && !req.match_id && !req.run_id && !req.room) puzzle.speech = byId(puzzle.id)?.priv.solution;
   if (req.match_id) pvpServed(req, puzzle);
   return puzzle;
 }
@@ -185,6 +191,9 @@ const MK_EXPLAIN = {
   loops: 'Động từ chia theo chủ ngữ: ich kaufe, du kaufst, er kauft. Chủ ngữ ich thì động từ kết thúc bằng -e. Mình mở luyện tập chia động từ cho bạn nhé.',
   functions: 'Trong câu kể tiếng Đức, động từ chia luôn đứng ở vị trí thứ hai: Ich kaufe heute einen Apfel, Heute kaufe ich einen Apfel. Mình mở luyện tập trật tự câu nhé.',
 };
+const MK_MISTAKES = /\b(on lai loi|loi sai cua minh|lam lai loi|my mistakes|practi[sc]e my|review my|retry my)\b/;
+const MK_DRILL = /\b(article drill|artikel drill|der die das drill|luyen der|luyen mao tu|gioi tinh|giong danh tu|gender|drill)\b/;
+const MK_MAKE = /\b(make me a puzzle|write me a puzzle|a puzzle (about|on|for)|viet cau do|tao cau do|cau do rieng)\b/;
 const MK_SUGGEST = /\b(goi y|nen choi|choi gi|suggest|play next|what should i play)\b/;
 const MK_PRACTICE = /\b(luyen tap|luyen|practice|practise|drill|choi)\b/;
 const MK_BORED = /\b(chan|buon chan|nham chan|bored|boring)\b/;
@@ -203,6 +212,34 @@ export async function misakiChat(body) {
       text: 'Mình rất vui vì bạn đã nói với mình. Chuyện này quan trọng lắm, nhưng mình chỉ là một nhân vật trong trò chơi nên không giúp bạn đủ được. Bạn hãy nói ngay với một người lớn bạn tin tưởng hoặc thầy cô nhé. Bạn cũng có thể gọi Tổng đài quốc gia bảo vệ trẻ em 111 (miễn phí, 24/7).',
       source: 'safety', mood: 'worried', action: null,
     };
+  }
+  const review = body.context?.puzzle_review;
+  if (review && body.context?.puzzle_request === 'review') {
+    const checked = review.attempts.flatMap((attempt) => {
+      const entry = byId(attempt.puzzle_id);
+      return entry ? [checkDe(entry, attempt)] : [];
+    });
+    if (checked.length) {
+      const right = checked.filter((r) => r.ok).length;
+      const wrong = checked.length - right;
+      const detail = checked.filter((r) => !r.ok).at(-1);
+      const summary = lang() === 'en' ? `Recent attempts: ${right} correct, ${wrong} incorrect.`
+        : `Các lượt gần đây: ${right} đúng, ${wrong} sai.`;
+      return { text: `${summary} ${t(detail?.message || 'Chính xác!')}`, source: 'canned', mood: wrong ? 'thinking' : 'happy', action: null };
+    }
+  }
+  if (MK_MISTAKES.test(f) && body.context?.recent_mistakes) {
+    return { text: 'Mình thấy bạn vừa sai vài câu. Mình viết một bộ câu đố mới từ chính những lỗi đó nhé. Bấm nút bên dưới để mình bắt đầu.', source: 'canned', mood: 'happy',
+      action: { type: 'make_puzzle', topic: 'variables', idea: '', from_mistakes: true } };
+  }
+  if (MK_DRILL.test(f)) {
+    return { text: 'Nhớ giống của danh từ là bước đầu tiên. Thử một lượt 60 giây: chọn der, die hoặc das cho từng danh từ nhé.', source: 'canned', mood: 'excited',
+      action: { type: 'article_drill' } };
+  }
+  if (MK_MAKE.test(f)) {
+    const topic = MK_TOPICS.find((t) => MK_TOPIC_RX[t].test(f)) || 'variables';
+    return { text: 'Được chứ! Mình viết cho bạn một câu đố riêng nhé. Bấm nút bên dưới để mình bắt đầu.', source: 'canned', mood: 'excited',
+      action: { type: 'make_puzzle', topic, idea: String(last.text).slice(0, 200) } };
   }
   const bored = MK_BORED.test(f);
   const stuck = MK_STUCK.test(f);
@@ -225,6 +262,87 @@ export async function misakiChat(body) {
   }
   return { text: 'Mình giúp được vài việc: giải thích mạo từ, Akkusativ và Dativ, giới từ, chia động từ hay trật tự câu tiếng Đức, hoặc gợi ý bài tập khi bạn thấy chán hay bị kẹt. Bạn đang vướng chỗ nào?',
     source: 'canned', mood: 'happy', action: null };
+}
+
+// ---- custom puzzle sets (?mock=1): the canned bank puzzles repeated for each of up to 5 sentences ----
+const MOCK_TOPICS = ['variables', 'functions', 'loops', 'conditions'];
+/** 1-5 sentences: one per line, or split after ". " on a single line (same rule as the backend). */
+function splitSentences(text) {
+  return String(text).split(/\n+|(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+}
+
+function mockSet(id, sentences, level) {
+  const puzzles = sentences.flatMap((_, s) => DE_BANK.map((b, i) => ({ ...publicCopy(b, level), id: `c-${id}-s${s + 1}-${i + 1}`, sentence: s + 1, topic: MOCK_TOPICS[(s + i) % 4] })));
+  return { id, topic: 'variables', sentences, text: sentences.join('\n'), puzzles, rows_level: `c-${id}~${sentences.length}`, skipped: [] };
+}
+
+export async function createCustomSet(body) {
+  await sleep(500);
+  const text = String(body?.text ?? '').trim();
+  if (!text) throw mockFail(422, 'Câu đang trống. Hãy nhập một câu tiếng Đức ngắn.');
+  if (text.length > 600) throw mockFail(422, 'Văn bản quá dài (tối đa 600 ký tự).');
+  const sentences = splitSentences(text);
+  if (sentences.length > 5) throw mockFail(422, 'Chỉ nhận tối đa 5 câu.');
+  const bad = sentences.findIndex((x) => /xyz/i.test(x));
+  if (bad >= 0) throw mockFail(422, `Câu ${bad + 1}: Câu này có từ chưa có trong trò chơi: "xyz". Hãy thử một câu khác.`);
+  return mockSet('mock0001', sentences, body.level);
+}
+
+export async function getCustomSet(id, level) {
+  await sleep(250);
+  if (id !== 'mock0001' && id !== 'demo') throw mockFail(404, 'Không tìm thấy bộ câu đố.');
+  return { ...mockSet(id, ['Ich warte auf den Bus.', 'Das Buch liegt im Regal.'], level), sentences: null, text: null };
+}
+
+// "Misaki writes you a puzzle": a canned German sentence per topic, built by the same generator as POST /api/custom/sets.
+const MK_SENTENCES = {
+  variables: 'Ich suche den Hund.',
+  conditions: 'Ich fahre mit dem Bus zur Arbeit.',
+  loops: 'Ich kaufe einen Apfel.',
+  functions: 'Heute kaufe ich einen Apfel.',
+};
+
+export async function misakiPuzzle(body) {
+  await sleep(900);
+  const idea = String(body?.idea ?? '');
+  if (/fail|loi/i.test(idea)) throw mockFail(500, 'Mock failure');
+  if (/fast|nhanh/i.test(idea)) throw mockFail(429, 'Bạn tạo câu đố hơi nhanh.');
+  const topic = MK_TOPICS.includes(body?.topic) ? body.topic : 'variables';
+  if (Array.isArray(body?.from_puzzles)) { // built from the learner's mistakes: the sentences of those bank puzzles
+    if (body.from_puzzles.length < 1 || body.from_puzzles.length > 5 || body.from_puzzles.some((id) => String(id).startsWith('c-'))) throw mockFail(422, 'Danh sách câu đố không hợp lệ.');
+    const sentences = [...new Set(body.from_puzzles.map((id) => byId(id)?.priv.solution).filter(Boolean))];
+    if (sentences.length) {
+      const made = mockSet('mockmist', sentences, body?.level);
+      made.topic = topic;
+      return { set: made, source: 'canned', note: lang() === 'en' ? 'I built this set from the puzzles you missed. Give it a try!' : 'Mình lấy những câu bạn vừa sai để làm bộ này. Vào giải thử nhé!' };
+    }
+  }
+  const set = mockSet('mockmk' + topic.slice(0, 3), [MK_SENTENCES[topic]], body?.level);
+  set.topic = topic;
+  const note = lang() === 'en' ? 'Here’s your puzzle. Give it a try!' : 'Câu đố của bạn đây. Vào giải thử nhé!';
+  return { set, source: 'canned', note }; // no voice in the mock: its fake ticket cannot be played
+}
+
+// ---- Article drill (?mock=1): a small noun list, a random sample per call (public shape of GET /api/drill/articles) ----
+const DRILL_NOUNS = [
+  ['Hund', 'm', 'Hunde', 'con chó', 'dog'], ['Tisch', 'm', 'Tische', 'cái bàn', 'table'], ['Apfel', 'm', 'Äpfel', 'quả táo', 'apple'],
+  ['Bus', 'm', 'Busse', 'xe buýt', 'bus'], ['Mann', 'm', 'Männer', 'người đàn ông', 'man'], ['Käse', 'm', null, 'pho mát', 'cheese'],
+  ['Frau', 'f', 'Frauen', 'người phụ nữ', 'woman'], ['Lampe', 'f', 'Lampen', 'cái đèn', 'lamp'], ['Katze', 'f', 'Katzen', 'con mèo', 'cat'],
+  ['Schule', 'f', 'Schulen', 'trường học', 'school'], ['Milch', 'f', null, 'sữa', 'milk'], ['Stadt', 'f', 'Städte', 'thành phố', 'city'],
+  ['Buch', 'n', 'Bücher', 'quyển sách', 'book'], ['Kind', 'n', 'Kinder', 'đứa trẻ', 'child'], ['Haus', 'n', 'Häuser', 'ngôi nhà', 'house'],
+  ['Fenster', 'n', 'Fenster', 'cửa sổ', 'window'], ['Wasser', 'n', null, 'nước', 'water'], ['Auto', 'n', 'Autos', 'xe hơi', 'car'],
+  ['Geburtstagsgeschenk', 'n', 'Geburtstagsgeschenke', 'quà sinh nhật', 'birthday present'],
+  ['Krankenversicherung', 'f', 'Krankenversicherungen', 'bảo hiểm y tế', 'health insurance'],
+  ['Bahnhof', 'm', 'Bahnhöfe', 'nhà ga', 'train station'], ['Zeitung', 'f', 'Zeitungen', 'tờ báo', 'newspaper'], ['Mädchen', 'n', 'Mädchen', 'cô bé', 'girl'],
+  ['Garten', 'm', 'Gärten', 'khu vườn', 'garden'], ['Blume', 'f', 'Blumen', 'bông hoa', 'flower'], ['Brot', 'n', 'Brote', 'bánh mì', 'bread'],
+];
+
+export async function articleDrill(level, n = 20) {
+  await sleep(250);
+  if (new URLSearchParams(location.search).get('drillerr') === '1') throw mockFail(500, 'Mock failure');
+  const all = DRILL_NOUNS.map(([lemma, gender, plural, vi, en]) => ({ lemma, gender, plural, vi, en }));
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  return { nouns: all.slice(0, Math.min(n, all.length)) };
 }
 
 // Satz Rows mock lives in mock-rows.js

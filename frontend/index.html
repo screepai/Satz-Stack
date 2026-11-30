@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F2ECE0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16140F" media="(prefers-color-scheme: dark)">
+  <script src="js/theme-init.js"></script>
   <title>Satz Stack — Học tiếng Đức bằng cách xếp khối từ</title>
   <!--
     SITE URL: current production domain: https://satz.screepai.moe
@@ -69,6 +70,7 @@
   <link rel="stylesheet" href="css/ranked.css">
   <link rel="stylesheet" href="css/pvp.css">
   <link rel="stylesheet" href="css/misaki.css">
+  <link rel="stylesheet" href="css/drill.css">
 </head>
 <body>
 <noscript><p class="noscript">Satz Stack cần JavaScript để chạy. Hãy bật JavaScript trong trình duyệt rồi tải lại trang.</p></noscript>
@@ -97,10 +99,16 @@
   <!-- START -->
   <section id="screen-start" class="screen start">
     <div class="start-wrap">
-      <!-- Language toggle (js/i18n.js wires it; the current language is the pressed key) -->
-      <div class="switch lang-switch" role="radiogroup" aria-label="Language / Ngôn ngữ">
-        <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="vi" aria-label="Tiếng Việt"><span class="cap-top"><span class="kb-label" lang="vi">VI</span></span></label>
-        <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="en" aria-label="English"><span class="cap-top"><span class="kb-label" lang="en">EN</span></span></label>
+      <!-- Language + theme toggles (js/i18n.js and js/theme.js wire them; the current choice is the pressed key) -->
+      <div class="start-tools">
+        <div class="switch lang-switch" role="radiogroup" aria-label="Language / Ngôn ngữ">
+          <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="vi" aria-label="Tiếng Việt"><span class="cap-top"><span class="kb-label" lang="vi">VI</span></span></label>
+          <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="en" aria-label="English"><span class="cap-top"><span class="kb-label" lang="en">EN</span></span></label>
+        </div>
+        <div class="switch theme-switch" role="radiogroup" aria-label="Giao diện / Theme">
+          <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="light" aria-label="Giao diện sáng"><span class="cap-top" data-icon="sun"></span></label>
+          <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="dark" aria-label="Giao diện tối"><span class="cap-top" data-icon="moon"></span></label>
+        </div>
       </div>
       <h1 class="title-keys" aria-label="Satz Stack">
         <span id="tk-1" class="tk-row" aria-hidden="true"></span>
@@ -148,6 +156,7 @@
           <h2 class="hub-h">Học</h2>
           <button id="btn-practice-tray" class="btn" type="button">Luyện theo lỗi</button>
           <button id="btn-skills" class="btn" type="button">Bản đồ kỹ năng</button>
+          <button id="btn-drill" class="btn" type="button">Luyện der/die/das</button>
           <button id="btn-misaki" class="btn" type="button">Trò chuyện với Misaki</button>
         </div>
         <div class="hub-col">
@@ -167,6 +176,7 @@
         <div class="hub-col">
           <h2 class="hub-h">Giáo viên</h2>
           <button id="btn-room-new" class="btn" type="button" aria-keyshortcuts="Control+Alt+1" title="Ctrl+Alt+1">Lớp học trực tiếp</button>
+          <button id="btn-custom" class="btn" type="button" aria-keyshortcuts="Control+Alt+2" title="Ctrl+Alt+2">Tạo câu đố từ câu</button>
         </div>
       </nav>
       <p id="hs-line" class="hs"></p>
@@ -192,6 +202,29 @@
       <div class="board-case sk-case" id="sk-case"></div>
       <div id="sk-empty" class="sk-empty" hidden></div>
       <div id="sk-detail" class="sk-detail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ARTICLE DRILL: der / die / das in 60 seconds (js/drill.js) -->
+  <section id="screen-drill" class="screen drill" hidden>
+    <div class="dr-wrap">
+      <div class="dr-head">
+        <h1 id="dr-title" class="rs-title" tabindex="-1">Luyện der/die/das</h1>
+        <p id="dr-sub" class="rs-sub"></p>
+      </div>
+      <div id="dr-body" class="dr-body"></div>
+    </div>
+  </section>
+
+  <!-- MAKE PUZZLES FROM ONE GERMAN SENTENCE -->
+  <section id="screen-custom" class="screen custom" hidden>
+    <div class="cu-wrap">
+      <div class="cu-head">
+        <h1 id="cu-title" class="rs-title" tabindex="-1">Tạo câu đố từ câu</h1>
+        <p id="cu-sub" class="rs-sub"></p>
+      </div>
+      <div id="cu-form" class="cu-form-slot"></div>
+      <div id="cu-result" class="cu-result" aria-live="polite"></div>
     </div>
   </section>
 
@@ -222,12 +255,24 @@
       <h1 id="room-new-title" tabindex="-1">Lớp học trực tiếp</h1>
       <p class="end-sub">Mở một phòng, học sinh quét mã QR và chơi Wort Rescue. Bạn xem cả lớp trên một bảng điều khiển.</p>
       <div class="setup-group">
+        <span class="setup-l" id="room-source-l">Nội dung phòng</span>
+        <div class="keyrow" role="radiogroup" aria-labelledby="room-source-l">
+          <label class="key keyopt"><input class="sr-only" type="radio" name="room-source" value="level" checked><span class="cap-top"><span class="kb-label">Theo cấp độ</span></span></label>
+          <label class="key keyopt"><input class="sr-only" type="radio" name="room-source" value="set"><span class="cap-top"><span class="kb-label">Bộ câu đố tự tạo</span></span></label>
+        </div>
+      </div>
+      <div id="room-level-group" class="setup-group">
         <span class="setup-l" id="room-level-l">Cấp độ</span>
         <div class="keyrow" role="radiogroup" aria-labelledby="room-level-l">
           <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Beginner</span></span></label>
           <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="intermediate"><span class="cap-top"><span class="kb-label">Intermediate</span></span></label>
           <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="advanced"><span class="cap-top"><span class="kb-label">Advanced</span></span></label>
         </div>
+      </div>
+      <div id="room-set-group" class="setup-group" hidden>
+        <label class="setup-l" for="room-set-in">Liên kết hoặc mã bộ câu đố</label>
+        <input id="room-set-in" class="room-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="?set=… hoặc c-…" aria-describedby="room-set-note">
+        <p id="room-set-note" class="setup-note">Tạo bộ ở "Tạo câu đố từ câu", rồi dán liên kết chia sẻ vào đây. Học sinh giải lần lượt từng câu đố của bộ.</p>
       </div>
       <div class="setup-group">
         <span class="setup-l" id="room-names-l">Tên người chơi</span>
@@ -300,7 +345,7 @@
   <!-- LIVE CLASSROOM: student joins -->
   <section id="screen-room-join" class="screen end" hidden>
     <form id="room-join-form" class="end-card room-card" novalidate>
-      <span id="rj-code" class="chip t-neutral"></span>
+      <div class="rj-chips"><span id="rj-code" class="chip t-neutral"></span><span id="rj-set" class="chip t-neutral" hidden>TỰ TẠO</span></div>
       <h1 id="rj-title" tabindex="-1">Vào phòng</h1>
       <p id="rj-sub" class="end-sub"></p>
       <div id="rj-free" class="setup-group" hidden>

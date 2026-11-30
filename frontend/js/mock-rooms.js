@@ -29,8 +29,8 @@ const rand = (a) => a[Math.floor(Math.random() * a.length)];
 
 const rooms = new Map();
 
-function newRoom(code, level = 'beginner', title = '', names = 'random') {
-  const r = { code, level, title, names, open: true, created: Date.now(), players: [], grid: {}, mistakes: {}, unsolved: UNSOLVED.map((u) => ({ ...u, attempts: 0, who: new Set() })), recent: [], lastStep: 0, key: 'mock-key', sim: false };
+function newRoom(code, level = 'beginner', title = '', names = 'random', set_id = null) {
+  const r = { code, level, title, names, set_id, open: true, created: Date.now(), players: [], grid: {}, mistakes: {}, unsolved: UNSOLVED.map((u) => ({ ...u, attempts: 0, who: new Set() })), recent: [], lastStep: 0, key: 'mock-key', sim: false };
   for (const t of TOPICS) {
     r.grid[t] = {};
     for (const ty of TYPES) r.grid[t][ty] = { answers: 0, correct: 0 };
@@ -38,6 +38,9 @@ function newRoom(code, level = 'beginner', title = '', names = 'random') {
   rooms.set(code, r);
   return r;
 }
+
+// ?mock=1&room=SET01 / &teach=SET01: a demo classroom that runs a custom set
+const demoRoom = (code) => newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)', 'random', /^SET/.test(code) ? 'c-mock0001' : null);
 
 function step(r, now) {
   if (!r.open) return;
@@ -83,7 +86,7 @@ function step(r, now) {
 }
 
 function ensure(code) {
-  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)');
+  const r = rooms.get(code) || demoRoom(code);
   if (!r.sim) {
     r.sim = true;
     // pre-seed some history
@@ -96,22 +99,26 @@ function ensure(code) {
 
 export async function createRoom(body) {
   await sleep(250);
+  const set_id = body.set_id ? 'c-' + String(body.set_id).replace(/^c-/, '') : null;
+  if (set_id && body.level) throw fail(422, 'set_id cannot be combined with level or topic');
+  if (set_id && /gone|expired/i.test(set_id)) throw fail(404, 'Bộ câu đố đã hết hạn hoặc không tồn tại'); // an unknown or expired set (try ?set=gone0000)
   const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-  newRoom(code, body.level, body.title || '', body.names === 'free' ? 'free' : 'random');
-  return { code, teacher_key: 'mock-key', join_url: `${location.origin}/?room=${code}`, level: body.level, title: body.title || '', names: body.names === 'free' ? 'free' : 'random' };
+  const level = body.level || 'intermediate';
+  newRoom(code, level, body.title || '', body.names === 'free' ? 'free' : 'random', set_id);
+  return { code, teacher_key: 'mock-key', join_url: `${location.origin}/?room=${code}`, level, title: body.title || '', names: body.names === 'free' ? 'free' : 'random', ...(set_id ? { set_id } : {}) };
 }
 
 export async function getRoom(code) {
   await sleep(200);
   if (code === 'NOPE0') throw fail(404, 'Không tìm thấy phòng');
   if (code === 'CLOSD') throw fail(410, 'Phòng đã đóng');
-  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)');
-  return { code, level: r.level, title: r.title, names: r.names, open: r.open, players: r.players.length };
+  const r = rooms.get(code) || demoRoom(code);
+  return { code, level: r.level, title: r.title, names: r.names, open: r.open, players: r.players.length, ...(r.set_id ? { set_id: r.set_id } : {}) };
 }
 
 export async function joinRoom(code, nickname) {
   await sleep(250);
-  const r = rooms.get(code) || newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)');
+  const r = rooms.get(code) || demoRoom(code);
   if (!r.open) throw fail(410, 'Phòng đã đóng');
   let name = String(nickname || '').trim();
   if (r.names === 'free') {
@@ -122,7 +129,7 @@ export async function joinRoom(code, nickname) {
   }
   const player_id = 'mock-p' + nextPid++;
   r.players.push({ player_id, nickname: name, score: 0, status: 'playing', answers: 0, correct: 0, seen: Date.now(), joined: true });
-  return { player_id, player_token: 'mock-token', nickname: name, level: r.level };
+  return { player_id, player_token: 'mock-token', nickname: name, level: r.level, ...(r.set_id ? { set_id: r.set_id } : {}) };
 }
 
 export async function roomSummary(code, key) {
@@ -148,7 +155,7 @@ export async function roomSummary(code, key) {
     }
   }
   return {
-    code, title: r.title, level: r.level, open: r.open, created_at: new Date(r.created).toISOString(),
+    code, title: r.title, level: r.level, open: r.open, ...(r.set_id ? { set_id: r.set_id } : {}), created_at: new Date(r.created).toISOString(),
     totals: { players: r.players.length, answers, correct },
     players: r.players.map((p) => ({ player_id: p.player_id, nickname: p.nickname, score: p.score, status: p.status, answers: p.answers, correct: p.correct, last_seen_s: ago(p.seen) })),
     grid,
