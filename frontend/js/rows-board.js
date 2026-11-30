@@ -5,6 +5,28 @@ import { keycap } from './keycap.js';
 import { sfx } from './sound.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
+/**
+ * Tray order for one load: a fresh Fisher-Yates shuffle of the token ids. The level lists tokens in
+ * sentence order, so a plain shuffle can still leave readable runs (e.g. "auf den Bus"); keep the
+ * shuffle with the fewest neighbours that were already neighbours in the authored order.
+ */
+function shuffledIds(tokens) {
+  const ids = tokens.map((t) => t.id);
+  const next = new Map(ids.map((id, i) => [id, ids[i + 1]]));
+  const kept = (o) => o.reduce((n, id, i) => n + (i > 0 && next.get(o[i - 1]) === id), 0);
+  let best = null;
+  for (let tries = 0; tries < 12; tries++) {
+    const o = ids.slice();
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [o[i], o[j]] = [o[j], o[i]];
+    }
+    const k = kept(o);
+    if (!best || k < best.k) best = { o, k };
+    if (k === 0) break;
+  }
+  return best.o;
+}
 const capVar = (topic) => (topic === 'syntax' || !topic ? 'var(--neutral-cap)' : `var(--cap-${topic})`);
 
 export class RowsBoard {
@@ -70,6 +92,7 @@ export class RowsBoard {
       this.socks.push(row);
     }
     this.els = {};
+    this.trayOrder = shuffledIds(tokens);
     for (const t of tokens) {
       const k = keycap({ tag: 'button', topic: t.topic === 'syntax' ? 'neutral' : t.topic, legend: t.text, legendClass: 'legend legend-c', cls: 'rk' });
       k.type = 'button';
@@ -114,6 +137,8 @@ export class RowsBoard {
       if (animate && was !== undefined && was !== sig) (p ? this.thock(k) : this.rise(k));
       this.sig[t.id] = sig;
     }
+    const rank = new Map((this.trayOrder || []).map((id, i) => [id, i]));
+    trayList.sort((a, b) => (rank.get(a.dataset.id) ?? 0) - (rank.get(b.dataset.id) ?? 0));
     trayList.forEach((k, i) => {
       if (this.trayEl.children[i] !== k) this.trayEl.insertBefore(k, this.trayEl.children[i] || null);
     });
