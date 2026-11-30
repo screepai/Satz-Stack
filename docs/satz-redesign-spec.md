@@ -11,7 +11,9 @@ look anywhere: no terminal chrome, no monospace, no film grain and no glow.
 
 ## Tokens (replace the `:root` block in css/base.css)
 
-Light is the default. Dark mode follows `prefers-color-scheme: dark`; there is no toggle.
+Light is the default. Dark mode is `:root[data-theme="dark"]`, set before first paint by `js/theme-init.js`:
+the saved choice (`localStorage` `satz-theme`), else the system `prefers-color-scheme`, followed live until a
+choice is saved. A light | dark switch sits beside VI | EN on the start screen (`js/theme.js`).
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -41,8 +43,9 @@ Mappings (keep the existing token names so the current CSS still resolves):
 - Radii: `--r-key 4px`, `--r-cap 3px`, `--r-case 6px`, `--r-panel 6px`, `--r-ctl 4px`. Bauhaus is almost square.
 - New: `--bw: 2.5px` (block border), `--shadow-block: 0 4px 0 var(--ink)`,
   `--shadow-card: 6px 6px 0 var(--ink)`, `--shadow-press: 0 1px 0 var(--ink)`.
-- `html { color-scheme: light dark }`, `<meta name="color-scheme" content="light dark">`, two
-  `theme-color` metas with media queries (`#F2ECE0` / `#16140F`).
+- `html { color-scheme: light }` (the dark block sets `color-scheme: dark`), `<meta name="color-scheme"
+  content="light dark">`, two `theme-color` metas with media queries (`#F2ECE0` / `#16140F`); once a theme is
+  saved, `theme-init.js` gives both metas that theme's colour.
 
 ## Type
 

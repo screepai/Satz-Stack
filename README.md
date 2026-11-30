@@ -18,8 +18,13 @@ Planned address: **https://satz.screepai.moe** (the server is not set up yet).
   a ranked leaderboard and friend races whose scores the server verifies by replaying the moves, and a **live
   classroom** where a teacher opens a room, students join by QR code, and checked answers update the class
   dashboard.
-- **More**: a skill map, practice by your own mistakes, generated friendly nicknames, and a **VI | EN** language
-  switch (Vietnamese by default; `?lang=en` also works).
+- **Make puzzles from a sentence**: paste one to five German sentences (the "Tạo câu đố từ câu" button in the
+  teacher column, `Ctrl+Alt+2`). The checker verifies the sentences and every wrong option, and the game builds
+  up to four puzzles per sentence plus a Satz Rows scene with one row per sentence. A `?set=` link shares the set
+  for 30 days. No AI and no code execution are involved.
+- **More**: a skill map, practice by your own mistakes, generated friendly nicknames, a **VI | EN** language
+  switch (Vietnamese by default; `?lang=en` also works) and a light | dark theme switch beside it (it follows
+  the system until you choose).
 
 A deterministic German grammar checker, not an AI, decides what is correct. One FastAPI process serves the JSON
 API, the 1v1 WebSocket and the plain HTML/CSS/JS frontend. The German content is A1 to A2 and has not been
@@ -64,7 +69,7 @@ Open **http://localhost:8000/**. Set `SYNTAX_STACK_API_DOCS=1` to enable the API
 .venv/bin/python -m pytest -q -p no:cacheprovider    # Windows: .venv\Scripts\python -m pytest -q -p no:cacheprovider
 ```
 
-The last full run: 1,254 passed. The golden tests replay games in the real `game.js` using Node.js and check that
+The last full run: 1,573 passed. The golden tests replay games in the real `game.js` using Node.js and check that
 the Python engine reaches the same result. On Windows setups where pytest cannot create its temp folder, see
 [docs/operations.md](docs/operations.md#5-tests).
 
@@ -113,6 +118,7 @@ sextax-deutsch/
 │   │   ├── checker.py, lexicon.py     the deterministic German grammar checker and its lexicon loader
 │   │   ├── bank.py                    Wort Rescue: select puzzles, build public view, check answers
 │   │   ├── rows.py                    Satz Rows: scenes, board assembly, per-sentence checking, practice
+│   │   ├── custom.py, custom_gen.py   "make puzzles from a sentence": storage, rate limit, verified puzzle generation
 │   │   ├── hints.py                   authored (canned) hints
 │   │   ├── rescue_engine.py           Python port of game.js for server-side replay
 │   │   ├── ranked.py                  ranked runs, races and leaderboards (verified by replay)
@@ -131,10 +137,11 @@ sextax-deutsch/
 │   │   └── nickname_words.yaml, name_blocklist.yaml  nickname words, free-name filter
 │   ├── data/
 │   │   ├── puzzles_de.sqlite          generated German puzzle bank (committed output)
-│   │   └── generator-de-report.txt    report of the last bank build
+│   │   ├── generator-de-report.txt    report of the last bank build
+│   │   └── custom.sqlite              custom puzzle sets, created at run time (not committed)
 │   ├── scripts/
 │   │   └── generate_bank_de.py        offline bank generator and verifier
-│   ├── tests/                         pytest suite; js_harness/ plays the real game.js in Node
+│   ├── tests/                         pytest suite (test_custom_puzzles.py: custom sets); js_harness/ plays the real game.js in Node
 │   ├── requirements.txt, pytest.ini, README.md
 │   └── MIGRATION_REPORT.md, GREP_REPORT.md   what step 5 removed, and the leftover old names
 └── frontend/
@@ -154,6 +161,8 @@ sextax-deutsch/
         ├── ranked.js, race.js, leaderboard.js, runlog.js, rank-ui.js  ranked play and races
         ├── rooms.js                   live classroom (teacher and student)
         ├── skills.js                  skill map
+        ├── custom.js                  "Tạo câu đố từ câu" screen: paste, play, share link
+        ├── theme-init.js, theme.js    light | dark theme: set before first paint, and the switch
         ├── identity.js                nicknames and device id
         ├── editor.js                  panel components (label tab, sentence list, tutor note)
         ├── keycap.js, icons.js, ui.js, sound.js  shared UI, motion helper, sound and haptics

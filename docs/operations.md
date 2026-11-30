@@ -81,7 +81,7 @@ purpose, so deploy files and the server's `.env` keep working.
 | `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day, counted in process. `0` turns the tutor and voice off (always canned). An unparsable value falls back to 500. |
 | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | `app/tutor.py` (read on every call) | `40` | Maximum real tutor calls per visitor (IP) per local day, so one visitor cannot use up the daily limit for everyone. Over it: canned text (reason `client_limit`). |
 | `SYNTAX_STACK_PUBLIC_URL` | `app/rooms.py` (read on every call) | unset | Public base URL used for classroom, race and duel links and QR codes (e.g. `https://satz.screepai.moe`). Unset: the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else the request host. |
-| `SYNTAX_STACK_CUSTOM_DB` | `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | A legacy name from the custom-puzzle feature. Only its **folder** is used: it is where `rooms.sqlite` and `ranked.sqlite` live. The `custom.sqlite` file itself is never opened. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
+| `SYNTAX_STACK_CUSTOM_DB` | `app/custom.py`, `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | Path of the custom-sets database (pasted sentences and their puzzles, kept 30 days). Its **folder** is also where `rooms.sqlite` and `ranked.sqlite` live. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
 | `SYNTAX_STACK_ROOMS_DB` | `app/rooms.py` (read at import) | `rooms.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the live-classroom database (nicknames and answer log, rooms expire 12 h after last activity). |
 | `SYNTAX_STACK_RANKED_DB` | `app/ranked.py` (read at import) | `ranked.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the ranked-runs database (nicknames, hashed device ids, served puzzles, scores, 1v1 ratings). Abandoned runs are purged after 3 h, finished runs after 90 days, races after 7 days. Keep it on the data volume. |
 | `SYNTAX_STACK_API_DOCS` | `app/main.py` (at startup) | off | `1` turns the interactive API docs (`/docs`, `/redoc`, `/openapi.json`) back on. Leave off in production. |
@@ -330,13 +330,16 @@ re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR
 1. Create `/opt/stacks/satz-stack/.env` with `SYNTAX_STACK_TUTOR_TOKEN` (and `SYNTAX_STACK_GEMINI_API_KEY` if used).
 2. Import `deploy/n8n-tutor.json` as a new n8n workflow, set its credentials and publish it
    ([ai-tutor.md](ai-tutor.md#9-setting-up-the-n8n-side)).
-3. Copy the Live2D model into `/opt/stacks/satz-stack/frontend/live2d/`.
+3. Copy the Live2D model into `/opt/stacks/satz-stack/frontend/live2d/`. The files must be readable by the
+   container user (uid 10001): `chmod -R a+rX /opt/stacks/satz-stack/frontend/live2d`.
+   `deploy/update.sh` does this on every deploy.
 4. Add the reverse-proxy and DNS entries for `satz.screepai.moe` to `127.0.0.1:8001`, and the Cloudflare rules above.
 
 ## 7. Troubleshooting
 
 | Symptom | Likely cause | What to do |
 | --- | --- | --- |
+| Misaki shows the keycap avatar; the console shows 401 for /live2d/… | The Live2D folder on the server is not readable by the container user (uid 10001); Starlette answers a permission error with 401 | `chmod -R a+rX /opt/stacks/satz-stack/frontend/live2d` (no restart needed), or redeploy (`update.sh` does it). |
 | `Address already in use` / `[Errno 10048]` when starting uvicorn | Another process uses the port | Pick another port (`--port 8003`); the frontend works on any port. Find the owner with `netstat -ano \| findstr :8000` (Windows) or `lsof -i :8000` (macOS / Linux). On the server, `SYNTAX_STACK_PORT` must differ from the older site's 8000. |
 | The page loads but puzzles never appear; a dialog "Không tải được câu đố" with "Thử lại" | API unreachable or returning an error | Open `/api/health`. Check the server console. The dialog repeats until the request succeeds. |
 | `GET /api/health` shows `"puzzles": 0`, and `POST /api/puzzle/next` returns 404 "Chưa có ngân hàng câu đố (puzzles_de.sqlite). Chạy scripts/generate_bank_de.py trước." | The database file is missing or `SYNTAX_STACK_DB` points to the wrong path | Run `scripts/generate_bank_de.py`, or fix the variable. |
@@ -438,8 +441,8 @@ supported today.
   `CMD`.
 - The Docker build was not run in step 5 (no Docker executable) and `.dockerignore` and the `Dockerfile` disagree
   (section 6). Fix and build before the first deploy.
-- `compose.yaml` and the Dockerfile still use the legacy variable `SYNTAX_STACK_CUSTOM_DB` and the volume name
-  `custom-sets` for the data directory. Under the `satz-stack` project the volume is new and empty; nothing from the
+- `compose.yaml` and the Dockerfile use `SYNTAX_STACK_CUSTOM_DB` (the custom-sets database, whose folder also holds
+  the other databases) and the volume name `custom-sets` for the data directory. Under the `satz-stack` project the volume is new and empty; nothing from the
   older site is shared.
 - Cloudflare, DNS, the reverse proxy and the n8n workflow for `satz.screepai.moe` are not set up yet.
 - There is no automated check that the committed `puzzles_de.sqlite` equals a fresh generation.

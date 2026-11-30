@@ -24,15 +24,19 @@ Files:
 | `backend/data/generator-de-report.txt` | Report of the last run, including every dropped variant and why |
 | `backend/app/bank.py` | Selection, public view, answer checking at play time |
 
-Current bank (seed `20260516`): **570 rows = 448 playable puzzles + 122 debug-only `find_bug` forms**.
-`GET /api/health` reports 448, because `count_puzzles()` counts only `debug_only = 0`.
+Current bank (seed `20260516`): **680 rows = 536 playable puzzles + 144 debug-only `find_bug` forms**.
+`GET /api/health` reports 536, because `count_puzzles()` counts only `debug_only = 0`.
+
+The bank holds only the authored templates' output. Puzzles that learners make from their own sentences
+(ids `c-<set>-<n>`) are generated on request, stored separately in `custom.sqlite` for 30 days and never mix
+with it; see [api-contract.md](api-contract.md).
 
 ## 1. Topics, types and tiers
 
 | Topic key | Name | Template prefix | Skill |
 | --- | --- | --- | --- |
 | `variables` | Mạo từ (articles) | `artikel_` | gender, plural, article by case |
-| `conditions` | Cách & giới từ (cases and prepositions) | `kasus_` | which case after a preposition, wo? / wohin? |
+| `conditions` | Cách & giới từ (cases and prepositions) | `kasus_` | which case after a preposition, wo? / wohin? (two-way prepositions: position in the room) |
 | `loops` | Động từ (verbs) | `verben_` | conjugation, verbs with a fixed preposition, separable and modal verbs |
 | `functions` | Trật tự câu (word order) | `satzbau_` | verb second, separable part last, modal + infinitive last |
 
@@ -54,10 +58,18 @@ Tier is the difficulty: 1, 2 or 3, matching the number of rows cleared in the ga
 Each block in a template has a tier.
 
 Playable variants per template (all tiers): `artikel` fill 32, context 27, parsons 24, bug 28;
-`kasus` fill 31, context 29, parsons 27, bug 26; `verben` fill 32, context 27, parsons 27, bug 30;
-`satzbau` 27 each. Per topic: Mạo từ 111, Cách & giới từ 113, Động từ 116, Trật tự câu 108. Every topic
-and tier cell has 36 to 41 variants. Debug-only forms exist for the four `*_fill` templates only
-(32 + 31 + 32 + 27 = 122).
+`kasus` fill 53, context 51, parsons 49, bug 48; `verben` fill 32, context 27, parsons 27, bug 30;
+`satzbau` 27 each. Per topic: Mạo từ 111, Cách & giới từ 201, Động từ 116, Trật tự câu 108. Every topic
+and tier cell has 36 to 73 variants. Debug-only forms exist for the four `*_fill` templates only
+(32 + 53 + 32 + 27 = 144).
+
+Each `kasus_*` template ends with a Position group of six blocks (tiers 1 to 3, with 4, 4 and 3 variants
+each: 22 per template). It covers the nine two-way prepositions (*in, an, auf, über, unter, vor, hinter,
+neben, zwischen*) in paired scenes: *wo?* (dative, *Das Buch liegt im Regal*, with *liegen / stehen / sitzen /
+sein*) and *wohin?* (accusative, *Ich lege das Buch ins Regal*, with *legen / stellen / setzen*), including the
+contractions *im / am* against *ins / ans*. The wrong options are the other case, a wrong preposition and, in
+the context and parsons templates, the wrong verb of the pair (*liegen* for *legen*). The lexicon gained the
+verbs *sitzen* and *setzen* and the position nouns for these scenes.
 
 ## 2. Template YAML (summary)
 
@@ -331,7 +343,7 @@ tested; the generator relies on `random.Random(str)` seeding with `shuffle` and 
 - **Content review.** The 16 templates, the lexicon and the notes are drafted for A1 to A2 and have not
   been reviewed by a German teacher or mentor yet. That review is planned for later.
 - **`kasus_fill` block 1** asks for at most five variants but has only four parameter combinations.
-- **Spec says 30 to 50 variants per template.** The counts come from each block's `count`: 24 to 32 playable
+- **Spec says 30 to 50 variants per template.** The counts come from each block's `count`: 24 to 53 playable
   variants per template (plus debug forms for the fill templates).
 - **Seen variants are not remembered across games.** Seen ids live only in the current game (`seenIds`).
 - **Debug puzzle tier.** The difficulty of a debug puzzle is not tied to the failed puzzle.

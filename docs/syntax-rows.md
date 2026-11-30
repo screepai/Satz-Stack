@@ -11,7 +11,7 @@ content is about Satz Rows.
 Code: `backend/app/rows.py` (levels, assembly, judging), `backend/app/hints.py` (authored hints),
 `backend/app/checker.py` (the checker), `frontend/js/rows-game.js`, `rows-board.js`, `rows-screen.js`.
 Scenes: `backend/content/levels/d1.yaml` to `d5.yaml`. Tests: `backend/tests/test_satz.py`,
-`test_rows.py`.
+`test_rows.py`, and `test_custom_puzzles.py` for custom scenes.
 
 Contents: [1 Scene YAML](#1-scene-yaml-schema) · [2 Board assembly](#2-board-assembly-rules) ·
 [3 Judging a board](#3-judging-a-board) · [4 Sentence breakdown](#4-sentence-breakdown-trace) ·
@@ -34,6 +34,13 @@ the one before it has at least 1 star.
 
 The topic slot is only a colour on the scene card and in the skill map.
 
+A sixth kind of scene is built on demand: "Tạo câu đố từ câu" ([api-contract.md](api-contract.md)) gives every
+custom puzzle set one scene, id `c-<set>`, with one row per pasted sentence (1 to 5), built by
+`backend/app/custom_gen.py` instead of a YAML file. It has up to two checker-verified trap tiles per sentence
+(at most six in all), static hints (no Misaki), no stars and no saved progress; the screen labels it
+"SATZ ROWS · CÂU ĐỐ CỦA BẠN" with the chip TỰ TẠO. It is served by the ordinary `/api/rows/levels/{id}` endpoints,
+is not in the scene list, and its hint endpoint answers 422 to `review: true`.
+
 ## 1. Scene YAML schema
 
 `rows.py: _prepare` rejects a file that breaks the rules marked "checked". The example is a shortened
@@ -48,7 +55,7 @@ title_en: "At the bus stop"
 concept: loops              # topic slot: variables | conditions | loops | functions
 goal: "Ghép mỗi hàng thành một câu tiếng Đức. ..."
 goal_en: "Build one German sentence on each row. ..."
-practice: {replace: t4, with: t16}   # checked: both are token ids
+practice: {replace: t4, with: t16}   # optional; when present, checked: both are token ids
 rows: 3                     # checked: equals len(sentences) and len(solution)
 cols: 10
 sentences:
@@ -206,7 +213,8 @@ or the arrow keys.
 
 `GET /api/rows/levels/{id}/practice` returns `{"rows": [...]}`: the authored solution with one tile
 swapped for a distractor (`practice: {replace, with}`). It always fails on the swapped tile's row (for
-`d1`, *dem* instead of *den*). A scene without `practice` returns 422. The practice screen
+`d1`, *dem* instead of *den*). A scene without `practice` (it is optional, and custom scenes often have none)
+returns 422. The practice screen
 ("Luyện theo lỗi") offers it as "Phân tích câu" and "Sửa lỗi trên bàn"; practice runs do not write stars
 or mistake history. See [frontend.md](frontend.md#the-practice-screen).
 

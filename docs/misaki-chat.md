@@ -210,6 +210,7 @@ credit, so:
   repository: it is copied to the server once into the stack directory's `frontend/live2d/` (planned: `/opt/stacks/satz-stack/frontend/live2d/`), and
   `compose.yaml` mounts that folder read-only into the container. Deploys (`git reset`) leave the ignored
   folder alone, and the image never contains it.
+  The files must be readable by the container user (uid 10001): `chmod -R a+rX /opt/stacks/satz-stack/frontend/live2d`; `deploy/update.sh` does this on every deploy.
 
 Runtime: PixiJS + pixi-live2d-display (MIT, vendored in `frontend/vendor/`), plus Live2D Cubism Core
 loaded from Live2D's official URL, which is allowed in the CSP by that exact path. They load lazily, only

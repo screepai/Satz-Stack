@@ -60,8 +60,8 @@ Outside `docs/`:
 - A claim in these documents was checked in the code (or the tests) when they were written. Where the
   code, the contract or the specs disagree, or something looks unfinished, it is listed under an
   "Open questions" heading at the end of the relevant document instead of being guessed.
-- Counts are from the repository state at the time of writing: 448 playable puzzles plus 122 debug-only
-  forms in the bank, 16 templates, 5 Satz Rows scenes, 1,254 tests.
+- Counts are from the repository state at the time of writing: 536 playable puzzles plus 144 debug-only
+  forms in the bank, 16 templates, 5 Satz Rows scenes, 1,573 tests.
 - The environment variables still start with `SYNTAX_STACK_`, and so do the browser storage keys
   (`syntaxstack.*`). They were kept on purpose so deploy files and saved progress keep working.
 - Some identifiers keep Python-era names (`variables`, `conditions`, `loops`, `functions` for the four topics;
@@ -84,6 +84,7 @@ Outside `docs/`:
 | **Tier** | Puzzle difficulty 1 to 3 = number of rows cleared at once (3 means 3 or more). A Boss clear (4+) asks two tier 3 puzzles. Not the same as level. |
 | **Level (player level)** | `beginner`, `intermediate`, `advanced`: how many options are shown (3 or 4) and which puzzle types are favoured. |
 | **Scene** | One authored Satz Rows challenge, `d1` to `d5`, defined in a YAML file. The code and API still call it a "level". |
+| **Custom set** | Puzzles and one Satz Rows scene made from one to five pasted German sentences ("Tạo câu đố từ câu"). Puzzle ids are `c-<set>-<n>`, the scene is `c-<set>`; sets live 30 days in `custom.sqlite`. |
 | **Template** | A hand-written YAML puzzle family with parameters. There are 16 (4 topics x 4 types). |
 | **Variant** | One concrete puzzle generated from a template by filling in parameters. Stored in SQLite with an id like `artikel_fill__004`. |
 | **Block** | One entry in a template's `blocks` list: a sentence skeleton with `params`, a checker goal, distractors and a `count`. |

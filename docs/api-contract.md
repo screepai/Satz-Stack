@@ -2,7 +2,7 @@
 
 Backend: Python FastAPI in `backend/`, serves the static frontend from `frontend/` at `/` and the API under `/api`.
 Run: `cd backend && python -m uvicorn app.main:app --port 8000`
-The server keeps no learner accounts. Game state (grid, score, mistakes, streak) lives in the browser. The server owns puzzles, scenes and correctness; it also keeps classroom rooms, ranked runs and live 1v1 matches.
+The server keeps no learner accounts. Game state (grid, score, mistakes, streak) lives in the browser. The server owns puzzles, scenes and correctness; it also keeps classroom rooms, ranked runs, live 1v1 matches and shared custom puzzle sets.
 
 All user-facing strings (prompt, message, explanation, hints) are Vietnamese with full diacritics, unless the request
 asks for English (next section). German sentences, words and option texts are always German.
@@ -49,7 +49,7 @@ Topic keys are the original internal keys; only their names changed. They also n
 
 ## GET /api/health
 ```json
-{ "ok": true, "puzzles": 448,
+{ "ok": true, "puzzles": 536,
   "tutor": { "configured": true, "provider": "n8n", "calls_today": 12, "ai_today": 10, "fallback_today": 3, "limit": 500, "client_limit": 40 } }
 ```
 `puzzles` counts playable rows only; the debug-only `find_bug` forms are not included (`0` means the bank file is missing). `tutor` reports the AI tutor since local midnight (in-process, reset on restart): `configured` = a provider is set up; `provider` = `"n8n"`, `"gemini"` or `null`; `calls_today` = real outbound calls (cache hits are not counted); `ai_today` = those that produced an AI reply; `fallback_today` = canned replies for any reason; `limit` = `SYNTAX_STACK_TUTOR_DAILY_LIMIT` (default 500, `0` = tutor disabled); `client_limit` = `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` (default 40 real calls per visitor per day).
@@ -151,21 +151,54 @@ Response: `{ "text": "...", "source": "ai" | "canned", "focus_topic": "condition
 
 ---
 
+# Custom puzzle sets ("Tạo câu đố từ câu")
+
+Puzzles made from pasted German sentences. The checker verifies the sentences and every wrong option; there is no AI and nothing is executed (`backend/app/custom.py`, `custom_gen.py`).
+
+## POST /api/custom/sets
+```json
+{ "text": "Wir rufen die Oma an.
+Das Buch liegt im Regal.", "level": "intermediate" }
+```
+`level` is optional (default `intermediate`; it only changes the option count, as for `POST /api/puzzle/next`). `text` holds 1 to 5 sentences, one per line or separated by `.`, at most 600 characters in total and 120 per sentence. Every sentence must be one A1 to A2 main clause that the checker accepts, written without commas or other punctuation, and every word must be in the lexicon. A repeated sentence is made once. Each sentence yields up to four puzzles (`parsons`, `fill_blank`, `predict_output`, `find_bug`); a type whose wrong options cannot be verified is left out and listed in `skipped`. The `fill_blank` gap is the article after a two-way preposition when the sentence has one. The set also gets one Satz Rows scene with one row per sentence.
+
+Response:
+```json
+{
+  "id": "ab3d7fq2", "topic": "functions", "rows_level": "c-ab3d7fq2",
+  "text": "Wir rufen die Oma an.
+Das Buch liegt im Regal.",
+  "sentences": ["Wir rufen die Oma an.", "Das Buch liegt im Regal."],
+  "puzzles": [ { "id": "c-ab3d7fq2-1", "template_id": "custom", "topic": "functions", "type": "parsons", "tier": 1, "sentence": 1, "...": "same fields as Puzzle" } ],
+  "skipped": [ { "type": "find_bug", "sentence": 2, "reason": "..." } ]
+}
+```
+`id` is 8 characters. `topic` is the most common topic of the sentences. Puzzle ids are `c-<id>-<n>`; each puzzle also carries `sentence` (1-based). `rows_level` is `c-<id>`, or `null` when the scene could not be built (a `skipped` entry with type `rows` says so). `skipped[].reason` is in the request's language.
+
+Errors: `422` with a learner-facing `detail` that names the sentence when there are several ("Sentence 2: ...") and lists the unknown words, for too many or too long sentences, a sentence the checker rejects, commas or other punctuation, fewer than 3 tokens, or when no puzzle could be made. `429` after 10 new sets per client in an hour (the client is a hash of the IP, in memory only).
+
+## GET /api/custom/sets/{set_id}?level=
+The same body as the one above, but with `text` and `sentences` set to `null`: a shared link must not show the sentences, which answer every puzzle. `404` for an unknown, malformed or expired id. Sets expire after 30 days and are stored in `custom.sqlite` (`SYNTAX_STACK_CUSTOM_DB`, in the data volume). Sets from the old Python feature that may still be in that file answer 404.
+
+## Playing a set
+- Puzzles use the ordinary `GET /api/puzzle/{id}/hint`, `POST /api/puzzle/{id}/answer` and `POST /api/puzzle/{id}/explain` endpoints with a `c-` id. Answers are checked as always, but hints are always authored (`coach` is ignored), `explain` answers with the authored explanation (`source: "canned"`), no `sentence_voice` is issued, and nothing is recorded for rooms, ranked runs or 1v1. `GET /api/puzzle/{id}/rematch` answers 422 ("Custom puzzles have no rematch.").
+- The scene uses the ordinary `/api/rows/levels/{rows_level}` endpoints (`GET`, `run`, `practice`, `hint`). It is not in `GET /api/rows/levels`, and an unknown or expired id answers 404. Its hints are authored: `POST .../hint` returns the static hint whatever the board, and `review: true` answers 422 ("Misaki doesn't review custom puzzle sets."). `practice` answers 422 when no swap could be authored for the scene.
+- The browser records no stars, progress or mistake history for a custom set.
+
+---
+
 # Removed endpoints
 
-The game used to teach Python. These endpoints were removed with the Python content (`backend/MIGRATION_REPORT.md`). A `POST` to any of them now answers 405, a `GET` of `/api/custom/sets/{id}` answers 404 (the static file mount catches the path):
+The game used to teach Python. These endpoints were removed with the Python content (`backend/MIGRATION_REPORT.md`). A `POST` to any of them now answers 405 (the static file mount catches the path):
 
 | Endpoint | What it did |
 | --- | --- |
-| `POST /api/custom/sets` | made puzzles from pasted Python code (sandbox) |
-| `GET /api/custom/sets/{set_id}` | read such a set |
 | `POST /api/misaki/puzzle` | Misaki wrote a Python program for a puzzle set |
 | `POST /api/rows/levels/{level_id}/twist` | change one token to reach a second target output |
 | `POST /api/rows/levels/{level_id}/teach-back` | explain the solution in your own words |
 | `POST /api/rows/levels/{level_id}/explain-prediction` | explain a wrong output prediction |
 
-Also gone: the chat action `make_puzzle`, puzzle ids that start with `c-`, the custom-set rate limit and the
-`error_group` values `wrong_order`, `bad_indent`, `syntax`, `output_mismatch`, `missing_colon`, `missing_construct`
+Also gone: the chat action `make_puzzle` and the `error_group` values `wrong_order`, `bad_indent`, `syntax`, `output_mismatch`, `missing_colon`, `missing_construct`
 as server output. Old clients that still call these get the errors above. `POST /api/misaki/chat` still accepts the
 `rehearsal` field but ignores it. `puzzle_review.set_id` is accepted and ignored.
 

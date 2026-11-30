@@ -36,8 +36,10 @@ they are not implemented, although Misaki's prompts still name them in her scope
 How a sentence is checked:
 
 1. **Known words.** Every tile must be in the lexicon or a closed word class. An unknown tile raises
-   `LexiconError`. Learners cannot trigger this: tile texts come from authored scenes and the bank, never
-   from the browser.
+   `LexiconError`. Learners cannot trigger this in the games: tile texts come from authored scenes and the
+   bank. In "make puzzles from a sentence" the learner pastes the words, so `custom_gen.py` catches the error
+   and tells the learner which words the game does not know (HTTP 422); punctuation stuck to a word (*Kaffee,*)
+   is stripped first and never makes a known word unknown.
 2. **Parse.** The checker builds every reading it can: which tile is the subject, the finite verb, the
    objects, the prepositional phrases, the separable part. Articles are ambiguous (*die* can be feminine
    singular or plural, nominative or accusative), so it keeps all readings.
@@ -150,6 +152,7 @@ enforced:
 | Request body | 64 KB (413 above); 192 KB for a ranked run's `finish` | `main.py` |
 | List caps | `exclude_ids` 1000, `exclude_templates` 50, `order` 30, `rows` 30, tiles per row 30, chat `messages` 12 | `main.py` models |
 | Rooms, runs, races, matchmaking | per-IP hourly limits, see [api-contract.md](api-contract.md) | `rooms.py`, `ranked.py`, `pvp.py` |
+| Custom puzzle sets | 10 new sets per client per hour (429), 1 to 5 sentences, 120 characters each and 600 in all, sets kept 30 days | `custom.py`, `custom_gen.py` |
 
 Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_configured`, `busy`, `limit`,
 `client_limit`, `error`). `GET /api/health` shows the counters.
@@ -160,7 +163,8 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 
 - **No learner code runs.** The Python runner, the AST whitelist and the child-process sandbox of the
   old game were deleted with the Python content. The checker only reads data: tile texts that the
-  server itself chose, the lexicon, and authored goals.
+  server itself chose, the lexicon, and authored goals. A sentence pasted into "make puzzles from a
+  sentence" is also only tokenised and checked, never executed, and no AI is involved.
 - **Answers stay on the server** until an answer or `reveal` releases them. Public puzzle and scene
   views never contain `correct`, the solution, the checker goal, `is_distractor` or hints
   (`test_public_views_never_leak`, `test_public_level`).
@@ -170,7 +174,9 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
   and never changes a verdict. Buttons come from a whitelist.
 - **Cost.** Daily and per-visitor caps, two slots, a cache, and authored fallbacks.
 - **Privacy.** Nicknames and a device id only; no names, emails or IPs are stored (IPs are hashed in
-  memory for quotas and rate limits). Misaki's prompts forbid asking for personal data.
+  memory for quotas and rate limits). Misaki's prompts forbid asking for personal data. The one text a
+  learner stores is a custom set's pasted sentences, kept in `custom.sqlite` for 30 days, together with a
+  hash of the client; a shared link never returns them.
 
 ### What is not protected
 
@@ -192,14 +198,15 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 
 ## 8. How the tests cover it
 
-Counts are from the last full run (1,254 passed, `backend/MIGRATION_REPORT.md`).
+Counts are from the last full run (1,573 passed).
 
 | File | Tests | What it covers |
 | --- | --- | --- |
-| `tests/test_checker.py` | 206 | every lexicon frame, every error group, the tie rules, word-order variants, messages in both languages |
+| `tests/test_checker.py` | 466 | every lexicon frame, every error group, the tie rules, word-order variants, messages in both languages |
 | `tests/test_lexicon.py` | 23 | lexicon loading and validation |
 | `tests/test_satz.py` | 267 | scene validation, canonical solutions pass, every distractor swap fails on its row, practice boards, public views without answers, trace, rule-only messages, removed features have no routes |
-| `tests/test_bank_de.py`, `test_bank_integrity.py` | 34 + 5 | bank shape and coverage, every answer passes and every distractor fails the checker, no leaks |
+| `tests/test_bank_de.py`, `test_bank_integrity.py` | 35 + 5 | bank shape and coverage, every answer passes and every distractor fails the checker, no leaks |
+| `tests/test_custom_puzzles.py` | 37 | custom sets end to end: every generated answer passes and every wrong option fails, unknown words and sentence errors, limits, the 30-day expiry, the rate limit, shared links hide the sentences, `c-` puzzles and scenes are never recorded for rooms, ranked or 1v1 |
 | `tests/test_rescue_api.py` | 26 | puzzle API, reveal on and off, `wrong_line` and `wrong_fix`, 404 and 422 cases |
 | `tests/test_misaki.py`, `test_misaki_chat.py`, `test_misaki_de.py` | 28 + 153 + 56 | crisis handling, action validation, language checks, quotas, German chat, sentence tickets, mocked speech |
 | `tests/test_tutor*.py` | 7 + 15 + 44 + 11 | evidence built on the server, fallbacks, daily and per-visitor caps, cache, log line, direct Gemini parity with the n8n flow |

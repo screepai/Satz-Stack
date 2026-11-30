@@ -26,7 +26,7 @@ runs and races, real-time 1v1 (against a friend or Misaki), a skill map and a le
 
 The whole thing is one FastAPI process (`backend/app/main.py`) that serves the JSON API under `/api`, the
 1v1 WebSocket and the static frontend (`frontend/`) at `/`. There are no learner accounts. The server keeps
-SQLite files for classroom rooms, ranked runs, races and 1v1 ratings.
+SQLite files for classroom rooms, ranked runs, races, 1v1 ratings and shared custom puzzle sets.
 
 The game was a Python-learning game (Syntax Stack) until step 5 of the German plan
 ([deutsch-plan.md](deutsch-plan.md)). All Python content, the Python runner and the sandbox are gone.
@@ -47,18 +47,22 @@ flowchart LR
     Main["main.py<br/>routes, request models, CORS,<br/>static mount"]
     Bank["bank.py<br/>select + check puzzles"]
     Rows["rows.py<br/>scenes, assemble board,<br/>run + diagnose"]
+    Custom["custom.py + custom_gen.py<br/>puzzles from pasted sentences"]
     Chk["checker.py + lexicon.py<br/>deterministic German grammar checker"]
     Hints["hints.py<br/>canned hints"]
     Tutor["tutor.py + misaki*.py<br/>optional AI text and voice<br/>(cache, 2 slots, quotas, fallback)"]
     Main --> Bank
     Main --> Rows
+    Main --> Custom
     Main --> Hints
     Main --> Tutor
     Bank --> Chk
     Rows --> Chk
+    Custom --> Chk
   end
 
   DB[("data/puzzles_de.sqlite<br/>read-only at play time")]
+  CDB[("custom.sqlite<br/>30-day sets")]
   Levels[("content/levels/d1..d5.yaml")]
   Lex[("content/lexicon/*.yaml")]
   Gen["scripts/generate_bank_de.py<br/>(offline)"]
@@ -67,6 +71,7 @@ flowchart LR
 
   UI -- "fetch /api/..." --> Main
   Bank --> DB
+  Custom --> CDB
   Rows --> Levels
   Chk --> Lex
   Tpl --> Gen
@@ -80,6 +85,7 @@ flowchart LR
 | HTTP layer | `backend/app/main.py` | Routes, pydantic request models, error-to-status mapping, CORS, security headers, body limit, static mount. Builds the context that is sent to the tutor. |
 | Puzzle bank access | `backend/app/bank.py` | Opens `data/puzzles_de.sqlite` read-only, selects a puzzle (filters, weights), builds the public view, rebuilds the learner's sentence from ids and checks it. |
 | Satz Rows engine | `backend/app/rows.py` | Loads `content/levels/*.yaml` (kind `satz` only), turns a board payload into sentences, checks each row, builds the breakdown, practice boards and tutor context. |
+| Custom puzzle sets | `backend/app/custom.py`, `custom_gen.py` | "Make puzzles from a sentence": validates 1 to 5 pasted sentences with the checker, builds four puzzle types per sentence and a Satz Rows scene, keeping only options the checker verifies. Stores the sets in `custom.sqlite` for 30 days, with a rate limit of 10 per client per hour. Puzzle ids `c-<set>-<n>` and scene id `c-<set>` are routed to it by `main.py`; answers still go through `bank.check_answer` and `rows.run_level`. |
 | Grammar checker | `backend/app/checker.py`, `backend/app/lexicon.py` | `check_sentence(tokens, goal)`: the only judge of German. No AI, no I/O. See [validator-and-safety.md](validator-and-safety.md). |
 | Hints | `backend/app/hints.py` | Authored three-level hints (`source: "canned"`). |
 | Tutor | `backend/app/tutor.py`, `tutor_prompts.py` | Optional natural-language feedback from an n8n webhook or Gemini. Falls back to authored text. See [ai-tutor.md](ai-tutor.md). |
@@ -94,6 +100,7 @@ flowchart LR
 | --- | --- | --- |
 | Puzzles, correct answers, distractor notes | **Server** | `data/puzzles_de.sqlite` (read-only), never sent to the client before the answer |
 | Satz Rows scenes, solutions, checker goals, which tokens are distractors | **Server** | `content/levels/*.yaml`; `GET /api/rows/levels/{id}` omits solution, goals and `is_distractor` |
+| Custom puzzle sets (the pasted sentences, puzzles, scene) | **Server** | `custom.sqlite`, 30 days; a shared link (`GET /api/custom/sets/{id}`) never returns the sentences |
 | The lexicon | **Server** | `content/lexicon/*.yaml` |
 | Whether an answer or a board is correct | **Server** | `checker.py` via `bank.check_answer` / `rows.run_level` |
 | Error group, error row and tile, sentence breakdown | **Server** | Returned in the run / answer response |
@@ -122,6 +129,9 @@ Correctness is decided in exactly two places, both deterministic and both server
 2. **Satz Rows**: `rows.run_level()` assembles the board into sentences, one per row, and runs
    `check_sentence` on each against the row's authored goal.
 
+Custom puzzle sets use the same two functions: the generator only stores an answer the checker accepts and
+options it rejects, so answers to `c-` puzzles and scenes are judged exactly like the bank's.
+
 The tutor (`tutor.py`) never takes part in either decision:
 
 - It is only called *after* the result is known (`/explain`, `/rematch`, `/rescue/debrief`, POST
@@ -145,8 +155,8 @@ Details and the safety rules: [validator-and-safety.md](validator-and-safety.md)
 
 | # | Boundary | What crosses | What protects it |
 | --- | --- | --- | --- |
-| 1 | Browser to API | JSON bodies: option ids, chunk orders, board placements (tile ids and columns), chat messages (12 messages of 500 characters). Untrusted: a caller can send anything. | pydantic models in `main.py`; `bank.py` rejects unknown option ids, wrong chunk sets and non-zero indents (422); `rows.assemble()` rejects unknown tile ids, duplicates, overlaps, out-of-range cells and a verb off its row (422). 64 KB body limit. |
-| 2 | API to the checker | Tile texts. The player never types a sentence for judging: it is built only from stored text (puzzle option, chunk or scene tile). | The checker only reads data and raises `LexiconError` on an unknown word, which cannot come from the browser. Nothing is executed. |
+| 1 | Browser to API | JSON bodies: option ids, chunk orders, board placements (tile ids and columns), chat messages (12 messages of 500 characters), and the pasted sentences of a custom set (600 characters). Untrusted: a caller can send anything. | pydantic models in `main.py`; `bank.py` rejects unknown option ids, wrong chunk sets and non-zero indents (422); `rows.assemble()` rejects unknown tile ids, duplicates, overlaps, out-of-range cells and a verb off its row (422). 64 KB body limit. |
+| 2 | API to the checker | Tile texts. The player never types a sentence for judging: it is built only from stored text (puzzle option, chunk or scene tile). The one exception is a custom set: `custom_gen.py` checks the pasted sentences once, when the set is made, and only the stored, verified puzzles are judged afterwards. | The checker only reads data. An unknown word raises `LexiconError`; for a pasted sentence `custom_gen.py` catches it and answers 422 with the unknown words, so it cannot reach a learner as a server error. Nothing is executed. |
 | 3 | API to n8n or Gemini | A JSON object `{task, lang, context, content_language}` with checked game data. | HTTPS URL from env, shared secret header `X-Syntax-Stack-Token` (n8n) or an API key header (Gemini), `trust_env=False`, 38 s timeout, 2 concurrent calls, daily and per-visitor quotas. |
 | 4 | Provider to the model | The same JSON as a user message plus a system prompt that treats it as data. | The prompts live in `backend/app/tutor_prompts.py` and `deploy/n8n-tutor.json` and are kept identical by a test. |
 
@@ -261,7 +271,7 @@ re-runs it, and builds the tutor context from the fresh diagnosis (`main.py: row
 
 A teacher opens a room (`POST /api/rooms`), students join with a nickname, and a dashboard polls
 `GET /api/rooms/{code}/summary`. The code lives in `backend/app/rooms.py` with its own SQLite file,
-`rooms.sqlite`, in the same folder as `SYNTAX_STACK_CUSTOM_DB` (a legacy variable name; the folder is the data volume).
+`rooms.sqlite`, in the same folder as `SYNTAX_STACK_CUSTOM_DB` (the custom-sets database, `custom.sqlite`; the folder is the data volume).
 
 - **Verified data.** `/api/puzzle/{id}/answer` checks the answer against the bank as always and then, if the
   request carries a valid `room` and `player_token`, records the result (`correct`, named mistake or error
@@ -342,9 +352,9 @@ sextax-deutsch/
 │   └── update.sh, server-setup.sh    pull-from-GitHub deploy (see operations.md)
 ├── docs/                             this documentation (see docs/README.md)
 ├── backend/
-│   ├── app/                          FastAPI package: main, bank, rows, checker, lexicon, hints, tutor, tutor_prompts,
-│   │                                 misaki, misaki_voice, rooms, ranked, rescue_engine, pvp, pvp_bot, pvp_coach,
-│   │                                 nicknames, i18n
+│   ├── app/                          FastAPI package: main, bank, rows, custom, custom_gen, checker, lexicon, hints, tutor,
+│   │                                 tutor_prompts, misaki, misaki_voice, rooms, ranked, rescue_engine, pvp, pvp_bot,
+│   │                                 pvp_coach, nicknames, i18n
 │   ├── content/
 │   │   ├── lexicon/*.yaml            nouns, verbs, words (prepositions, adverbs, contractions, phrases)
 │   │   ├── templates_de/*.yaml       16 Wort Rescue templates (+ README.md author guide)
@@ -352,7 +362,7 @@ sextax-deutsch/
 │   │   ├── mistakes_de.yaml, mistake_labels.yaml   named mistakes: notes and short labels
 │   │   ├── misaki_coach.yaml         Misaki's authored coaching lines
 │   │   └── nickname_words.yaml, name_blocklist.yaml
-│   ├── data/                         puzzles_de.sqlite (generated), generator-de-report.txt; player SQLite files at run time
+│   ├── data/                         puzzles_de.sqlite (generated), generator-de-report.txt; custom, rooms and ranked SQLite files at run time
 │   ├── scripts/                      generate_bank_de.py (and a test-only temp-dir helper)
 │   ├── tests/                        pytest suite (incl. tests/js_harness/play.mjs, the Node golden harness for the replay engine)
 │   ├── requirements.txt, pytest.ini, README.md

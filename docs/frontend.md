@@ -32,11 +32,13 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `sentence-voice.js` | `sentenceListen(voice, sentence)`: the "Nghe" button for a `sentence_voice` ticket. Plays through the Misaki voice player; shows nothing when there is no usable ticket. | yes | via `api.js` |
 | `rows-game.js` | Pure Satz Rows rules: placement checks, sentence preview, payload, stars, score, error group labels, unlock logic. | no | no |
 | `rows-board.js` | `RowsBoard` class: sockets, row numbers, one keycap per tile, tray, pointer and keyboard input, compile animation. | yes | no |
-| `rows-screen.js` | Satz Rows scene select and game screen; the side panel (built sentences, trace, hints, result, "Hỏi Misaki"); `?demo=rows-*` hooks. | yes | `api.js`, `storage.js` |
+| `rows-screen.js` | Satz Rows scene select and game screen; the side panel (built sentences, trace, hints, result, "Hỏi Misaki"); `?demo=rows-*` hooks. It also plays a custom set's scene (`c-` id): label "SATZ ROWS · CÂU ĐỐ CỦA BẠN", chip TỰ TẠO, static hints, no stars, no saved progress, no "Hỏi Misaki" review. | yes | `api.js`, `storage.js` |
 | `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang`; a 15 s deadline, 45 s for tutor calls; `?mock=1` routes to the mocks. | no | yes |
 | `mock-api.js`, `mock-rows.js`, `mock-pvp.js`, `mock-rooms.js`, `mock-ranked.js` | In-browser stand-ins for the API. Used only with `?mock=1`. | no | no |
 | `storage.js` | `localStorage` wrappers (all in try/catch). | no | no |
 | `skills.js` | The skill map: 4 topics x 4 puzzle types, read from what `puzzle-modal.js` recorded. | yes | optional `api.js` |
+| `custom.js` | "Tạo câu đố từ câu" (`screen-custom`): the form for 1 to 5 sentences (`Ctrl+Enter` creates, example chips), the result list (up to four puzzles per sentence, then the Satz Rows scene), the share link (`?set=<id>`) and the shared view. A puzzle opens in the standalone puzzle panel (3 tries, no penalties, nothing recorded, tag TỰ TẠO); "Chơi lần lượt" plays the unsolved cards in order. | yes | via `api.js` |
+| `theme-init.js`, `theme.js` | The light \| dark theme. `theme-init.js` is a classic script in `<head>` that sets `html[data-theme]` before first paint from `localStorage` `satz-theme`, else the system preference (and follows system changes until a choice is saved), and updates the two `theme-color` metas. `theme.js` wires the two-key switch beside VI \| EN on the start screen. | yes | no |
 | `misaki-chat.js` | "Chat with Misaki": history (module + `sessionStorage`), composer, quick replies, her one action keycap, hide/show of the stage. See [misaki-chat.md](misaki-chat.md). | yes | via `api.js` |
 | `misaki-stage.js` | The stage: lazy-loads `vendor/` (PixiJS 6.5.10, `@pixi/unsafe-eval`, pixi-live2d-display 0.4.0) and Live2D Cubism Core, shows the model (mood to expression and motion, pointer follow, chibi/normal body via `Clothes2`), or a portrait, or the keycap avatar. | yes | model files, Cubism Core |
 | `misaki-voice.js`, `misaki-pcm.js`, `misaki-follow-along.js`, `misaki-visemes.js` | Stream or replay Misaki's replies and German sentences. The player supplies lip-sync samples and estimated phrase highlighting. Muted chat turns request text only. | yes | via `api.js` |
@@ -74,6 +76,7 @@ API calls made by `api.js` for the two games:
 | `rowsPractice` | `GET /api/rows/levels/{id}/practice` |
 | `rowsHint` | `POST /api/rows/levels/{id}/hint?level=n` when an attempt exists, otherwise `GET .../hint?level=n[&error_group=g]` |
 | `rowsReview` | `POST .../hint?level=1` with `review: true` and the earlier failed board |
+| `createCustomSet`, `getCustomSet` | `POST /api/custom/sets` (30 s deadline; a 422 or 429 `detail` is shown under the form), `GET /api/custom/sets/{id}?level=` |
 | `misakiChat`, `misakiVoice` | `POST /api/misaki/chat`, `POST /api/misaki/voice` |
 
 Errors: a non-2xx response throws `Error(detail)` using the server's `detail` string. A request that passes
@@ -87,13 +90,14 @@ shown or hidden by `strip.js: showStrip`.
 
 | Screen id | What | Strip | Entered from |
 | --- | --- | --- | --- |
-| `screen-start` | SATZ / STACK keycap title, two mode cards, level and mode keys, Học / Thi đấu / Giáo viên hub, high score | hidden | boot, any "Về màn hình chính" |
+| `screen-start` | VI \| EN and light \| dark switches, SATZ / STACK keycap title, two mode cards, level and mode keys, Học / Thi đấu / Giáo viên hub, high score | hidden | boot, any "Về màn hình chính" |
 | `screen-practice` | Practice screen (section 13) | plain | start buttons |
 | `screen-game` | Wort Rescue: board, tray, items, legend; the puzzle panel overlays it | shown, back = confirm exit | start card "Chơi Wort Rescue", end screen buttons |
 | `screen-end` | Wort Rescue result: score, receipt, "Báo cáo lỗi", practice keys | hidden | `finish()` after crash or no-fit |
 | `screen-rows-select` | Satz Rows scene list with stars, rules and the star table | shown, back = home | start card "Chơi Satz Rows" |
 | `screen-rows` | Satz Rows game: goal, board, tray, side panel | shown, back = scene select (or the practice screen) | scene key, "Màn tiếp theo", practice items |
 | `screen-skills` | Skill map | plain | hub "Bản đồ kỹ năng", Misaki's `skills` action |
+| `screen-custom` | "Tạo câu đố từ câu": form, result list, share link (`custom.js`) | plain, back = home | hub "Tạo câu đố từ câu" (Giáo viên column), `Ctrl+Alt+2`, `?set=<id>` link |
 | `screen-misaki` | Chat with Misaki: stage panel (Live2D model, portrait or keycap avatar) beside the chat. Two columns from 900 px; on phones the stage is on top (34svh). The stage can be hidden. | plain, back = home | hub "Trò chuyện với Misaki" |
 | `screen-room-*`, `screen-leaderboard`, `screen-race*`, `screen-pvp*` | classroom, leaderboard, races, 1v1 | various | hub buttons, `?room=`, `?race=`, `?duel=` links |
 
@@ -365,6 +369,7 @@ Source of truth for values is `css/base.css` `:root`; rationale is in [satz-rede
 | Ligatures | `*, *::before, *::after { font-variant-ligatures: none !important; ... }` |
 | Numbers | `font-variant-numeric: tabular-nums` on `body` |
 | Focus | no default ring; `:focus-visible` gets a 2 px Mustard outline with 2 px offset |
+| Theme | Light is the default (`html { color-scheme: light }`); dark is `:root[data-theme="dark"]` in `base.css`, not a `prefers-color-scheme` query. `theme-init.js` sets the attribute before paint: the saved `satz-theme` choice, else the system preference. |
 
 **The keycap** (`keycap.js` + `.key` in `base.css`): `.key` (skirt colour, 4 px bottom padding)
 contains `.cap-top` (cap face with a radial highlight and a 1 px inner highlight) containing
@@ -465,6 +470,7 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 | `syntaxstack.misaki.body` | `chibi` (default) or `normal`: which body her model shows | `misaki-stage.js` |
 | `syntaxstack.misaki.stage` | `hidden` or `shown` (default): the stage panel of the Misaki chat | `misaki-chat.js` |
 | `syntaxstack.misaki.language` | `vi`, `en`, or `ja` for Misaki's voice. Defaults to the game language until a choice is saved. | `misaki-chat.js` via `storage.js` |
+| `satz-theme` | `light` or `dark`; absent until the learner uses the switch (then the system preference applies and is followed live) | `theme-init.js` (no `syntaxstack.` prefix) |
 | `syntaxstack.practice.mistakes` | JSON array of the last 40 mistakes: `{topic, puzzleId}` from Wort Rescue wrong answers (non-standalone, non-mock) and `{topic, levelId, errorGroup, rows}` from Satz Rows failures (not practice, not `empty`) | `recordMistake` |
 
 `sessionStorage` key `ss.wave` marks that the title key wave already played in this tab; `syntaxstack.misaki.chat`
@@ -499,6 +505,7 @@ From the home screen, while focus is outside an input:
 | Shortcut | Opens |
 | --- | --- |
 | `Ctrl+Alt+1` | The ordinary classroom creation form; the presenter still opens a real room. |
+| `Ctrl+Alt+2` | The "Tạo câu đố từ câu" screen. |
 | `Ctrl+Alt+4` | Misaki's ordinary 1v1 menu, level 1 selected and training enabled; the presenter still starts the match. |
 
 Shortcuts ignore held-key repeats, composition and editable fields, and only work from home, so they cannot
@@ -524,6 +531,7 @@ mode is for UI work only, never for judging correctness. Coverage:
 | Puzzles | 4 hand-written German puzzles, one per type (`nextPuzzle`, `submitAnswer`, `getHint`, `rematch`), no real checker; answers carry `gender_marks` |
 | Explain | built from the mock answer's explanation, `source: "canned"` |
 | Satz Rows | one scene, `d1`; run has no trace; hints and practice are mocked |
+| Custom sets | `createCustomSet` and `getCustomSet` return the canned bank puzzles repeated for each sentence (up to 5), with a d1-shaped scene of one row per sentence; text containing `xyz` fails as an unknown word; the share link adds `&mock=1` |
 | Misaki chat | canned keyword rules |
 | Mistake history | not recorded |
 
@@ -540,6 +548,8 @@ mode is for UI work only, never for judging correctness. Coverage:
 | `demo=puzzle-fill-blank`, `puzzle-predict-output`, `puzzle-parsons`, `puzzle-find-bug` | as `lock`, then open a puzzle of that type immediately. With the real API the client keeps requesting puzzles until the type appears (up to 80 tries); with the mock it picks the matching mock puzzle |
 | `demo=end` | the Wort Rescue result screen with two sample mistakes and a crash; also stores a high score of at least 1500 |
 | `demo=skills` | the skill map with sample data (shown only, never saved) |
+| `set=<id>` | open the shared view of a custom puzzle set (with `mock=1`, ids `mock0001` and `demo` exist) |
+| `demo=custom` | opens the "Tạo câu đố từ câu" screen |
 | `demo=misaki` | opens the Chat with Misaki screen (`?mock=1` answers with canned keyword rules) |
 | `demo=judge` | legacy alias for the ordinary practice screen |
 | `demo=rows-select` | scene select with `d1` (2 stars) saved |
@@ -578,7 +588,7 @@ canonical link). Places it appears:
 - `frontend/sitemap.xml`: the single `<loc>`.
 
 Head: Vietnamese title and description ("Satz Stack — Học tiếng Đức bằng cách xếp khối từ"), Open Graph, Twitter
-`summary_large_image`, JSON-LD `WebApplication` (`teaches: Tiếng Đức A1-A2`), `color-scheme` dark, `<noscript>` notice.
+`summary_large_image`, JSON-LD `WebApplication` (`teaches: Tiếng Đức A1-A2`), `color-scheme` `light dark`, two `theme-color` metas, `<noscript>` notice.
 
 Icons and manifest (all in `frontend/`): `favicon.svg`, `favicon.ico` (32px), `apple-touch-icon.png` (180),
 `manifest.json` (named `.json`, not `.webmanifest`, because Python mimetypes may serve the latter with the wrong
