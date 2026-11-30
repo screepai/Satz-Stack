@@ -186,15 +186,20 @@ reads her replies in Vietnamese, English, or Japanese.
 
 ---
 
-## Slide 11 — One wrong answer is a lesson
+## Slide 11 — Under the hood: the validator decides, Misaki explains
 
-- **First mistake →** the row becomes a **bug line**; the game shows the answer and explains *your*
-  mistake. Fix a puzzle on the same concept to get safe again.
-- **Second mistake →** game over, with a **study plan**: every concept missed, an AI summary of the
-  run, and one tap to practise the weakest topic.
-- **Practice mode:** no losing, more blocks in your weakest topic.
+Replaces "One wrong answer is a lesson" (22 Nov): the lecturer asked for more on Misaki and the
+validator. Warning and crash are still on slide 10.
 
-**Visual:** the BUILD / WARN / CRASH LEDs + `end-debrief-ai-phone.png` (new).
+- **Validator: decides right or wrong.** Beginner Python only (11 built-ins, no imports, no files);
+  runs within 20,000 steps and 1.5 s; names the error and the line.
+- **Misaki: explains the result.** Reads the student's prediction, the line-by-line trace and the
+  error type. Puzzles she writes must pass the validator before a student sees them.
+- **Safety net: works without AI.** Daily caps and caching, written replies when AI is down, a fixed
+  reply for serious personal messages, no chats stored.
+
+**Visual:** the loop as five chips: Student tries → Validator runs it → Checked evidence → Misaki
+explains → Student fixes it.
 
 ---
 

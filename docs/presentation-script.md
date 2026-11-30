@@ -137,23 +137,23 @@ explanation of the code. In Code Rescue she sums up your run and names the topic
 ↳ Cut if short on time: The four puzzle types come from research. Parsons problems, reordering lines,
 give the same learning gains as writing code from scratch in less time (Ericson and colleagues).
 
-*(Hand-off)* So what happens when a student gets it wrong? Minh.
+*(Hand-off)* So how does Misaki know what went wrong? Minh.
 
 ---
 
 ## Do Hong Minh — slides 11 to 17 (6:00, including the 3:30 demo)
 
-### Slide 11 — One wrong answer is a lesson (0:45)
-Thank you, Lam. Code Rescue has one strict rule: **one mistake per game**. That makes students stop
-guessing and read the code.
+### Slide 11 — Under the hood: the validator decides, Misaki explains (0:45)
+Thank you, Lam. Before the demo, here's how Misaki works underneath. The rule is simple: **the
+validator decides, Misaki explains.**
 
-Your first mistake doesn't just say "wrong". The row becomes a **bug line**, and the game shows the
-answer and **explains your exact mistake**. Tap the bug line for a puzzle on the same concept with
-different numbers. Get it right and you're safe again. A second mistake ends the game with a **study
-plan** of everything you missed.
+The validator only allows **beginner Python**: eleven built-in functions, no imports, no files. It
+runs the code within **twenty thousand steps and a second and a half**, then names the error and the line.
 
-↳ Cut if short on time: Practice mode removes losing entirely and gives you more blocks in your weakest
-topic.
+Misaki **never decides** whether code is right. She reads the student's prediction, the **line-by-line
+trace** and the error type, and explains the gap. Every puzzle she writes has to **pass the validator first**.
+
+And if the AI is down or over its daily cap, written replies take over, so the game always works.
 
 ### Slide 12 — Live demo (target 3:30, hard stop 3:45)
 

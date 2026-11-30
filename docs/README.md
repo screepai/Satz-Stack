@@ -25,6 +25,7 @@ keep working: `syntax-rows.md` (Satz Rows) and `validator-and-safety.md` (the ch
 | [api-contract.md](api-contract.md) | HTTP endpoints, request and response formats, the removed endpoints, and links to feature-specific contracts. |
 | [pvp.md](pvp.md) | Real-time 1v1 ("Đối kháng"): rules, protocol, Misaki as opponent and training coach, rating. |
 | [ranked-and-race.md](ranked-and-race.md) | Ranked runs, races, leaderboards and the server replay that verifies scores. |
+| [tournament.md](tournament.md) | Proposal (not built): classroom tournament with timed, server-verified rounds on a shared seed, projector results, optional 1v1 final. |
 | [design-brief.md](design-brief.md) | Visual design brief v2 ("Keycap"): tokens, keycap component, layout, motion rules; points to the redesign spec. |
 | [satz-redesign-spec.md](satz-redesign-spec.md) | The director's spec for the "Bauhaus blocks" redesign (in progress). |
 | [presentation-content.md](presentation-content.md) | Slide text for the competition presentation of the Python version (history). |
