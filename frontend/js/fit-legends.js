@@ -5,6 +5,9 @@
 // layout and composes with the labels' own translate/transform animations.
 const PAD_X = 6; // px of cap face kept clear left + right together
 const PAD_Y = 4;
+// Every label class that sits directly on a cap face: block legends, button labels, skill-map row labels.
+const LABEL = '.legend, .kb-label, .sk-lab';
+const ON_CAP = ':scope > .legend, :scope > .kb-label, :scope > .sk-lab';
 
 const dirty = new Set();
 let queued = false;
@@ -33,14 +36,14 @@ function mark(lg) {
 }
 
 const resizes = new ResizeObserver((entries) => {
-  for (const e of entries) for (const lg of e.target.querySelectorAll(':scope > .legend')) mark(lg);
+  for (const e of entries) for (const lg of e.target.querySelectorAll(ON_CAP)) mark(lg);
 });
 
 function adopt(root) {
   const caps = root.matches?.('.cap-top') ? [root] : root.querySelectorAll?.('.cap-top') || [];
   for (const cap of caps) {
     resizes.observe(cap);
-    for (const lg of cap.querySelectorAll(':scope > .legend')) mark(lg);
+    for (const lg of cap.querySelectorAll(ON_CAP)) mark(lg);
   }
 }
 
@@ -48,12 +51,12 @@ export function initFitLegends() {
   adopt(document.body);
   new MutationObserver((records) => {
     for (const r of records) {
-      if (r.type === 'characterData') { const lg = r.target.parentElement?.closest('.legend'); if (lg) mark(lg); continue; }
-      const lg = r.target.closest?.('.legend');
+      if (r.type === 'characterData') { const lg = r.target.parentElement?.closest(LABEL); if (lg) mark(lg); continue; }
+      const lg = r.target.closest?.(LABEL);
       if (lg) mark(lg); // setLegend() replaced the text
       for (const n of r.addedNodes) if (n.nodeType === 1) adopt(n);
     }
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
   // The display font swaps in after first paint and changes every label's width.
-  document.fonts?.ready.then(() => { for (const lg of document.querySelectorAll('.cap-top > .legend')) mark(lg); });
+  document.fonts?.ready.then(() => { for (const lg of document.querySelectorAll('.cap-top > :is(.legend, .kb-label, .sk-lab)')) mark(lg); });
 }

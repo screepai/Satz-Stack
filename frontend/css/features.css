@@ -35,7 +35,8 @@
 .sk-labkey .cap-top { align-items: center; padding: 0 8px; }
 .sk-lab { font: 800 13px/1.15 var(--f-ui); color: var(--legend); white-space: normal; overflow-wrap: anywhere; }
 @media (min-width: 560px) { .sk-labkey .cap-top { padding: 0 12px; } .sk-lab { font-size: 14px; } }
-@media (max-width: 559px) { .sk-labkey .cap-top { justify-content: center; } .sk-lab { font-size: 12px; } }
+/* Phones show the short glyph ("der", "SVO"): never break it mid-word; fit-legends.js shrinks it if it is too wide. */
+@media (max-width: 559px) { .sk-labkey .cap-top { justify-content: center; } .sk-lab { font-size: 12px; white-space: nowrap; overflow-wrap: normal; } }
 
 .sk-cell { display: flex; flex-direction: column; align-items: stretch; gap: 7px; min-width: 0; }
 .sk-count { text-align: center; font: 600 11px/1 var(--f-mono); color: var(--muted); }
