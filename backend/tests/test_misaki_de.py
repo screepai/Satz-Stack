@@ -216,11 +216,12 @@ def test_ticket_language_reaches_mocked_tts(client, monkeypatch, lang):
     response = client.post("/api/misaki/voice", json={"ticket": voice["ticket"], "text": "client text", "lang": "en"})
     assert response.status_code == 200 and response.content == buffer.getvalue()
     request = calls[-1]
-    assert "German pronunciation" in request["input"] and request["input"].endswith(TARGET)
-    assert "client text" not in request["input"]
+    part = request["input"][0]["content"][0]
+    assert part["text"] == TARGET
+    assert "German pronunciation" in part["annotations"][0]["style"]
     assert request["generation_config"]["speech_config"] == [{"voice": "Leda"}]
     if lang != "de":
-        assert ("Vietnamese" if lang == "vi" else "English") in request["input"]
+        assert ("Vietnamese" if lang == "vi" else "English") in part["annotations"][0]["style"]
     tampered = voice["ticket"].replace(f".{lang}.", ".ja.")
     assert client.post("/api/misaki/voice", json={"ticket": tampered}).status_code == 403
 
@@ -233,7 +234,11 @@ def test_chat_reply_speech_keeps_german_pronunciation(client, monkeypatch):
     speech = misaki_voice.read_ticket(reply["voice"]["ticket"])
     assert speech["lang"] == "vi" and speech["text"] == reply["text"]
     request = tutor_prompts.build_voice_request({"context": speech})
-    assert "German pronunciation" in request["input"] and "Vietnamese" in request["input"]
+    part = request["input"][0]["content"][0]
+    assert part["text"] == reply["text"]
+    assert "pronunciation" not in part["text"] and "Speak only" not in part["text"]
+    assert part["annotations"] == [{"type": "speech_metadata", "style":
+        "pronounce German words and sentences with German pronunciation; speak the rest in Vietnamese"}]
 
 
 def test_german_stream_preserves_language_on_tts_fallback(client, monkeypatch):
@@ -255,7 +260,10 @@ def test_german_stream_preserves_language_on_tts_fallback(client, monkeypatch):
     response = client.post("/api/misaki/voice", json={"ticket": ticket, "stream": True})
     assert response.status_code == 200 and response.content == b"\0\1\2\3"
     assert len(requests) == 2
-    assert all("German pronunciation" in req["input"] and req["input"].endswith(TARGET) for req in requests)
+    assert all(req["input"] == [{"type": "user_input", "content": [{
+        "type": "text", "text": TARGET,
+        "annotations": [{"type": "speech_metadata", "style": "natural German pronunciation"}],
+    }]}] for req in requests)
     assert tutor.stats()["calls_today"] == 1
 
 

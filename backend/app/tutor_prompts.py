@@ -139,15 +139,16 @@ def default_model(task: str) -> str:
 def build_voice_request(body: dict) -> dict:
     context = body["context"]
     language = context.get("lang")
-    instruction = ("Read this German sentence with natural German pronunciation. Speak only the text below."
-                   if language == "de" else
-                   f"Read German words and sentences with German pronunciation; read the rest in "
-                   f"{ {'vi': 'Vietnamese', 'en': 'English', 'ja': 'Japanese'}.get(language, language) }. "
-                   "Speak only the text below." if language else "")
+    part = {"type": "text", "text": context["text"]}
+    if language:
+        style = ("natural German pronunciation" if language == "de" else
+                 "pronounce German words and sentences with German pronunciation; speak the rest in "
+                 f"{ {'vi': 'Vietnamese', 'en': 'English', 'ja': 'Japanese'}.get(language, language) }")
+        part["annotations"] = [{"type": "speech_metadata", "style": style}]
     return {
         "model": VOICE_FALLBACK_MODEL if body["context"].get("fallback") else VOICE_MODEL,
         "store": False,
-        "input": (instruction + "\n\n" if instruction else "") + context["text"],
+        "input": [{"type": "user_input", "content": [part]}],
         "response_format": {"type": "audio"},
         "generation_config": {"speech_config": [{"voice": "Leda"}]},
     }

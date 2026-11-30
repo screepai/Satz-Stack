@@ -159,7 +159,8 @@ def test_voice_uses_the_interactions_endpoint_and_prebuilt_voice(gemini):
     (call,) = gemini.calls
     assert call["url"] == "https://generativelanguage.googleapis.com/v1beta/interactions"
     assert call["json"] == {
-        "model": "gemini-3.8-flash-lite-tts", "store": False, "input": "こんにちは！",
+        "model": "gemini-3.8-flash-lite-tts", "store": False,
+        "input": [{"type": "user_input", "content": [{"type": "text", "text": "こんにちは！"}]}],
         "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": "Leda"}]},
     }
     fallback = tutor_prompts.build_voice_request({"context": {"text": "こんにちは！", "fallback": True}})
