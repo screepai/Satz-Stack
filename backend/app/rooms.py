@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import math
 import os
 import re
@@ -34,7 +35,7 @@ from typing import Optional
 
 import yaml
 
-from . import bank, nicknames, rescue_engine
+from . import bank, custom, nicknames, rescue_engine
 from . import i18n
 from .i18n import tr
 
@@ -246,6 +247,10 @@ def _connect() -> sqlite3.Connection:
             cols = [r["name"] for r in con.execute("PRAGMA table_info(rooms)")]
             if "names" not in cols:  # file from before generated nicknames: those rooms used free names
                 con.execute("ALTER TABLE rooms ADD COLUMN names TEXT NOT NULL DEFAULT 'free'")
+            if "set_id" not in cols:
+                con.execute("ALTER TABLE rooms ADD COLUMN set_id TEXT")
+            if "set_puzzles" not in cols:
+                con.execute("ALTER TABLE rooms ADD COLUMN set_puzzles TEXT")
             if "tier" not in [r["name"] for r in con.execute("PRAGMA table_info(answers)")]:
                 con.execute("ALTER TABLE answers ADD COLUMN tier INTEGER")  # older rows stay NULL = counted as tier 3
             _ready.add(key)
@@ -307,10 +312,18 @@ def _clean_text(text: str, limit: int, what, *, required: bool) -> str:
 # --------------------------------------------------------------------------- public API
 
 
-def create_room(level: str, title: Optional[str], client: Optional[str], names: str = "random") -> dict:
+def create_room(level: str, title: Optional[str], client: Optional[str], names: str = "random", *,
+                set_id: Optional[str] = None) -> dict:
     if names not in NAME_MODES:
         raise RoomError(tr("Chế độ đặt tên không hợp lệ.", "That naming mode is not valid."), 422)
     title = _clean_text(title or "", MAX_TITLE, ("Tên phòng", "Room name"), required=False)
+    puzzles = None
+    if set_id is not None:
+        raw_id = set_id.removeprefix("c-")
+        view = custom.get_set(raw_id, level)
+        # Keep the room playable if its source set expires during this room's lifetime.
+        puzzles = [custom.get_puzzle(p["id"]) for p in view["puzzles"]]
+        set_id = f"c-{raw_id}"
     _take_slot(client_key(client))
     teacher_key = secrets.token_hex(16)
     now = _now()
@@ -319,16 +332,18 @@ def create_room(level: str, title: Optional[str], client: Optional[str], names: 
         for _ in range(20):
             code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LEN))
             try:
-                con.execute("INSERT INTO rooms (code, teacher_hash, level, title, created_at, last_activity, open, names) "
-                            "VALUES (?,?,?,?,?,?,1,?)",
-                            (code, _hash(teacher_key), level, title, now, now, names))
+                con.execute("INSERT INTO rooms (code, teacher_hash, level, title, created_at, last_activity, open, names, set_id, set_puzzles) "
+                            "VALUES (?,?,?,?,?,?,1,?,?,?)",
+                            (code, _hash(teacher_key), level, title, now, now, names, set_id,
+                             json.dumps(puzzles, ensure_ascii=False) if puzzles is not None else None))
                 break
             except sqlite3.IntegrityError:
                 continue
         else:  # pragma: no cover
             raise RoomError(tr("Không tạo được phòng học, hãy thử lại.", "Could not create the classroom, please try again."), 503)
         con.commit()
-    return {"code": code, "teacher_key": teacher_key, "level": level, "title": title, "names": names}
+    return {"code": code, "teacher_key": teacher_key, "level": level, "title": title, "names": names,
+            **({"set_id": set_id} if set_id else {})}
 
 
 def room_info(code: str) -> dict:
@@ -336,7 +351,8 @@ def room_info(code: str) -> dict:
         row = _load_room(con, code)
         players = con.execute("SELECT COUNT(*) FROM players WHERE room = ?", (row["code"],)).fetchone()[0]
     return {"code": row["code"], "level": row["level"], "title": row["title"],
-            "open": bool(row["open"]), "players": players, "names": row["names"]}
+            "open": bool(row["open"]), "players": players, "names": row["names"],
+            **({"set_id": row["set_id"]} if row["set_id"] else {})}
 
 
 def join_room(code: str, nickname: Optional[str]) -> dict:
@@ -376,7 +392,8 @@ def join_room(code: str, nickname: Optional[str]) -> dict:
                     "VALUES (?,?,?,?,?,?)", (player_id, room["code"], final, _hash(token), now, now))
         con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
         con.commit()
-    return {"player_id": player_id, "player_token": token, "nickname": final, "level": room["level"]}
+    return {"player_id": player_id, "player_token": token, "nickname": final, "level": room["level"],
+            **({"set_id": room["set_id"]} if room["set_id"] else {})}
 
 
 def kick_player(code: str, player_id: str, teacher_key: Optional[str]) -> None:
@@ -398,6 +415,42 @@ def _find_player(con: sqlite3.Connection, code: str, token: str) -> Optional[sql
                        (code, _hash(token))).fetchone()
 
 
+def _player_room(con: sqlite3.Connection, code: Optional[str], token: Optional[str]) -> sqlite3.Row:
+    room = _load_room(con, code)
+    if not token or _find_player(con, room["code"], token) is None:
+        raise RoomError(tr("Mã người chơi không hợp lệ.", "That player token is not valid."), 403)
+    if not room["open"]:
+        raise RoomError(tr("Phòng học này đã đóng.", "This classroom is closed."), 410)
+    return room
+
+
+def serve_puzzle(code: Optional[str], token: Optional[str], exclude_ids: list[str]) -> Optional[tuple[dict, str]]:
+    with closing(_connect()) as con:
+        room = _player_room(con, code, token)
+    if not room["set_id"]:
+        return None
+    excluded = set(exclude_ids)
+    for puzzle in json.loads(room["set_puzzles"]):
+        if puzzle["id"] not in excluded:
+            return puzzle, room["level"]
+    raise RoomError(tr("Bạn đã hoàn thành bộ câu đố của phòng học.",
+                       "You have completed this classroom's puzzle set."), 404)
+
+
+def get_room_puzzle(code: str, token: str, puzzle_id: str) -> Optional[dict]:
+    with closing(_connect()) as con:
+        try:
+            room = _player_room(con, code, token)
+        except RoomError:
+            return None  # Unrelated classroom tokens do not affect standalone custom practice.
+    if not room["set_id"]:
+        return None
+    for puzzle in json.loads(room["set_puzzles"]):
+        if puzzle["id"] == puzzle_id:
+            return puzzle
+    raise RoomError(tr("Câu đố này không thuộc phòng học.", "This puzzle does not belong to the classroom."), 404)
+
+
 def log_answer(room_code: str, token: str, puzzle: dict, option_id: Optional[str], result: dict) -> None:
     """Record one server-checked answer. Never raises: a logging problem must not touch the answer."""
     try:
@@ -416,8 +469,13 @@ def log_answer(room_code: str, token: str, puzzle: dict, option_id: Optional[str
         ptype = _TYPE_SUFFIX.get(suffix, ptype)
         now = _now()
         with closing(_connect()) as con, _db_lock:
-            room = con.execute("SELECT open, last_activity FROM rooms WHERE code = ?", (code,)).fetchone()
+            room = con.execute("SELECT open, last_activity, set_id, set_puzzles FROM rooms WHERE code = ?", (code,)).fetchone()
             if room is None or not room["open"] or room["last_activity"] < now - TTL_S:
+                return
+            if room["set_id"]:
+                if puzzle["id"] not in {p["id"] for p in json.loads(room["set_puzzles"])}:
+                    return
+            elif custom.is_custom_id(puzzle["id"]):
                 return
             player = _find_player(con, code, token)
             if player is None:
@@ -603,11 +661,12 @@ def summary(code: str, teacher_key: Optional[str]) -> dict:
         for k, m in sorted(mistakes.items(), key=lambda kv: (-kv[1]["count"], kv[0]))[:5]]
 
     unsolved = []
+    set_puzzles = {p["id"]: p for p in json.loads(room["set_puzzles"] or "[]")}
     for pid, p in sorted(puzzles.items(), key=lambda kv: (-kv[1]["wrong"], kv[0])):
         if p["wrong"] < 2 or p["correct"] > 0:
             continue
         try:
-            prompt = i18n.pick(bank.get_puzzle(pid), "prompt")
+            prompt = i18n.pick(set_puzzles[pid] if pid in set_puzzles else bank.get_puzzle(pid), "prompt")
         except bank.BankError:
             prompt = pid
         unsolved.append({"puzzle_id": pid, "prompt": prompt, "topic": p["topic"],
@@ -630,6 +689,7 @@ def summary(code: str, teacher_key: Optional[str]) -> dict:
 
     return {
         "code": room["code"], "title": room["title"], "level": room["level"], "open": bool(room["open"]),
+        **({"set_id": room["set_id"]} if room["set_id"] else {}),
         "created_at": int(room["created_at"]),
         "totals": {"players": len(players), "answers": len(answers),
                    "correct": sum(a["correct"] for a in answers)},

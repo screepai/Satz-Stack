@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from . import bank, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
+from . import bank, custom, drill, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
 from .i18n import tr
 
 
@@ -134,6 +134,11 @@ async def _bank_error(_, exc: bank.BankError):
     return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
 
+@app.exception_handler(custom.CustomError)
+async def _custom_error(_, exc: custom.CustomError):
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+
 @app.exception_handler(rows.RowsError)
 async def _rows_error(_, exc: rows.RowsError):
     return JSONResponse({"detail": str(exc)}, status_code=422)
@@ -152,6 +157,7 @@ Kind = Literal["rescue", "debug", "last_commit"]
 
 
 class NextRequest(BaseModel):
+    listen: bool = False
     topic: Optional[Topic] = None
     tier: Optional[Literal[1, 2, 3]] = None
     level: Level = "intermediate"
@@ -168,6 +174,14 @@ class NextRequest(BaseModel):
     match_id: Optional[str] = Field(default=None, max_length=32)
     match_token: Optional[str] = Field(default=None, max_length=64)
     bug: Optional[int] = Field(default=None, ge=1, le=1_000_000)
+    room: Optional[str] = Field(default=None, max_length=16)
+    player_token: Optional[str] = Field(default=None, max_length=64)
+
+
+class CustomSetRequest(BaseModel):
+    # Sentence validation belongs to custom, so errors use the request's language.
+    text: str
+    level: Level = "intermediate"
 
 
 class MisakiMessage(BaseModel):
@@ -195,6 +209,7 @@ class MisakiPuzzleReview(BaseModel):
 class MisakiContext(BaseModel):
     level: Optional[Level] = None
     weak_topics: list[Topic] = Field(default_factory=list, max_length=4)
+    recent_mistakes: bool = False
     rows_completed: Optional[list[str]] = Field(default=None, max_length=40)
     puzzle_review: Optional[MisakiPuzzleReview] = None
     puzzle_request: Optional[Literal["review", "follow_up"]] = None
@@ -226,6 +241,14 @@ class MisakiVoiceRequest(BaseModel):
     stream: bool = False
 
 
+class MisakiPuzzleRequest(MisakiVoiceOptions):
+    topic: Topic
+    idea: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    level: Level = "intermediate"
+    from_puzzles: Optional[list[Annotated[str, StringConstraints(max_length=80)]]] = Field(
+        default=None, min_length=1, max_length=5)
+
+
 class PuzzleSubmission(BaseModel):
     option_id: Optional[str] = Field(default=None, max_length=40)
     order: Optional[list[OrderItem]] = Field(default=None, max_length=30)
@@ -250,6 +273,15 @@ class RoomCreateRequest(BaseModel):
     level: Level = "intermediate"
     title: Optional[str] = Field(default=None, max_length=200)  # real limit (40) is a 422 in rooms.py
     names: Literal["random", "free"] = "random"
+    set_id: Optional[str] = Field(default=None, max_length=80)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one_source(cls, values):
+        if isinstance(values, dict) and values.get("set_id") is not None and any(
+                key in values for key in ("level", "topic")):
+            raise ValueError("set_id cannot be combined with level or topic")
+        return values
 
 
 class RoomJoinRequest(BaseModel):
@@ -353,8 +385,18 @@ def health():
     return {"ok": True, "puzzles": bank.count_puzzles(), "tutor": tutor.stats()}
 
 
+@app.get("/api/drill/articles")
+def article_drill(level: Level = "intermediate", n: int = Query(default=20, ge=5, le=40)):
+    return drill.articles(level, n)
+
+
 @app.post("/api/puzzle/next")
 def puzzle_next(req: NextRequest):
+    if req.room or req.player_token:
+        room_puzzle = rooms.serve_puzzle(req.room, req.player_token, req.exclude_ids)
+        if room_puzzle is not None:
+            row, level = room_puzzle
+            return bank.public_puzzle(row, level)
     if req.kind == "debug":
         if not req.template_id:
             raise HTTPException(422, tr("kind 'debug' cần có template_id.", "kind 'debug' needs a template_id."))
@@ -373,27 +415,33 @@ def puzzle_next(req: NextRequest):
     row = bank.select_puzzle(
         kind=req.kind, topic=req.topic, tier=req.tier, level=req.level, template_id=req.template_id,
         exclude_ids=req.exclude_ids, exclude_templates=req.exclude_templates)
-    return bank.public_puzzle(row, req.level)
+    public = bank.public_puzzle(row, req.level)
+    if req.listen and row["type"] == "parsons" and not any((
+            req.room, req.player_token, req.run_id, req.run_token, req.match_id, req.match_token)):
+        public["speech"] = bank.german_answer_sentence(row, order=row["data"]["solution"])
+    return public
 
 
 def _get_puzzle(puzzle_id: str) -> dict:
-    return bank.get_puzzle(puzzle_id)
+    return custom.get_puzzle(puzzle_id) if custom.is_custom_id(puzzle_id) else bank.get_puzzle(puzzle_id)
 
 
 @app.post("/api/puzzle/{puzzle_id}/answer")
 def puzzle_answer(puzzle_id: str, req: AnswerRequest):
-    row = _get_puzzle(puzzle_id)
+    room_row = (rooms.get_room_puzzle(req.room, req.player_token, puzzle_id)
+                if req.room and req.player_token and custom.is_custom_id(puzzle_id) else None)
+    row = room_row if room_row is not None else _get_puzzle(puzzle_id)
     result = bank.check_answer(
         row, option_id=req.option_id,
         order=[o.model_dump() for o in req.order] if req.order is not None else None,
         line_id=req.line_id, reveal=req.reveal)
-    if req.room and req.player_token:
+    if req.room and req.player_token and (room_row is not None or not custom.is_custom_id(puzzle_id)):
         rooms.log_answer(req.room, req.player_token, row, req.option_id, result)  # never raises
-    if req.run_id and req.run_token:
+    if req.run_id and req.run_token and not custom.is_custom_id(puzzle_id):
         ranked.record_answer(req.run_id, req.run_token, puzzle_id, result["correct"])  # never raises
-    if req.match_id and req.match_token:
+    if req.match_id and req.match_token and not custom.is_custom_id(puzzle_id):
         pvp.record_answer(req.match_id, req.match_token, puzzle_id, result["correct"])  # never raises
-    if result["solution_code"]:
+    if result["solution_code"] and not custom.is_custom_id(puzzle_id):
         if voice := misaki_voice.issue(row["solution_code"], "de"):
             result["sentence_voice"] = voice
     return result
@@ -407,11 +455,11 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
                 match_token: Optional[str] = Query(default=None, max_length=64)):
     puzzle = _get_puzzle(puzzle_id)
     hint = hints.puzzle_hint(puzzle, level)
-    if run_id and run_token:
+    if run_id and run_token and not custom.is_custom_id(puzzle_id):
         ranked.record_hint(run_id, run_token, puzzle_id, level)  # never raises
-    if match_id and match_token:
+    if match_id and match_token and not custom.is_custom_id(puzzle_id):
         pvp.record_hint(match_id, match_token, puzzle_id, level)  # never raises
-    if coach:
+    if coach and not custom.is_custom_id(puzzle_id):
         public = bank.public_puzzle(puzzle)
         context = {**bank.german_context(puzzle, public["code"] if public["type"] != "parsons" else ""),
                    "prompt": public["prompt"], "type": public["type"], "hint_level": level,
@@ -428,6 +476,8 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
     result = bank.check_answer(puzzle, option_id=req.option_id, order=order, reveal=req.reveal if coach else True)
     if result["correct"] and not coach:
         raise HTTPException(422, tr("Câu trả lời này đã đúng.", "This answer is already correct."))
+    if custom.is_custom_id(puzzle_id):
+        return {"text": result["explanation"] or result["message"], "source": "canned"}
     evidence = bank.attempt_context(puzzle, result, option_id=req.option_id, order=order)
     completed = result["correct"] or req.reveal
     if coach:
@@ -451,6 +501,9 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
 
 @app.get("/api/puzzle/{puzzle_id}/rematch")
 def puzzle_rematch(puzzle_id: str, request: Request, level: Level = "intermediate"):
+    if custom.is_custom_id(puzzle_id):
+        custom.get_puzzle(puzzle_id)
+        raise HTTPException(422, tr("Câu đố tự tạo không có bản luyện lại.", "Custom puzzles have no rematch."))
     original = bank.get_puzzle(puzzle_id)
     followup = bank.select_puzzle(
         kind="rescue", topic=original["topic"], tier=original["tier"], level=level,
@@ -541,6 +594,16 @@ def rescue_debrief(req: DebriefRequest, request: Request):
     return {**reply, "focus_topic": focus_topic}
 
 
+@app.post("/api/custom/sets")
+def custom_create(req: CustomSetRequest, request: Request):
+    return custom.create_set(req.text, req.level, _client_ip(request))
+
+
+@app.get("/api/custom/sets/{set_id}")
+def custom_get(set_id: str, level: Level = "intermediate"):
+    return custom.get_set(set_id, level)
+
+
 # --------------------------------------------------------------------------- Chat with Misaki (docs/misaki-chat.md)
 
 
@@ -564,6 +627,14 @@ def misaki_chat(req: MisakiChatRequest, request: Request):
                         req.context.model_dump() if req.context else None, client,
                         voice_language=req.translation_language(), rehearsal=req.rehearsal)
     return _attach_voice(reply, "text", req, client)
+
+
+@app.post("/api/misaki/puzzle")
+def misaki_puzzle(req: MisakiPuzzleRequest, request: Request):
+    client = _client_ip(request)
+    reply = misaki.make_puzzle(req.topic, req.idea, req.level, client,
+                               voice_language=req.translation_language(), from_puzzles=req.from_puzzles)
+    return _attach_voice(reply, "note", req, client)
 
 
 @app.post("/api/misaki/voice")
@@ -603,7 +674,7 @@ def _join_url(request: Request, code: str) -> str:
 
 @app.post("/api/rooms")
 def rooms_create(req: RoomCreateRequest, request: Request):
-    made = rooms.create_room(req.level, req.title, _client_ip(request), req.names)
+    made = rooms.create_room(req.level, req.title, _client_ip(request), req.names, set_id=req.set_id)
     return {**made, "join_url": _join_url(request, made["code"])}
 
 
@@ -741,14 +812,18 @@ def rows_levels():
     return rows.list_levels()
 
 
+def _rows_level(level_id: str):
+    return custom.get_rows_level(level_id) if level_id.startswith("c-") else rows.get_level(level_id)
+
+
 @app.get("/api/rows/levels/{level_id}")
 def rows_level(level_id: str):
-    return rows.public_level(rows.get_level(level_id))
+    return rows.public_level(_rows_level(level_id))
 
 
 @app.post("/api/rows/levels/{level_id}/run")
 def rows_run(level_id: str, req: RunRequest):
-    lv = rows.get_level(level_id)
+    lv = _rows_level(level_id)
     result = rows.run_level(lv, [r.model_dump() for r in req.rows], include_trace=req.trace,
                             prediction=req.prediction)
     for sentence in result["sentences"]:
@@ -760,7 +835,7 @@ def rows_run(level_id: str, req: RunRequest):
 
 @app.get("/api/rows/levels/{level_id}/practice")
 def rows_practice(level_id: str):
-    return {"rows": rows.practice_rows(rows.get_level(level_id))}
+    return {"rows": rows.practice_rows(_rows_level(level_id))}
 
 
 @app.get("/api/rows/levels/{level_id}/hint")
@@ -768,13 +843,18 @@ def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
               error_group: Optional[Literal[
                    "missing_element", "verb_position", "extra_word",
                   "wrong_preposition", "wrong_case", "wrong_article", "wrong_conjugation", "wrong_meaning"]] = None):
-    return hints.rows_hint(rows.get_level(level_id), level, error_group)
+    return hints.rows_hint(_rows_level(level_id), level, error_group)
 
 
 @app.post("/api/rows/levels/{level_id}/hint")
 def rows_coach(level_id: str, req: RowsHintRequest, request: Request,
                level: int = Query(..., ge=1, le=3)):
-    config = rows.get_level(level_id)
+    config = _rows_level(level_id)
+    if level_id.startswith("c-"):
+        if req.review:
+            raise HTTPException(422, tr("Misaki không nhận xét bộ câu đố tự tạo.",
+                                        "Misaki doesn't review custom puzzle sets."))
+        return hints.rows_hint(config, level, None)
     diagnosis = rows.run_level(config, [row.model_dump() for row in req.rows],
                                include_trace=req.trace_step is not None)
     hint = hints.rows_hint(config, level, diagnosis["error_group"])

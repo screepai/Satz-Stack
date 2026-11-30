@@ -8,7 +8,7 @@ import unicodedata
 from functools import partial
 from typing import Any, Optional
 
-from . import bank, i18n, rows, tutor, tutor_prompts
+from . import bank, custom, custom_gen, i18n, rows, tutor, tutor_prompts
 from .i18n import tr
 
 logger = logging.getLogger(__name__)
@@ -19,9 +19,11 @@ MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "di
 MAX_TEXT = 600          # reply text sent to the client
 MAX_RAW_TEXT = 2500     # what we accept from the tutor before cutting it down
 MAX_IDEA = 200
+MAX_NOTE = 300
+MAX_SENTENCES = 2500  # The creator enforces its own, lower text limit.
 MAX_REVIEW_ATTEMPTS = 8  # up to two submissions per puzzle in the latest set
 MISAKI_LEVELS = (1, 2, 3, 4)
-ACTION_TYPES = ("rescue", "rows", "practice_tray", "skills", "pvp_training")
+ACTION_TYPES = ("rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill")
 
 TOPIC_NAMES = {
     "variables": ("Mạo từ", "Articles"), "conditions": ("Cách & giới từ", "Cases & prepositions"),
@@ -153,13 +155,26 @@ def validate_action(raw: Any) -> Optional[dict]:
         if not isinstance(level_id, str) or level_id not in rows_level_ids():
             return None
         return {"type": "rows", "level_id": level_id}
-    if kind in ("practice_tray", "skills"):
+    if kind in ("practice_tray", "skills", "article_drill"):
         return {"type": kind}
     if kind == "pvp_training":
         level = raw.get("misaki")
         if not _is_int(level) or level not in MISAKI_LEVELS:
             return None
         return {"type": "pvp_training", "misaki": level}
+    if kind == "make_puzzle":
+        topic, idea = raw.get("topic"), raw.get("idea", "")
+        if topic not in TOPICS or not isinstance(idea, (str, type(None))):
+            return None
+        idea = strip_urls(idea or "")
+        if len(idea) > MAX_IDEA:
+            return None
+        if "from_mistakes" in raw and type(raw["from_mistakes"]) is not bool:
+            return None
+        action = {"type": "make_puzzle", "topic": topic, "idea": idea}
+        if "from_mistakes" in raw:
+            action["from_mistakes"] = raw["from_mistakes"]
+        return action
     return None
 
 
@@ -208,12 +223,12 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
     elif kind == "follow_up_puzzle":
         if review_topic not in TOPICS:
             raise ValueError("A follow-up needs a checked topic")
-        action = validate_action({"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": review_topic})
+        action = validate_action({"type": "make_puzzle", "topic": review_topic, "idea": proposal.get("idea")})
     else:
         action = validate_action(proposal)
     if proposal is not None and action is None:
         raise ValueError("invalid Misaki tool arguments")
-    if follow_up and not (action and action["type"] == "rescue" and action["mode"] == "practice"):
+    if follow_up and not (action and action["type"] == "make_puzzle"):
         raise ValueError("a requested follow-up needs a playable puzzle")
     action_topic = (action.get("focus_topic") or action.get("topic")) if action else None
     if kind != "repeat_offer" and requested_topic and action_topic and action_topic != requested_topic:
@@ -224,9 +239,39 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
     return reply
 
 
+def validate_puzzle_reply(raw: dict, *, voice_language: Optional[str] = None) -> dict:
+    sentences = raw.get("sentences")
+    if not isinstance(sentences, str) or not sentences.strip() or len(sentences) > MAX_SENTENCES:
+        raise ValueError("missing or invalid sentences")
+    try:
+        if len(custom_gen.split_sentences(sentences)) > 4:
+            raise ValueError("at most four sentences")
+    except custom_gen.InvalidSource as exc:
+        raise ValueError("invalid sentences") from exc
+    try:
+        note = clean_text(raw.get("note"), MAX_NOTE)
+        if wrong_language(note):
+            note = ""
+    except ValueError:
+        note = ""
+    reply = {"sentences": sentences, "note": note}
+    if note and voice_language and (spoken := speech_text(raw.get("speech_text"), voice_language)):
+        reply["speech_text"] = spoken
+    return reply
+
+
 # --------------------------------------------------------------------------- canned Misaki (spec section 4)
 
+
+_MAKE_PUZZLE = re.compile(
+    r"\b(?:(?:viet|tao|lam)(?: cho (?:minh|toi|em|ban))?(?: mot| vai)? (?:cau do|bai tap)"
+    r"|(?:make|write|create)(?: me| for me)?(?: a| an| some)? (?:puzzles?|exercises?))\b")
+
 _PRACTICE = re.compile(r"\b(luyen tap|luyen|practice|practise|drill|choi)\b")
+_ARTICLE_DRILL = re.compile(r"\b(?:der|die|das|genders?|giong cua danh tu|article drill)\b")
+_MISTAKE_PRACTICE = re.compile(
+    r"\b(?:on lai loi sai|sai hoai|sai mai|keep (?:making mistakes|failing|getting .{0,30}wrong)"
+    r"|practi[cs]e my mistakes)\b")
 _BORED = re.compile(r"\b(chan|buon chan|nham chan|bored|boring)\b")
 _STUCK = re.compile(
     r"\b(kho|sai hoai|sai mai|sai hoai sai mai|khong hieu|khong lam duoc|bi ket|stuck|hard|difficult|confus\w*"
@@ -272,6 +317,20 @@ def canned_chat(messages: list[dict], context: Optional[dict] = None) -> dict:
     folded = fold(last)
     bored, stuck = bool(_BORED.search(folded)), bool(_STUCK.search(folded))
     topic = _topic_of(folded, bored or stuck)
+    if context.get("recent_mistakes") and _MISTAKE_PRACTICE.search(folded):
+        topic = topic or next((t for t in (context.get("weak_topics") or []) if t in TOPICS), "functions")
+        return {"text": tr("Mình sẽ tạo một bộ câu đố từ những lỗi sai gần đây của bạn để ôn lại nhé.",
+                           "I'll make a puzzle set from your recent mistakes so you can practice them."),
+                "mood": "happy", "action": {"type": "make_puzzle", "topic": topic, "idea": "",
+                                            "from_mistakes": True}}
+    if _MAKE_PUZZLE.search(folded):
+        topic = topic or next((t for t in (context.get("weak_topics") or []) if t in TOPICS), "functions")
+        name = topic_name(topic)
+        return {"text": tr(f"Mình sẽ viết một bộ câu đố về {name} cho bạn nhé!",
+                           f"I'll write a puzzle set about {name} for you!"),
+                "mood": "happy", "action": {"type": "make_puzzle", "topic": topic, "idea": last[:MAX_IDEA]}}
+    if _ARTICLE_DRILL.search(folded):
+        return _article_offer()
     if topic:
         name = topic_name(topic)
         return {"text": tr(f"Được thôi! Mình mở Luyện tập chủ đề {name} cho bạn nhé.",
@@ -300,6 +359,8 @@ def canned_chat(messages: list[dict], context: Optional[dict] = None) -> dict:
 def _recommendation(context: dict, level: str) -> dict:
     """"What should I play next?": one concrete pick from the learner's own context, with an action."""
     weak = next((t for t in (context.get("weak_topics") or []) if t in TOPICS), None)
+    if weak == "variables":
+        return _article_offer()
     if weak:
         name = topic_name(weak)
         return {"text": tr(f"Dạo này bạn hay vướng {name}, nên mình gợi ý luyện tập {name} nhé. Bấm nút bên dưới là vào chơi liền!",
@@ -317,6 +378,12 @@ def _recommendation(context: dict, level: str) -> dict:
     return {"text": tr("Mình nghĩ bạn nên thử một ván Wort Rescue ở đúng trình độ của bạn. Bấm nút bên dưới nhé, mình tin bạn làm được!",
                        "I think a Wort Rescue round at your level is just right for you. Press the button below, I believe in you!"),
             "mood": "excited", "action": {"type": "rescue", "mode": "rescue", "level": level, "focus_topic": None}}
+
+
+def _article_offer() -> dict:
+    return {"text": tr("Cùng luyện der, die, das và giống của danh từ nhé!",
+                       "Let's practice der, die, das and noun genders!"),
+            "mood": "happy", "action": {"type": "article_drill"}}
 
 
 def _greetings() -> list[dict]:
@@ -379,14 +446,30 @@ _CANNED_REVIEW_QUESTION = re.compile(
 
 
 def _checked_review(pending: dict) -> list[dict]:
+    puzzles = None
+    if pending.get("set_id"):
+        try:
+            puzzles = custom.misaki_puzzles(pending["set_id"])
+        except custom.CustomError as exc:
+            if exc.status == 422:
+                raise
+            return []
     checked = []
     counts: dict[str, int] = {}
     for attempt in reversed(pending["attempts"]):
         puzzle_id = attempt["puzzle_id"]
-        try:
-            puzzle = bank.get_puzzle(puzzle_id)
-        except bank.BankError:
+        if puzzles is not None:
+            puzzle = puzzles.get(puzzle_id)
+            if puzzle is None:
+                continue
+        elif custom.is_custom_id(puzzle_id):
+            # Custom attempts need the pending set id and its server-owned Misaki marker.
             continue
+        else:
+            try:
+                puzzle = bank.get_puzzle(puzzle_id)
+            except bank.BankError:
+                continue
         if counts.get(puzzle_id, 0) >= 2:
             continue
         option_id, order = attempt.get("option_id"), attempt.get("order")
@@ -409,7 +492,7 @@ def _review_reply(review: list[dict]) -> dict:
     details = [summary]
     latest_wrong = next((attempt for attempt in reversed(review) if not attempt["correct"]), None)
     if latest_wrong:
-        detail = latest_wrong["diagnosis"]
+        detail = latest_wrong["reference"] or latest_wrong["diagnosis"]
         if latest_wrong["type"] == "predict_output":
             choice = " · ".join(latest_wrong["choice"].splitlines())
             detail = tr(f"Bạn chọn `{choice}`. ", f"You chose `{choice}`. ") + detail
@@ -426,6 +509,8 @@ def _ai_context(messages: list[dict], context: Optional[dict], review: list[dict
            "rows_levels": sorted(rows_level_ids())}
     if context:
         ctx["learner"] = {"level": context.get("level"), "weak_topics": list(context.get("weak_topics") or [])}
+        if context.get("recent_mistakes"):
+            ctx["learner"]["recent_mistakes"] = True
     if review:
         ctx["puzzle_review"] = review
     return ctx
@@ -475,7 +560,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
             return {**canned, "source": "canned"}
     elif follow_up:
         canned = {"text": tr("Thử thêm một câu cùng chủ đề nhé.", "Try one more puzzle on the same idea."),
-                  "mood": "thinking", "action": validate_action({"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": review_topic})}
+                  "mood": "thinking", "action": validate_action({"type": "make_puzzle", "topic": review_topic, "idea": ""})}
     else:
         canned = _review_reply(review) if wants_review else canned_chat(messages, context)
     if not configured:
@@ -496,3 +581,101 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                        previous_action=previous_action, review_topic=review_topic, voice_language=voice_language)
     reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate, client=client)
     return _respect_rows_unlocks(reply, context.get("rows_completed"))
+
+
+# Each set is checked through the same creator as learner-pasted sentences.
+AUTHORED: dict[str, list[str]] = {
+    "variables": [
+        "Der Hund ist hier.\nDie Katze ist dort.",
+        "Der Mann hat einen Hund.\nDie Frau hat eine Katze.",
+        "Das Kind liest ein Buch.\nDie Frau liest eine Zeitung.",
+    ],
+    "conditions": [
+        "Das Buch liegt auf dem Tisch.\nIch lege das Buch auf den Tisch.",
+        "Der Hund ist im Park.\nIch gehe in den Park.",
+        "Das Buch liegt im Regal.\nIch stelle das Buch in das Regal.",
+    ],
+    "loops": [
+        "Ich trinke Kaffee.\nDu trinkst Tee.",
+        "Ich spiele heute.\nDu spielst heute.",
+        "Wir kommen heute.\nIhr kommt heute.",
+    ],
+    "functions": [
+        "Wir rufen die Oma an.\nIch rufe den Mann an.",
+        "Ich kann nach Hause gehen.\nWir können nach Hause gehen.",
+        "Du rufst die Oma an.\nIhr ruft den Mann an.",
+    ],
+}
+
+
+def _canned_note(topic: str) -> str:
+    name = topic_name(topic)
+    return tr(f"Mình viết sẵn vài câu tiếng Đức về {name} cho bạn. Hãy chú ý quy tắc khi giải nhé!",
+              f"I wrote some German sentences about {name} for you. Look for the grammar pattern as you solve them!")
+
+
+def _mistake_set(puzzle_ids: list[str], level: str, client: Optional[str]) -> Optional[dict]:
+    sentences = []
+    for puzzle_id in puzzle_ids:
+        if custom.is_custom_id(puzzle_id):
+            continue
+        try:
+            sentence = bank.get_puzzle(puzzle_id)["solution_code"]
+        except bank.NotFound:
+            continue
+        try:
+            generated, _, _, sentence = custom_gen.make_puzzles(sentence)
+        except custom_gen.InvalidSource:
+            continue
+        if generated and sentence not in sentences and len("\n".join([*sentences, sentence])) <= 600:
+            sentences.append(sentence)
+    if not sentences:
+        return None
+    try:
+        made = custom.create_set("\n".join(sentences), level, client, from_misaki=True)
+    except custom.CustomError as exc:
+        if exc.status != 422:
+            raise
+        return None
+    return {"set": made, "source": "canned",
+            "note": tr("Mình tạo bộ câu đố này từ những lỗi sai gần đây của bạn. Cùng ôn lại nhé!",
+                       "I built this puzzle set from your recent mistakes. Let's practice them again!")}
+
+
+def make_puzzle(topic: str, idea: str, level: str, client: Optional[str], *,
+                voice_language: Optional[str] = None, from_puzzles: Optional[list[str]] = None) -> dict:
+    """Only create_set can accept a tutor's sentences; its rate limit passes through."""
+    if from_puzzles and (made := _mistake_set(from_puzzles, level, client)):
+        return made
+    if tutor.configured():
+        context = {"topic": topic, "idea": idea, "level": level}
+        if voice_language:
+            context["voice_language"] = voice_language
+        reply = tutor.ask_json("misaki_puzzle", context, {"sentences": "", "note": ""},
+                               partial(validate_puzzle_reply, voice_language=voice_language), client=client)
+        if reply["source"] == "ai":
+            try:
+                made = custom.create_set(reply["sentences"], level, client, from_misaki=True)
+            except custom.CustomError as exc:
+                if exc.status == 429:
+                    raise
+                logger.info("misaki puzzle: AI sentences rejected (%s)", exc.status)
+            else:
+                result = {"set": made, "source": "ai", "note": reply["note"] or _canned_note(topic)}
+                if "speech_text" in reply:
+                    result["speech_text"] = reply["speech_text"]
+                return result
+    candidates = AUTHORED[topic][:]
+    random.shuffle(candidates)
+    last = None
+    for text in candidates:
+        try:
+            return {"set": custom.create_set(text, level, client, from_misaki=True),
+                    "source": "canned", "note": _canned_note(topic)}
+        except custom.CustomError as exc:
+            if exc.status == 429:
+                raise
+            last = exc
+    raise custom.CustomError(
+        tr("Misaki chưa nghĩ ra câu đố nào lúc này. Bạn thử lại sau nhé.",
+           "Misaki couldn't come up with a puzzle right now. Please try again later."), 503) from last

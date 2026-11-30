@@ -77,6 +77,20 @@ def test_template_expressions_and_phrase_tokens():
     assert check_sentence(sentence_tokens("Nach Hause fahre ich mit dem Bus.")).ok
 
 
+def test_position_prepositions_and_case_pair(de_rows):
+    prepositions = {"in", "an", "auf", "über", "unter", "vor", "hinter", "neben", "zwischen"}
+    for typ in bank.TYPES:
+        seen = {pp.get("prep") for row in de_rows
+                if row["topic"] == "conditions" and row["type"] == typ and not row["debug_only"]
+                for pp in row["data"]["goal"].get("pps", [])}
+        assert prepositions <= seen, (typ, prepositions - seen)
+    assert check_sentence(sentence_tokens("Das Buch liegt auf dem Tisch.")).ok
+    assert check_sentence(sentence_tokens("Ich lege das Buch auf den Tisch.")).ok
+    wrong = check_sentence(sentence_tokens("Ich lege das Buch auf dem Tisch."))
+    assert not wrong.ok
+    assert any(issue.group == "wrong_case" for issue in wrong.issues)
+
+
 def test_default_bank_and_environment_override(de_path):
     env = dict(os.environ)
     env.pop("SYNTAX_STACK_DB", None)

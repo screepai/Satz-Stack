@@ -21,8 +21,15 @@ See [the template format](content/templates_de/README.md) for authoring instruct
 
 SYNTAX_STACK_DB selects a German bank. SYNTAX_STACK_LEVELS selects scenes, which must have
 kind: satz. Only d1–d5 ship with the application. All SYNTAX_STACK_* environment names remain stable.
-Ranked and room files retain their names and locations, including the legacy directory fallback from
-SYNTAX_STACK_CUSTOM_DB. The retired sets database is never opened by the application.
+Ranked and room files retain their names and locations, including the directory fallback from
+SYNTAX_STACK_CUSTOM_DB. Custom German sets use that variable for their database (default
+data/custom.sqlite), retain sentences for 30 days, and allow 10 creations per client per hour.
+POST /api/custom/sets accepts {text, level}: one to five German main clauses (one per line or separated by
+full stops, at most 120 characters each and 600 in all), made only of words in the lexicon. The grammar
+checker verifies every generated puzzle and wrong option without code execution or AI; the set also gets a
+Satz Rows scene served as c-<set_id> through the normal /api/rows/levels endpoints. Shared
+GET /api/custom/sets/{set_id}?level=intermediate hides the source text; old Python sets return 404.
+See ../docs/api-contract.md.
 
 The optional tutor uses SYNTAX_STACK_TUTOR_URL and SYNTAX_STACK_TUTOR_TOKEN for n8n, or
 SYNTAX_STACK_GEMINI_API_KEY for the direct provider. Both use the same German prompts and native chat

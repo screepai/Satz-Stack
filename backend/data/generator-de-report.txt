@@ -1,4 +1,4 @@
-﻿Seed 20260516 -> F:\projects\sextax-deutsch\backend\data\puzzles_de.sqlite
+Seed 20260516 -> F:\projects\sextax-deutsch\backend\data\puzzles_de.sqlite
 artikel_bug block 1 tier 1: kept 9 (max 9), dropped 0
 artikel_bug block 2 tier 2: kept 9 (max 9), dropped 0
 artikel_bug block 3 tier 3: kept 5 (max 5), dropped 0
@@ -21,68 +21,145 @@ kasus_bug block 2 tier 2: kept 5 (max 5), dropped 0
 kasus_bug block 3 tier 2: kept 5 (max 5), dropped 0
 kasus_bug block 4 tier 3: kept 8 (max 8), dropped 1
   DROP {"N": "Nachbar"}: distractor passed (wrong_gender): Ich kaufe ein Geschenk für meine Nachbarn.
+kasus_bug block 5 tier 1: kept 4 (max 4), dropped 0
+kasus_bug block 6 tier 2: kept 4 (max 4), dropped 0
+kasus_bug block 7 tier 3: kept 3 (max 3), dropped 0
+kasus_bug block 8 tier 1: kept 4 (max 4), dropped 0
+kasus_bug block 9 tier 2: kept 4 (max 4), dropped 0
+kasus_bug block 10 tier 3: kept 3 (max 3), dropped 0
 kasus_context block 1 tier 1: kept 9 (max 9), dropped 1
   DROP {"N": "Kollege", "X": {"p": "mit", "c": "dat", "vi": "cùng với"}}: distractor passed (akk_for_dat): Ich kaufe ein Geschenk mit meinen Kollegen.
 kasus_context block 2 tier 2: kept 5 (max 5), dropped 0
 kasus_context block 3 tier 2: kept 5 (max 5), dropped 0
 kasus_context block 4 tier 3: kept 5 (max 5), dropped 0
 kasus_context block 5 tier 3: kept 5 (max 5), dropped 0
+kasus_context block 6 tier 1: kept 4 (max 4), dropped 0
+kasus_context block 7 tier 2: kept 4 (max 4), dropped 0
+kasus_context block 8 tier 3: kept 3 (max 3), dropped 0
+kasus_context block 9 tier 1: kept 4 (max 4), dropped 0
+kasus_context block 10 tier 2: kept 4 (max 4), dropped 0
+kasus_context block 11 tier 3: kept 3 (max 3), dropped 0
 kasus_fill block 1 tier 1: kept 4 (max 5), dropped 0
 kasus_fill block 2 tier 1: kept 6 (max 6), dropped 0
 kasus_fill block 3 tier 2: kept 6 (max 6), dropped 0
 kasus_fill block 4 tier 2: kept 6 (max 6), dropped 1
   DROP {"N": "Zimmer"}: distractor passed (wrong_gender): Ich gehe in die Zimmer.
 kasus_fill block 5 tier 3: kept 9 (max 9), dropped 0
+kasus_fill block 6 tier 1: kept 4 (max 4), dropped 0
+kasus_fill block 7 tier 2: kept 4 (max 4), dropped 0
+kasus_fill block 8 tier 3: kept 3 (max 3), dropped 0
+kasus_fill block 9 tier 1: kept 4 (max 4), dropped 0
+kasus_fill block 10 tier 2: kept 4 (max 4), dropped 0
+kasus_fill block 11 tier 3: kept 3 (max 3), dropped 0
 kasus_parsons block 1 tier 1: kept 9 (max 9), dropped 0
 kasus_parsons block 2 tier 2: kept 9 (max 9), dropped 0
 kasus_parsons block 3 tier 3: kept 9 (max 9), dropped 0
+kasus_parsons block 4 tier 1: kept 4 (max 4), dropped 0
+kasus_parsons block 5 tier 2: kept 4 (max 4), dropped 0
+kasus_parsons block 6 tier 3: kept 3 (max 3), dropped 0
+kasus_parsons block 7 tier 1: kept 4 (max 4), dropped 0
+kasus_parsons block 8 tier 2: kept 4 (max 4), dropped 0
+kasus_parsons block 9 tier 3: kept 3 (max 3), dropped 0
 satzbau_bug block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_bug block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_bug block 3 tier 3: kept 9 (max 9), dropped 0
+satzbau_bug block 4 tier 1: kept 6 (max 6), dropped 0
+satzbau_bug block 5 tier 1: kept 6 (max 6), dropped 0
+satzbau_bug block 6 tier 2: kept 12 (max 12), dropped 0
+satzbau_bug block 7 tier 2: kept 12 (max 12), dropped 0
+satzbau_bug block 8 tier 3: kept 12 (max 12), dropped 0
+satzbau_bug block 9 tier 3: kept 12 (max 12), dropped 0
+satzbau_bug block 10 tier 1: kept 16 (max 16), dropped 0
+satzbau_bug block 11 tier 1: kept 16 (max 16), dropped 0
+satzbau_bug block 12 tier 2: kept 12 (max 12), dropped 0
+satzbau_bug block 13 tier 2: kept 12 (max 12), dropped 0
+satzbau_bug block 14 tier 3: kept 16 (max 16), dropped 0
 satzbau_context block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_context block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_context block 3 tier 3: kept 9 (max 9), dropped 0
+satzbau_context block 4 tier 1: kept 6 (max 6), dropped 0
+satzbau_context block 5 tier 2: kept 12 (max 12), dropped 0
+satzbau_context block 6 tier 3: kept 12 (max 12), dropped 0
+satzbau_context block 7 tier 1: kept 16 (max 16), dropped 0
+satzbau_context block 8 tier 2: kept 12 (max 12), dropped 0
+satzbau_context block 9 tier 2: kept 12 (max 12), dropped 0
+satzbau_context block 10 tier 3: kept 16 (max 16), dropped 0
 satzbau_fill block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_fill block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_fill block 3 tier 3: kept 9 (max 9), dropped 0
+satzbau_fill block 4 tier 1: kept 6 (max 6), dropped 0
+satzbau_fill block 5 tier 1: kept 6 (max 6), dropped 0
+satzbau_fill block 6 tier 2: kept 12 (max 12), dropped 0
+satzbau_fill block 7 tier 2: kept 12 (max 12), dropped 0
+satzbau_fill block 8 tier 3: kept 12 (max 12), dropped 0
+satzbau_fill block 9 tier 3: kept 12 (max 12), dropped 0
+satzbau_fill block 10 tier 1: kept 16 (max 16), dropped 0
+satzbau_fill block 11 tier 2: kept 12 (max 12), dropped 0
+satzbau_fill block 12 tier 2: kept 12 (max 12), dropped 0
+satzbau_fill block 13 tier 3: kept 16 (max 16), dropped 0
 satzbau_parsons block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_parsons block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_parsons block 3 tier 3: kept 9 (max 9), dropped 0
+satzbau_parsons block 4 tier 1: kept 6 (max 6), dropped 0
+satzbau_parsons block 5 tier 2: kept 12 (max 12), dropped 0
+satzbau_parsons block 6 tier 3: kept 12 (max 12), dropped 0
+satzbau_parsons block 7 tier 1: kept 16 (max 16), dropped 0
+satzbau_parsons block 8 tier 2: kept 12 (max 12), dropped 0
+satzbau_parsons block 9 tier 2: kept 12 (max 12), dropped 0
+satzbau_parsons block 10 tier 3: kept 16 (max 16), dropped 0
 verben_bug block 1 tier 1: kept 10 (max 10), dropped 0
 verben_bug block 2 tier 2: kept 10 (max 10), dropped 0
 verben_bug block 3 tier 3: kept 10 (max 10), dropped 0
+verben_bug block 4 tier 1: kept 6 (max 6), dropped 0
+verben_bug block 5 tier 1: kept 6 (max 6), dropped 0
+verben_bug block 6 tier 2: kept 12 (max 12), dropped 0
+verben_bug block 7 tier 2: kept 12 (max 12), dropped 0
+verben_bug block 8 tier 3: kept 12 (max 12), dropped 0
+verben_bug block 9 tier 3: kept 12 (max 12), dropped 0
 verben_context block 1 tier 1: kept 9 (max 9), dropped 0
 verben_context block 2 tier 2: kept 9 (max 9), dropped 1
   DROP {"N": "Junge", "X": {"v": "danken", "c": "dat"}, "V": "danken", "O": "akk"}: distractor passed (akk_for_dat): Ich danke den Jungen.
 verben_context block 3 tier 3: kept 9 (max 9), dropped 2
   DROP {"R": "Nachbar", "T": "Brief", "X": {"v": "geben", "vi": "đưa"}, "V": "geben"}: distractor passed (akk_for_dat): Ich gebe den Nachbarn einen Brief.
   DROP {"R": "Nachbar", "T": "Handy", "X": {"v": "schenken", "vi": "tặng"}, "V": "schenken"}: distractor passed (akk_for_dat): Ich schenke den Nachbarn ein Handy.
+verben_context block 4 tier 1: kept 6 (max 6), dropped 0
+verben_context block 5 tier 2: kept 12 (max 12), dropped 0
+verben_context block 6 tier 3: kept 12 (max 12), dropped 0
 verben_fill block 1 tier 1: kept 10 (max 10), dropped 0
 verben_fill block 2 tier 2: kept 10 (max 10), dropped 0
 verben_fill block 3 tier 3: kept 6 (max 6), dropped 0
 verben_fill block 4 tier 3: kept 6 (max 6), dropped 0
+verben_fill block 5 tier 1: kept 6 (max 6), dropped 0
+verben_fill block 6 tier 1: kept 6 (max 6), dropped 0
+verben_fill block 7 tier 2: kept 12 (max 12), dropped 0
+verben_fill block 8 tier 2: kept 12 (max 12), dropped 0
+verben_fill block 9 tier 3: kept 12 (max 12), dropped 0
+verben_fill block 10 tier 3: kept 12 (max 12), dropped 0
 verben_parsons block 1 tier 1: kept 9 (max 9), dropped 0
 verben_parsons block 2 tier 2: kept 9 (max 9), dropped 0
 verben_parsons block 3 tier 3: kept 9 (max 9), dropped 0
+verben_parsons block 4 tier 1: kept 6 (max 6), dropped 0
+verben_parsons block 5 tier 2: kept 12 (max 12), dropped 0
+verben_parsons block 6 tier 3: kept 12 (max 12), dropped 0
 TEMPLATE artikel_bug: kept 28, dropped 0
 TEMPLATE artikel_context: kept 27, dropped 0
 TEMPLATE artikel_fill: kept 32, dropped 2
 TEMPLATE artikel_parsons: kept 24, dropped 0
-TEMPLATE kasus_bug: kept 26, dropped 1
-TEMPLATE kasus_context: kept 29, dropped 1
-TEMPLATE kasus_fill: kept 31, dropped 1
-TEMPLATE kasus_parsons: kept 27, dropped 0
-TEMPLATE satzbau_bug: kept 27, dropped 0
-TEMPLATE satzbau_context: kept 27, dropped 0
-TEMPLATE satzbau_fill: kept 27, dropped 0
-TEMPLATE satzbau_parsons: kept 27, dropped 0
-TEMPLATE verben_bug: kept 30, dropped 0
-TEMPLATE verben_context: kept 27, dropped 3
-TEMPLATE verben_fill: kept 32, dropped 0
-TEMPLATE verben_parsons: kept 27, dropped 0
+TEMPLATE kasus_bug: kept 48, dropped 1
+TEMPLATE kasus_context: kept 51, dropped 1
+TEMPLATE kasus_fill: kept 53, dropped 1
+TEMPLATE kasus_parsons: kept 49, dropped 0
+TEMPLATE satzbau_bug: kept 159, dropped 0
+TEMPLATE satzbau_context: kept 113, dropped 0
+TEMPLATE satzbau_fill: kept 143, dropped 0
+TEMPLATE satzbau_parsons: kept 113, dropped 0
+TEMPLATE verben_bug: kept 90, dropped 0
+TEMPLATE verben_context: kept 57, dropped 3
+TEMPLATE verben_fill: kept 92, dropped 0
+TEMPLATE verben_parsons: kept 57, dropped 0
 CELL variables: tier 1=36, tier 2=37, tier 3=38
-CELL conditions: tier 1=36, tier 2=41, tier 3=36
-CELL loops: tier 1=38, tier 2=38, tier 3=40
-CELL functions: tier 1=36, tier 2=36, tier 3=36
-Total: 448 puzzles + 122 debug-only forms
+CELL conditions: tier 1=68, tier 2=73, tier 3=60
+CELL loops: tier 1=74, tier 2=110, tier 3=112
+CELL functions: tier 1=152, tier 2=204, tier 3=172
+Total: 1136 puzzles + 320 debug-only forms
 Coverage OK.

@@ -20,6 +20,7 @@ class Noun:
     oblique: str | None = None
     mass: bool = False
     vi: str = ""
+    en: str = ""
 
     @property
     def dative_plural(self) -> str | None:
@@ -42,6 +43,7 @@ class Lexicon:
     contractions: dict[str, dict]
     phrases: dict[str, dict]
     adverbs: dict[str, dict]
+    conjunctions: dict[str, dict]
     noun_forms: dict[str, tuple[tuple[Noun, str], ...]]
     verb_forms: dict[str, tuple[str, ...]]
 
@@ -93,6 +95,13 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     contractions = _entries(words, "contractions", "words.yaml", "form")
     phrases = _entries(words, "phrases", "words.yaml", "form")
     adverbs = _entries(words, "adverbs", "words.yaml")
+    conjunctions = _entries(words, "conjunctions", "words.yaml")
+    for lemma, row in conjunctions.items():
+        loc = f"words.yaml.conjunctions: {lemma}"
+        _require(lemma in ("weil", "dass"), loc, "unsupported subordinating conjunction")
+        for gloss in ("vi", "en"):
+            _require(_text(row.get(gloss)), loc, f"{gloss} must be a non-empty string")
+    _require(set(conjunctions) == {"weil", "dass"}, "words.yaml", "conjunctions must contain weil and dass")
     nouns = {}
     for lemma, row in raw_nouns.items():
         loc = f"nouns.yaml: {lemma}"
@@ -106,7 +115,7 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                          f"{field} must be a capitalised string")
         _require("oblique" not in row or _text(row["oblique"]), loc, "oblique must be a string")
         _require("mass" not in row or type(row["mass"]) is bool, loc, "mass must be boolean")
-        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""))
+        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""))
 
     for lemma, row in preps.items():
         _require(row.get("case") in ("akk", "dat", "wechsel"), f"words.yaml: {lemma}",
@@ -135,7 +144,19 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                  loc, "present must contain exactly six non-empty forms")
         for flag in ("modal", "motion"):
             _require(flag not in row or type(row[flag]) is bool, loc, f"{flag} must be boolean")
+        _require("participle" in row and "aux" in row, loc, "participle and aux are required")
+        if row.get("modal"):
+            _require(row["participle"] is None and row["aux"] is None, loc,
+                     "modal participle and aux must be null")
+        else:
+            _require(_text(row["participle"]) and len(row["participle"].split()) == 1, loc,
+                     "participle must be a non-empty single word")
+            _require(row["aux"] in ("haben", "sein"), loc, "aux must be haben or sein")
+            _require(not row.get("reflexive") or row["aux"] == "haben", loc,
+                     "reflexive aux must be haben")
         _require("particle" not in row or _text(row["particle"]), loc, "particle must be a string")
+        _require("clause" not in row or (row["clause"] == "dass" and not row.get("modal")), loc,
+                 "clause must be dass, and a modal verb cannot take it")
         _require("reflexive" not in row or row["reflexive"] in ("akk", "dat"), loc,
                  "reflexive must be akk or dat")
         _require(isinstance(row.get("frames"), list), loc, "frames must be a list")
@@ -177,6 +198,6 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
         for form in dict.fromkeys([lemma, *row["present"]]):
             verb_forms.setdefault(form.casefold(), []).append(lemma)
     return Lexicon(nouns, verbs, preps, roles, contractions,
-                   {form.casefold(): row for form, row in phrases.items()}, adverbs,
+                   {form.casefold(): row for form, row in phrases.items()}, adverbs, conjunctions,
                    {k: tuple(v) for k, v in noun_forms.items()},
                    {k: tuple(v) for k, v in verb_forms.items()})

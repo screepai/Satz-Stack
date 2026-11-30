@@ -22,7 +22,7 @@ blocks:
     where:
       - "W != cap(art('def', N, 'nom'))"
     prompt: "Một từ trong câu sai. Tìm và sửa nó. ({N.lemma} = {N.vi})"
-    prompt_en: "One word in the sentence is wrong. Find it and fix it. ({N.lemma} = {N.vi})"
+    prompt_en: "One word in the sentence is wrong. Find it and fix it. ({N.lemma} = {N.en})"
     sentence: "[{W}] {N.lemma} ist hier."
     fix: "{cap(art('def', N, 'nom'))}"
     goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}

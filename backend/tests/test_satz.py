@@ -162,7 +162,8 @@ def test_empty_and_first_failure(client):
 def test_removed_features_have_no_routes(client,lang):
     from app.main import app
     paths={route.path for route in app.routes}
-    assert not {"/api/rows/levels/{level_id}/twist","/api/rows/levels/{level_id}/teach-back","/api/rows/levels/{level_id}/explain-prediction","/api/misaki/puzzle","/api/custom/sets","/api/custom/sets/{set_id}"} & paths
+    assert not {"/api/rows/levels/{level_id}/twist","/api/rows/levels/{level_id}/teach-back","/api/rows/levels/{level_id}/explain-prediction"} & paths
+    assert "/api/misaki/puzzle" in paths
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
@@ -190,6 +191,13 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Ich lerne , weil ich habe keine Zeit", None, "sub_verb_position"),
+    ("Ich lerne weil ich keine Zeit habe", None, "missing_comma"),
+    ("Ich lerne , dass er arbeitet", None, "dass_needs_verb"),
+    ("Ich lerne , weil ich früh stehe auf", None, "split_particle_in_sub"),
+    ("Ich habe nach Berlin gefahren", None, "wrong_auxiliary"),
+    ("Ich habe gegessen Pizza", None, "participle_position"),
+    ("Ich habe Pizza essen", None, "participle_form"),
     ("Ich warte den Bus", None, "preposition"),
     ("Ich lese Buch", None, "article"),
     ("Ich freue auf das Wochenende", None, "reflexive"),
@@ -251,6 +259,10 @@ def test_load_validation(invalid):
         lv["tokens"].append(deepcopy(lv["tokens"][0]))
     elif invalid == "missing_practice":
         del lv["practice"]
+        R._prepare(lv)
+        with pytest.raises(R.RowsError):
+            R.practice_rows(lv)
+        return
     else:
         lv["practice"][invalid] = "missing"
     with pytest.raises(ValueError):

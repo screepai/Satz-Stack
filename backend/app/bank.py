@@ -120,6 +120,8 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
         "lines": None, "options": None,
         "lang": "de",
     }
+    if "sentence" in row:
+        out["sentence"] = row["sentence"]
     if typ in ("fill_blank", "predict_output"):
         out["options"] = _public_options(data["options"], row["id"], level)
     elif typ == "parsons":

@@ -15,36 +15,52 @@
 #         {role: direction}        wohin? a two-way preposition with the accusative, or zu / nach + Dat.
 # Frame slots are allowed, not required: "Ich warte." is a correct sentence. Whether a slot must be
 # filled comes from the level's goal, not from the lexicon.
+# Goethe A1-A2 vocabulary added later: headwords from the Goethe-Institut word lists; grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0); glosses and frames written for this game.
 verbs:
   - lemma: sein
     vi: "thì, là, ở"
+    en: "to be"
     present: [bin, bist, ist, sind, seid, sind]
+    participle: gewesen
+    aux: sein
     frames:
       - {pps: [{role: place}]}
 
   - lemma: haben
     vi: "có"
+    en: "to have"
     present: [habe, hast, hat, haben, habt, haben]
+    participle: gehabt
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: gehen
     vi: "đi (bộ)"
+    en: "to go, to walk"
     present: [gehe, gehst, geht, gehen, geht, gehen]
+    participle: gegangen
+    aux: sein
     motion: true
     frames:
       - {pps: [{role: direction}]}
 
   - lemma: fahren
     vi: "đi (bằng xe), lái xe"
+    en: "to drive, to travel"
     present: [fahre, fährst, fährt, fahren, fahrt, fahren]
+    participle: gefahren
+    aux: sein
     motion: true
     frames:
       - {pps: [{role: direction}]}
 
   - lemma: kommen
     vi: "đến"
+    en: "to come"
     present: [komme, kommst, kommt, kommen, kommt, kommen]
+    participle: gekommen
+    aux: sein
     motion: true
     frames:
       - {pps: [{role: direction}]}
@@ -52,188 +68,283 @@ verbs:
 
   - lemma: wohnen
     vi: "sống, ở"
+    en: "to live (reside)"
     present: [wohne, wohnst, wohnt, wohnen, wohnt, wohnen]
+    participle: gewohnt
+    aux: haben
     frames:
       - {pps: [{role: place}]}
 
   - lemma: arbeiten
     vi: "làm việc"
+    en: "to work"
     present: [arbeite, arbeitest, arbeitet, arbeiten, arbeitet, arbeiten]
+    participle: gearbeitet
+    aux: haben
     frames:
       - {pps: [{role: place}]}
 
   - lemma: liegen
     vi: "nằm (ở đâu)"
+    en: "to lie, to be lying"
     present: [liege, liegst, liegt, liegen, liegt, liegen]
+    participle: gelegen
+    aux: haben
     frames:
       - {pps: [{role: place}]}
 
   - lemma: stehen
     vi: "đứng (ở đâu)"
+    en: "to stand, to be standing"
     present: [stehe, stehst, steht, stehen, steht, stehen]
+    participle: gestanden
+    aux: haben
     frames:
       - {pps: [{role: place}]}
 
   - lemma: legen
     vi: "đặt nằm (vào đâu)"
+    en: "to put (lying)"
     present: [lege, legst, legt, legen, legt, legen]
+    participle: gelegt
+    aux: haben
     frames:
       - {obj: akk, pps: [{role: direction}]}
 
   - lemma: stellen
     vi: "đặt đứng (vào đâu)"
+    en: "to put (upright)"
     present: [stelle, stellst, stellt, stellen, stellt, stellen]
+    participle: gestellt
+    aux: haben
     frames:
       - {obj: akk, pps: [{role: direction}]}
 
   - lemma: warten
     vi: "chờ, đợi"
+    en: "to wait"
     present: [warte, wartest, wartet, warten, wartet, warten]
+    participle: gewartet
+    aux: haben
     frames:
       - {pps: [{prep: auf, case: akk}]}
 
   - lemma: denken
     vi: "nghĩ"
+    en: "to think"
     present: [denke, denkst, denkt, denken, denkt, denken]
+    participle: gedacht
+    aux: haben
+    clause: dass
     frames:
       - {pps: [{prep: an, case: akk}]}
 
   - lemma: sprechen
     vi: "nói chuyện"
+    en: "to speak"
     present: [spreche, sprichst, spricht, sprechen, sprecht, sprechen]
+    participle: gesprochen
+    aux: haben
     frames:
       - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
 
   - lemma: helfen
     vi: "giúp đỡ"
+    en: "to help"
     present: [helfe, hilfst, hilft, helfen, helft, helfen]
+    participle: geholfen
+    aux: haben
     frames:
       - {obj: dat}
 
   - lemma: danken
     vi: "cảm ơn"
+    en: "to thank"
     present: [danke, dankst, dankt, danken, dankt, danken]
+    participle: gedankt
+    aux: haben
     frames:
       - {obj: dat, pps: [{prep: für, case: akk}]}
 
   - lemma: gefallen
     vi: "làm (ai) thích"
+    en: "to please, to be liked by"
     present: [gefalle, gefällst, gefällt, gefallen, gefallt, gefallen]
+    participle: gefallen
+    aux: haben
     frames:
       - {obj: dat}
 
   - lemma: gehören
     vi: "thuộc về"
+    en: "to belong to"
     present: [gehöre, gehörst, gehört, gehören, gehört, gehören]
+    participle: gehört
+    aux: haben
     frames:
       - {obj: dat}
 
   - lemma: antworten
     vi: "trả lời"
+    en: "to answer"
     present: [antworte, antwortest, antwortet, antworten, antwortet, antworten]
+    participle: geantwortet
+    aux: haben
     frames:
       - {obj: dat, pps: [{prep: auf, case: akk}]}
 
   - lemma: fragen
     vi: "hỏi"
+    en: "to ask"
     present: [frage, fragst, fragt, fragen, fragt, fragen]
+    participle: gefragt
+    aux: haben
     frames:
       - {obj: akk, pps: [{prep: nach, case: dat}]}
 
   - lemma: geben
     vi: "đưa, cho"
+    en: "to give"
     present: [gebe, gibst, gibt, geben, gebt, geben]
+    participle: gegeben
+    aux: haben
     frames:
       - {obj: dat, obj2: akk}
 
   - lemma: schenken
     vi: "tặng"
+    en: "to give (as a gift)"
     present: [schenke, schenkst, schenkt, schenken, schenkt, schenken]
+    participle: geschenkt
+    aux: haben
     frames:
       - {obj: dat, obj2: akk}
 
   - lemma: zeigen
     vi: "chỉ, cho xem"
+    en: "to show"
     present: [zeige, zeigst, zeigt, zeigen, zeigt, zeigen]
+    participle: gezeigt
+    aux: haben
     frames:
       - {obj: dat, obj2: akk}
 
   - lemma: schreiben
     vi: "viết"
+    en: "to write"
     present: [schreibe, schreibst, schreibt, schreiben, schreibt, schreiben]
+    participle: geschrieben
+    aux: haben
     frames:
       - {obj: dat, obj2: akk}
       - {obj: akk, pps: [{prep: an, case: akk}]}
 
   - lemma: lesen
     vi: "đọc"
+    en: "to read"
     present: [lese, liest, liest, lesen, lest, lesen]
+    participle: gelesen
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: sehen
     vi: "nhìn thấy, xem"
+    en: "to see"
     present: [sehe, siehst, sieht, sehen, seht, sehen]
+    participle: gesehen
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: essen
     vi: "ăn"
+    en: "to eat"
     present: [esse, isst, isst, essen, esst, essen]
+    participle: gegessen
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: trinken
     vi: "uống"
+    en: "to drink"
     present: [trinke, trinkst, trinkt, trinken, trinkt, trinken]
+    participle: getrunken
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: kaufen
     vi: "mua"
+    en: "to buy"
     present: [kaufe, kaufst, kauft, kaufen, kauft, kaufen]
+    participle: gekauft
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: brauchen
     vi: "cần"
+    en: "to need"
     present: [brauche, brauchst, braucht, brauchen, braucht, brauchen]
+    participle: gebraucht
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: suchen
     vi: "tìm"
+    en: "to look for"
     present: [suche, suchst, sucht, suchen, sucht, suchen]
+    participle: gesucht
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: finden
     vi: "tìm thấy"
+    en: "to find"
     present: [finde, findest, findet, finden, findet, finden]
+    participle: gefunden
+    aux: haben
+    clause: dass
     frames:
       - {obj: akk}
 
   - lemma: besuchen
     vi: "thăm"
+    en: "to visit"
     present: [besuche, besuchst, besucht, besuchen, besucht, besuchen]
+    participle: besucht
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: lernen
     vi: "học"
+    en: "to learn"
     present: [lerne, lernst, lernt, lernen, lernt, lernen]
+    participle: gelernt
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: spielen
     vi: "chơi"
+    en: "to play"
     present: [spiele, spielst, spielt, spielen, spielt, spielen]
+    participle: gespielt
+    aux: haben
     frames:
       - {obj: akk}
 
   - lemma: freuen
     vi: "vui mừng (sich freuen)"
+    en: "to be happy"
     present: [freue, freust, freut, freuen, freut, freuen]
+    participle: gefreut
+    aux: haben
     reflexive: akk
     frames:
       - {pps: [{prep: auf, case: akk}]}   # something coming up: Ich freue mich auf das Wochenende.
@@ -241,7 +352,10 @@ verbs:
 
   - lemma: interessieren
     vi: "quan tâm (sich interessieren)"
+    en: "to be interested"
     present: [interessiere, interessierst, interessiert, interessieren, interessiert, interessieren]
+    participle: interessiert
+    aux: haben
     reflexive: akk
     frames:
       - {pps: [{prep: für, case: akk}]}
@@ -249,28 +363,40 @@ verbs:
   # separable verbs
   - lemma: anrufen
     vi: "gọi điện"
+    en: "to call, to phone"
     present: [rufe, rufst, ruft, rufen, ruft, rufen]
+    participle: angerufen
+    aux: haben
     particle: an
     frames:
       - {obj: akk}
 
   - lemma: einkaufen
     vi: "đi mua sắm"
+    en: "to shop"
     present: [kaufe, kaufst, kauft, kaufen, kauft, kaufen]
+    participle: eingekauft
+    aux: haben
     particle: ein
     frames:
       - {}
 
   - lemma: aufstehen
     vi: "thức dậy"
+    en: "to get up"
     present: [stehe, stehst, steht, stehen, steht, stehen]
+    participle: aufgestanden
+    aux: sein
     particle: auf
     frames:
       - {}
 
   - lemma: mitkommen
     vi: "đi cùng"
+    en: "to come along"
     present: [komme, kommst, kommt, kommen, kommt, kommen]
+    participle: mitgekommen
+    aux: sein
     particle: mit
     motion: true
     frames:
@@ -278,7 +404,10 @@ verbs:
 
   - lemma: fernsehen
     vi: "xem ti vi"
+    en: "to watch TV"
     present: [sehe, siehst, sieht, sehen, seht, sehen]
+    participle: ferngesehen
+    aux: haben
     particle: fern
     frames:
       - {}
@@ -287,38 +416,2205 @@ verbs:
   # the modal stands without an infinitive (Ich möchte einen Kaffee).
   - lemma: können
     vi: "có thể"
+    en: "can, to be able to"
     present: [kann, kannst, kann, können, könnt, können]
+    participle: null
+    aux: null
     modal: true
     frames: []
 
   - lemma: müssen
     vi: "phải"
+    en: "must, to have to"
     present: [muss, musst, muss, müssen, müsst, müssen]
+    participle: null
+    aux: null
     modal: true
     frames: []
 
   - lemma: wollen
     vi: "muốn"
+    en: "to want to"
     present: [will, willst, will, wollen, wollt, wollen]
+    participle: null
+    aux: null
     modal: true
     frames:
       - {obj: akk}
 
   - lemma: möchten
     vi: "muốn (lịch sự)"
+    en: "would like to"
     present: [möchte, möchtest, möchte, möchten, möchtet, möchten]
+    participle: null
+    aux: null
     modal: true
     frames:
       - {obj: akk}
 
   - lemma: dürfen
     vi: "được phép"
+    en: "may, to be allowed to"
     present: [darf, darfst, darf, dürfen, dürft, dürfen]
+    participle: null
+    aux: null
     modal: true
     frames: []
 
   - lemma: sollen
     vi: "nên"
+    en: "should, to be supposed to"
     present: [soll, sollst, soll, sollen, sollt, sollen]
+    participle: null
+    aux: null
     modal: true
     frames: []
+
+  - lemma: sitzen
+    vi: "ngồi (ở đâu)"
+    en: "to be sitting"
+    present: [sitze, sitzt, sitzt, sitzen, sitzt, sitzen]
+    participle: gesessen
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: setzen
+    vi: "đặt ngồi (vào đâu)"
+    en: "to sit down"
+    present: [setze, setzt, setzt, setzen, setzt, setzen]
+    participle: gesetzt
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{role: direction}]}
+
+  # food, daily life and travel verbs
+
+  - lemma: kochen
+    vi: "nấu ăn"
+    en: "to cook"
+    present: [koche, kochst, kocht, kochen, kocht, kochen]
+    participle: gekocht
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: machen
+    vi: "làm"
+    en: "to do, to make"
+    present: [mache, machst, macht, machen, macht, machen]
+    participle: gemacht
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: hören
+    vi: "nghe"
+    en: "to hear, to listen"
+    present: [höre, hörst, hört, hören, hört, hören]
+    participle: gehört
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: singen
+    vi: "hát"
+    en: "to sing"
+    present: [singe, singst, singt, singen, singt, singen]
+    participle: gesungen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: kennen
+    vi: "biết, quen (ai đó)"
+    en: "to know (a person)"
+    present: [kenne, kennst, kennt, kennen, kennt, kennen]
+    participle: gekannt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: lieben
+    vi: "yêu"
+    en: "to love"
+    present: [liebe, liebst, liebt, lieben, liebt, lieben]
+    participle: geliebt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bezahlen
+    vi: "trả tiền"
+    en: "to pay"
+    present: [bezahle, bezahlst, bezahlt, bezahlen, bezahlt, bezahlen]
+    participle: bezahlt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: verstehen
+    vi: "hiểu"
+    en: "to understand"
+    present: [verstehe, verstehst, versteht, verstehen, versteht, verstehen]
+    participle: verstanden
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: öffnen
+    vi: "mở"
+    en: "to open"
+    present: [öffne, öffnest, öffnet, öffnen, öffnet, öffnen]
+    participle: geöffnet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: nehmen
+    vi: "lấy, cầm"
+    en: "to take"
+    present: [nehme, nimmst, nimmt, nehmen, nehmt, nehmen]
+    participle: genommen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: treffen
+    vi: "gặp"
+    en: "to meet"
+    present: [treffe, triffst, trifft, treffen, trefft, treffen]
+    participle: getroffen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: mögen
+    vi: "thích"
+    en: "to like"
+    present: [mag, magst, mag, mögen, mögt, mögen]
+    participle: null
+    aux: null
+    modal: true
+    frames:
+      - {obj: akk}
+
+  - lemma: bringen
+    vi: "mang đến"
+    en: "to bring"
+    present: [bringe, bringst, bringt, bringen, bringt, bringen]
+    participle: gebracht
+    aux: haben
+    frames:
+      - {obj: akk}
+      - {obj: dat, obj2: akk}
+
+  - lemma: schlafen
+    vi: "ngủ"
+    en: "to sleep"
+    present: [schlafe, schläfst, schläft, schlafen, schlaft, schlafen]
+    participle: geschlafen
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: bleiben
+    vi: "ở lại"
+    en: "to stay"
+    present: [bleibe, bleibst, bleibt, bleiben, bleibt, bleiben]
+    participle: geblieben
+    aux: sein
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: schwimmen
+    vi: "bơi"
+    en: "to swim"
+    present: [schwimme, schwimmst, schwimmt, schwimmen, schwimmt, schwimmen]
+    participle: geschwommen
+    aux: sein
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: tanzen
+    vi: "nhảy múa"
+    en: "to dance"
+    present: [tanze, tanzt, tanzt, tanzen, tanzt, tanzen]
+    participle: getanzt
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: laufen
+    vi: "chạy"
+    en: "to run"
+    present: [laufe, läufst, läuft, laufen, lauft, laufen]
+    participle: gelaufen
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: fliegen
+    vi: "bay"
+    en: "to fly"
+    present: [fliege, fliegst, fliegt, fliegen, fliegt, fliegen]
+    participle: geflogen
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: reisen
+    vi: "đi du lịch"
+    en: "to travel"
+    present: [reise, reist, reist, reisen, reist, reisen]
+    participle: gereist
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: einladen
+    vi: "mời"
+    en: "to invite"
+    present: [lade, lädst, lädt, laden, ladet, laden]
+    participle: eingeladen
+    aux: haben
+    particle: ein
+    frames:
+      - {obj: akk}
+
+  - lemma: aufräumen
+    vi: "dọn dẹp"
+    en: "to tidy up"
+    present: [räume, räumst, räumt, räumen, räumt, räumen]
+    participle: aufgeräumt
+    aux: haben
+    particle: auf
+    frames:
+      - {obj: akk}
+
+  - lemma: mitbringen
+    vi: "mang theo"
+    en: "to bring along"
+    present: [bringe, bringst, bringt, bringen, bringt, bringen]
+    participle: mitgebracht
+    aux: haben
+    particle: mit
+    frames:
+      - {obj: akk}
+
+  # Goethe A1–A2 core vocabulary (grammar facts: English Wiktionary via kaikki.org, CC BY-SA 4.0; glosses and frames written for this game)
+  - lemma: abfahren
+    vi: "khởi hành, xe chạy đi"
+    en: "to depart, to leave"
+    present: [fahre, fährst, fährt, fahren, fahrt, fahren]
+    participle: abgefahren
+    aux: sein
+    particle: ab
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: abfliegen
+    vi: "cất cánh, bay đi"
+    en: "to take off"
+    present: [fliege, fliegst, fliegt, fliegen, fliegt, fliegen]
+    participle: abgeflogen
+    aux: sein
+    particle: ab
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: abgeben
+    vi: "nộp, giao"
+    en: "to hand in, to give"
+    present: [gebe, gibst, gibt, geben, gebt, geben]
+    participle: abgegeben
+    aux: haben
+    particle: ab
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: abholen
+    vi: "đón, đến lấy"
+    en: "to collect, to pick up"
+    present: [hole, holst, holt, holen, holt, holen]
+    participle: abgeholt
+    aux: haben
+    particle: ab
+    frames:
+      - {obj: akk}
+
+  - lemma: abschließen
+    vi: "khóa, hoàn thành"
+    en: "to lock, to conclude"
+    present: [schließe, schließt, schließt, schließen, schließt, schließen]
+    participle: abgeschlossen
+    aux: haben
+    particle: ab
+    frames:
+      - {obj: akk}
+
+  - lemma: anbieten
+    vi: "mời, đề nghị"
+    en: "to offer, to provide"
+    present: [biete, bietest, bietet, bieten, bietet, bieten]
+    participle: angeboten
+    aux: haben
+    particle: an
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: anfangen
+    vi: "bắt đầu"
+    en: "to begin"
+    present: [fange, fängst, fängt, fangen, fangt, fangen]
+    participle: angefangen
+    aux: haben
+    particle: an
+    frames:
+      - {obj: akk}
+      - {pps: [{prep: mit, case: dat}]}
+
+  - lemma: anklicken
+    vi: "nhấp vào"
+    en: "to click on"
+    present: [klicke, klickst, klickt, klicken, klickt, klicken]
+    participle: angeklickt
+    aux: haben
+    particle: an
+    frames:
+      - {obj: akk}
+
+  - lemma: ankommen
+    vi: "đến nơi"
+    en: "to arrive"
+    present: [komme, kommst, kommt, kommen, kommt, kommen]
+    participle: angekommen
+    aux: sein
+    particle: an
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: ankreuzen
+    vi: "đánh dấu chọn"
+    en: "to tick, to mark"
+    present: [kreuze, kreuzt, kreuzt, kreuzen, kreuzt, kreuzen]
+    participle: angekreuzt
+    aux: haben
+    particle: an
+    frames:
+      - {obj: akk}
+
+  - lemma: anmachen
+    vi: "bật"
+    en: "to turn on"
+    present: [mache, machst, macht, machen, macht, machen]
+    participle: angemacht
+    aux: haben
+    particle: an
+    frames:
+      - {obj: akk}
+
+  - lemma: anmelden
+    vi: "đăng ký"
+    en: "to register, to sign up"
+    present: [melde, meldest, meldet, melden, meldet, melden]
+    participle: angemeldet
+    aux: haben
+    particle: an
+    frames:
+      - {obj: akk, pps: [{prep: bei, case: dat}]}
+
+  - lemma: ansehen
+    vi: "xem, nhìn"
+    en: "to look at, to watch"
+    present: [sehe, siehst, sieht, sehen, seht, sehen]
+    participle: angesehen
+    aux: haben
+    particle: an
+    frames:
+      - {obj: akk}
+
+  - lemma: anziehen
+    vi: "mặc (quần áo)"
+    en: "to put on (clothes)"
+    present: [ziehe, ziehst, zieht, ziehen, zieht, ziehen]
+    participle: angezogen
+    aux: haben
+    particle: an
+    frames:
+      - {obj: akk}
+
+  - lemma: aufhören
+    vi: "dừng, thôi"
+    en: "to stop, to quit"
+    present: [höre, hörst, hört, hören, hört, hören]
+    participle: aufgehört
+    aux: haben
+    particle: auf
+    frames:
+      - {pps: [{prep: mit, case: dat}]}
+
+  - lemma: aufmachen
+    vi: "mở"
+    en: "to open"
+    present: [mache, machst, macht, machen, macht, machen]
+    participle: aufgemacht
+    aux: haben
+    particle: auf
+    frames:
+      - {obj: akk}
+
+  - lemma: aufpassen
+    vi: "chú ý, trông chừng"
+    en: "to pay attention"
+    present: [passe, passt, passt, passen, passt, passen]
+    participle: aufgepasst
+    aux: haben
+    particle: auf
+    frames:
+      - {pps: [{prep: auf, case: akk}]}
+
+  - lemma: ausfüllen
+    vi: "điền (vào mẫu)"
+    en: "to fill in"
+    present: [fülle, füllst, füllt, füllen, füllt, füllen]
+    participle: ausgefüllt
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: akk}
+
+  - lemma: ausgeben
+    vi: "tiêu (tiền)"
+    en: "to spend (money)"
+    present: [gebe, gibst, gibt, geben, gebt, geben]
+    participle: ausgegeben
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: akk, pps: [{prep: für, case: akk}]}
+
+  - lemma: ausgehen
+    vi: "đi chơi buổi tối"
+    en: "to go out"
+    present: [gehe, gehst, geht, gehen, geht, gehen]
+    participle: ausgegangen
+    aux: sein
+    particle: aus
+    motion: true
+    frames:
+      - {}
+
+  - lemma: ausmachen
+    vi: "tắt"
+    en: "to turn off"
+    present: [mache, machst, macht, machen, macht, machen]
+    participle: ausgemacht
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: akk}
+
+  - lemma: auspacken
+    vi: "mở ra, dỡ đồ"
+    en: "to unbox, to unpack"
+    present: [packe, packst, packt, packen, packt, packen]
+    participle: ausgepackt
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: akk}
+
+  - lemma: ausruhen
+    vi: "nghỉ ngơi (sich ausruhen)"
+    en: "to rest"
+    present: [ruhe, ruhst, ruht, ruhen, ruht, ruhen]
+    participle: ausgeruht
+    aux: haben
+    particle: aus
+    reflexive: akk
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: aussehen
+    vi: "trông có vẻ"
+    en: "to look, to seem"
+    present: [sehe, siehst, sieht, sehen, seht, sehen]
+    participle: ausgesehen
+    aux: haben
+    particle: aus
+    frames:
+      - {}
+
+  - lemma: aussprechen
+    vi: "phát âm"
+    en: "to pronounce"
+    present: [spreche, sprichst, spricht, sprechen, sprecht, sprechen]
+    participle: ausgesprochen
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: akk}
+
+  - lemma: aussteigen
+    vi: "xuống xe"
+    en: "to exit, get off"
+    present: [steige, steigst, steigt, steigen, steigt, steigen]
+    participle: ausgestiegen
+    aux: sein
+    particle: aus
+    motion: true
+    frames:
+      - {pps: [{prep: aus, case: dat}]}
+      - {pps: [{role: place}]}
+
+  - lemma: austragen
+    vi: "giao (báo, thư)"
+    en: "to deliver"
+    present: [trage, trägst, trägt, tragen, tragt, tragen]
+    participle: ausgetragen
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: ausziehen
+    vi: "cởi (quần áo), dọn ra"
+    en: "to take off, to move out"
+    present: [ziehe, ziehst, zieht, ziehen, zieht, ziehen]
+    participle: ausgezogen
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: akk}
+
+  - lemma: backen
+    vi: "nướng (bánh)"
+    en: "to bake"
+    present: [backe, backst, backt, backen, backt, backen]
+    participle: gebacken
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: baden
+    vi: "tắm (bồn), tắm cho"
+    en: "to bathe"
+    present: [bade, badest, badet, baden, badet, baden]
+    participle: gebadet
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+      - {obj: akk}
+
+  - lemma: basteln
+    vi: "làm đồ thủ công"
+    en: "to do crafts, DIY"
+    present: [bastle, bastelst, bastelt, basteln, bastelt, basteln]
+    participle: gebastelt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bauen
+    vi: "xây"
+    en: "to build, to construct"
+    present: [baue, baust, baut, bauen, baut, bauen]
+    participle: gebaut
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: beantworten
+    vi: "trả lời (câu hỏi)"
+    en: "to answer"
+    present: [beantworte, beantwortest, beantwortet, beantworten, beantwortet, beantworten]
+    participle: beantwortet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bedanken
+    vi: "cảm ơn (sich bedanken)"
+    en: "to say thank you"
+    present: [bedanke, bedankst, bedankt, bedanken, bedankt, bedanken]
+    participle: bedankt
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: bei, case: dat}, {prep: für, case: akk}]}
+
+  - lemma: bedeuten
+    vi: "có nghĩa là"
+    en: "to mean"
+    present: [bedeute, bedeutest, bedeutet, bedeuten, bedeutet, bedeuten]
+    participle: bedeutet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: beeilen
+    vi: "nhanh lên (sich beeilen)"
+    en: "to hurry"
+    present: [beeile, beeilst, beeilt, beeilen, beeilt, beeilen]
+    participle: beeilt
+    aux: haben
+    reflexive: akk
+    frames:
+      - {}
+
+  - lemma: beenden
+    vi: "kết thúc"
+    en: "to finish, to complete"
+    present: [beende, beendest, beendet, beenden, beendet, beenden]
+    participle: beendet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: beginnen
+    vi: "bắt đầu"
+    en: "to begin"
+    present: [beginne, beginnst, beginnt, beginnen, beginnt, beginnen]
+    participle: begonnen
+    aux: haben
+    frames:
+      - {obj: akk}
+      - {pps: [{prep: mit, case: dat}]}
+
+  - lemma: begründen
+    vi: "giải thích lý do"
+    en: "to justify, to give reasons"
+    present: [begründe, begründest, begründet, begründen, begründet, begründen]
+    participle: begründet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bekommen
+    vi: "nhận được"
+    en: "to get, to receive"
+    present: [bekomme, bekommst, bekommt, bekommen, bekommt, bekommen]
+    participle: bekommen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: benutzen
+    vi: "dùng"
+    en: "to use"
+    present: [benutze, benutzt, benutzt, benutzen, benutzt, benutzen]
+    participle: benutzt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: beraten
+    vi: "tư vấn"
+    en: "to advise"
+    present: [berate, berätst, berät, beraten, beratet, beraten]
+    participle: beraten
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: berichten
+    vi: "báo cáo, kể lại"
+    en: "to report"
+    present: [berichte, berichtest, berichtet, berichten, berichtet, berichten]
+    participle: berichtet
+    aux: haben
+    frames:
+      - {pps: [{prep: über, case: akk}]}
+
+  - lemma: beschreiben
+    vi: "mô tả"
+    en: "to describe"
+    present: [beschreibe, beschreibst, beschreibt, beschreiben, beschreibt, beschreiben]
+    participle: beschrieben
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: beschweren
+    vi: "phàn nàn (sich beschweren)"
+    en: "to complain"
+    present: [beschwere, beschwerst, beschwert, beschweren, beschwert, beschweren]
+    participle: beschwert
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: bei, case: dat}, {prep: über, case: akk}]}
+
+  - lemma: besichtigen
+    vi: "tham quan"
+    en: "to visit, to tour"
+    present: [besichtige, besichtigst, besichtigt, besichtigen, besichtigt, besichtigen]
+    participle: besichtigt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bestehen
+    vi: "đỗ (kỳ thi)"
+    en: "to pass (an exam)"
+    present: [bestehe, bestehst, besteht, bestehen, besteht, bestehen]
+    participle: bestanden
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bestellen
+    vi: "đặt, gọi (món)"
+    en: "to order"
+    present: [bestelle, bestellst, bestellt, bestellen, bestellt, bestellen]
+    participle: bestellt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bestätigen
+    vi: "xác nhận"
+    en: "to confirm"
+    present: [bestätige, bestätigst, bestätigt, bestätigen, bestätigt, bestätigen]
+    participle: bestätigt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: bewerben
+    vi: "ứng tuyển (sich bewerben)"
+    en: "to apply"
+    present: [bewerbe, bewirbst, bewirbt, bewerben, bewerbt, bewerben]
+    participle: beworben
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: um, case: akk}, {prep: bei, case: dat}]}
+
+  - lemma: bitten
+    vi: "nhờ, yêu cầu"
+    en: "to ask, to request"
+    present: [bitte, bittest, bittet, bitten, bittet, bitten]
+    participle: gebeten
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{prep: um, case: akk}]}
+
+  - lemma: braten
+    vi: "rán, nướng"
+    en: "to fry, to roast"
+    present: [brate, brätst, brät, braten, bratet, braten]
+    participle: gebraten
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: buchen
+    vi: "đặt chỗ"
+    en: "to book"
+    present: [buche, buchst, bucht, buchen, bucht, buchen]
+    participle: gebucht
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: buchstabieren
+    vi: "đánh vần"
+    en: "to spell"
+    present: [buchstabiere, buchstabierst, buchstabiert, buchstabieren, buchstabiert, buchstabieren]
+    participle: buchstabiert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: chatten
+    vi: "chat, trò chuyện online"
+    en: "to chat"
+    present: [chatte, chattest, chattet, chatten, chattet, chatten]
+    participle: gechattet
+    aux: haben
+    frames:
+      - {pps: [{prep: mit, case: dat}]}
+
+  - lemma: dauern
+    vi: "kéo dài"
+    en: "to last, to continue"
+    present: [dauere, dauerst, dauert, dauern, dauert, dauern]
+    participle: gedauert
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: diskutieren
+    vi: "thảo luận"
+    en: "to discuss"
+    present: [diskutiere, diskutierst, diskutiert, diskutieren, diskutiert, diskutieren]
+    participle: diskutiert
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{prep: mit, case: dat}]}
+      - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
+
+  - lemma: drucken
+    vi: "in (tài liệu)"
+    en: "to print"
+    present: [drucke, druckst, druckt, drucken, druckt, drucken]
+    participle: gedruckt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: drücken
+    vi: "nhấn, ấn"
+    en: "to press, to push"
+    present: [drücke, drückst, drückt, drücken, drückt, drücken]
+    participle: gedrückt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: duschen
+    vi: "tắm vòi sen"
+    en: "to shower"
+    present: [dusche, duschst, duscht, duschen, duscht, duschen]
+    participle: geduscht
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: einpacken
+    vi: "gói, đóng gói"
+    en: "to pack, to wrap"
+    present: [packe, packst, packt, packen, packt, packen]
+    participle: eingepackt
+    aux: haben
+    particle: ein
+    frames:
+      - {obj: akk}
+
+  - lemma: einsteigen
+    vi: "lên xe"
+    en: "to get in or on"
+    present: [steige, steigst, steigt, steigen, steigt, steigen]
+    participle: eingestiegen
+    aux: sein
+    particle: ein
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: eintragen
+    vi: "ghi vào"
+    en: "to enter, to write in"
+    present: [trage, trägst, trägt, tragen, tragt, tragen]
+    participle: eingetragen
+    aux: haben
+    particle: ein
+    frames:
+      - {obj: akk, pps: [{role: direction}]}
+
+  - lemma: einziehen
+    vi: "dọn vào (nhà mới)"
+    en: "to move in"
+    present: [ziehe, ziehst, zieht, ziehen, zieht, ziehen]
+    participle: eingezogen
+    aux: sein
+    particle: ein
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: empfehlen
+    vi: "giới thiệu, khuyên"
+    en: "to recommend"
+    present: [empfehle, empfiehlst, empfiehlt, empfehlen, empfehlt, empfehlen]
+    participle: empfohlen
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: enden
+    vi: "kết thúc"
+    en: "to end"
+    present: [ende, endest, endet, enden, endet, enden]
+    participle: geendet
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: entschuldigen
+    vi: "xin lỗi (sich entschuldigen)"
+    en: "to apologise"
+    present: [entschuldige, entschuldigst, entschuldigt, entschuldigen, entschuldigt, entschuldigen]
+    participle: entschuldigt
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: bei, case: dat}, {prep: für, case: akk}]}
+
+  - lemma: erinnern
+    vi: "nhớ lại (sich erinnern)"
+    en: "to remember"
+    present: [erinnere, erinnerst, erinnert, erinnern, erinnert, erinnern]
+    participle: erinnert
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: an, case: akk}]}
+
+  - lemma: erklären
+    vi: "giải thích"
+    en: "to explain, to make clear"
+    present: [erkläre, erklärst, erklärt, erklären, erklärt, erklären]
+    participle: erklärt
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: erlauben
+    vi: "cho phép"
+    en: "to allow"
+    present: [erlaube, erlaubst, erlaubt, erlauben, erlaubt, erlauben]
+    participle: erlaubt
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: erreichen
+    vi: "đến được, đạt được"
+    en: "to reach, to achieve"
+    present: [erreiche, erreichst, erreicht, erreichen, erreicht, erreichen]
+    participle: erreicht
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: erzählen
+    vi: "kể"
+    en: "to tell, to narrate"
+    present: [erzähle, erzählst, erzählt, erzählen, erzählt, erzählen]
+    participle: erzählt
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+      - {pps: [{prep: von, case: dat}]}
+
+  - lemma: fallen
+    vi: "ngã, rơi"
+    en: "to fall, to drop"
+    present: [falle, fällst, fällt, fallen, fallt, fallen]
+    participle: gefallen
+    aux: sein
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: fehlen
+    vi: "thiếu, vắng mặt"
+    en: "to be missing"
+    present: [fehle, fehlst, fehlt, fehlen, fehlt, fehlen]
+    participle: gefehlt
+    aux: haben
+    frames:
+      - {obj: dat}
+
+  - lemma: feiern
+    vi: "ăn mừng, tổ chức tiệc"
+    en: "to celebrate"
+    present: [feiere, feierst, feiert, feiern, feiert, feiern]
+    participle: gefeiert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: fotografieren
+    vi: "chụp ảnh"
+    en: "to photograph"
+    present: [fotografiere, fotografierst, fotografiert, fotografieren, fotografiert, fotografieren]
+    participle: fotografiert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: frühstücken
+    vi: "ăn sáng"
+    en: "to have breakfast"
+    present: [frühstücke, frühstückst, frühstückt, frühstücken, frühstückt, frühstücken]
+    participle: gefrühstückt
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: fühlen
+    vi: "cảm thấy"
+    en: "to feel"
+    present: [fühle, fühlst, fühlt, fühlen, fühlt, fühlen]
+    participle: gefühlt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: gewinnen
+    vi: "thắng"
+    en: "to win"
+    present: [gewinne, gewinnst, gewinnt, gewinnen, gewinnt, gewinnen]
+    participle: gewonnen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: glauben
+    vi: "tin, nghĩ"
+    en: "to believe, to think"
+    present: [glaube, glaubst, glaubt, glauben, glaubt, glauben]
+    participle: geglaubt
+    aux: haben
+    clause: dass
+    frames:
+      - {obj: akk}
+      - {obj: dat}
+
+  - lemma: gratulieren
+    vi: "chúc mừng"
+    en: "to congratulate"
+    present: [gratuliere, gratulierst, gratuliert, gratulieren, gratuliert, gratulieren]
+    participle: gratuliert
+    aux: haben
+    frames:
+      - {obj: dat, pps: [{prep: zu, case: dat}]}
+
+  - lemma: grillen
+    vi: "nướng (BBQ)"
+    en: "to grill"
+    present: [grille, grillst, grillt, grillen, grillt, grillen]
+    participle: gegrillt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: halten
+    vi: "giữ, cầm"
+    en: "to hold"
+    present: [halte, hältst, hält, halten, haltet, halten]
+    participle: gehalten
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: heiraten
+    vi: "kết hôn"
+    en: "to marry"
+    present: [heirate, heiratest, heiratet, heiraten, heiratet, heiraten]
+    participle: geheiratet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: heißen
+    vi: "tên là"
+    en: "to be called"
+    present: [heiße, heißt, heißt, heißen, heißt, heißen]
+    participle: geheißen
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: herstellen
+    vi: "sản xuất"
+    en: "to produce"
+    present: [stelle, stellst, stellt, stellen, stellt, stellen]
+    participle: hergestellt
+    aux: haben
+    particle: her
+    frames:
+      - {obj: akk}
+
+  - lemma: herunterladen
+    vi: "tải xuống"
+    en: "to download"
+    present: [lade, lädst, lädt, laden, ladet, laden]
+    participle: heruntergeladen
+    aux: haben
+    particle: herunter
+    frames:
+      - {obj: akk}
+
+  - lemma: hoffen
+    vi: "hy vọng"
+    en: "to hope"
+    present: [hoffe, hoffst, hofft, hoffen, hofft, hoffen]
+    participle: gehofft
+    aux: haben
+    clause: dass
+    frames:
+      - {pps: [{prep: auf, case: akk}]}
+
+  - lemma: holen
+    vi: "đi lấy, đem về"
+    en: "to fetch, to get"
+    present: [hole, holst, holt, holen, holt, holen]
+    participle: geholt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: husten
+    vi: "ho"
+    en: "to cough"
+    present: [huste, hustest, hustet, husten, hustet, husten]
+    participle: gehustet
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: hängen
+    vi: "treo, đang treo"
+    en: "to hang"
+    present: [hänge, hängst, hängt, hängen, hängt, hängen]
+    participle: gehängt
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+      - {obj: akk, pps: [{role: direction}]}
+
+  - lemma: informieren
+    vi: "thông báo"
+    en: "to inform, to update"
+    present: [informiere, informierst, informiert, informieren, informiert, informieren]
+    participle: informiert
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{prep: über, case: akk}]}
+
+  - lemma: joggen
+    vi: "chạy bộ"
+    en: "to jog"
+    present: [jogge, joggst, joggt, joggen, joggt, joggen]
+    participle: gejoggt
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: place}]}
+      - {pps: [{role: direction}]}
+
+  - lemma: klappen
+    vi: "suôn sẻ, thành công"
+    en: "to work out"
+    present: [klappe, klappst, klappt, klappen, klappt, klappen]
+    participle: geklappt
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: kontrollieren
+    vi: "kiểm tra"
+    en: "to check"
+    present: [kontrolliere, kontrollierst, kontrolliert, kontrollieren, kontrolliert, kontrollieren]
+    participle: kontrolliert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: kosten
+    vi: "có giá"
+    en: "to cost"
+    present: [koste, kostest, kostet, kosten, kostet, kosten]
+    participle: gekostet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: kriegen
+    vi: "nhận được"
+    en: "to get"
+    present: [kriege, kriegst, kriegt, kriegen, kriegt, kriegen]
+    participle: gekriegt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: kümmern
+    vi: "chăm sóc, lo (sich kümmern)"
+    en: "to take care"
+    present: [kümmere, kümmerst, kümmert, kümmern, kümmert, kümmern]
+    participle: gekümmert
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: um, case: akk}]}
+
+  - lemma: kündigen
+    vi: "nghỉ việc, hủy hợp đồng"
+    en: "to give notice, to cancel"
+    present: [kündige, kündigst, kündigt, kündigen, kündigt, kündigen]
+    participle: gekündigt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: lachen
+    vi: "cười"
+    en: "to laugh"
+    present: [lache, lachst, lacht, lachen, lacht, lachen]
+    participle: gelacht
+    aux: haben
+    frames:
+      - {pps: [{prep: über, case: akk}]}
+
+  - lemma: lassen
+    vi: "để lại, bỏ lại"
+    en: "to leave, to let"
+    present: [lasse, lässt, lässt, lassen, lasst, lassen]
+    participle: gelassen
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{role: place}]}
+
+  - lemma: leben
+    vi: "sống"
+    en: "to live, to be alive"
+    present: [lebe, lebst, lebt, leben, lebt, leben]
+    participle: gelebt
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: leihen
+    vi: "cho mượn, mượn"
+    en: "to lend, to borrow"
+    present: [leihe, leihst, leiht, leihen, leiht, leihen]
+    participle: geliehen
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: liefern
+    vi: "giao hàng"
+    en: "to deliver, to supply"
+    present: [liefere, lieferst, liefert, liefern, liefert, liefern]
+    participle: geliefert
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: lügen
+    vi: "nói dối"
+    en: "to lie, to tell a lie"
+    present: [lüge, lügst, lügt, lügen, lügt, lügen]
+    participle: gelogen
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: malen
+    vi: "vẽ (tranh)"
+    en: "to paint"
+    present: [male, malst, malt, malen, malt, malen]
+    participle: gemalt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: meinen
+    vi: "nghĩ, có ý là"
+    en: "to think, to mean"
+    present: [meine, meinst, meint, meinen, meint, meinen]
+    participle: gemeint
+    aux: haben
+    clause: dass
+    frames:
+      - {obj: akk}
+
+  - lemma: merken
+    vi: "nhận ra, ghi nhớ"
+    en: "to notice"
+    present: [merke, merkst, merkt, merken, merkt, merken]
+    participle: gemerkt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: mieten
+    vi: "thuê"
+    en: "to hire, to rent"
+    present: [miete, mietest, mietet, mieten, mietet, mieten]
+    participle: gemietet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: mitmachen
+    vi: "tham gia"
+    en: "to take part"
+    present: [mache, machst, macht, machen, macht, machen]
+    participle: mitgemacht
+    aux: haben
+    particle: mit
+    frames:
+      - {obj: akk}
+      - {pps: [{prep: bei, case: dat}]}
+
+  - lemma: mitnehmen
+    vi: "mang đi cùng"
+    en: "to take along"
+    present: [nehme, nimmst, nimmt, nehmen, nehmt, nehmen]
+    participle: mitgenommen
+    aux: haben
+    particle: mit
+    frames:
+      - {obj: akk}
+
+  - lemma: nennen
+    vi: "gọi tên, nêu tên"
+    en: "to name, to call"
+    present: [nenne, nennst, nennt, nennen, nennt, nennen]
+    participle: genannt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: notieren
+    vi: "ghi chú"
+    en: "to note, to note down"
+    present: [notiere, notierst, notiert, notieren, notiert, notieren]
+    participle: notiert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: organisieren
+    vi: "tổ chức"
+    en: "to organize"
+    present: [organisiere, organisierst, organisiert, organisieren, organisiert, organisieren]
+    participle: organisiert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: packen
+    vi: "đóng gói, xếp đồ"
+    en: "to pack"
+    present: [packe, packst, packt, packen, packt, packen]
+    participle: gepackt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: parken
+    vi: "đỗ xe"
+    en: "to park"
+    present: [parke, parkst, parkt, parken, parkt, parken]
+    participle: geparkt
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{role: place}]}
+
+  - lemma: passen
+    vi: "vừa, hợp"
+    en: "to fit, to suit"
+    present: [passe, passt, passt, passen, passt, passen]
+    participle: gepasst
+    aux: haben
+    frames:
+      - {obj: dat}
+
+  - lemma: passieren
+    vi: "xảy ra"
+    en: "to happen"
+    present: [passiere, passierst, passiert, passieren, passiert, passieren]
+    participle: passiert
+    aux: sein
+    frames:
+      - {obj: dat}
+
+  - lemma: planen
+    vi: "lên kế hoạch"
+    en: "to plan"
+    present: [plane, planst, plant, planen, plant, planen]
+    participle: geplant
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: probieren
+    vi: "thử, nếm"
+    en: "to try, to taste"
+    present: [probiere, probierst, probiert, probieren, probiert, probieren]
+    participle: probiert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: prüfen
+    vi: "kiểm tra"
+    en: "to check, to test"
+    present: [prüfe, prüfst, prüft, prüfen, prüft, prüfen]
+    participle: geprüft
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: putzen
+    vi: "lau chùi"
+    en: "to clean"
+    present: [putze, putzt, putzt, putzen, putzt, putzen]
+    participle: geputzt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: raten
+    vi: "đoán, khuyên"
+    en: "to guess, to advise"
+    present: [rate, rätst, rät, raten, ratet, raten]
+    participle: geraten
+    aux: haben
+    frames:
+      - {obj: akk}
+      - {obj: dat}
+
+  - lemma: rauchen
+    vi: "hút thuốc"
+    en: "to smoke"
+    present: [rauche, rauchst, raucht, rauchen, raucht, rauchen]
+    participle: geraucht
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: rechnen
+    vi: "tính toán"
+    en: "to calculate"
+    present: [rechne, rechnest, rechnet, rechnen, rechnet, rechnen]
+    participle: gerechnet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: reden
+    vi: "nói chuyện"
+    en: "to talk"
+    present: [rede, redest, redet, reden, redet, reden]
+    participle: geredet
+    aux: haben
+    frames:
+      - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
+
+  - lemma: regnen
+    vi: "mưa"
+    en: "to rain"
+    present: [regne, regnest, regnet, regnen, regnet, regnen]
+    participle: geregnet
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: reiten
+    vi: "cưỡi ngựa"
+    en: "to ride (a horse)"
+    present: [reite, reitest, reitet, reiten, reitet, reiten]
+    participle: geritten
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: place}]}
+      - {pps: [{role: direction}]}
+
+  - lemma: renovieren
+    vi: "sửa sang nhà"
+    en: "to renovate"
+    present: [renoviere, renovierst, renoviert, renovieren, renoviert, renovieren]
+    participle: renoviert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: reparieren
+    vi: "sửa chữa"
+    en: "to repair"
+    present: [repariere, reparierst, repariert, reparieren, repariert, reparieren]
+    participle: repariert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: reservieren
+    vi: "đặt trước"
+    en: "to reserve"
+    present: [reserviere, reservierst, reserviert, reservieren, reserviert, reservieren]
+    participle: reserviert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: riechen
+    vi: "ngửi, có mùi"
+    en: "to smell"
+    present: [rieche, riechst, riecht, riechen, riecht, riechen]
+    participle: gerochen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: rufen
+    vi: "gọi, kêu"
+    en: "to call, to shout"
+    present: [rufe, rufst, ruft, rufen, ruft, rufen]
+    participle: gerufen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: sagen
+    vi: "nói"
+    en: "to say"
+    present: [sage, sagst, sagt, sagen, sagt, sagen]
+    participle: gesagt
+    aux: haben
+    clause: dass
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: sammeln
+    vi: "sưu tầm, thu thập"
+    en: "to collect"
+    present: [sammle, sammelst, sammelt, sammeln, sammelt, sammeln]
+    participle: gesammelt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: schaffen
+    vi: "xoay xở được, làm được"
+    en: "to manage, to get done"
+    present: [schaffe, schaffst, schafft, schaffen, schafft, schaffen]
+    participle: geschafft
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: scheinen
+    vi: "chiếu sáng, có vẻ"
+    en: "to shine, to seem"
+    present: [scheine, scheinst, scheint, scheinen, scheint, scheinen]
+    participle: geschienen
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: schicken
+    vi: "gửi"
+    en: "to send, to dispatch"
+    present: [schicke, schickst, schickt, schicken, schickt, schicken]
+    participle: geschickt
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk, pps: [{prep: an, case: akk}]}
+
+  - lemma: schimpfen
+    vi: "mắng, cằn nhằn"
+    en: "to scold, to complain"
+    present: [schimpfe, schimpfst, schimpft, schimpfen, schimpft, schimpfen]
+    participle: geschimpft
+    aux: haben
+    frames:
+      - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
+
+  - lemma: schließen
+    vi: "đóng"
+    en: "to shut"
+    present: [schließe, schließt, schließt, schließen, schließt, schließen]
+    participle: geschlossen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: schmecken
+    vi: "có vị, hợp khẩu vị"
+    en: "to taste"
+    present: [schmecke, schmeckst, schmeckt, schmecken, schmeckt, schmecken]
+    participle: geschmeckt
+    aux: haben
+    frames:
+      - {obj: dat}
+
+  - lemma: schneiden
+    vi: "cắt"
+    en: "to cut"
+    present: [schneide, schneidest, schneidet, schneiden, schneidet, schneiden]
+    participle: geschnitten
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: schneien
+    vi: "tuyết rơi"
+    en: "to snow"
+    present: [schneie, schneist, schneit, schneien, schneit, schneien]
+    participle: geschneit
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: sparen
+    vi: "tiết kiệm"
+    en: "to save"
+    present: [spare, sparst, spart, sparen, spart, sparen]
+    participle: gespart
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{prep: für, case: akk}]}
+
+  - lemma: spazieren
+    vi: "đi dạo"
+    en: "to take a walk"
+    present: [spaziere, spazierst, spaziert, spazieren, spaziert, spazieren]
+    participle: spaziert
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: place}]}
+      - {pps: [{role: direction}]}
+
+  - lemma: speichern
+    vi: "lưu"
+    en: "to store, save"
+    present: [speichere, speicherst, speichert, speichern, speichert, speichern]
+    participle: gespeichert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: stattfinden
+    vi: "diễn ra"
+    en: "to take place"
+    present: [finde, findest, findet, finden, findet, finden]
+    participle: stattgefunden
+    aux: haben
+    particle: statt
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: sterben
+    vi: "chết"
+    en: "to die"
+    present: [sterbe, stirbst, stirbt, sterben, sterbt, sterben]
+    participle: gestorben
+    aux: sein
+    frames:
+      - {pps: [{prep: an, case: dat}]}
+
+  - lemma: streiten
+    vi: "cãi nhau"
+    en: "to argue, to quarrel"
+    present: [streite, streitest, streitet, streiten, streitet, streiten]
+    participle: gestritten
+    aux: haben
+    frames:
+      - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
+
+  - lemma: studieren
+    vi: "học đại học"
+    en: "to study at university"
+    present: [studiere, studierst, studiert, studieren, studiert, studieren]
+    participle: studiert
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{role: place}]}
+
+  - lemma: stören
+    vi: "làm phiền"
+    en: "to disturb"
+    present: [störe, störst, stört, stören, stört, stören]
+    participle: gestört
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: surfen
+    vi: "lướt (web, sóng)"
+    en: "to surf"
+    present: [surfe, surfst, surft, surfen, surft, surfen]
+    participle: gesurft
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: teilen
+    vi: "chia, chia sẻ"
+    en: "to share, to divide"
+    present: [teile, teilst, teilt, teilen, teilt, teilen]
+    participle: geteilt
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{prep: mit, case: dat}]}
+
+  - lemma: teilnehmen
+    vi: "tham gia"
+    en: "to take part"
+    present: [nehme, nimmst, nimmt, nehmen, nehmt, nehmen]
+    participle: teilgenommen
+    aux: haben
+    particle: teil
+    frames:
+      - {pps: [{prep: an, case: dat}]}
+
+  - lemma: telefonieren
+    vi: "gọi điện"
+    en: "to have a telephone call"
+    present: [telefoniere, telefonierst, telefoniert, telefonieren, telefoniert, telefonieren]
+    participle: telefoniert
+    aux: haben
+    frames:
+      - {pps: [{prep: mit, case: dat}]}
+
+  - lemma: tragen
+    vi: "mang, mặc"
+    en: "to carry, to wear"
+    present: [trage, trägst, trägt, tragen, tragt, tragen]
+    participle: getragen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: trainieren
+    vi: "tập luyện"
+    en: "to train, to work out"
+    present: [trainiere, trainierst, trainiert, trainieren, trainiert, trainieren]
+    participle: trainiert
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{role: place}]}
+
+  - lemma: träumen
+    vi: "mơ"
+    en: "to dream"
+    present: [träume, träumst, träumt, träumen, träumt, träumen]
+    participle: geträumt
+    aux: haben
+    frames:
+      - {pps: [{prep: von, case: dat}]}
+
+  - lemma: tun
+    vi: "làm"
+    en: "to do"
+    present: [tue, tust, tut, tun, tut, tun]
+    participle: getan
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: umsteigen
+    vi: "chuyển tàu xe"
+    en: "to change (trains)"
+    present: [steige, steigst, steigt, steigen, steigt, steigen]
+    participle: umgestiegen
+    aux: sein
+    particle: um
+    motion: true
+    frames:
+      - {pps: [{role: place}]}
+      - {pps: [{role: direction}]}
+
+  - lemma: umziehen
+    vi: "chuyển nhà"
+    en: "to move house"
+    present: [ziehe, ziehst, zieht, ziehen, zieht, ziehen]
+    participle: umgezogen
+    aux: sein
+    particle: um
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: unterhalten
+    vi: "trò chuyện (sich unterhalten)"
+    en: "to chat, to talk"
+    present: [unterhalte, unterhältst, unterhält, unterhalten, unterhaltet, unterhalten]
+    participle: unterhalten
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
+
+  - lemma: unternehmen
+    vi: "làm gì đó, đi chơi"
+    en: "to do (an activity)"
+    present: [unternehme, unternimmst, unternimmt, unternehmen, unternehmt, unternehmen]
+    participle: unternommen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: unterschreiben
+    vi: "ký"
+    en: "to sign"
+    present: [unterschreibe, unterschreibst, unterschreibt, unterschreiben, unterschreibt, unterschreiben]
+    participle: unterschrieben
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: untersuchen
+    vi: "khám, kiểm tra"
+    en: "to examine"
+    present: [untersuche, untersuchst, untersucht, untersuchen, untersucht, untersuchen]
+    participle: untersucht
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: verbieten
+    vi: "cấm"
+    en: "to forbid"
+    present: [verbiete, verbietest, verbietet, verbieten, verbietet, verbieten]
+    participle: verboten
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: verdienen
+    vi: "kiếm (tiền)"
+    en: "to make money"
+    present: [verdiene, verdienst, verdient, verdienen, verdient, verdienen]
+    participle: verdient
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: vereinbaren
+    vi: "hẹn, thỏa thuận"
+    en: "to arrange, to agree"
+    present: [vereinbare, vereinbarst, vereinbart, vereinbaren, vereinbart, vereinbaren]
+    participle: vereinbart
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: vergessen
+    vi: "quên"
+    en: "to forget"
+    present: [vergesse, vergisst, vergisst, vergessen, vergesst, vergessen]
+    participle: vergessen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: vergleichen
+    vi: "so sánh"
+    en: "to compare"
+    present: [vergleiche, vergleichst, vergleicht, vergleichen, vergleicht, vergleichen]
+    participle: verglichen
+    aux: haben
+    frames:
+      - {obj: akk, pps: [{prep: mit, case: dat}]}
+
+  - lemma: verkaufen
+    vi: "bán"
+    en: "to sell"
+    present: [verkaufe, verkaufst, verkauft, verkaufen, verkauft, verkaufen]
+    participle: verkauft
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: verletzen
+    vi: "làm đau, làm bị thương"
+    en: "to injure, to hurt"
+    present: [verletze, verletzt, verletzt, verletzen, verletzt, verletzen]
+    participle: verletzt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: verlieben
+    vi: "phải lòng (sich verlieben)"
+    en: "to fall in love"
+    present: [verliebe, verliebst, verliebt, verlieben, verliebt, verlieben]
+    participle: verliebt
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: in, case: akk}]}
+
+  - lemma: verlieren
+    vi: "mất, thua"
+    en: "to lose"
+    present: [verliere, verlierst, verliert, verlieren, verliert, verlieren]
+    participle: verloren
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: vermieten
+    vi: "cho thuê"
+    en: "to rent, to rent out"
+    present: [vermiete, vermietest, vermietet, vermieten, vermietet, vermieten]
+    participle: vermietet
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: verpassen
+    vi: "lỡ (chuyến, hẹn)"
+    en: "to miss"
+    present: [verpasse, verpasst, verpasst, verpassen, verpasst, verpassen]
+    participle: verpasst
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: verreisen
+    vi: "đi xa, đi du lịch"
+    en: "to take a trip"
+    present: [verreise, verreist, verreist, verreisen, verreist, verreisen]
+    participle: verreist
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: direction}]}
+
+  - lemma: verschieben
+    vi: "dời lại"
+    en: "to postpone"
+    present: [verschiebe, verschiebst, verschiebt, verschieben, verschiebt, verschieben]
+    participle: verschoben
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: versuchen
+    vi: "thử, cố gắng"
+    en: "to try, to attempt"
+    present: [versuche, versuchst, versucht, versuchen, versucht, versuchen]
+    participle: versucht
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: vorbereiten
+    vi: "chuẩn bị"
+    en: "to prepare"
+    present: [bereite, bereitest, bereitet, bereiten, bereitet, bereiten]
+    participle: vorbereitet
+    aux: haben
+    particle: vor
+    frames:
+      - {obj: akk, pps: [{prep: auf, case: akk}]}
+
+  - lemma: vorstellen
+    vi: "giới thiệu"
+    en: "to introduce, to present"
+    present: [stelle, stellst, stellt, stellen, stellt, stellen]
+    participle: vorgestellt
+    aux: haben
+    particle: vor
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: wandern
+    vi: "đi bộ đường dài"
+    en: "to hike, to go trekking"
+    present: [wandere, wanderst, wandert, wandern, wandert, wandern]
+    participle: gewandert
+    aux: sein
+    motion: true
+    frames:
+      - {pps: [{role: place}]}
+      - {pps: [{role: direction}]}
+
+  - lemma: waschen
+    vi: "rửa, giặt"
+    en: "to wash"
+    present: [wasche, wäschst, wäscht, waschen, wascht, waschen]
+    participle: gewaschen
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: wechseln
+    vi: "đổi"
+    en: "to change, to exchange"
+    present: [wechsle, wechselst, wechselt, wechseln, wechselt, wechseln]
+    participle: gewechselt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: wecken
+    vi: "đánh thức"
+    en: "to wake up"
+    present: [wecke, weckst, weckt, wecken, weckt, wecken]
+    participle: geweckt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: weinen
+    vi: "khóc"
+    en: "to cry"
+    present: [weine, weinst, weint, weinen, weint, weinen]
+    participle: geweint
+    aux: haben
+    frames:
+      - {}
+
+  - lemma: werden
+    vi: "trở nên, trở thành"
+    en: "to become"
+    present: [werde, wirst, wird, werden, werdet, werden]
+    participle: geworden
+    aux: sein
+    frames:
+      - {}
+
+  - lemma: wiederholen
+    vi: "lặp lại, ôn lại"
+    en: "to repeat"
+    present: [wiederhole, wiederholst, wiederholt, wiederholen, wiederholt, wiederholen]
+    participle: wiederholt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: wissen
+    vi: "biết"
+    en: "to know"
+    present: [weiß, weißt, weiß, wissen, wisst, wissen]
+    participle: gewusst
+    aux: haben
+    clause: dass
+    frames:
+      - {obj: akk}
+
+  - lemma: wählen
+    vi: "chọn, bầu"
+    en: "to choose, to vote"
+    present: [wähle, wählst, wählt, wählen, wählt, wählen]
+    participle: gewählt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: wünschen
+    vi: "ước, chúc"
+    en: "to wish"
+    present: [wünsche, wünschst, wünscht, wünschen, wünscht, wünschen]
+    participle: gewünscht
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}
+
+  - lemma: zahlen
+    vi: "trả tiền"
+    en: "to pay"
+    present: [zahle, zahlst, zahlt, zahlen, zahlt, zahlen]
+    participle: gezahlt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: zeichnen
+    vi: "vẽ (phác)"
+    en: "to draw, to sketch"
+    present: [zeichne, zeichnest, zeichnet, zeichnen, zeichnet, zeichnen]
+    participle: gezeichnet
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: zuhören
+    vi: "lắng nghe"
+    en: "to listen"
+    present: [höre, hörst, hört, hören, hört, hören]
+    participle: zugehört
+    aux: haben
+    particle: zu
+    frames:
+      - {obj: dat}
+
+  - lemma: zumachen
+    vi: "đóng"
+    en: "to close"
+    present: [mache, machst, macht, machen, macht, machen]
+    participle: zugemacht
+    aux: haben
+    particle: zu
+    frames:
+      - {obj: akk}
+
+  - lemma: ändern
+    vi: "thay đổi"
+    en: "to change"
+    present: [ändere, änderst, ändert, ändern, ändert, ändern]
+    participle: geändert
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: ärgern
+    vi: "bực mình (sich ärgern)"
+    en: "to get annoyed"
+    present: [ärgere, ärgerst, ärgert, ärgern, ärgert, ärgern]
+    participle: geärgert
+    aux: haben
+    reflexive: akk
+    frames:
+      - {pps: [{prep: über, case: akk}]}
+
+  - lemma: üben
+    vi: "luyện tập"
+    en: "to practise"
+    present: [übe, übst, übt, üben, übt, üben]
+    participle: geübt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: übernachten
+    vi: "ngủ qua đêm"
+    en: "to stay overnight"
+    present: [übernachte, übernachtest, übernachtet, übernachten, übernachtet, übernachten]
+    participle: übernachtet
+    aux: haben
+    frames:
+      - {pps: [{role: place}]}
+
+  - lemma: übersetzen
+    vi: "dịch"
+    en: "to translate, to interpret"
+    present: [übersetze, übersetzt, übersetzt, übersetzen, übersetzt, übersetzen]
+    participle: übersetzt
+    aux: haben
+    frames:
+      - {obj: akk}
+
+  - lemma: überweisen
+    vi: "chuyển khoản"
+    en: "to transfer, to wire"
+    present: [überweise, überweist, überweist, überweisen, überweist, überweisen]
+    participle: überwiesen
+    aux: haben
+    frames:
+      - {obj: dat, obj2: akk}
+      - {obj: akk}

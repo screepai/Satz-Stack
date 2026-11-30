@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from app import tutor
+from app import tutor, tutor_prompts
 from tests.test_rows import canon, swap
 
 PREDICT = "/api/rows/levels/r3/explain-prediction"
@@ -194,3 +194,37 @@ def test_debrief_counts_against_the_visitor_quota(client, all_rows, monkeypatch)
     assert post("rescue", "203.0.113.7") == "ai"
     assert post("practice", "203.0.113.7") == "canned"
     assert post("practice", "198.51.100.2") == "ai"
+
+
+def test_misaki_puzzle_task_requests_and_parses_german_sentence_json():
+    body = {"task": "misaki_puzzle", "lang": "en", "context": {
+        "topic": "conditions", "idea": "Wo or Wohin", "level": "intermediate"}}
+    request = tutor_prompts.build_request(body, tutor_prompts.DEFAULT_MODEL)
+    assert request["systemInstruction"]["parts"][0]["text"] == tutor_prompts.MISAKI_PUZZLE + tutor_prompts.LANG_EN
+    assert json.loads(request["contents"][0]["parts"][0]["text"]) == body
+    config = request["generationConfig"]
+    assert config["responseMimeType"] == "application/json"
+    assert config["responseSchema"] == tutor_prompts.PUZZLE_SCHEMA
+    assert (config["maxOutputTokens"], config["temperature"]) == (1200, 0.5)
+    reply = {"sentences": "Das Buch liegt auf dem Tisch.", "note": "Look for the dative."}
+
+    def candidate(text, finish="STOP"):
+        return {"candidates": [{"finishReason": finish, "content": {"parts": [
+            {"thought": True, "text": "ignored"}, {"text": text}]}}]}
+
+    assert tutor_prompts.parse_response(candidate(json.dumps(reply)), "misaki_puzzle") == reply
+    for raw in ("not JSON", "[]", "null"):
+        assert tutor_prompts.parse_response(candidate(raw), "misaki_puzzle") == {}
+    assert tutor_prompts.parse_response(candidate(json.dumps(reply), "MAX_TOKENS"), "misaki_puzzle") == {}
+
+
+def test_misaki_puzzle_schema_and_prompts_match_n8n():
+    import re
+    from pathlib import Path
+    flow = json.loads((Path(__file__).resolve().parents[2] / "deploy/n8n-tutor.json").read_text(encoding="utf-8"))
+    js = next(n for n in flow["nodes"] if n["name"] == "Build tutor request")["parameters"]["jsCode"]
+    constants = {m.group(1): json.loads(m.group(2)) for m in re.finditer(r"^const (\w+) = (.*);$", js, re.M)
+                 if m.group(1) in ("misakiPuzzle", "puzzleSchema", "puzzleSpeechTranslation")}
+    assert constants == {"misakiPuzzle": tutor_prompts.MISAKI_PUZZLE,
+                         "puzzleSchema": tutor_prompts.PUZZLE_SCHEMA,
+                         "puzzleSpeechTranslation": tutor_prompts.PUZZLE_SPEECH_TRANSLATION}

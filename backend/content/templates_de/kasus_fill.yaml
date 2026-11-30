@@ -98,3 +98,430 @@ blocks:
       - {name: wrong_gender, frag: "zur"}
       - {name: akk_for_dat, frag: "zu {art('def', N, 'akk')}"}
       - {name: wrong_prep, frag: "nach {art('def', N, 'dat')}"}
+
+  # Position: paired Wo?/Wohin? scenes, all nine two-way prepositions.
+  - tier: 1
+    count: 4
+    params:
+      X:
+      - prep: in
+        s: Tasse
+        n: Schrank
+        num: sg
+        v: stehen
+        other: stellen
+        en: The cup is in the cupboard.
+        vi: Tách ở trong tủ.
+      - prep: über
+        s: Bild
+        n: Sofa
+        num: sg
+        v: sein
+        other: stellen
+        en: The picture is above the sofa.
+        vi: Tranh ở phía trên ghế sô pha.
+      - prep: hinter
+        s: Flasche
+        n: Regal
+        num: sg
+        v: stehen
+        other: stellen
+        en: The bottle is behind the shelf.
+        vi: Chai ở sau kệ.
+      - prep: in
+        s: Buch
+        n: Regal
+        num: sg
+        v: liegen
+        other: legen
+        en: The book is on the shelf.
+        vi: Sách ở trên kệ.
+    prompt: '"{X.vi}" Điền giới từ và mạo từ.'
+    prompt_en: '"{X.en}" Fill in the preposition and article.'
+    goal:
+      subj:
+        noun: '{X.s}'
+        det: def
+      verb: '{X.v}'
+      pps:
+      - prep: '{X.prep}'
+        noun: '{X.n}'
+        number: '{X.num}'
+    hints:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ (Wo?); legen/stellen/setzen
+      = đặt vào (Wohin?). im = in dem, am = an dem; ins = in das, ans = an das.
+    - Dựa vào nghĩa để chọn giới từ và động từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a stationary position
+      (Wo?); legen/stellen/setzen describe placement (Wohin?). im = in dem, am = an
+      dem; ins = in das, ans = an das.
+    - Use the meaning cue to choose the preposition and verb.
+    - 'Answer: {answer}.'
+    explanation: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ
+      (Wo?); legen/stellen/setzen = đặt vào (Wohin?). im = in dem, am = an dem; ins
+      = in das, ans = an das.
+    explanation_en: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a
+      stationary position (Wo?); legen/stellen/setzen describe placement (Wohin?). im
+      = in dem, am = an dem; ins = in das, ans = an das.
+    sentence: '{cap(art(''def'', noun(X.s), ''nom''))} {X.s} {pres(verb(X.v), 2)} ___ {nf(noun(X.n),
+      ''dat'', X.num)}.'
+    answer: '{contr(X.prep, art(''def'', noun(X.n), ''dat'', X.num))}'
+    distractors:
+    - name: akk_for_dat
+      frag: '{contr(X.prep, art(''def'', noun(X.n), ''akk'', X.num))}'
+    - name: wrong_prep
+      frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
+        ''dat'', X.num))}'
+  - tier: 2
+    count: 4
+    params:
+      X:
+      - prep: an
+        s: Stuhl
+        n: Wand
+        num: sg
+        v: stehen
+        other: stellen
+        en: The chair is against the wall.
+        vi: Ghế ở sát tường.
+      - prep: unter
+        s: Kind
+        n: Baum
+        num: sg
+        v: sitzen
+        other: setzen
+        en: The child is sitting under the tree.
+        vi: Đứa trẻ ngồi dưới cây.
+      - prep: neben
+        s: Tasche
+        n: Tür
+        num: sg
+        v: liegen
+        other: legen
+        en: The bag is lying beside the door.
+        vi: Túi nằm cạnh cửa.
+      - prep: an
+        s: Sessel
+        n: Fenster
+        num: sg
+        v: stehen
+        other: stellen
+        en: The armchair is by the window.
+        vi: Ghế bành ở bên cửa sổ.
+    prompt: '"{X.vi}" Điền giới từ và mạo từ.'
+    prompt_en: '"{X.en}" Fill in the preposition and article.'
+    goal:
+      subj:
+        noun: '{X.s}'
+        det: def
+      verb: '{X.v}'
+      pps:
+      - prep: '{X.prep}'
+        noun: '{X.n}'
+        number: '{X.num}'
+    hints:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ (Wo?); legen/stellen/setzen
+      = đặt vào (Wohin?). im = in dem, am = an dem; ins = in das, ans = an das.
+    - Dựa vào nghĩa để chọn giới từ và động từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a stationary position
+      (Wo?); legen/stellen/setzen describe placement (Wohin?). im = in dem, am = an
+      dem; ins = in das, ans = an das.
+    - Use the meaning cue to choose the preposition and verb.
+    - 'Answer: {answer}.'
+    explanation: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ
+      (Wo?); legen/stellen/setzen = đặt vào (Wohin?). im = in dem, am = an dem; ins
+      = in das, ans = an das.
+    explanation_en: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a
+      stationary position (Wo?); legen/stellen/setzen describe placement (Wohin?). im
+      = in dem, am = an dem; ins = in das, ans = an das.
+    sentence: '{cap(art(''def'', noun(X.s), ''nom''))} {X.s} {pres(verb(X.v), 2)} ___ {nf(noun(X.n),
+      ''dat'', X.num)}.'
+    answer: '{contr(X.prep, art(''def'', noun(X.n), ''dat'', X.num))}'
+    distractors:
+    - name: akk_for_dat
+      frag: '{contr(X.prep, art(''def'', noun(X.n), ''akk'', X.num))}'
+    - name: wrong_prep
+      frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
+        ''dat'', X.num))}'
+  - tier: 3
+    count: 3
+    params:
+      X:
+      - prep: auf
+        s: Buch
+        n: Tisch
+        num: sg
+        v: liegen
+        other: legen
+        en: The book is lying on the table.
+        vi: Sách nằm trên bàn.
+      - prep: vor
+        s: Lampe
+        n: Fenster
+        num: sg
+        v: stehen
+        other: stellen
+        en: The lamp is in front of the window.
+        vi: Đèn ở trước cửa sổ.
+      - prep: zwischen
+        s: Kind
+        n: Stuhl
+        num: pl
+        v: sitzen
+        other: setzen
+        en: The child is sitting between the chairs.
+        vi: Đứa trẻ ngồi giữa các ghế.
+    prompt: '"{X.vi}" Điền giới từ và mạo từ.'
+    prompt_en: '"{X.en}" Fill in the preposition and article.'
+    goal:
+      subj:
+        noun: '{X.s}'
+        det: def
+      verb: '{X.v}'
+      pps:
+      - prep: '{X.prep}'
+        noun: '{X.n}'
+        number: '{X.num}'
+    hints:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ (Wo?); legen/stellen/setzen
+      = đặt vào (Wohin?). im = in dem, am = an dem; ins = in das, ans = an das.
+    - Dựa vào nghĩa để chọn giới từ và động từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a stationary position
+      (Wo?); legen/stellen/setzen describe placement (Wohin?). im = in dem, am = an
+      dem; ins = in das, ans = an das.
+    - Use the meaning cue to choose the preposition and verb.
+    - 'Answer: {answer}.'
+    explanation: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ
+      (Wo?); legen/stellen/setzen = đặt vào (Wohin?). im = in dem, am = an dem; ins
+      = in das, ans = an das.
+    explanation_en: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a
+      stationary position (Wo?); legen/stellen/setzen describe placement (Wohin?). im
+      = in dem, am = an dem; ins = in das, ans = an das.
+    sentence: '{cap(art(''def'', noun(X.s), ''nom''))} {X.s} {pres(verb(X.v), 2)} ___ {nf(noun(X.n),
+      ''dat'', X.num)}.'
+    answer: '{contr(X.prep, art(''def'', noun(X.n), ''dat'', X.num))}'
+    distractors:
+    - name: akk_for_dat
+      frag: '{contr(X.prep, art(''def'', noun(X.n), ''akk'', X.num))}'
+    - name: wrong_prep
+      frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
+        ''dat'', X.num))}'
+  - tier: 1
+    count: 4
+    params:
+      X:
+      - prep: in
+        s: Tasse
+        n: Schrank
+        num: sg
+        v: stellen
+        other: stehen
+        en: I put the cup in the cupboard.
+        vi: Tôi đặt tách vào trong tủ.
+      - prep: über
+        s: Jacke
+        n: Stuhl
+        num: sg
+        v: legen
+        other: liegen
+        en: I lay the jacket over the chair.
+        vi: Tôi vắt áo khoác lên ghế.
+      - prep: hinter
+        s: Flasche
+        n: Regal
+        num: sg
+        v: stellen
+        other: stehen
+        en: I put the bottle behind the shelf.
+        vi: Tôi đặt chai ra sau kệ.
+      - prep: in
+        s: Buch
+        n: Regal
+        num: sg
+        v: legen
+        other: liegen
+        en: I put the book on the shelf.
+        vi: Tôi đặt sách lên kệ.
+    prompt: '"{X.vi}" Điền giới từ và mạo từ.'
+    prompt_en: '"{X.en}" Fill in the preposition and article.'
+    goal:
+      subj: ich
+      verb: '{X.v}'
+      pps:
+      - prep: '{X.prep}'
+        noun: '{X.n}'
+        number: '{X.num}'
+      obj:
+        noun: '{X.s}'
+        det: def
+    hints:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ (Wo?); legen/stellen/setzen
+      = đặt vào (Wohin?). im = in dem, am = an dem; ins = in das, ans = an das.
+    - Dựa vào nghĩa để chọn giới từ và động từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a stationary position
+      (Wo?); legen/stellen/setzen describe placement (Wohin?). im = in dem, am = an
+      dem; ins = in das, ans = an das.
+    - Use the meaning cue to choose the preposition and verb.
+    - 'Answer: {answer}.'
+    explanation: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ
+      (Wo?); legen/stellen/setzen = đặt vào (Wohin?). im = in dem, am = an dem; ins
+      = in das, ans = an das.
+    explanation_en: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a
+      stationary position (Wo?); legen/stellen/setzen describe placement (Wohin?). im
+      = in dem, am = an dem; ins = in das, ans = an das.
+    sentence: Ich {pres(verb(X.v), 0)} {art('def', noun(X.s), 'akk')} {X.s} ___ {nf(noun(X.n),
+      'akk', X.num)}.
+    answer: '{contr(X.prep, art(''def'', noun(X.n), ''akk'', X.num))}'
+    distractors:
+    - name: dat_for_akk
+      frag: '{contr(X.prep, art(''def'', noun(X.n), ''dat'', X.num))}'
+    - name: wrong_prep
+      frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
+        ''akk'', X.num))}'
+  - tier: 2
+    count: 4
+    params:
+      X:
+      - prep: an
+        s: Stuhl
+        n: Wand
+        num: sg
+        v: stellen
+        other: stehen
+        en: I put the chair against the wall.
+        vi: Tôi đặt ghế sát vào tường.
+      - prep: unter
+        s: Kind
+        n: Baum
+        num: sg
+        v: setzen
+        other: sitzen
+        en: I seat the child under the tree.
+        vi: Tôi đặt đứa trẻ ngồi xuống dưới cây.
+      - prep: neben
+        s: Tasche
+        n: Tür
+        num: sg
+        v: legen
+        other: liegen
+        en: I lay the bag beside the door.
+        vi: Tôi đặt túi xuống cạnh cửa.
+      - prep: an
+        s: Sessel
+        n: Fenster
+        num: sg
+        v: stellen
+        other: stehen
+        en: I put the armchair by the window.
+        vi: Tôi đặt ghế bành đến bên cửa sổ.
+    prompt: '"{X.vi}" Điền giới từ và mạo từ.'
+    prompt_en: '"{X.en}" Fill in the preposition and article.'
+    goal:
+      subj: ich
+      verb: '{X.v}'
+      pps:
+      - prep: '{X.prep}'
+        noun: '{X.n}'
+        number: '{X.num}'
+      obj:
+        noun: '{X.s}'
+        det: def
+    hints:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ (Wo?); legen/stellen/setzen
+      = đặt vào (Wohin?). im = in dem, am = an dem; ins = in das, ans = an das.
+    - Dựa vào nghĩa để chọn giới từ và động từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a stationary position
+      (Wo?); legen/stellen/setzen describe placement (Wohin?). im = in dem, am = an
+      dem; ins = in das, ans = an das.
+    - Use the meaning cue to choose the preposition and verb.
+    - 'Answer: {answer}.'
+    explanation: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ
+      (Wo?); legen/stellen/setzen = đặt vào (Wohin?). im = in dem, am = an dem; ins
+      = in das, ans = an das.
+    explanation_en: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a
+      stationary position (Wo?); legen/stellen/setzen describe placement (Wohin?). im
+      = in dem, am = an dem; ins = in das, ans = an das.
+    sentence: Ich {pres(verb(X.v), 0)} {art('def', noun(X.s), 'akk')} {X.s} ___ {nf(noun(X.n),
+      'akk', X.num)}.
+    answer: '{contr(X.prep, art(''def'', noun(X.n), ''akk'', X.num))}'
+    distractors:
+    - name: dat_for_akk
+      frag: '{contr(X.prep, art(''def'', noun(X.n), ''dat'', X.num))}'
+    - name: wrong_prep
+      frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
+        ''akk'', X.num))}'
+  - tier: 3
+    count: 3
+    params:
+      X:
+      - prep: auf
+        s: Buch
+        n: Tisch
+        num: sg
+        v: legen
+        other: liegen
+        en: I lay the book on the table.
+        vi: Tôi đặt sách lên bàn.
+      - prep: vor
+        s: Lampe
+        n: Fenster
+        num: sg
+        v: stellen
+        other: stehen
+        en: I put the lamp in front of the window.
+        vi: Tôi đặt đèn ra trước cửa sổ.
+      - prep: zwischen
+        s: Kind
+        n: Stuhl
+        num: pl
+        v: setzen
+        other: sitzen
+        en: I seat the child between the chairs.
+        vi: Tôi đặt đứa trẻ ngồi xuống giữa các ghế.
+    prompt: '"{X.vi}" Điền giới từ và mạo từ.'
+    prompt_en: '"{X.en}" Fill in the preposition and article.'
+    goal:
+      subj: ich
+      verb: '{X.v}'
+      pps:
+      - prep: '{X.prep}'
+        noun: '{X.n}'
+        number: '{X.num}'
+      obj:
+        noun: '{X.s}'
+        det: def
+    hints:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ (Wo?); legen/stellen/setzen
+      = đặt vào (Wohin?). im = in dem, am = an dem; ins = in das, ans = an das.
+    - Dựa vào nghĩa để chọn giới từ và động từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a stationary position
+      (Wo?); legen/stellen/setzen describe placement (Wohin?). im = in dem, am = an
+      dem; ins = in das, ans = an das.
+    - Use the meaning cue to choose the preposition and verb.
+    - 'Answer: {answer}.'
+    explanation: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen = ở yên một chỗ
+      (Wo?); legen/stellen/setzen = đặt vào (Wohin?). im = in dem, am = an dem; ins
+      = in das, ans = an das.
+    explanation_en: Wo? → Dativ, Wohin? → Akkusativ. liegen/stehen/sitzen describe a
+      stationary position (Wo?); legen/stellen/setzen describe placement (Wohin?). im
+      = in dem, am = an dem; ins = in das, ans = an das.
+    sentence: Ich {pres(verb(X.v), 0)} {art('def', noun(X.s), 'akk')} {X.s} ___ {nf(noun(X.n),
+      'akk', X.num)}.
+    answer: '{contr(X.prep, art(''def'', noun(X.n), ''akk'', X.num))}'
+    distractors:
+    - name: dat_for_akk
+      frag: '{contr(X.prep, art(''def'', noun(X.n), ''dat'', X.num))}'
+    - name: wrong_prep
+      frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
+        ''akk'', X.num))}'

@@ -19,7 +19,7 @@ blocks:
     params:
       N: [Hund, Katze, Buch, Tisch, Tasche, Handy, Stuhl, Fenster, Tür, Bus, Fahrkarte, Heft, Stift, Computer, Zeitung]
     prompt: "Điền mạo từ xác định (der/die/das): {N.lemma} = {N.vi}."
-    prompt_en: "Fill in the definite article (der/die/das): {N.lemma} = {N.vi}."
+    prompt_en: "Fill in the definite article (der/die/das): {N.lemma} = {N.en}."
     sentence: "___ {N.lemma} ist hier."
     answer: "{cap(art('def', N, 'nom'))}"
     goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
@@ -34,7 +34,7 @@ blocks:
     params:
       N: [Hund, Katze, Buch, Tisch, Tasche, Handy, Stuhl, Fahrkarte, Heft, Stift, Computer, Zeitung, Apfel]
     prompt: "Điền mạo từ xác định. Vật được tìm là tân ngữ (Akkusativ): {N.lemma} = {N.vi}."
-    prompt_en: "Fill in the definite article. The thing searched for is the object (accusative): {N.lemma} = {N.vi}."
+    prompt_en: "Fill in the definite article. The thing searched for is the object (accusative): {N.lemma} = {N.en}."
     sentence: "Ich suche ___ {N.lemma}."
     answer: "{art('def', N, 'akk')}"
     goal: {subj: ich, verb: suchen, obj: {noun: "{N.lemma}", det: def}}
@@ -50,7 +50,7 @@ blocks:
     params:
       N: [Hund, Katze, Buch, Tisch, Tasche, Handy, Fahrrad, Auto, Frage, Termin, Computer, Apfel]
     prompt: "Điền mạo từ không xác định (ein/eine/einen): {N.lemma} = {N.vi}."
-    prompt_en: "Fill in the indefinite article (ein/eine/einen): {N.lemma} = {N.vi}."
+    prompt_en: "Fill in the indefinite article (ein/eine/einen): {N.lemma} = {N.en}."
     sentence: "Ich habe ___ {N.lemma}."
     answer: "{art('indef', N, 'akk')}"
     goal: {subj: ich, verb: haben, obj: {noun: "{N.lemma}", det: indef}}
@@ -66,7 +66,7 @@ blocks:
     params:
       N: [Mutter, Vater, Bruder, Schwester, Oma, Opa, Freund, Freundin, Nachbar, Kollege, Lehrerin, Kind]
     prompt: "helfen luôn đi với Dativ. Điền mein- đúng dạng: {N.lemma} = {N.vi}."
-    prompt_en: "helfen always takes the dative. Fill in the right form of mein-: {N.lemma} = {N.vi}."
+    prompt_en: "helfen always takes the dative. Fill in the right form of mein-: {N.lemma} = {N.en}."
     sentence: "Ich helfe ___ {nf(N, 'dat')}."
     answer: "{art('mein', N, 'dat')}"
     goal: {subj: ich, verb: helfen, obj: {noun: "{N.lemma}", det: poss}}

@@ -2,29 +2,33 @@
 # declension tables in backend/app/checker.py, not data.
 #
 # prepositions.case: akk | dat | wechsel (two-way: wo? -> Dat., wohin? -> Akk.)
+conjunctions:
+  - {lemma: weil, vi: "bởi vì", en: "because"}
+  - {lemma: dass, vi: "rằng", en: "that"}
+
 prepositions:
-  - {lemma: für, case: akk, vi: "cho, vì"}
-  - {lemma: durch, case: akk, vi: "xuyên qua"}
-  - {lemma: gegen, case: akk, vi: "chống lại, khoảng (giờ)"}
-  - {lemma: ohne, case: akk, vi: "không có"}
-  - {lemma: um, case: akk, vi: "quanh, lúc (giờ)"}
-  - {lemma: mit, case: dat, vi: "với, bằng"}
-  - {lemma: nach, case: dat, vi: "sau, đến (nơi)"}
-  - {lemma: bei, case: dat, vi: "ở chỗ, ở nhà (ai)"}
-  - {lemma: seit, case: dat, vi: "từ khi"}
-  - {lemma: von, case: dat, vi: "từ, của"}
-  - {lemma: zu, case: dat, vi: "đến"}
-  - {lemma: aus, case: dat, vi: "từ (trong ra)"}
-  - {lemma: gegenüber, case: dat, vi: "đối diện"}
-  - {lemma: in, case: wechsel, vi: "trong, vào"}
-  - {lemma: an, case: wechsel, vi: "ở cạnh, sát"}
-  - {lemma: auf, case: wechsel, vi: "trên (mặt)"}
-  - {lemma: über, case: wechsel, vi: "phía trên, về"}
-  - {lemma: unter, case: wechsel, vi: "dưới"}
-  - {lemma: vor, case: wechsel, vi: "trước"}
-  - {lemma: hinter, case: wechsel, vi: "sau"}
-  - {lemma: neben, case: wechsel, vi: "bên cạnh"}
-  - {lemma: zwischen, case: wechsel, vi: "giữa"}
+  - {lemma: für, case: akk, vi: "cho, vì", en: "for"}
+  - {lemma: durch, case: akk, vi: "xuyên qua", en: "through"}
+  - {lemma: gegen, case: akk, vi: "chống lại, khoảng (giờ)", en: "against; around (time)"}
+  - {lemma: ohne, case: akk, vi: "không có", en: "without"}
+  - {lemma: um, case: akk, vi: "quanh, lúc (giờ)", en: "around; at (time)"}
+  - {lemma: mit, case: dat, vi: "với, bằng", en: "with; by (means of)"}
+  - {lemma: nach, case: dat, vi: "sau, đến (nơi)", en: "after; to (a place)"}
+  - {lemma: bei, case: dat, vi: "ở chỗ, ở nhà (ai)", en: "at; near; at (someone's) place"}
+  - {lemma: seit, case: dat, vi: "từ khi", en: "since; for (time)"}
+  - {lemma: von, case: dat, vi: "từ, của", en: "from; of"}
+  - {lemma: zu, case: dat, vi: "đến", en: "to"}
+  - {lemma: aus, case: dat, vi: "từ (trong ra)", en: "out of; from"}
+  - {lemma: gegenüber, case: dat, vi: "đối diện", en: "opposite"}
+  - {lemma: in, case: wechsel, vi: "trong, vào", en: "in; into"}
+  - {lemma: an, case: wechsel, vi: "ở cạnh, sát", en: "at; on (vertical surface)"}
+  - {lemma: auf, case: wechsel, vi: "trên (mặt)", en: "on; onto"}
+  - {lemma: über, case: wechsel, vi: "phía trên, về", en: "over; above; about"}
+  - {lemma: unter, case: wechsel, vi: "dưới", en: "under; among"}
+  - {lemma: vor, case: wechsel, vi: "trước", en: "in front of; before"}
+  - {lemma: hinter, case: wechsel, vi: "sau", en: "behind"}
+  - {lemma: neben, case: wechsel, vi: "bên cạnh", en: "next to"}
+  - {lemma: zwischen, case: wechsel, vi: "giữa", en: "between"}
 
 # Which prepositions can fill a {role: place} or {role: direction} frame slot.
 # place:     wo?    two-way prepositions with the dative, plus bei
@@ -52,17 +56,18 @@ phrases:
 # Adverbs: one constituent each, allowed before the verb (Heute gehe ich ...) or after it.
 # The checker does not judge where "nicht" sits in phase 1.
 adverbs:
-  - {lemma: heute, vi: "hôm nay"}
-  - {lemma: morgen, vi: "ngày mai"}
-  - {lemma: jetzt, vi: "bây giờ"}
-  - {lemma: dann, vi: "sau đó"}
-  - {lemma: bald, vi: "sắp, chẳng bao lâu"}
-  - {lemma: oft, vi: "thường xuyên"}
-  - {lemma: immer, vi: "luôn luôn"}
-  - {lemma: gern, vi: "thích, sẵn lòng"}
-  - {lemma: auch, vi: "cũng"}
-  - {lemma: nicht, vi: "không"}
-  - {lemma: hier, vi: "ở đây"}
-  - {lemma: dort, vi: "ở đó"}
-  - {lemma: morgens, vi: "vào buổi sáng"}
-  - {lemma: abends, vi: "vào buổi tối"}
+  - {lemma: früh, vi: "sớm", en: "early"}
+  - {lemma: heute, vi: "hôm nay", en: "today"}
+  - {lemma: morgen, vi: "ngày mai", en: "tomorrow"}
+  - {lemma: jetzt, vi: "bây giờ", en: "now"}
+  - {lemma: dann, vi: "sau đó", en: "then"}
+  - {lemma: bald, vi: "sắp, chẳng bao lâu", en: "soon"}
+  - {lemma: oft, vi: "thường xuyên", en: "often"}
+  - {lemma: immer, vi: "luôn luôn", en: "always"}
+  - {lemma: gern, vi: "thích, sẵn lòng", en: "gladly"}
+  - {lemma: auch, vi: "cũng", en: "also, too"}
+  - {lemma: nicht, vi: "không", en: "not"}
+  - {lemma: hier, vi: "ở đây", en: "here"}
+  - {lemma: dort, vi: "ở đó", en: "there"}
+  - {lemma: morgens, vi: "vào buổi sáng", en: "in the morning"}
+  - {lemma: abends, vi: "vào buổi tối", en: "in the evening"}

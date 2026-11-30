@@ -22,7 +22,7 @@ blocks:
       V: "verb(X.v)"
       M: "noun(X.m)"
     prompt: "Chia động từ {V.lemma} ({V.vi}) cho chủ ngữ {PRON[P]}."
-    prompt_en: "Conjugate {V.lemma} ({V.vi}) for the subject {PRON[P]}."
+    prompt_en: "Conjugate {V.lemma} ({V.en}) for the subject {PRON[P]}."
     sentence: "{cap(PRON[P])} ___ {M.lemma}."
     answer: "{pres(V, P)}"
     goal: {subj: "{PRON[P]}", verb: "{V.lemma}", obj: {noun: "{M.lemma}", det: any}}
@@ -55,7 +55,7 @@ blocks:
       V: "verb(X.v)"
       N: "noun(X.n)"
     prompt: "Điền giới từ đi với {V.lemma} ({V.vi})."
-    prompt_en: "Fill in the preposition that goes with {V.lemma} ({V.vi})."
+    prompt_en: "Fill in the preposition that goes with {V.lemma} ({V.en})."
     sentence: "{cap(PRON[P])} {pres(V, P)}{(' ' + refl(P)) if V.reflexive else ''} ___ {art('def', N, X.c)} {nf(N, X.c)}."
     answer: "{X.p}"
     goal: {subj: "{PRON[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
@@ -98,7 +98,7 @@ blocks:
     derived:
       M: "verb(Q.m)"
     prompt: "\"{cap(PRON_VI[P])} {Q.vi} {V.vi}.\" Sau động từ khuyết thiếu, điền động từ chính."
-    prompt_en: "After the modal verb {Q.m}, fill in the main verb {V.lemma} ({V.vi})."
+    prompt_en: "After the modal verb {Q.m}, fill in the main verb {V.lemma} ({V.en})."
     sentence: "{cap(PRON[P])} {pres(M, P)} {A} ___."
     answer: "{V.lemma}"
     goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q.m}", adverbs: ["{A}"]}
@@ -107,3 +107,311 @@ blocks:
     distractors:
       - {name: infinitive_conjugated, frag: "{pres(V, P)}"}
       - {name: particle_missing, frag: "{V.lemma[len(V.particle):]}"}
+  - tier: 1
+    count: 6
+    params:
+      X:
+      - {v: spielen, p: 0, r: heute | Tennis}
+      - {v: machen, p: 1, r: die Hausaufgabe}
+      - {v: kochen, p: 2, r: eine Suppe}
+      - {v: hören, p: 3, r: Musik}
+      - {v: arbeiten, p: 4, r: heute | im Büro}
+      - {v: kaufen, p: 5, r: einen Kuchen}
+      - {v: lernen, p: 0, r: ein Lied}
+      - {v: besuchen, p: 3, r: unsere Oma}
+      - {v: bezahlen, p: 2, r: die Rechnung}
+      - {v: wohnen, p: 5, r: in Berlin}
+      - {v: suchen, p: 1, r: den Schlüssel}
+      - {v: öffnen, p: 2, r: die Tür}
+      - {v: putzen, p: 3, r: die Küche}
+      - {v: warten, p: 4, r: auf den Bus}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Chọn trợ động từ Perfekt của {V.lemma} ({V.vi}).
+    prompt_en: Choose the Perfekt auxiliary for {V.lemma} ({V.en}).
+    sentence: '{cap(PRON[P])} ___ {R} {V.participle}.'
+    answer: '{H}'
+    distractors:
+    - name: wrong_auxiliary
+      frag: '{W}'
+    - name: wrong_person
+      frag: '{aux(V, 0)}'
+    - name: wrong_person
+      frag: '{aux(V, 1)}'
+    - name: wrong_person
+      frag: '{aux(V, 3)}'
+  - tier: 1
+    count: 6
+    params:
+      X:
+      - {v: spielen, p: 0, r: heute | Tennis}
+      - {v: machen, p: 1, r: die Hausaufgabe}
+      - {v: kochen, p: 2, r: eine Suppe}
+      - {v: hören, p: 3, r: Musik}
+      - {v: arbeiten, p: 4, r: heute | im Büro}
+      - {v: kaufen, p: 5, r: einen Kuchen}
+      - {v: lernen, p: 0, r: ein Lied}
+      - {v: besuchen, p: 3, r: unsere Oma}
+      - {v: bezahlen, p: 2, r: die Rechnung}
+      - {v: wohnen, p: 5, r: in Berlin}
+      - {v: suchen, p: 1, r: den Schlüssel}
+      - {v: öffnen, p: 2, r: die Tür}
+      - {v: putzen, p: 3, r: die Küche}
+      - {v: warten, p: 4, r: auf den Bus}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Điền Partizip II của {V.lemma} ({V.vi}).
+    prompt_en: Fill in the past participle of {V.lemma} ({V.en}).
+    sentence: '{cap(PRON[P])} {H} {R} ___.'
+    answer: '{V.participle}'
+    distractors:
+    - name: participle_form
+      frag: '{V.lemma}'
+    - name: participle_form
+      frag: '{pres(V, P)}'
+  - tier: 2
+    count: 12
+    params:
+      X:
+      - {v: gehen, p: 0, r: nach Hause}
+      - {v: fahren, p: 1, r: in die Stadt}
+      - {v: kommen, p: 2, r: aus Berlin}
+      - {v: fliegen, p: 3, r: nach Berlin}
+      - {v: bleiben, p: 4, r: zu Hause}
+      - {v: laufen, p: 5, r: in den Park}
+      - {v: essen, p: 0, r: einen Apfel}
+      - {v: trinken, p: 1, r: Kaffee}
+      - {v: lesen, p: 2, r: die Zeitung}
+      - {v: schreiben, p: 3, r: einen Brief}
+      - {v: sehen, p: 4, r: einen Film}
+      - {v: nehmen, p: 5, r: den Bus}
+      - {v: treffen, p: 0, r: einen Freund}
+      - {v: schlafen, p: 1, r: hier}
+      - {v: finden, p: 2, r: die Brille}
+      - {v: schwimmen, p: 3, r: im See}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Chọn trợ động từ Perfekt của {V.lemma} ({V.vi}).
+    prompt_en: Choose the Perfekt auxiliary for {V.lemma} ({V.en}).
+    sentence: '{cap(PRON[P])} ___ {R} {V.participle}.'
+    answer: '{H}'
+    distractors:
+    - name: wrong_auxiliary
+      frag: '{W}'
+    - name: wrong_person
+      frag: '{aux(V, 0)}'
+    - name: wrong_person
+      frag: '{aux(V, 1)}'
+    - name: wrong_person
+      frag: '{aux(V, 3)}'
+  - tier: 2
+    count: 12
+    params:
+      X:
+      - {v: gehen, p: 0, r: nach Hause}
+      - {v: fahren, p: 1, r: in die Stadt}
+      - {v: kommen, p: 2, r: aus Berlin}
+      - {v: fliegen, p: 3, r: nach Berlin}
+      - {v: bleiben, p: 4, r: zu Hause}
+      - {v: laufen, p: 5, r: in den Park}
+      - {v: essen, p: 0, r: einen Apfel}
+      - {v: trinken, p: 1, r: Kaffee}
+      - {v: lesen, p: 2, r: die Zeitung}
+      - {v: schreiben, p: 3, r: einen Brief}
+      - {v: sehen, p: 4, r: einen Film}
+      - {v: nehmen, p: 5, r: den Bus}
+      - {v: treffen, p: 0, r: einen Freund}
+      - {v: schlafen, p: 1, r: hier}
+      - {v: finden, p: 2, r: die Brille}
+      - {v: schwimmen, p: 3, r: im See}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Điền Partizip II của {V.lemma} ({V.vi}).
+    prompt_en: Fill in the past participle of {V.lemma} ({V.en}).
+    sentence: '{cap(PRON[P])} {H} {R} ___.'
+    answer: '{V.participle}'
+    distractors:
+    - name: participle_form
+      frag: '{V.lemma}'
+    - name: participle_form
+      frag: '{pres(V, P)}'
+  - tier: 3
+    count: 12
+    params:
+      X:
+      - {v: aufstehen, p: 0, r: früh}
+      - {v: einkaufen, p: 1, r: heute}
+      - {v: anrufen, p: 2, r: den Arzt}
+      - {v: abholen, p: 3, r: das Kind}
+      - {v: einladen, p: 4, r: die Nachbarin}
+      - {v: aufräumen, p: 5, r: das Zimmer}
+      - {v: mitbringen, p: 0, r: ein Geschenk}
+      - {v: ankommen, p: 1, r: heute | in Berlin}
+      - {v: umsteigen, p: 3, r: am Bahnhof}
+      - {v: verstehen, p: 2, r: die Frage}
+      - {v: vergessen, p: 0, r: die Hausaufgabe}
+      - {v: freuen, p: 1, r: '% | über das Geschenk'}
+      - {v: interessieren, p: 4, r: '% | für Sport'}
+      - {v: freuen, p: 3, r: '% | auf den Urlaub'}
+      - {v: bekommen, p: 2, r: eine E-Mail}
+      - {v: besichtigen, p: 3, r: das Museum}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Chọn trợ động từ Perfekt của {V.lemma} ({V.vi}).
+    prompt_en: Choose the Perfekt auxiliary for {V.lemma} ({V.en}).
+    sentence: '{cap(PRON[P])} ___ {R} {V.participle}.'
+    answer: '{H}'
+    distractors:
+    - name: wrong_auxiliary
+      frag: '{W}'
+    - name: wrong_person
+      frag: '{aux(V, 0)}'
+    - name: wrong_person
+      frag: '{aux(V, 1)}'
+    - name: wrong_person
+      frag: '{aux(V, 3)}'
+  - tier: 3
+    count: 12
+    params:
+      X:
+      - {v: aufstehen, p: 0, r: früh}
+      - {v: einkaufen, p: 1, r: heute}
+      - {v: anrufen, p: 2, r: den Arzt}
+      - {v: abholen, p: 3, r: das Kind}
+      - {v: einladen, p: 4, r: die Nachbarin}
+      - {v: aufräumen, p: 5, r: das Zimmer}
+      - {v: mitbringen, p: 0, r: ein Geschenk}
+      - {v: ankommen, p: 1, r: heute | in Berlin}
+      - {v: umsteigen, p: 3, r: am Bahnhof}
+      - {v: verstehen, p: 2, r: die Frage}
+      - {v: vergessen, p: 0, r: die Hausaufgabe}
+      - {v: freuen, p: 1, r: '% | über das Geschenk'}
+      - {v: interessieren, p: 4, r: '% | für Sport'}
+      - {v: freuen, p: 3, r: '% | auf den Urlaub'}
+      - {v: bekommen, p: 2, r: eine E-Mail}
+      - {v: besichtigen, p: 3, r: das Museum}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Điền Partizip II của {V.lemma} ({V.vi}).
+    prompt_en: Fill in the past participle of {V.lemma} ({V.en}).
+    sentence: '{cap(PRON[P])} {H} {R} ___.'
+    answer: '{V.participle}'
+    distractors:
+    - name: participle_form
+      frag: '{V.lemma}'
+    - name: participle_form
+      frag: '{pres(V, P)}'

@@ -54,7 +54,7 @@ def _prepare(level: dict) -> dict:
     for sentence, row in zip(level["sentences"], level["solution"]):
         if sentence["verb"] not in tokens or sentence["verb"] not in row["tokens"]:
             raise ValueError(f"{level['id']}: sentence verb must be a token in its solution row")
-    for key in ("replace", "with"):
+    for key in (("replace", "with") if level.get("practice") else ()):
         if level.get("practice", {}).get(key) not in tokens:
             raise ValueError(f"{level['id']}: practice {key} must be a token id")
     level["_tokens"] = tokens
@@ -165,6 +165,9 @@ PHRASE_ROLES = {
     "reflexive": ("đại từ phản thân", "reflexive pronoun"), "pp": ("cụm giới từ", "prepositional phrase"),
     "adverb": ("trạng từ", "adverb"), "particle": ("phần tách", "separable part"),
     "infinitive": ("động từ nguyên mẫu", "infinitive"),
+    "participle": ("phân từ II", "past participle"),
+    "conjunction": ("liên từ", "conjunction"),
+    "punctuation": ("dấu câu", "punctuation"),
 }
 
 

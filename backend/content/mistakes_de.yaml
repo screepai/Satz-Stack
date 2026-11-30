@@ -1,6 +1,12 @@
 # Named common mistakes referenced by `name:` / `mistake:` in content/templates_de/*.yaml.
 # The note is shown after a wrong answer that matches the mistake,
 # and the `_en` key is used when the request language is English.
+wrong_auxiliary: "Sai trợ động từ Perfekt: chọn haben hoặc sein theo động từ chính."
+wrong_auxiliary_en: "Wrong Perfekt auxiliary: choose haben or sein for the main verb."
+participle_position: "Partizip II phải đứng ở cuối câu Perfekt; trợ động từ chia đứng thứ hai."
+participle_position_en: "The past participle goes at the end of the Perfekt sentence; the finite auxiliary stands second."
+participle_form: "Trong Perfekt, động từ chính ở dạng Partizip II, không phải nguyên mẫu hay dạng chia."
+participle_form_en: "In the Perfekt, the main verb is a past participle, not an infinitive or finite form."
 wrong_gender: "Sai giống của danh từ. Hãy học mỗi danh từ cùng mạo từ của nó: der Tisch, die Tasche, das Buch."
 wrong_gender_en: "Wrong gender for the noun. Learn every noun with its article: der Tisch, die Tasche, das Buch."
 akk_for_nom: "Chủ ngữ ở Nominativ: der, không phải den."
@@ -39,3 +45,12 @@ infinitive_not_last: "Sau động từ khuyết thiếu, động từ nguyên m�
 infinitive_not_last_en: "After a modal verb, the infinitive goes at the end: Wir möchten ins Kino gehen."
 liegen_legen: "liegen = nằm ở đâu (wo?, Dativ, không có tân ngữ); legen = đặt cái gì vào đâu (wohin?, Akkusativ, có tân ngữ)."
 liegen_legen_en: "liegen = to lie somewhere (wo?, dative, no object); legen = to put something somewhere (wohin?, accusative, with an object)."
+
+sub_verb_position: Trong mệnh đề weil/dass, động từ chia phải đứng cuối.
+sub_verb_position_en: In a weil/dass clause, the finite verb must go last.
+missing_comma: Cần dấu phẩy trước mệnh đề weil/dass.
+missing_comma_en: Put a comma before the weil/dass clause.
+dass_needs_verb: Mệnh đề dass chỉ đi sau các động từ như wissen, sagen, glauben, denken, hoffen, meinen, finden.
+dass_needs_verb_en: A dass clause only follows verbs such as wissen, sagen, glauben, denken, hoffen, meinen, finden.
+split_particle_in_sub: Trong mệnh đề weil/dass, viết liền động từ tách.
+split_particle_in_sub_en: In a weil/dass clause, join the separable verb.

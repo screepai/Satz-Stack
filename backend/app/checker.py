@@ -1,7 +1,7 @@
-"""Deterministic A1–A2 main-clause analysis; vocabulary errors belong to authors."""
+"""Deterministic A1–A2 clause analysis; vocabulary errors belong to authors."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from .i18n import resolve, tr
 from .lexicon import Lexicon, LexiconError, Noun, load_lexicon
@@ -9,7 +9,7 @@ from .lexicon import Lexicon, LexiconError, Noun, load_lexicon
 
 def sentence_tokens(sentence: str) -> list[str]:
     """Split bank sentences, preserving authored lexicon phrases as single tiles."""
-    words = sentence.strip().removesuffix(".").split()
+    words = sentence.strip().removesuffix(".").replace(",", " , ").split()
     phrases = sorted(load_lexicon().phrases, key=lambda p: len(p.split()), reverse=True)
     tokens = []
     i = 0
@@ -27,7 +27,7 @@ def sentence_tokens(sentence: str) -> list[str]:
 
 
 def sentence_text(chunks: list[str]) -> str:
-    text = " ".join(chunks).strip().removesuffix(".")
+    text = " ".join(chunks).replace(" ,", ",").strip().removesuffix(".")
     return text[:1].upper() + text[1:] + "."
 
 
@@ -43,7 +43,9 @@ GENDERS = {
     "pl": ("số nhiều (die)", "plural (die)"),
 }
 PRIORITY = {group: i for i, group in enumerate((
-    "empty", "missing_element", "verb_position", "extra_word", "wrong_preposition", "wrong_case",
+    "empty", "missing_comma", "dass_needs_verb", "split_particle_in_sub", "sub_verb_position",
+    "missing_element", "verb_position", "wrong_auxiliary", "participle_position",
+    "participle_form", "extra_word", "wrong_preposition", "wrong_case",
     "wrong_article", "wrong_conjugation", "wrong_meaning",
 ), 1)}
 DEFINITE = {"m": ("der", "den", "dem"), "f": ("die", "die", "der"),
@@ -77,6 +79,20 @@ PRONOUNS = (
 REFLEXIVES = {"akk": ("mich", "dich", "sich", "uns", "euch", "sich"),
               "dat": ("mir", "dir", "sich", "uns", "euch", "sich")}
 MESSAGES = {
+    "sub_verb_position": ("Trong mệnh đề weil/dass, động từ chia '{got}' phải đứng cuối.",
+                          "In a weil/dass clause, the finite verb '{got}' must go last."),
+    "missing_comma": ("Cần dấu phẩy trước mệnh đề weil/dass.",
+                      "Put a comma before the weil/dass clause."),
+    "dass_needs_verb": ("'{verb}' không đi với mệnh đề dass. Mệnh đề dass đi sau wissen, sagen, glauben, denken, hoffen, meinen, finden (muốn nêu lý do thì dùng weil).",
+                        "'{verb}' can't take a dass clause. Use dass after wissen, sagen, glauben, denken, hoffen, meinen or finden (use weil to give a reason)."),
+    "split_particle_in_sub": ("Trong mệnh đề weil/dass, viết liền động từ tách: '{expected}'.",
+                             "In a weil/dass clause, join the separable verb: '{expected}'."),
+    "wrong_auxiliary": ("Perfekt của '{verb}' dùng trợ động từ '{expected}', không phải '{got}'.",
+                        "The Perfekt of '{verb}' uses the auxiliary '{expected}', not '{got}'."),
+    "participle_position": ("Partizip II '{got}' phải đứng ở cuối câu Perfekt.",
+                            "The past participle '{got}' must go at the end of the Perfekt sentence."),
+    "participle_form": ("Trong Perfekt, dùng Partizip II '{expected}', không phải '{got}'.",
+                        "In the Perfekt, use the past participle '{expected}', not '{got}'."),
     "empty": ("Hàng này còn trống. Hãy kéo các mảnh từ lên.", "This row is empty. Drag word tiles onto it."),
     "preposition": ("'{verb}' cần giới từ '{prep}': {verb} {prep} + {case_vi}.",
                     "'{verb}' needs the preposition '{prep}': {verb} {prep} + {case_en}."),
@@ -116,6 +132,14 @@ MESSAGES = {
 
 
 RULE_MESSAGES = {
+    "dass_needs_verb": ("Động từ chính '{verb}' không đi với mệnh đề dass. Hãy xem lại động từ chính.",
+                        "The main verb '{verb}' can't take a dass clause. Check the main verb."),
+    "split_particle_in_sub": ("Trong mệnh đề weil/dass, hãy viết liền động từ tách ở cuối mệnh đề.",
+                             "In a weil/dass clause, keep the separable verb joined at the end."),
+    "wrong_auxiliary": ("Xem lại trợ động từ của '{verb}': Perfekt dùng haben hay sein?",
+                        "Check the auxiliary of '{verb}': does its Perfekt use haben or sein?"),
+    "participle_form": ("Trong Perfekt, động từ chính phải ở dạng Partizip II: hãy xem lại '{got}'.",
+                        "In the Perfekt, the main verb must be a past participle: check '{got}' again."),
     "preposition": ("'{verb}' cần một giới từ đi kèm. Giới từ nào?",
                     "'{verb}' needs a preposition. Which one?"),
     "article": ("'{noun}' cần một mạo từ đứng trước.", "'{noun}' needs an article in front of it."),
@@ -184,6 +208,7 @@ class CheckResult:
     expected: str | None
     issues: list[Issue]
     phrases: list[Phrase]
+    main_verb: str | None = field(default=None, repr=False)
 
     def message(self, lang: str = "vi", reveal: bool = True) -> str:
         if self.issues:
@@ -532,8 +557,10 @@ def _matches(choice, spec):
             and (spec.get("det", "any") == "any" or choice.det_kind == spec["det"]))
 
 
-def _goal_issues(goal, choices, main, modal, finite_index, frame, lex):
+def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense):
     issues = []
+    if goal.get("tense", tense) != tense:
+        issues.append(_issue("wrong_meaning", finite_index))
     for role, phrase_role in (("subj", "subject"), ("obj", "object"), ("obj2", "object2")):
         if role not in goal:
             continue
@@ -586,29 +613,56 @@ def _goal_frames(verb, goal):
     return fixed or frames
 
 
-def _analyses(tokens, lex, goal):
+def _analyses(tokens, lex, goal, subordinate=False):
+    participles = {}
+    for lemma, verb in lex.verbs.items():
+        if verb["participle"]:
+            participles.setdefault(verb["participle"].casefold(), []).append(lemma)
     for finite_index, surface in enumerate(tokens):
-        for finite_lemma in lex.verb_forms.get(surface.casefold(), ()):
+        finite_readings = list(lex.verb_forms.get(surface.casefold(), ()))
+        if subordinate:
+            finite_readings += [lemma for lemma, v in lex.verbs.items() if v.get("particle")
+                                and surface.casefold() in [v["particle"] + f for f in v["present"]]]
+        for finite_lemma in dict.fromkeys(finite_readings):
             finite = lex.verbs[finite_lemma]
+            joined = subordinate and finite.get("particle") and surface.casefold() in [
+                finite["particle"] + f for f in finite["present"]]
             target = lex.verbs.get(goal.get("verb"), {}) if goal else {}
             if (target.get("particle") and not finite.get("modal") and finite_lemma != goal["verb"]
                     and surface.casefold() in [f.casefold() for f in target["present"]]
                     and target["particle"] not in [t.casefold() for t in tokens]):
                 # Only a goal can distinguish "kaufe" from an intended "kaufe ... ein".
                 continue
-            if surface.casefold() not in [f.casefold() for f in finite["present"]]:
+            if not joined and surface.casefold() not in [f.casefold() for f in finite["present"]]:
                 # An infinitive in the finite slot is still correctable to the subject's form.
                 if surface.casefold() != finite_lemma.casefold():
                     continue
-            mains = [(None, finite_lemma)]
+            mains = [(None, finite_lemma, "present")]
             if finite.get("modal"):
                 other_verbs = [(i, lemma) for i, token in enumerate(tokens) if i != finite_index
                                for lemma in lex.verb_forms.get(token.casefold(), ())
                                if not lex.verbs[lemma].get("modal")]
-                mains += other_verbs
-            for infinitive_index, main_lemma in mains:
+                mains += [(i, lemma, "present") for i, lemma in other_verbs]
+            if finite_lemma in ("haben", "sein"):
+                # An authored participle belongs to the auxiliary's bracket, not an extra noun tile.
+                if any(i != finite_index and token == token.lower() and token in participles
+                       for i, token in enumerate(tokens)):
+                    mains = []
+                for i, token in enumerate(tokens):
+                    if i == finite_index:
+                        continue
+                    readings = set(participles.get(token.casefold(), ()))
+                    if token.casefold() in lex.verbs:
+                        readings.add(token.casefold())
+                    else:
+                        readings.update(lemma for lemma in lex.verb_forms.get(token.casefold(), ())
+                                        if not lex.verbs[lemma].get("particle")
+                                        or (goal and goal.get("verb") == lemma))
+                    mains += [(i, lemma, "perfekt") for lemma in sorted(readings)
+                              if lex.verbs[lemma]["participle"]]
+            for infinitive_index, main_lemma, tense in mains:
                 main = lex.verbs[main_lemma]
-                particle = main.get("particle") if infinitive_index is None else None
+                particle = main.get("particle") if infinitive_index is None and not joined else None
                 particle_indices = [i for i, token in enumerate(tokens)
                                     if i != finite_index and token.casefold() == particle] if particle else []
                 if particle_indices:
@@ -625,14 +679,32 @@ def _analyses(tokens, lex, goal):
                     removed = {i for i in (finite_index, infinitive_index, particle_index) if i is not None}
                     nodes = _parse(tokens, removed, lex)
                     common = []
-                    if sum(node.end <= finite_index for node in nodes) != 1:
+                    before_finite = sum(node.end <= finite_index for node in nodes)
+                    if tense == "perfekt" and infinitive_index < finite_index:
+                        before_finite += 1
+                    if subordinate and finite_index != len(tokens) - 1:
+                        common.append(_issue("sub_verb_position", finite_index, got=surface))
+                    elif not subordinate and before_finite != 1:
                         common.append(_issue("verb_position", finite_index, None, "v2", got=surface))
-                    if particle and particle_index is None:
+                    if subordinate and particle:
+                        common.append(_issue("split_particle_in_sub", finite_index,
+                                             particle + surface.casefold()))
+                    elif particle and particle_index is None:
                         common.append(_issue("missing_element", None, particle, "particle", verb=main_lemma, particle=particle))
                     for end_index in (particle_index, infinitive_index):
-                        if end_index is not None and end_index != len(tokens) - 1:
-                            common.append(_issue("verb_position", end_index, None, "end", got=tokens[end_index]))
-                    if infinitive_index is not None and tokens[infinitive_index].casefold() != main_lemma.casefold():
+                        expected_end = len(tokens) - (2 if subordinate else 1)
+                        if end_index is not None and end_index != expected_end and not (subordinate and particle):
+                            common.append(_issue("participle_position" if tense == "perfekt" else "verb_position",
+                                                 end_index, None, "participle_position" if tense == "perfekt" else "end",
+                                                 got=tokens[end_index]))
+                    if tense == "perfekt":
+                        if finite_lemma != main["aux"]:
+                            common.append(_issue("wrong_auxiliary", finite_index, main["aux"],
+                                                 verb=main_lemma, got=finite_lemma))
+                        if tokens[infinitive_index].casefold() != main["participle"].casefold():
+                            common.append(_issue("participle_form", infinitive_index, main["participle"],
+                                                 got=tokens[infinitive_index]))
+                    elif infinitive_index is not None and tokens[infinitive_index].casefold() != main_lemma.casefold():
                         common.append(_issue("wrong_conjugation", infinitive_index, main_lemma, "infinitive",
                                              got=tokens[infinitive_index]))
                     subjects = [(i, choice) for i, node in enumerate(nodes) if node.kind == "np"
@@ -643,6 +715,8 @@ def _analyses(tokens, lex, goal):
                     for subject_index, subject in subjects:
                         agreement = []
                         expected = finite["present"][subject.person]
+                        if joined:
+                            expected = finite["particle"] + expected
                         if surface.casefold() != expected.casefold():
                             label = " ".join(tokens[subject.phrase.start:subject.phrase.end]) or "ich"
                             agreement.append(_issue("wrong_conjugation", finite_index, expected,
@@ -650,14 +724,20 @@ def _analyses(tokens, lex, goal):
                         for frame in _goal_frames(main, goal):
                             errors, choices = _assign(nodes, subject_index, subject, frame, main, tokens, lex, goal)
                             choices = ([subject] if subject_index >= 0 else []) + choices
-                            errors = common + subject.issues + agreement + errors
+                            position = []
+                            if subordinate and subject_index >= 0 and subject.phrase.start != 0:
+                                position.append(_issue("verb_position", subject.phrase.start,
+                                                       "subject", "goal"))
+                            errors = common + position + subject.issues + agreement + errors
                             phrases = [c.phrase for c in choices]
                             phrases.append(Phrase(finite_index, finite_index + 1, "verb", finite_lemma))
                             if infinitive_index is not None:
-                                phrases.append(Phrase(infinitive_index, infinitive_index + 1, "infinitive", main_lemma))
+                                phrases.append(Phrase(infinitive_index, infinitive_index + 1,
+                                                      "participle" if tense == "perfekt" else "infinitive", main_lemma))
                             if particle_index is not None:
                                 phrases.append(Phrase(particle_index, particle_index + 1, "particle", particle))
-                            yield errors, phrases, choices, main_lemma, finite_lemma if infinitive_index is not None else None, finite_index, frame
+                            modal = finite_lemma if infinitive_index is not None and tense == "present" else None
+                            yield errors, phrases, choices, main_lemma, modal, finite_index, frame, tense
 
 
 def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
@@ -670,25 +750,67 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
         issue = _issue("empty")
         return CheckResult(False, issue.group, None, None, [issue], [])
     known = (set(DETERMINERS) | {f.casefold() for row in PRONOUNS for f in row[4]}
-             | {"sich"} | set(lex.verb_forms) | set(lex.prepositions) | set(lex.contractions)
+             | {"sich", ","} | set(lex.conjunctions) | set(lex.verb_forms) | set(lex.prepositions) | set(lex.contractions)
              | {form.casefold() for form in lex.phrases} | set(lex.adverbs)
-             | {v["particle"] for v in lex.verbs.values() if "particle" in v})
+             | {v["participle"].casefold() for v in lex.verbs.values() if v["participle"]}
+             | {v["particle"] for v in lex.verbs.values() if "particle" in v}
+             | {v["particle"] + f for v in lex.verbs.values() if "particle" in v for f in v["present"]})
     for index, token in enumerate(tokens):
         if not isinstance(token, str) or (token not in lex.noun_forms and token.casefold() not in known):
             raise LexiconError(f"Unknown tile {index}: {token!r}")
+    conjunctions = [i for i, t in enumerate(tokens) if t.casefold() in lex.conjunctions]
+    commas = [i for i, t in enumerate(tokens) if t == ","]
+    subgoal = (goal or {}).get("subordinate")
+    if conjunctions:
+        index = conjunctions[0]
+        has_comma = index > 0 and tokens[index - 1] == ","
+        end = index - 1 if has_comma else index
+        if len(conjunctions) != 1 or commas != ([index - 1] if has_comma else []) or not end:
+            return _result([_issue("extra_word", index, got=tokens[index])], [])
+        main = _check_clause(tokens[:end], lex, goal)
+        sub = _check_clause(tokens[index + 1:], lex, subgoal, subordinate=True)
+        issues = list(main.issues) + [replace(i, tile=i.tile + index + 1 if i.tile is not None else None)
+                                    for i in sub.issues]
+        if not has_comma:
+            issues.append(_issue("missing_comma", index, ","))
+        if (tokens[index].casefold() == "dass" and main.main_verb
+                and lex.verbs[main.main_verb].get("clause") != "dass"):
+            # Only verbs that can report a statement (wissen, sagen, ...) take a dass clause as their object.
+            issues.append(_issue("dass_needs_verb", index, verb=main.main_verb))
+        if subgoal and subgoal.get("conjunction", tokens[index].casefold()) != tokens[index].casefold():
+            issues.append(_issue("wrong_meaning", index))
+        phrases = list(main.phrases)
+        if has_comma:
+            phrases.append(Phrase(end, end + 1, "punctuation", ","))
+        phrases.append(Phrase(index, index + 1, "conjunction", tokens[index].casefold()))
+        phrases += [replace(p, start=p.start + index + 1, end=p.end + index + 1) for p in sub.phrases]
+        return _result(issues, phrases)
+    checked = _check_clause(tokens, lex, goal)
+    if subgoal:
+        return _result(checked.issues + [_issue("missing_element", None,
+                                              subgoal.get("conjunction", "weil/dass"), "goal")], checked.phrases)
+    return checked
+
+
+def _check_clause(tokens, lex, goal, subordinate=False):
+    """Share agreement, valency and meaning checks across the two clause orders."""
     best = None
-    for analysis in _analyses(tokens, lex, goal):
-        errors, phrases, choices, main, modal, finite_index, frame = analysis
+    for analysis in _analyses(tokens, lex, goal, subordinate):
+        errors, phrases, choices, main, modal, finite_index, frame, tense = analysis
         grammar_score = _score(errors)
-        goal_errors = _goal_issues(goal, choices, main, modal, finite_index, frame, lex) if not errors and goal else []
+        goal_errors = _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense) if not errors and goal else []
         score = (grammar_score, _score(goal_errors))
         if best is None or score < best[0]:
-            best = (score, errors + goal_errors, phrases)
+            best = (score, errors + goal_errors, phrases, main)
     if best is None:
         issues = [_issue("missing_element", None, goal.get("verb", "Verb") if goal else "Verb", "goal")]
-        phrases = []
+        phrases, main_verb = [], None
     else:
-        _, issues, phrases = best
+        _, issues, phrases, main_verb = best
+    return replace(_result(issues, phrases), main_verb=main_verb)
+
+
+def _result(issues, phrases):
     issues = _ordered(issues)
     primary = issues[0] if issues else None
     return CheckResult(not issues, primary.group if primary else None, primary.tile if primary else None,

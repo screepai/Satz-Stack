@@ -34,5 +34,19 @@ wrong_particle: Sai phần tách của động từ
 wrong_particle_en: Wrong separable prefix
 wrong_person: Động từ không khớp chủ ngữ
 wrong_person_en: Verb does not match subject
+wrong_auxiliary: Sai trợ động từ Perfekt
+wrong_auxiliary_en: Wrong Perfekt auxiliary
+participle_position: Partizip II phải đứng cuối
+participle_position_en: Past participle must be last
+participle_form: Sai dạng Partizip II
+participle_form_en: Wrong past participle form
 wrong_prep: Sai giới từ
 wrong_prep_en: Wrong preposition
+sub_verb_position: Động từ chia phải đứng cuối
+sub_verb_position_en: Finite verb must go last
+missing_comma: Thiếu dấu phẩy trước weil/dass
+missing_comma_en: Comma needed before weil/dass
+dass_needs_verb: Động từ này không đi với dass
+dass_needs_verb_en: This verb can't take a dass clause
+split_particle_in_sub: Động từ tách phải viết liền
+split_particle_in_sub_en: Keep the separable verb joined

@@ -60,7 +60,7 @@ def answer(puzzle, correct=True, reveal=False):
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
-@pytest.mark.parametrize("task", ["coach", "explain", "debrief", "misaki_chat"])
+@pytest.mark.parametrize("task", ["coach", "explain", "debrief", "misaki_chat", "misaki_puzzle"])
 def test_german_prompts_and_tools_selected_by_content(task, lang):
     req = tutor_prompts.build_request({"task": task, "lang": lang, "context": {}}, tutor_prompts.DEFAULT_MODEL)
     prompt = req["systemInstruction"]["parts"][0]["text"]
@@ -69,7 +69,7 @@ def test_german_prompts_and_tools_selected_by_content(task, lang):
     if task == "misaki_chat":
         tools = req["tools"][0]["functionDeclarations"]
         assert tools == tutor_prompts.CHAT_TOOLS
-        assert "make_puzzle" not in {tool["name"] for tool in tools}
+        assert "make_puzzle" in {tool["name"] for tool in tools}
 
 
 @pytest.mark.parametrize("topic", misaki.TOPICS)

@@ -42,7 +42,7 @@ blocks:
     derived:
       V: "verb(X.v)"
     prompt: "Xếp các mảnh thành câu: \"{cap(PRON_VI[P])} {X.vi}.\""
-    prompt_en: "Put the pieces in order with {V.lemma} ({V.vi})."
+    prompt_en: "Put the pieces in order with {V.lemma} ({V.en})."
     chunks: "{PRON[P]} | {pres(V, P)} | {X.a} | {V.particle}"
     goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{X.a}"]}
     distractors:
@@ -65,3 +65,376 @@ blocks:
     explanation_en: "{pres(M, P)} is second, {X.v} goes last."
     distractors:
       - {name: infinitive_not_last, sentence: "{A.de} {pres(M, P)} {PRON[P]} {X.v} {X.r}"}
+  - tier: 1
+    count: 6
+    params:
+      X:
+      - {v: spielen, p: 0, r: heute | Tennis}
+      - {v: machen, p: 1, r: die Hausaufgabe}
+      - {v: kochen, p: 2, r: eine Suppe}
+      - {v: hören, p: 3, r: Musik}
+      - {v: arbeiten, p: 4, r: heute | im Büro}
+      - {v: kaufen, p: 5, r: einen Kuchen}
+      - {v: lernen, p: 0, r: ein Lied}
+      - {v: besuchen, p: 3, r: unsere Oma}
+      - {v: bezahlen, p: 2, r: die Rechnung}
+      - {v: wohnen, p: 5, r: in Berlin}
+      - {v: suchen, p: 1, r: den Schlüssel}
+      - {v: öffnen, p: 2, r: die Tür}
+      - {v: putzen, p: 3, r: die Küche}
+      - {v: warten, p: 4, r: auf den Bus}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Xếp câu Perfekt với {V.lemma} ({V.vi}).
+    prompt_en: Order the Perfekt sentence with {V.lemma} ({V.en}).
+    chunks: '{PRON[P]} | {H} | {RC} | {V.participle}'
+    distractors:
+    - name: participle_position
+      sentence: '{cap(PRON[P])} {V.participle} {H} {R}.'
+    - name: wrong_auxiliary
+      sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
+  - tier: 2
+    count: 12
+    params:
+      X:
+      - {v: gehen, p: 0, r: nach Hause}
+      - {v: fahren, p: 1, r: in die Stadt}
+      - {v: kommen, p: 2, r: aus Berlin}
+      - {v: fliegen, p: 3, r: nach Berlin}
+      - {v: bleiben, p: 4, r: zu Hause}
+      - {v: laufen, p: 5, r: in den Park}
+      - {v: essen, p: 0, r: einen Apfel}
+      - {v: trinken, p: 1, r: Kaffee}
+      - {v: lesen, p: 2, r: die Zeitung}
+      - {v: schreiben, p: 3, r: einen Brief}
+      - {v: sehen, p: 4, r: einen Film}
+      - {v: nehmen, p: 5, r: den Bus}
+      - {v: treffen, p: 0, r: einen Freund}
+      - {v: schlafen, p: 1, r: hier}
+      - {v: finden, p: 2, r: die Brille}
+      - {v: schwimmen, p: 3, r: im See}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Xếp câu Perfekt với {V.lemma} ({V.vi}).
+    prompt_en: Order the Perfekt sentence with {V.lemma} ({V.en}).
+    chunks: '{PRON[P]} | {H} | {RC} | {V.participle}'
+    distractors:
+    - name: participle_position
+      sentence: '{cap(PRON[P])} {V.participle} {H} {R}.'
+    - name: wrong_auxiliary
+      sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
+  - tier: 3
+    count: 12
+    params:
+      X:
+      - {v: aufstehen, p: 0, r: früh}
+      - {v: einkaufen, p: 1, r: heute}
+      - {v: anrufen, p: 2, r: den Arzt}
+      - {v: abholen, p: 3, r: das Kind}
+      - {v: einladen, p: 4, r: die Nachbarin}
+      - {v: aufräumen, p: 5, r: das Zimmer}
+      - {v: mitbringen, p: 0, r: ein Geschenk}
+      - {v: ankommen, p: 1, r: heute | in Berlin}
+      - {v: umsteigen, p: 3, r: am Bahnhof}
+      - {v: verstehen, p: 2, r: die Frage}
+      - {v: vergessen, p: 0, r: die Hausaufgabe}
+      - {v: freuen, p: 1, r: '% | über das Geschenk'}
+      - {v: interessieren, p: 4, r: '% | für Sport'}
+      - {v: freuen, p: 3, r: '% | auf den Urlaub'}
+      - {v: bekommen, p: 2, r: eine E-Mail}
+      - {v: besichtigen, p: 3, r: das Museum}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      H: aux(V, P)
+      W: pres(verb('sein' if V.aux == 'haben' else 'haben'), P)
+      R: X.r.replace('%', refl(P)).replace(' | ', ' ')
+      RC: X.r.replace('%', refl(P))
+    goal:
+      subj: '{PRON[P]}'
+      verb: '{V.lemma}'
+      tense: perfekt
+    hints:
+    - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.
+    - Trợ động từ đứng thứ hai; Partizip II đứng cuối câu, viết liền cả phần tách.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Perfekt = haben/sein agreeing with the subject + past participle.
+    - The auxiliary stands second; the past participle is one word at the end, including separable prefixes.
+    - The answer is {answer}.
+    explanation: 'Perfekt của {V.lemma} ({V.vi}): {H} ... {V.participle}.'
+    explanation_en: 'The Perfekt of {V.lemma} ({V.en}): {H} ... {V.participle}.'
+    prompt: Xếp câu Perfekt với {V.lemma} ({V.vi}).
+    prompt_en: Order the Perfekt sentence with {V.lemma} ({V.en}).
+    chunks: '{PRON[P]} | {H} | {RC} | {V.participle}'
+    distractors:
+    - name: participle_position
+      sentence: '{cap(PRON[P])} {V.participle} {H} {R}.'
+    - name: wrong_auxiliary
+      sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
+  - tier: 1
+    count: 16
+    params:
+      X:
+      - {c: weil, m: Ich | nehme | den Bus, ms: ich, mv: nehmen, s: ich, gs: ich, p: 0, v: haben, r: kein Auto}
+      - {c: weil, m: Wir | bleiben | zu Hause, ms: wir, mv: bleiben, s: es, gs: es, p: 2, v: regnen, r: heute}
+      - {c: weil, m: Er | trinkt | Tee, ms: er, mv: trinken, s: er, gs: er, p: 2, v: haben, r: Durst}
+      - {c: weil, m: Du | kaufst | eine Fahrkarte, ms: du, mv: kaufen, s: du, gs: du, p: 1, v: fahren, r: nach Berlin}
+      - {c: weil, m: Wir | spielen | Tennis, ms: wir, mv: spielen, s: es, gs: es, p: 2, v: machen, r: Spaß}
+      - {c: weil, m: Wir | lernen | die Sprache, ms: wir, mv: lernen, s: wir, gs: wir, p: 3, v: wohnen, r: in Berlin}
+      - {c: weil, m: Ihr | geht | in den Park, ms: ihr, mv: gehen, s: die Sonne, gs: {noun: Sonne, det: def}, p: 2, v: scheinen, r: heute}
+      - {c: weil, m: Sie | kaufen | ein Haus, ms: sie, mv: kaufen, s: sie, gs: sie, p: 5, v: haben, r: Geld}
+      - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: er, gs: er, p: 2, v: wohnen, r: in Berlin}
+      - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: du, gs: du, p: 1, v: brauchen, r: ein Auto}
+      - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: du, gs: du, p: 1, v: kommen, r: heute}
+      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: wir, gs: wir, p: 3, v: arbeiten, r: hier}
+      - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: der Zug, gs: {noun: Zug, det: def}, p: 2, v: kommen, r: bald}
+      - {c: dass, m: Er | meint, ms: er, mv: meinen, s: wir, gs: wir, p: 3, v: haben, r: Hunger}
+      - {c: dass, m: Ich | finde, ms: ich, mv: finden, s: du, gs: du, p: 1, v: trinken, r: oft Kaffee}
+      - {c: dass, m: Wir | wissen, ms: wir, mv: wissen, s: die Bank, gs: {noun: Bank, det: def}, p: 2, v: öffnen, r: morgen}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      C: X.c
+      M: X.m.replace(' | ', ' ')
+      R: X.r.replace(' | ', ' ')
+      B: ''''''
+      F: pres(V, P)
+      Pre: ''' ''.join([x for x in [X.s, R, B] if x])'
+      Pre0: ''' ''.join([x for x in [X.s, R] if x])'
+      Tail: ''' ''.join([x for x in [R, B, F] if x])'
+      V2: ''' ''.join([x for x in [F, R, B] if x])'
+      SC: ''' | ''.join([x for x in [X.s, X.r, B, F] if x])'
+    goal:
+      subj: '{X.ms}'
+      verb: '{X.mv}'
+      subordinate:
+        conjunction: '{C}'
+        subj: '{X.gs}'
+        verb: '{V.lemma}'
+    prompt: Xếp các mảnh thành câu đúng ({V.lemma} = {V.vi}).
+    prompt_en: Put the pieces in order ({V.lemma} = {V.en}).
+    hints:
+    - Tìm liên từ weil/dass sau dấu phẩy.
+    - Chủ ngữ đứng sau liên từ; cụm động từ ở cuối, động từ chia đứng cuối cùng.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Find weil/dass after the comma.
+    - The subject follows the conjunction; the verb cluster ends with the finite verb.
+    - The answer is {answer}.
+    explanation: Sau {C}, động từ chia {F} đứng cuối mệnh đề.
+    explanation_en: After {C}, the finite verb {F} goes last in the clause.
+    chunks: '{X.m} | , | {C} | {SC}'
+    distractors:
+    - name: sub_verb_position
+      sentence: '{M}, {C} {X.s} {V2}.'
+    - name: missing_comma
+      sentence: '{M} {C} {X.s} {Tail}.'
+  - tier: 2
+    count: 12
+    params:
+      X:
+      - {c: weil, m: Ich | trinke | Kaffee, ms: ich, mv: trinken, s: ich, gs: ich, p: 0, v: aufstehen, r: früh}
+      - {c: weil, m: Ich | gehe | zum Bahnhof, ms: ich, mv: gehen, s: ich, gs: ich, p: 0, v: abholen, r: das Kind}
+      - {c: weil, m: Wir | haben | keine Zeit, ms: wir, mv: haben, s: wir, gs: wir, p: 3, v: aufräumen, r: die Wohnung}
+      - {c: weil, m: Er | nimmt | das Handy, ms: er, mv: nehmen, s: er, gs: er, p: 2, v: anrufen, r: den Arzt}
+      - {c: weil, m: Ihr | kauft | Wein, ms: ihr, mv: kaufen, s: ihr, gs: ihr, p: 4, v: einladen, r: einen Freund}
+      - {c: weil, m: Wir | gehen | ins Kino, ms: wir, mv: gehen, s: der Film, gs: {noun: Film, det: def}, p: 2, v: anfangen, r: bald}
+      - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: du, gs: du, p: 1, v: mitkommen, r: heute}
+      - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: das Flugzeug, gs: {noun: Flugzeug, det: def}, p: 2, v: abfliegen, r: bald}
+      - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: er, gs: er, p: 2, v: anrufen, r: morgen}
+      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: wir, gs: wir, p: 3, v: einkaufen, r: heute}
+      - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: ihr, gs: ihr, p: 4, v: ankommen, r: morgen}
+      - {c: dass, m: Er | meint, ms: er, mv: meinen, s: du, gs: du, p: 1, v: zumachen, r: die Tür}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      C: X.c
+      M: X.m.replace(' | ', ' ')
+      R: X.r.replace(' | ', ' ')
+      B: ''''''
+      F: V.particle + pres(V, P)
+      Pre: ''' ''.join([x for x in [X.s, R, B] if x])'
+      Pre0: ''' ''.join([x for x in [X.s, R] if x])'
+      Tail: ''' ''.join([x for x in [R, B, F] if x])'
+      V2: ''' ''.join([x for x in [F, R, B] if x])'
+      SC: ''' | ''.join([x for x in [X.s, X.r, B, F] if x])'
+    goal:
+      subj: '{X.ms}'
+      verb: '{X.mv}'
+      subordinate:
+        conjunction: '{C}'
+        subj: '{X.gs}'
+        verb: '{V.lemma}'
+    prompt: Xếp các mảnh thành câu đúng ({V.lemma} = {V.vi}).
+    prompt_en: Put the pieces in order ({V.lemma} = {V.en}).
+    hints:
+    - Tìm liên từ weil/dass sau dấu phẩy.
+    - Chủ ngữ đứng sau liên từ; cụm động từ ở cuối, động từ chia đứng cuối cùng.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Find weil/dass after the comma.
+    - The subject follows the conjunction; the verb cluster ends with the finite verb.
+    - The answer is {answer}.
+    explanation: Sau {C}, động từ chia {F} đứng cuối mệnh đề; động từ tách viết liền.
+    explanation_en: After {C}, the finite verb {F} goes last in the clause; a separable verb is written as one word.
+    chunks: '{X.m} | , | {C} | {SC}'
+    distractors:
+    - name: sub_verb_position
+      sentence: '{M}, {C} {X.s} {V2}.'
+    - name: missing_comma
+      sentence: '{M} {C} {X.s} {Tail}.'
+    - name: split_particle_in_sub
+      sentence: '{M}, {C} {Pre0} {pres(V, P)} {V.particle}.'
+  - tier: 2
+    count: 12
+    params:
+      X:
+      - {c: weil, m: Er | bleibt | hier, ms: er, mv: bleiben, s: er, gs: er, p: 2, v: warten, r: auf den Bus, mod: müssen}
+      - {c: weil, m: Du | bleibst | zu Hause, ms: du, mv: bleiben, s: du, gs: du, p: 1, v: machen, r: die Hausaufgabe, mod: müssen}
+      - {c: weil, m: Wir | gehen | in die Bäckerei, ms: wir, mv: gehen, s: wir, gs: wir, p: 3, v: kaufen, r: Brot, mod: wollen}
+      - {c: weil, m: Ihr | geht | früh | ins Bett, ms: ihr, mv: gehen, s: ihr, gs: ihr, p: 4, v: arbeiten, r: morgen, mod: müssen}
+      - {c: weil, m: Sie | gehen | in die Bibliothek, ms: sie, mv: gehen, s: sie, gs: sie, p: 5, v: lernen, r: '', mod: müssen}
+      - {c: weil, m: Er | geht | zur Bank, ms: er, mv: gehen, s: er, gs: er, p: 2, v: wechseln, r: Geld, mod: wollen}
+      - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: wir, gs: wir, p: 3, v: arbeiten, r: heute, mod: müssen}
+      - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: du, gs: du, p: 1, v: machen, r: die Prüfung, mod: müssen}
+      - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: wir, gs: wir, p: 3, v: fahren, r: bald nach Berlin, mod: können}
+      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: er, gs: er, p: 2, v: kommen, r: morgen, mod: können}
+      - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: ihr, gs: ihr, p: 4, v: nehmen, r: den Bus, mod: sollen}
+      - {c: dass, m: Er | meint, ms: er, mv: meinen, s: wir, gs: wir, p: 3, v: kaufen, r: einen Kuchen, mod: sollen}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      C: X.c
+      M: X.m.replace(' | ', ' ')
+      R: X.r.replace(' | ', ' ')
+      B: V.lemma
+      F: pres(verb(X.mod), P)
+      Pre: ''' ''.join([x for x in [X.s, R, B] if x])'
+      Pre0: ''' ''.join([x for x in [X.s, R] if x])'
+      Tail: ''' ''.join([x for x in [R, B, F] if x])'
+      V2: ''' ''.join([x for x in [F, R, B] if x])'
+      SC: ''' | ''.join([x for x in [X.s, X.r, B, F] if x])'
+    goal:
+      subj: '{X.ms}'
+      verb: '{X.mv}'
+      subordinate:
+        conjunction: '{C}'
+        subj: '{X.gs}'
+        verb: '{V.lemma}'
+        modal: '{X.mod}'
+    prompt: Xếp các mảnh thành câu đúng ({V.lemma} = {V.vi}).
+    prompt_en: Put the pieces in order ({V.lemma} = {V.en}).
+    hints:
+    - Tìm liên từ weil/dass sau dấu phẩy.
+    - Chủ ngữ đứng sau liên từ; cụm động từ ở cuối, động từ chia đứng cuối cùng.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Find weil/dass after the comma.
+    - The subject follows the conjunction; the verb cluster ends with the finite verb.
+    - The answer is {answer}.
+    explanation: Sau {C}, động từ khuyết thiếu {F} đứng cuối, nguyên mẫu {B} đứng ngay trước nó.
+    explanation_en: After {C}, the modal verb {F} goes last, with the infinitive {B} right before it.
+    chunks: '{X.m} | , | {C} | {SC}'
+    distractors:
+    - name: sub_verb_position
+      sentence: '{M}, {C} {X.s} {V2}.'
+    - name: missing_comma
+      sentence: '{M} {C} {X.s} {Tail}.'
+  - tier: 3
+    count: 16
+    params:
+      X:
+      - {c: weil, m: Er | nimmt | den Bus, ms: er, mv: nehmen, s: er, gs: er, p: 2, v: verkaufen, r: das Auto}
+      - {c: weil, m: Ich | habe | Hunger, ms: ich, mv: haben, s: ich, gs: ich, p: 0, v: essen, r: heute nicht}
+      - {c: weil, m: Du | gehst | nach Hause, ms: du, mv: gehen, s: du, gs: du, p: 1, v: vergessen, r: das Handy}
+      - {c: weil, m: Wir | nehmen | ein Taxi, ms: wir, mv: nehmen, s: wir, gs: wir, p: 3, v: verpassen, r: den Bus}
+      - {c: weil, m: Ich | gehe | zur Polizei, ms: ich, mv: gehen, s: ich, gs: ich, p: 0, v: verlieren, r: mein Handy}
+      - {c: weil, m: Wir | gehen | ins Kino, ms: wir, mv: gehen, s: wir, gs: wir, p: 3, v: bestehen, r: die Prüfung}
+      - {c: weil, m: Er | lacht, ms: er, mv: lachen, s: er, gs: er, p: 2, v: hören, r: einen Witz}
+      - {c: weil, m: Er | trinkt | Wasser, ms: er, mv: trinken, s: er, gs: er, p: 2, v: laufen, r: ''}
+      - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: er, gs: er, p: 2, v: finden, r: den Schlüssel}
+      - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: er, gs: er, p: 2, v: lesen, r: das Buch}
+      - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: du, gs: du, p: 1, v: erreichen, r: den Zug}
+      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: wir, gs: wir, p: 3, v: verlieren, r: das Geld}
+      - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: er, gs: er, p: 2, v: fahren, r: nach Berlin}
+      - {c: dass, m: Er | meint, ms: er, mv: meinen, s: ihr, gs: ihr, p: 4, v: bleiben, r: zu Hause}
+      - {c: dass, m: Wir | wissen, ms: wir, mv: wissen, s: der Zug, gs: {noun: Zug, det: def}, p: 2, v: abfahren, r: ''}
+      - {c: dass, m: Ich | glaube, ms: ich, mv: glauben, s: sie, gs: sie, p: 5, v: schreiben, r: den Brief}
+    derived:
+      V: verb(X.v)
+      P: X.p
+      C: X.c
+      M: X.m.replace(' | ', ' ')
+      R: X.r.replace(' | ', ' ')
+      B: V.participle
+      F: aux(V, P)
+      Pre: ''' ''.join([x for x in [X.s, R, B] if x])'
+      Pre0: ''' ''.join([x for x in [X.s, R] if x])'
+      Tail: ''' ''.join([x for x in [R, B, F] if x])'
+      V2: ''' ''.join([x for x in [F, R, B] if x])'
+      SC: ''' | ''.join([x for x in [X.s, X.r, B, F] if x])'
+    goal:
+      subj: '{X.ms}'
+      verb: '{X.mv}'
+      subordinate:
+        conjunction: '{C}'
+        subj: '{X.gs}'
+        verb: '{V.lemma}'
+        tense: perfekt
+    prompt: Xếp các mảnh thành câu đúng ({V.lemma} = {V.vi}).
+    prompt_en: Put the pieces in order ({V.lemma} = {V.en}).
+    hints:
+    - Tìm liên từ weil/dass sau dấu phẩy.
+    - Chủ ngữ đứng sau liên từ; cụm động từ ở cuối, động từ chia đứng cuối cùng.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - Find weil/dass after the comma.
+    - The subject follows the conjunction; the verb cluster ends with the finite verb.
+    - The answer is {answer}.
+    explanation: Sau {C}, trợ động từ {F} đứng cuối, Partizip II {B} đứng ngay trước nó.
+    explanation_en: After {C}, the auxiliary {F} goes last, with the past participle {B} right before it.
+    chunks: '{X.m} | , | {C} | {SC}'
+    distractors:
+    - name: sub_verb_position
+      sentence: '{M}, {C} {X.s} {V2}.'
+    - name: missing_comma
+      sentence: '{M} {C} {X.s} {Tail}.'

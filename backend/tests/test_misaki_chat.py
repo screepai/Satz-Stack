@@ -5,9 +5,10 @@ import re
 import httpx
 import pytest
 
-from app import bank, misaki, misaki_voice, rows, tutor
+from app import bank, custom, misaki, misaki_voice, rows, tutor
 
 CHAT = "/api/misaki/chat"
+PUZZLE = "/api/misaki/puzzle"
 
 
 def say(text, history=()):
@@ -16,12 +17,15 @@ def say(text, history=()):
 
 @pytest.fixture(autouse=True)
 def _isolated(tmp_path, monkeypatch):
+    monkeypatch.setattr(custom, "DB_PATH", tmp_path / "custom.sqlite")
+    custom.reset_rate_limits()
     monkeypatch.delenv("SYNTAX_STACK_TUTOR_URL", raising=False)
     monkeypatch.delenv("SYNTAX_STACK_TUTOR_TOKEN", raising=False)
     monkeypatch.delenv("SYNTAX_STACK_GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("SYNTAX_STACK_TUTOR_DAILY_LIMIT", raising=False)
     monkeypatch.delenv("SYNTAX_STACK_TUTOR_CLIENT_LIMIT", raising=False)
     yield
+    custom.reset_rate_limits()
 
 
 @pytest.fixture
@@ -347,7 +351,7 @@ def test_requested_follow_up_falls_back_to_playable_puzzle_on_checked_topic(clie
     body["context"]["puzzle_request"] = "follow_up"
     body["messages"][-1]["text"] = 'One more, please.'
     reply = client.post(CHAT, json=body, headers={"X-Lang": "en"}).json()
-    assert reply["source"] == "canned" and reply["action"] == {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}
+    assert reply["source"] == "canned" and reply["action"] == {"type": "make_puzzle", "topic": "loops", "idea": ""}
     assert ai.calls[-1]["context"]["puzzle_request"] == "follow_up"
 
 
@@ -357,11 +361,11 @@ def test_typed_request_uses_follow_up_tool_with_the_checked_topic(client, ai):
     puzzle, correct, _ = _prediction_answers(set_view)
     body = _review_request(set_view, puzzle, correct)
     body["messages"][-1]["text"] = 'Could you tweak the exercise I just solved?'
-    ai.reply["misaki_chat"] = {"text": "Let's change the loop's start.", "mood": "happy",
-                               "action": {"type": "follow_up_puzzle", "idea": 'Start range at 2.', "topic": "variables"}}
+    ai.reply["misaki_chat"] = {"text": "Let's practice conjugation.", "mood": "happy",
+                               "action": {"type": "follow_up_puzzle", "idea": 'Practice du and ihr.', "topic": "variables"}}
     reply = client.post(CHAT, json=body, headers=headers).json()
     assert reply["source"] == "ai"
-    assert reply["action"] == {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}
+    assert reply["action"] == {"type": "make_puzzle", "topic": "loops", "idea": "Practice du and ihr."}
     body.pop("context")
     assert client.post(CHAT, json=body, headers=headers).json()["action"] is None
 
@@ -377,6 +381,8 @@ def test_valid_actions_pass_with_only_their_own_fields(client, ai):
         ({"type": "practice_tray", "level": "x"}, {"type": "practice_tray"}),
         ({"type": "skills"}, {"type": "skills"}),
         ({"type": "pvp_training", "misaki": 3}, {"type": "pvp_training", "misaki": 3}),
+        ({"type": "make_puzzle", "topic": "variables", "idea": "articles", "extra": 1},
+         {"type": "make_puzzle", "topic": "variables", "idea": "articles"}),
         ({'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'functions'}, {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'functions'}),
     ]
     for n, (given, expected) in enumerate(cases):
@@ -749,3 +755,207 @@ def test_english_reply_to_an_english_learner_is_kept(client, ai):
 def test_vietnamese_reply_to_a_vietnamese_learner_is_kept(client, ai):
     ai.reply["misaki_chat"] = {"text": 'Chào bạn, mình giúp được gì nào?', "mood": "happy", "action": None}
     assert client.post(CHAT, json=say("chào"), headers={"X-Lang": "vi"}).json()["source"] == "ai"
+
+
+@pytest.mark.parametrize("topic", misaki.TOPICS)
+def test_every_authored_sentence_set_passes_the_creator(topic):
+    assert len(misaki.AUTHORED[topic]) >= 3
+    for text in misaki.AUTHORED[topic]:
+        made = custom.create_set(text, "beginner", "authored-check")
+        assert made["topic"] == topic and len(made["sentences"]) in range(2, 5)
+        assert len(made["puzzles"]) >= 3 and made["rows_level"]
+        scene = custom.get_rows_level(made["rows_level"])
+        assert rows.run_level(scene, rows.canonical_rows(scene))["passed"]
+
+
+@pytest.mark.parametrize("topic", misaki.TOPICS)
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_puzzle_without_ai_returns_creator_view_and_shared_set(client, topic, lang):
+    response = client.post(PUZZLE, json={"topic": topic}, headers={"X-Lang": lang})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"set", "source", "note"} and body["source"] == "canned"
+    made = body["set"]
+    assert made["text"] in misaki.AUTHORED[topic] and made["topic"] == topic
+    assert set(made) == {"id", "topic", "text", "sentences", "puzzles", "rows_level", "skipped"}
+    assert "from_misaki" not in made
+    assert custom.misaki_puzzles(made["id"])
+    shared = client.get(f"/api/custom/sets/{made['id']}", headers={"X-Lang": lang}).json()
+    assert shared == {**made, "text": None, "sentences": None}
+    assert ("Mình viết sẵn" if lang == "vi" else "I wrote") in body["note"]
+
+
+def test_ai_sentences_go_through_creator_with_request_context(client, ai):
+    text = "Ich trinke Kaffee.\nDu trinkst Tee."
+    ai.reply["misaki_puzzle"] = {"sentences": text, "note": "Watch the verb endings."}
+    body = client.post(PUZZLE, json={"topic": "loops", "idea": "du", "level": "beginner"},
+                       headers={"X-Lang": "en"}).json()
+    assert body["source"] == "ai" and body["note"] == "Watch the verb endings."
+    assert body["set"]["text"] == text and body["set"]["rows_level"]
+    assert custom.misaki_puzzles(body["set"]["id"])
+    assert ai.calls[0]["task"] == "misaki_puzzle"
+    assert ai.calls[0]["context"] == {"topic": "loops", "idea": "du", "level": "beginner"}
+
+
+@pytest.mark.parametrize("reply", [
+    {"sentences": "Ich trinke Quux."}, {"sentences": "Ich trinkst Kaffee."},
+    {"sentences": "print(1)"}, {"sentences": ""}, {"sentences": 5}, {},
+    {"sentences": "x" * 2501}, {"sentences": "Ich trinke Kaffee.\n" * 5},
+])
+def test_bad_ai_sentences_fall_back_to_authored(client, ai, reply):
+    ai.reply["misaki_puzzle"] = reply
+    body = client.post(PUZZLE, json={"topic": "functions"}).json()
+    assert body["source"] == "canned" and body["set"]["text"] in misaki.AUTHORED["functions"]
+    assert len(ai.calls) == 1
+
+
+@pytest.mark.parametrize("note", [None, "https://spam.example", "n" * 800])
+def test_puzzle_note_is_cleaned_or_defaults(client, ai, note):
+    ai.reply["misaki_puzzle"] = {"sentences": misaki.AUTHORED["variables"][0], "note": note}
+    body = client.post(PUZZLE, json={"topic": "variables"}).json()
+    assert body["source"] == "ai" and 0 < len(body["note"]) <= misaki.MAX_NOTE
+    assert "http" not in body["note"]
+
+
+@pytest.mark.parametrize("configured", [False, True])
+def test_puzzle_rate_limit_passes_through(client, ai, monkeypatch, configured):
+    if not configured:
+        monkeypatch.setattr(tutor, "configured", lambda: False)
+    monkeypatch.setattr(custom, "RATE_LIMIT", 1)
+    ai.reply["misaki_puzzle"] = {"sentences": misaki.AUTHORED["loops"][0], "note": "ok"}
+    assert client.post(PUZZLE, json={"topic": "loops"}).status_code == 200
+    response = client.post(PUZZLE, json={"topic": "loops"}, headers={"X-Lang": "en"})
+    assert response.status_code == 429 and "maximum" in response.json()["detail"]
+
+
+def test_puzzle_uses_first_accepted_fallback_and_503_if_none_pass(client, monkeypatch):
+    create = custom.create_set
+    seen = []
+
+    def reject_first(text, *args, **kwargs):
+        seen.append(text)
+        if len(seen) == 1:
+            raise custom.CustomError("invalid", 422)
+        return create(text, *args, **kwargs)
+
+    monkeypatch.setattr(custom, "create_set", reject_first)
+    assert client.post(PUZZLE, json={"topic": "loops"}).json()["source"] == "canned"
+    assert len(seen) == 2 and seen[0] != seen[1]
+
+    def reject_all(*args, **kwargs):
+        raise custom.CustomError("invalid", 422)
+
+    monkeypatch.setattr(custom, "create_set", reject_all)
+    response = client.post(PUZZLE, json={"topic": "loops"}, headers={"X-Lang": "en"})
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Misaki couldn't come up with a puzzle right now. Please try again later."
+
+
+@pytest.mark.parametrize("body", [{}, {"topic": "magic"}, {"topic": "loops", "idea": "x" * 201},
+                                  {"topic": "loops", "level": "expert"}])
+def test_puzzle_request_validation(client, body):
+    assert client.post(PUZZLE, json=body).status_code == 422
+
+
+@pytest.mark.parametrize("topic", misaki.TOPICS)
+def test_make_puzzle_action_validation(topic):
+    assert misaki.validate_action({"type": "make_puzzle", "topic": topic, "idea": "x" * 200, "extra": 1}) == {
+        "type": "make_puzzle", "topic": topic, "idea": "x" * 200}
+    assert misaki.validate_action({"type": "make_puzzle", "topic": topic}) == {
+        "type": "make_puzzle", "topic": topic, "idea": ""}
+    assert misaki.validate_action({"type": "make_puzzle", "topic": topic, "idea": 7}) is None
+
+
+@pytest.mark.parametrize("text,weak,topic", [
+    ("make me a puzzle about articles", [], "variables"),
+    ("write an exercise about cases", [], "conditions"),
+    ("viết câu đố về động từ", [], "loops"),
+    ("tạo bài tập", ["variables"], "variables"),
+    ("make me a puzzle", [], "functions"),
+])
+def test_canned_chat_offers_requested_custom_puzzle(client, text, weak, topic):
+    body = say(text) | {"context": {"weak_topics": weak}}
+    reply = client.post(CHAT, json=body).json()
+    assert reply["action"] == {"type": "make_puzzle", "topic": topic, "idea": text}
+
+
+def _custom_review(made, *attempts):
+    return say("Review my attempts") | {"context": {"puzzle_request": "review", "puzzle_review": {
+        "set_id": made["id"], "attempts": list(attempts)}}}
+
+
+def test_misaki_set_review_rechecks_and_ignores_forged_attempts(client, ai):
+    made = custom.create_set(misaki.AUTHORED["loops"][0], "intermediate", "test", from_misaki=True)
+    puzzle = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "predict_output")
+    right = next(o for o in puzzle["data"]["options"] if o["correct"])
+    wrong = next(o for o in puzzle["data"]["options"] if not o["correct"])
+    other = custom.create_set(misaki.AUTHORED["variables"][0], "intermediate", "test", from_misaki=True)
+    body = _custom_review(made,
+        {"puzzle_id": puzzle["id"], "option_id": wrong["id"], "correct": True, "solution": "FORGED"},
+        {"puzzle_id": other["puzzles"][0]["id"], "option_id": "a"},
+        {"puzzle_id": puzzle["id"], "option_id": "missing"},
+        {"puzzle_id": puzzle["id"], "option_id": right["id"], "reveal": True})
+    ai.reply["misaki_chat"] = {"text": "You fixed the verb ending.", "mood": "happy", "action": None}
+    assert client.post(CHAT, json=body, headers={"X-Lang": "en"}).json()["source"] == "ai"
+    first, retry = ai.calls[-1]["context"]["puzzle_review"]
+    assert not first["correct"] and retry["correct"]
+    assert first["choice"] == wrong["text"] and first["solution"] is None
+    assert retry["solution"] == puzzle["solution_code"] and retry["reference"]
+    assert "FORGED" not in json.dumps(ai.calls[-1])
+    assert first["expected_output"] is first["actual_output"] is None
+
+
+def test_misaki_set_review_without_ai_and_learner_set_rejection(client):
+    made = custom.create_set(misaki.AUTHORED["loops"][0], "intermediate", "test", from_misaki=True)
+    puzzle = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "predict_output")
+    options = sorted(puzzle["data"]["options"], key=lambda o: o["correct"])
+    wrong, right = options[0], options[-1]
+    reply = client.post(CHAT, json=_custom_review(made,
+        {"puzzle_id": puzzle["id"], "option_id": wrong["id"], "reveal": True},
+        {"puzzle_id": puzzle["id"], "option_id": right["id"]}), headers={"X-Lang": "en"}).json()
+    assert reply["source"] == "canned" and "1 correct, 1 incorrect" in reply["text"]
+    assert wrong["text"] in reply["text"] and puzzle["explanation_en"] in reply["text"]
+    own = client.post("/api/custom/sets", json={"text": misaki.AUTHORED["loops"][0], "from_misaki": True}).json()
+    response = client.post(CHAT, json=_custom_review(own,
+        {"puzzle_id": own["puzzles"][0]["id"], "option_id": "a"}), headers={"X-Lang": "en"})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Misaki doesn't review custom puzzle sets."
+
+
+def test_misaki_review_rechecks_orders_and_limits_attempt_history(client, ai):
+    made = custom.create_set(misaki.AUTHORED["functions"][0], "intermediate", "test", from_misaki=True)
+    puzzle = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "parsons")
+    wrong = [{"line_id": line["id"], "indent": 0} for line in puzzle["data"]["lines"]]
+    body = _custom_review(made, {"puzzle_id": puzzle["id"], "order": wrong},
+                          {"puzzle_id": puzzle["id"], "order": puzzle["data"]["solution"]})
+    assert client.post(CHAT, json=body).status_code == 200
+    first, retry = ai.calls[-1]["context"]["puzzle_review"]
+    assert not first["correct"] and retry["correct"]
+    body["context"]["puzzle_review"]["attempts"] *= 4
+    assert client.post(CHAT, json=body).status_code == 200
+    assert len(ai.calls[-1]["context"]["puzzle_review"]) == 2
+    body["context"]["puzzle_review"]["attempts"].append({"puzzle_id": puzzle["id"]})
+    assert client.post(CHAT, json=body).status_code == 422
+
+
+def test_puzzle_voice_uses_note_translation_without_changing_german_sentences(client, ai):
+    text = misaki.AUTHORED["loops"][0]
+    ai.reply["misaki_puzzle"] = {"sentences": text, "note": "Watch the verb endings.",
+                                "speech_text": "動詞の語尾に注目してください。"}
+    reply = client.post(PUZZLE, json={"topic": "loops", "voice": True, "voice_language": "ja"},
+                        headers={"X-Lang": "en"}).json()
+    assert reply["note"] == "Watch the verb endings." and reply["set"]["text"] == text
+    assert "speech_text" not in reply
+    assert misaki_voice.read_ticket(reply["voice"]["ticket"]) == {
+        "text": "動詞の語尾に注目してください。", "lang": "ja"}
+    assert ai.calls[-1]["context"]["voice_language"] == "ja"
+
+
+def test_puzzle_cannot_review_forged_set_ids_or_unscoped_custom_attempts(client, ai):
+    made = custom.create_set(misaki.AUTHORED["loops"][0], "intermediate", "test", from_misaki=True)
+    body = _custom_review(made, {"puzzle_id": made["puzzles"][0]["id"], "option_id": "a"})
+    body["context"]["puzzle_review"].pop("set_id")
+    assert client.post(CHAT, json=body).json()["source"] == "canned"
+    body["context"]["puzzle_review"]["set_id"] = "aaaaaaaa"
+    assert client.post(CHAT, json=body).json()["source"] == "canned"
+    assert ai.calls == []
