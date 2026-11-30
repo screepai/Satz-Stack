@@ -46,3 +46,7 @@ backend/data/ranked.sqlite-*
 
 # Live2D model files (not redistributable; created by tools/setup_live2d.py)
 frontend/live2d/
+
+# Obsidian vault settings and the local copy of the finals deck
+.obsidian/
+docs/Syntax-Stack-finals.pptx.pptx
