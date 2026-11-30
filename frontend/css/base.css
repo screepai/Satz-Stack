@@ -339,10 +339,14 @@ label.key:active .cap-top,
   background: var(--bg);
   border-bottom: var(--bw) solid var(--ink);
 }
-.strip-l { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.wordmark { font: 800 17px/1 var(--f-display); letter-spacing: -0.02em; color: var(--text); white-space: nowrap; }
+.strip-l { display: flex; align-items: center; gap: 4px; min-width: 0; container: strip-l / inline-size; }
+/* Back button + full wordmark need ~8.5em of the 16px strip font. When a large phone text size leaves less
+   than that, drop the wordmark (the back arrow is enough) rather than show "Satz S…". em follows text zoom. */
+@container strip-l (max-width: 8.5em) { .wordmark { display: none; } }
+/* min-width + ellipsis: with a large phone text size the wordmark gives way instead of drawing over the sound button */
+.wordmark { font: 800 17px/1 var(--f-display); letter-spacing: -0.02em; color: var(--text); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .strip-c { display: none; font: 800 12px/1 var(--f-ui); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
-.strip-r { display: flex; align-items: center; gap: 14px; }
+.strip-r { display: flex; align-items: center; gap: clamp(8px, 3vw, 14px); }
 .strip-r .strip-sound { width: 36px; height: 36px; margin: 0 -6px 0 0; flex: none; }
 .strip-r .strip-sound:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
 .streak { display: flex; align-items: center; gap: 4px; font: 800 14px/1 var(--f-ui); color: var(--muted); }
