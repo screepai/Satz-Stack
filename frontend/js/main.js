@@ -12,6 +12,7 @@ import { tutorNote } from './editor.js';
 import { icon } from './icons.js';
 import { sfx } from './sound.js';
 import { keycap } from './keycap.js';
+import { initFitLegends } from './fit-legends.js';
 import { initStrip, showStrip, setMode, setScore, setStatus, setStreak, setLedMode } from './strip.js';
 import { buildTitle, playWave, buildPreviews, buildBackdrop } from './start.js';
 import { initRows, lockedLevelReferral, openPracticeRows, openSelect, openLevel, runDemo } from './rows-screen.js';
@@ -766,6 +767,7 @@ function demoSkills() {
 }
 
 async function boot() {
+  initFitLegends();
   initStrip();
   initRows({ show, home: goHome });
   initSkills({
