@@ -7,8 +7,10 @@ A screen where the learner talks to Misaki, the game's AI character, drawn as a 
 German tutor for Vietnamese learners at A1 to A2. She asks what is troubling them (a case, an article, word
 order, a mistake that keeps coming back, being bored or stuck) and either **explains** or **recommends**
 something already in the game: Wort Rescue practice on a topic, one of the five Satz Rows scenes, practice by
-mistakes, the skill map, or a practice duel with Misaki. She does not write puzzles any more (the Python
-"make a puzzle" feature was removed).
+mistakes, the skill map, the der/die/das drill, or a practice duel with Misaki. She can also **write a custom puzzle
+set** (a few German sentences that the checker verifies, as in "Tạo câu đố từ câu"), on a topic or from the
+learner's recent mistakes (section 2, "Puzzle sets"). The Python "make a puzzle" feature was removed in step 5 and
+this one replaces it.
 
 The project principle still holds: **the checker decides, the AI explains.** Misaki never decides whether a
 German sentence is right. Every action she proposes is checked against a fixed whitelist on the server.
@@ -25,7 +27,8 @@ Related: [ai-tutor.md](ai-tutor.md) (quota, fallback, n8n), [validator-and-safet
 - **Out:** counselling. Anything that reads as a serious personal or safety issue gets a fixed, authored reply
   that points to a trusted adult or a helpline (section 5), with no AI call.
 - Misaki only proposes things that exist in the game: Wort Rescue (rescue / practice, level, focus topic), Satz
-  Rows scenes `d1` to `d5`, practice by mistakes, the skill map, and PvP training with Misaki.
+  Rows scenes `d1` to `d5`, practice by mistakes, the skill map, the article drill, a custom puzzle set, and PvP
+  training with Misaki.
 
 ## 2. API
 
@@ -56,10 +59,12 @@ Request:
   offer a locked scene.
 - `context.puzzle_review` and `context.puzzle_request` (`review` or `follow_up`), `context.previous_action`: the
   server still supports them. `puzzle_review` holds up to eight recent submissions of Wort Rescue puzzles
-  (`puzzle_id`, `option_id` or `order`, `reveal`); a `set_id` from older clients is accepted and ignored. The
+  (`puzzle_id`, `option_id` or `order`, `reveal`). With a `set_id` (8 characters) the attempts are at the `c-` puzzles
+  of a set that Misaki made (any other custom set answers 422); without one they are Wort Rescue bank puzzles. The
   server re-checks each submission against the stored puzzle and gives Misaki the verdict, the learner's sentence
-  and the diagnosis. The current web client does not send `puzzle_review` or `puzzle_request`; the review of a
-  finished Satz Rows scene goes through `POST /api/rows/levels/{id}/hint` with `review: true` instead.
+  and the diagnosis. The web client sends it for sets Misaki made: after such a set, "Mình đã làm đúng và sai ở đâu
+  trong bộ câu đố này?" opens the chat and asks for the review. The review of a finished Satz Rows scene goes
+  through `POST /api/rows/levels/{id}/hint` with `review: true` instead.
 
 Response:
 
@@ -89,13 +94,24 @@ Response:
 | `practice_tray` | none | `showPractice()` |
 | `skills` | none | `openSkills()` |
 | `pvp_training` | `misaki`: 1 to 4 | opens 1v1 with Misaki in training mode at that level |
+| `article_drill` | none | `openDrill()`: the 60-second der/die/das drill |
+| `make_puzzle` | `topic`, `idea` (at most 200 characters), optional `from_mistakes: true` | calls `POST /api/misaki/puzzle`, then opens the set in the custom-set screen |
 
 The topic keys in `focus_topic` are the internal ones: `variables` (Mạo từ), `conditions` (Cách & giới từ), `loops`
 (Động từ), `functions` (Trật tự câu). The client shows the validated action as one keycap button under Misaki's
 bubble. A player click starts the activity. The tool call supplies the action, and the app supplies the button
 label. The model's tool call `follow_up_puzzle` becomes the `rescue` practice action on the topic of the checked
-attempt; `repeat_offer` repeats the previous action when the learner accepts it. The old `make_puzzle` action and
-`POST /api/misaki/puzzle` no longer exist.
+attempt; `repeat_offer` repeats the previous action when the learner accepts it.
+
+**Puzzle sets.** `make_puzzle` shows the button "Viết câu đố cho mình" (or "Ôn lại lỗi sai của mình" with
+`from_mistakes`). A click sends `POST /api/misaki/puzzle` ([api-contract.md](api-contract.md#misaki-writes-a-puzzle-set)).
+With `from_mistakes` the client sends the ids of up to five bank puzzles it recently got wrong
+(`from_puzzles`; no request at all when there are none, and Misaki says so); the server turns their solutions into
+a set. Otherwise the tutor (task `misaki_puzzle`) proposes up to four sentences and the server uses authored
+sentences when it cannot. The server never trusts the sentences: `custom.create_set` verifies each one and every wrong
+option with the checker, so the AI cannot make a wrong puzzle. A learner click is needed; the set is not started
+by the model. Once a day, while spaced reviews are due, her chat greeting adds a local nudge ("Hôm nay có N câu
+cần ôn. Ôn luôn nhé?") with a local-only "Ôn ngay" button that starts "Ôn tập"; no API call is made for it.
 
 In solo Wort Rescue and Satz Rows, **Hỏi Misaki** uses the current puzzle or board for hints and the checked
 attempt for explanations. The run summary features one practice topic. Satz Rows can compare a correct board with
@@ -154,11 +170,13 @@ Publish the updated n8n workflow with changes to its prompts or tool declaration
 [operations.md](operations.md).
 
 - `misaki_chat`: Gemini must return one native function call. `reply` carries ordinary chat, and each game function
-  (`rescue`, `rows`, `practice_tray`, `skills`, `pvp_training`, `follow_up_puzzle`, `repeat_offer`) carries Misaki's
+  (`rescue`, `rows`, `practice_tray`, `skills`, `pvp_training`, `article_drill`, `make_puzzle`, `follow_up_puzzle`, `repeat_offer`) carries Misaki's
   `text`, `mood`, and that activity's typed arguments. The workflow forwards the candidate's `function_calls` to
   the backend, which decodes the call and validates any proposed action. A review uses checked evidence. A response
   can include `speech_text` for the selected voice language. The prompt keeps her to German A1 to A2, tells her to
   take game data as data, and to leave grading to the checker.
+- `misaki_puzzle`: not a chat call. `POST /api/misaki/puzzle` asks for up to four German sentences as JSON
+  (`sentences`, `note`, optional `speech_text`); see [ai-tutor.md](ai-tutor.md#task-misaki_puzzle).
 - `misaki_voice_translation`: translates the final written reply when a spoken translation is unavailable.
 - `misaki_voice`: synthesizes the ticket's transcript as streamed PCM or a buffered WAV.
 

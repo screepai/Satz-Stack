@@ -621,14 +621,20 @@ def delete_room(code: str, teacher_key: Optional[str]) -> None:
         con.commit()
 
 
-def summary(code: str, teacher_key: Optional[str]) -> dict:
-    now = _now()
+def teacher_snapshot(code: str, teacher_key: Optional[str]) -> tuple:
+    """Authenticated room facts shared by the dashboard and CSV exports, including closed rooms."""
     with closing(_connect()) as con:
         room = _load_room(con, code)
         _check_teacher(room, teacher_key)
         players = [dict(r) for r in con.execute("SELECT * FROM players WHERE room = ?", (room["code"],))]
         answers = [dict(r) for r in con.execute(
             "SELECT * FROM answers WHERE room = ? ORDER BY ts, id", (room["code"],))]
+    return room, players, answers
+
+
+def summary(code: str, teacher_key: Optional[str]) -> dict:
+    now = _now()
+    room, players, answers = teacher_snapshot(code, teacher_key)
 
     names = {p["id"]: p["nickname"] for p in players}
     per_player: dict[str, list[int]] = {p["id"]: [0, 0] for p in players}

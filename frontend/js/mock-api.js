@@ -5,26 +5,26 @@ import { pvpServed, pvpAnswered, pvpHinted } from './mock-pvp.js';
 import { lang, t } from './i18n.js';
 
 // ---- German bank (?mock=1): one puzzle per type, public shape of the "lang": "de" contract ----
-const dePub = (o) => ({ lang: 'de', tier: 1, code: null, expected_output: null, lines: null, options: null, ...o });
+const dePub = (o) => ({ lang: 'de', tier: 1, code: null, expected_output: null, lines: null, options: null, grammar: null, ...o });
 const DE_BANK = [
-  { pub: dePub({ id: 'de_acc_fill__001', template_id: 'de_acc_fill', topic: 'variables', type: 'fill_blank',
+  { pub: dePub({ id: 'de_acc_fill__001', template_id: 'de_acc_fill', topic: 'variables', type: 'fill_blank', grammar: 'akkusativ',
       prompt: 'Điền mạo từ đúng vào chỗ trống. (Hund là danh từ giống đực, đứng sau suchen nên ở cách 4.)',
       code: 'Ich suche ___ Hund.', options: [{ id: 'a', text: 'den' }, { id: 'b', text: 'der' }, { id: 'c', text: 'dem' }] }),
     priv: { gender_marks: [{ word: 'Hund', gender: 'm' }], answer: 'a', group: 'wrong_case', solution: 'Ich suche den Hund.', explain: 'Suchen đi với Akkusativ. Danh từ giống đực ở Akkusativ dùng "den".',
       hints: ['Suchen đòi hỏi Akkusativ.', 'Der Hund (Nominativ) đổi thế nào ở Akkusativ?', 'der → den.'] } },
-  { pub: dePub({ id: 'de_bus_pred__001', template_id: 'de_bus_pred', topic: 'conditions', type: 'predict_output', tier: 2,
+  { pub: dePub({ id: 'de_bus_pred__001', template_id: 'de_bus_pred', topic: 'conditions', type: 'predict_output', tier: 2, grammar: 'dativ',
       prompt: 'Chọn câu đúng cho nghĩa: "Tôi đi làm bằng xe buýt."',
       options: [{ id: 'a', text: 'Ich fahre mit dem Bus zur Arbeit.' }, { id: 'b', text: 'Ich fahre mit der Bus zur Arbeit.' },
         { id: 'c', text: 'Ich fahre mit den Bus zur Arbeit.' }, { id: 'd', text: 'Ich fahre mit Bus zur Arbeit dem.' }] }),
     priv: { gender_marks: [{ word: 'Bus', gender: 'm' }, { word: 'Arbeit', gender: 'f' }], answer: 'a', group: 'wrong_choice', solution: 'Ich fahre mit dem Bus zur Arbeit.', explain: 'Giới từ "mit" luôn đi với Dativ. Der Bus (giống đực) ở Dativ là "dem Bus".',
       hints: ['"mit" là giới từ đi với một cách cố định.', 'mit + Dativ.', 'Giống đực ở Dativ: dem.'] } },
-  { pub: dePub({ id: 'de_buy_parsons__001', template_id: 'de_buy_parsons', topic: 'functions', type: 'parsons', tier: 2,
+  { pub: dePub({ id: 'de_buy_parsons__001', template_id: 'de_buy_parsons', topic: 'functions', type: 'parsons', tier: 2, grammar: 'v2',
       prompt: 'Sắp xếp các từ thành câu đúng: "Hôm nay tôi mua một quả táo."',
       lines: [{ id: 'l4', text: 'einen' }, { id: 'l1', text: 'heute' }, { id: 'l5', text: 'Apfel' }, { id: 'l3', text: 'ich' }, { id: 'l2', text: 'kaufe' }] }),
     priv: { gender_marks: [{ word: 'Apfel', gender: 'm' }], accept: ['heute kaufe ich einen apfel', 'ich kaufe heute einen apfel', 'ich kaufe einen apfel heute'], group: 'verb_position',
       solution: 'Heute kaufe ich einen Apfel.', explain: 'Động từ chia luôn đứng ở vị trí thứ hai. Nếu "heute" đứng đầu thì chủ ngữ "ich" đi sau động từ.',
       hints: ['Câu có thể bắt đầu bằng heute hoặc ich.', 'Động từ chia đứng ở vị trí thứ hai.', 'Heute kaufe ich einen Apfel.'] } },
-  { pub: dePub({ id: 'de_buy_bug__001', template_id: 'de_buy_bug', topic: 'loops', type: 'find_bug',
+  { pub: dePub({ id: 'de_buy_bug__001', template_id: 'de_buy_bug', topic: 'loops', type: 'find_bug', grammar: 'konjugation',
       prompt: 'Câu này có một lỗi. Chạm vào từ sai rồi chọn cách sửa: "Tôi mua một quả táo."',
       code: 'Ich kaufen einen Apfel.',
       lines: [{ id: 'l1', text: 'Ich', indent: 0 }, { id: 'l2', text: 'kaufen', indent: 0 }, { id: 'l3', text: 'einen', indent: 0 }, { id: 'l4', text: 'Apfel.', indent: 0 }],
@@ -42,6 +42,44 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 let firstCall = true;
 
+// ---- grammar points (GET /api/grammar-points): the real catalogue; counts are made up, weil_dass has no puzzles yet ----
+const GRAMMAR = [
+  ['genus', 'variables', 'Giống danh từ', 'Noun gender', 24], ['plural', 'variables', 'Số nhiều', 'Plural', 18], ['possessiv', 'variables', 'Từ sở hữu', 'Possessives', 12],
+  ['akkusativ', 'conditions', 'Đối cách', 'Accusative', 30], ['dativ', 'conditions', 'Tặng cách', 'Dative', 26], ['wechselpraepositionen', 'conditions', 'Giới từ hai cách', 'Two-way prepositions', 16],
+  ['pronomen', 'conditions', 'Đại từ nhân xưng theo cách', 'Personal pronouns by case', 10], ['konjugation', 'loops', 'Chia động từ', 'Conjugation', 28], ['trennbare_verben', 'loops', 'Động từ tách', 'Separable verbs', 14],
+  ['modalverben', 'loops', 'Động từ khuyết thiếu', 'Modal verbs', 15], ['perfekt', 'loops', 'Thì Perfekt', 'Perfect tense', 20], ['verb_praeposition', 'loops', 'Động từ và giới từ', 'Verb prepositions', 9],
+  ['v2', 'functions', 'Động từ vị trí thứ hai', 'Verb second', 22], ['weil_dass', 'functions', 'Mệnh đề weil và dass', 'Weil and dass clauses', 0],
+];
+
+export async function grammarPoints() {
+  await sleep(120);
+  if (new URLSearchParams(location.search).get('grammarerr') === '1') throw new Error('Mock failure');
+  return GRAMMAR.map(([key, topic, vi, en, count]) => ({ key, topic, vi, en, count }));
+}
+
+// ---- listening: `speech_audio` is a same-origin WAV in the real API; here a generated blob (a short two-tone clip). ?audio=none: no clip; ?audio=fail: a URL that 404s ----
+let clipUrl = null;
+function mockClip() {
+  const mode = new URLSearchParams(location.search).get('audio');
+  if (mode === 'none') return null;
+  if (mode === 'fail') return '/api/listen/mock-missing.wav';
+  if (clipUrl) return clipUrl;
+  const rate = 8000;
+  const n = rate * 1.6;
+  const buf = new ArrayBuffer(44 + n * 2);
+  const v = new DataView(buf);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    const f = t < 0.8 ? 220 : 330;
+    v.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * f * t) * 0.15 * 32767 * Math.min(1, (1.6 - t) * 4)), true);
+  }
+  clipUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  return clipUrl;
+}
+
 export async function health() {
   await sleep(40);
   return { ok: true, puzzles: DE_BANK.length };
@@ -56,7 +94,12 @@ function publicCopy(entry, level) {
 export async function nextPuzzle(req) {
   const puzzle = await nextPuzzleBase(req);
   // like the server: `speech` only when asked for (listen), only for sentence ordering, never in a ranked run, match or classroom
-  if (req.listen && puzzle.type === 'parsons' && !req.match_id && !req.run_id && !req.room) puzzle.speech = byId(puzzle.id)?.priv.solution;
+  if (req.listen && puzzle.type === 'parsons' && !req.match_id && !req.run_id && !req.room) {
+    puzzle.speech = byId(puzzle.id)?.priv.solution;
+    const audio = mockClip();
+    if (audio) puzzle.speech_audio = audio;
+  }
+  if (req.grammar) puzzle.grammar = req.grammar; // a puzzle served for a grammar point carries that point
   if (req.match_id) pvpServed(req, puzzle);
   return puzzle;
 }
@@ -75,8 +118,16 @@ async function nextPuzzleBase(req) {
   }
   firstCall = false;
 
+  if (req.grammar) {
+    pool = DE_BANK.filter((b) => b.pub.grammar === req.grammar && !ex.has(b.pub.id));
+    if (!pool.length) pool = DE_BANK.filter((b) => !ex.has(b.pub.id));
+    if (!pool.length) pool = DE_BANK;
+    return publicCopy(pick(pool), req.level);
+  }
+
   // tiny German bank: match the topic when there is one, otherwise (or when the topic has none) serve any German puzzle
-  pool = DE_BANK.filter((b) => (req.kind === 'debug' ? b.pub.type === 'find_bug' : b.pub.topic === req.topic) && !ex.has(b.pub.id));
+  if (req.template_id) pool = DE_BANK.filter((b) => b.pub.template_id === req.template_id && !ex.has(b.pub.id));
+  if (!pool?.length) pool = DE_BANK.filter((b) => (req.kind === 'debug' ? b.pub.type === 'find_bug' : b.pub.topic === req.topic) && !ex.has(b.pub.id));
   if (!pool.length) pool = DE_BANK.filter((b) => !ex.has(b.pub.id));
   if (!pool.length) pool = DE_BANK;
   if (!pool.length) throw new Error('Không có câu đố phù hợp');
@@ -144,6 +195,9 @@ export async function getHint(id, level, match = null) {
   if (match) pvpHinted(match, Number(level));
   return { level: Number(level), text: entry.priv.hints[Number(level) - 1], source: 'canned' };
 }
+
+/** ?reviews=demo: puzzles the demo review items are made from (5 items from the 4-puzzle bank). */
+export const demoReviewPuzzles = () => [...DE_BANK.map((b) => b.pub), { ...DE_BANK[0].pub, id: 'de_acc_fill__002' }];
 
 export async function rematch(id, level) {
   const entry = byId(id);
@@ -347,6 +401,7 @@ export async function articleDrill(level, n = 20) {
 
 // Satz Rows mock lives in mock-rows.js
 export { rowsLevels, rowsLevel, rowsRun, rowsHint, rowsPractice } from './mock-rows.js';
-export { createRoom, getRoom, joinRoom, roomSummary, closeRoom, deleteRoom, kickPlayer } from './mock-rooms.js';
+export { createRoom, getRoom, joinRoom, roomSummary, roomExport, closeRoom, deleteRoom, kickPlayer } from './mock-rooms.js';
+export { syncCreate, syncGet, syncPut, syncDelete } from './mock-sync.js';
 export { createRun, finishRun, leaderboard, createRace, getRace, fetchNickname } from './mock-ranked.js';
 export { pvpQueue, pvpLeaveQueue, pvpPrivate, pvpJoinPrivate, pvpBot, pvpMisaki, MockPvpSocket } from './mock-pvp.js';

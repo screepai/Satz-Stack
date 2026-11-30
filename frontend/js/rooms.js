@@ -8,7 +8,7 @@ import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 
 const $ = (id) => document.getElementById(id);
-const LEVEL_NAME = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
+import { LEVEL_NAME, normLevel } from './rank-ui.js';
 const ROOMS_KEY = 'syntaxstack.rooms';
 const SESSION_KEY = 'syntaxstack.room';
 const POLL_MS = 2000;
@@ -41,6 +41,47 @@ export function initRooms(n) {
     if (!document.hidden && poll && !$('screen-room-teach').hidden) pollNow();
   });
   document.addEventListener('fullscreenchange', paintFs);
+  for (const [id, text] of [['tp-csv-students', 'Tải CSV học sinh'], ['tp-csv-answers', 'Tải CSV câu trả lời']]) {
+    const b = $(id);
+    b.replaceChildren(icon('download', { size: 16 }), el('span', { text }));
+    b.addEventListener('click', () => downloadCsv(b));
+  }
+}
+
+/** The filename from a Content-Disposition header (filename*=UTF-8'' first), made safe to use as a download name. */
+export function csvFilename(disposition, fallback) {
+  const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition || '');
+  const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition || '');
+  let name = '';
+  try { name = star ? decodeURIComponent(star[1].trim()) : plain ? plain[1].trim() : ''; } catch { name = plain ? plain[1].trim() : ''; }
+  name = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 120);
+  return name || fallback;
+}
+
+/** Teacher dashboard: saves the class CSV. The key goes in a header (api.roomExport), never in a URL. */
+async function downloadCsv(btn) {
+  if (!teachView || btn.disabled) return;
+  const { code, key } = teachView;
+  const which = btn.dataset.which;
+  const label = btn.querySelector('span');
+  const text = label.textContent;
+  btn.disabled = true;
+  label.textContent = 'Đang tải…';
+  try {
+    const { blob, disposition } = await api.roomExport(code, key, which);
+    const url = URL.createObjectURL(blob);
+    const a = el('a', { href: url, download: csvFilename(disposition, `lop-${code}-${which === 'students' ? 'hoc-sinh' : 'cau-tra-loi'}.csv`), hidden: true });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('Đã tải tệp CSV.');
+  } catch (e) {
+    toast(e.status === 403 ? 'Khoá phòng không đúng trên máy này.' : e.status === 404 ? 'Phòng không còn tồn tại.' : 'Không tải được tệp CSV: ' + e.message);
+  } finally {
+    label.textContent = text;
+    btn.disabled = false;
+  }
 }
 
 // ---- storage / url -----------------------------------------------------------------------------
@@ -144,7 +185,7 @@ export function openRoomNew({ set = null } = {}) {
   showStrip(true, { back: () => nav.home(), backLabel: 'Về màn hình chính' });
   setMode('LỚP HỌC');
   setStreak(null);
-  const lv = nav.level();
+  const lv = normLevel(nav.level());
   const r = document.querySelector(`input[name=room-level][value=${lv}]`);
   if (r) r.checked = true;
   showErr('room-new-err', '');

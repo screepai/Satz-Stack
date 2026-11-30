@@ -120,7 +120,7 @@ def test_subordinate_bank_blocks_and_all_reconstructed_answers():
     assert set(cells) == {(typ, tier, c) for typ in bank.TYPES for tier in (1, 2, 3) for c in ('weil', 'dass')}
     for tpl in gen.load_templates():
         for index, block in enumerate(tpl['blocks'], 1):
-            if not block['goal'].get('subordinate'):
+            if not isinstance(block['goal'], dict) or not block['goal'].get('subordinate'):
                 continue
             result = next(r for r in report if r['template'] == tpl['id'] and r['block'] == index)
             assert result['kept'] == block['count'] and result['drops'] == []
@@ -267,7 +267,7 @@ def test_custom_set_rejects_dass_after_an_unlicensed_verb():
 def _subordinate_blocks():
     for tpl in gen.load_templates():
         for index, block in enumerate(tpl['blocks'], 1):
-            if block['goal'].get('subordinate'):
+            if isinstance(block['goal'], dict) and block['goal'].get('subordinate'):
                 yield tpl, index, block
 
 

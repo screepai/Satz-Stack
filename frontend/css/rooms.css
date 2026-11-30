@@ -54,6 +54,9 @@
 .tp-count { display: flex; align-items: baseline; justify-content: center; gap: 10px; color: var(--muted); font-size: 16px; }
 .tp-count b { font: 800 44px/1 var(--f-mono); letter-spacing: -0.02em; color: var(--text); }
 .tp-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tp-export { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 18px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tp-export .panel-h { flex: 1 0 100%; text-align: center; margin-bottom: 2px; }
+.tp-export .btn .ico { flex: none; }
 .btn-danger:not(:disabled):active { color: var(--red-text); }
 @media (hover: hover) and (pointer: fine) { .btn-danger:not(:disabled):hover { color: var(--red-text); } }
 
@@ -195,7 +198,7 @@
   .rc-item { font-size: 18px; padding: 7px 0; }
   .rc-ago { font-size: 14px; }
   .rc-mark { width: 26px; height: 26px; }
-  .tp-ctl .btn { font-size: 16px; }
+  .tp-ctl .btn, .tp-export .btn { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

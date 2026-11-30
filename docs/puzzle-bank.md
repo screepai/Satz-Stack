@@ -1,7 +1,7 @@
 # Puzzle bank (Wort Rescue content)
 
 Wort Rescue never writes a new puzzle while someone plays. A set of hand-written German YAML templates
-is expanded **offline** into a few hundred verified puzzles stored in SQLite. At play time the server
+is expanded **offline** into over a thousand verified puzzles stored in SQLite. At play time the server
 only *selects* a stored puzzle and *checks* an answer with the grammar checker.
 
 The bank is German only. The Python bank, templates and generator were removed.
@@ -18,14 +18,18 @@ Files:
 | `backend/content/templates_de/README.md` | Author guide: block fields, expressions, distractor rules |
 | `backend/content/mistakes_de.yaml` | Short notes for named common mistakes (Vietnamese, `_en` siblings) |
 | `backend/content/mistake_labels.yaml` | Short labels for the same mistakes (classroom dashboard) |
+| `backend/content/grammar_points.yaml` | The 14 grammar points (key, topic, `vi`, `en`); every template block must name one |
 | `backend/content/lexicon/*.yaml` | The words the checker knows |
 | `backend/scripts/generate_bank_de.py` | Offline generator and verifier |
 | `backend/data/puzzles_de.sqlite` | Generated output (rebuilt by the Docker build) |
 | `backend/data/generator-de-report.txt` | Report of the last run, including every dropped variant and why |
 | `backend/app/bank.py` | Selection, public view, answer checking at play time |
+| `backend/app/grammar.py` | Loads `grammar_points.yaml` (`POINTS`, `KEYS`) |
 
-Current bank (seed `20260516`): **680 rows = 536 playable puzzles + 144 debug-only `find_bug` forms**.
-`GET /api/health` reports 536, because `count_puzzles()` counts only `debug_only = 0`.
+Current bank (seed `20260516`): **1,736 rows = 1,360 playable puzzles + 376 debug-only `find_bug` forms**.
+`GET /api/health` reports 1,360, because `count_puzzles()` counts only `debug_only = 0`. The table has a
+`grammar` column (the grammar point key) on every row. `data/generator-de-report.txt` may lag behind the
+committed `puzzles_de.sqlite`: regenerate it with the bank.
 
 The bank holds only the authored templates' output. Puzzles that learners make from their own sentences
 (ids `c-<set>-<n>`) are generated on request, stored separately in `custom.sqlite` for 30 days and never mix
@@ -37,8 +41,8 @@ with it; see [api-contract.md](api-contract.md).
 | --- | --- | --- | --- |
 | `variables` | Mạo từ (articles) | `artikel_` | gender, plural, article by case |
 | `conditions` | Cách & giới từ (cases and prepositions) | `kasus_` | which case after a preposition, wo? / wohin? (two-way prepositions: position in the room) |
-| `loops` | Động từ (verbs) | `verben_` | conjugation, verbs with a fixed preposition, separable and modal verbs |
-| `functions` | Trật tự câu (word order) | `satzbau_` | verb second, separable part last, modal + infinitive last |
+| `loops` | Động từ (verbs) | `verben_` | conjugation, verbs with a fixed preposition, separable and modal verbs, the Perfekt |
+| `functions` | Trật tự câu (word order) | `satzbau_` | verb second, separable part last, modal + infinitive last, Perfekt word order, weil/dass clauses |
 
 The internal keys are old (they came from the Python game); only the names changed. Block colours are
 topic colours. They never encode gender.
@@ -57,11 +61,34 @@ The `type` keys are the old names; `predict_output` and `parsons` are kept for c
 Tier is the difficulty: 1, 2 or 3, matching the number of rows cleared in the game (1, 2, 3 or more).
 Each block in a template has a tier.
 
-Playable variants per template (all tiers): `artikel` fill 32, context 27, parsons 24, bug 28;
-`kasus` fill 53, context 51, parsons 49, bug 48; `verben` fill 32, context 27, parsons 27, bug 30;
-`satzbau` 27 each. Per topic: Mạo từ 111, Cách & giới từ 201, Động từ 116, Trật tự câu 108. Every topic
-and tier cell has 36 to 73 variants. Debug-only forms exist for the four `*_fill` templates only
-(32 + 53 + 32 + 27 = 144).
+Playable variants per template (all tiers; fill, context, parsons, bug): `artikel` 32, 27, 24, 28;
+`kasus` 109, 107, 105, 104; `verben` 92, 57, 57, 90; `satzbau` 143, 113, 113, 159. Per topic: Mạo từ 111,
+Cách & giới từ 425, Động từ 296, Trật tự câu 528. Every topic and tier cell has 36 to 204 variants. Debug-only
+forms exist for the four `*_fill` templates only (32 + 109 + 92 + 143 = 376).
+
+### 1.1 Grammar points
+
+Every template block carries a required `grammar` key from `content/grammar_points.yaml` (the generator stops
+with an error for a missing or unknown key), and it is stored on the visible and the debug-only rows. The
+catalogue has 14 points. Playable puzzles per point, with the catalogue topic:
+
+| Topic | Grammar points (key: playable puzzles) |
+| --- | --- |
+| Mạo từ | `genus` 55, `plural` 50, `possessiv` 6 |
+| Cách & giới từ | `akkusativ` 23, `dativ` 31, `wechselpraepositionen` 147, `pronomen` 224 |
+| Động từ | `konjugation` 47, `trennbare_verben` 15, `modalverben` 25, `perfekt` 360, `verb_praeposition` 29 |
+| Trật tự câu | `v2` 108, `weil_dass` 240 |
+
+`perfekt` puzzles are stored under two topics (180 each in Động từ and Trật tự câu), although the catalogue
+lists the point under Động từ. `GET /api/grammar-points` returns the catalogue with this count (visible puzzles
+only), and the skill map shows a "Luyện" row for each point with at least one puzzle.
+
+The Perfekt blocks use `haben` or `sein` with a Partizip II in last position; the weil/dass blocks put the
+finite verb last, with a comma before the clause. `pronomen` covers personal pronouns by case and the order of
+two objects (two nouns: Dativ before Akkusativ; two pronouns: Akkusativ before Dativ; a pronoun before a noun).
+Their wrong options map to the checker's `wrong_auxiliary`, `participle_form`, `participle_position`,
+`sub_verb_position`, `missing_comma`, `split_particle_in_sub`, `dass_needs_verb`, `pronoun_case` and
+`pronoun_order` groups ([validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)).
 
 Each `kasus_*` template ends with a Position group of six blocks (tiers 1 to 3, with 4, 4 and 3 variants
 each: 22 per template). It covers the nine two-way prepositions (*in, an, auf, über, unter, vor, hinter,
@@ -240,8 +267,17 @@ rows are not `lang: de` is refused (`Malformed`).
 | intermediate | 2 | 2 | 2 | 2 |
 | advanced | 1 | 1 | 3 | 3 |
 
+The game now offers only Dễ (`beginner`) and Chuẩn (`intermediate`); `advanced` is still accepted by the API.
+
 Because the weight is per row, the real chance of a type is the weight times the number of rows of that
 type in the pool.
+
+### 4.2a The `grammar` filter
+
+`POST /api/puzzle/next` accepts `grammar` (a key of the catalogue; 422 for an unknown key, or when it comes with
+`set_id`, run, match or room credentials). With `kind: "rescue"` the `topic` defaults to the point's topic in
+the catalogue (and `tier` to 3), and only rows with that `grammar` are candidates. When the requested tier has
+none, any tier of that point and topic is used. Weights and `exclude_*` work as above.
 
 ### 4.3 `debug`
 
@@ -265,7 +301,9 @@ family is used up, so a long match never stalls ([pvp.md](pvp.md)).
 ## 5. The player view
 
 `bank.public_puzzle(row, level)` returns only: `id, template_id, topic, type, tier, prompt, code,
-expected_output (null), lines, options, lang ("de")`. It never contains `correct`, `solution_code`,
+expected_output (null), lines, options, lang ("de"), grammar` (custom `c-` puzzles carry `grammar: null`).
+`POST /api/puzzle/next` can add `speech` and `speech_audio` for a `parsons` puzzle when `listen` is true
+([api-contract.md](api-contract.md#listening-audio)). It never contains `correct`, `solution_code`,
 `explanation`, `hints`, `name`, `note`, `bug_line`, `goal` or `distractors` (`test_public_views_never_leak`).
 
 - `predict_output`: `code` is `""`.
@@ -343,7 +381,7 @@ tested; the generator relies on `random.Random(str)` seeding with `shuffle` and 
 - **Content review.** The 16 templates, the lexicon and the notes are drafted for A1 to A2 and have not
   been reviewed by a German teacher or mentor yet. That review is planned for later.
 - **`kasus_fill` block 1** asks for at most five variants but has only four parameter combinations.
-- **Spec says 30 to 50 variants per template.** The counts come from each block's `count`: 24 to 53 playable
+- **Spec says 30 to 50 variants per template.** The counts come from each block's `count`: 24 to 159 playable
   variants per template (plus debug forms for the fill templates).
 - **Seen variants are not remembered across games.** Seen ids live only in the current game (`seenIds`).
 - **Debug puzzle tier.** The difficulty of a debug puzzle is not tied to the failed puzzle.

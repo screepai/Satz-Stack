@@ -42,6 +42,7 @@ CREATE TABLE puzzles (
     topic TEXT NOT NULL,
     type TEXT NOT NULL,
     tier INTEGER NOT NULL,
+    grammar TEXT NOT NULL,
     debug_only INTEGER NOT NULL DEFAULT 0,
     prompt TEXT NOT NULL,
     code TEXT,
@@ -68,8 +69,8 @@ def write_db(path: Path, puzzles: list[dict], seed: int) -> None:
     try:
         con.executescript(SCHEMA)
         con.executemany(
-            "INSERT INTO puzzles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            [(p["id"], p["template_id"], p["topic"], p["type"], p["tier"], p["debug_only"], p["prompt"],
+            "INSERT INTO puzzles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [(p["id"], p["template_id"], p["topic"], p["type"], p["tier"], p["grammar"], p["debug_only"], p["prompt"],
               p["code"], p["expected_output"], p["solution_code"], p["explanation"],
               json.dumps(p["hints"], ensure_ascii=False), json.dumps(p["data"], ensure_ascii=False),
               p["prompt_en"], p["explanation_en"], json.dumps(p["hints_en"], ensure_ascii=False))
@@ -366,7 +367,7 @@ def make_variant(tpl, block, ctx, mistakes, rng):
     texts = dict(ctx, answer=answer)
     common = {key: render(block.get(key, tpl.get(key)), texts)
               for key in ("prompt", "prompt_en", "hints", "hints_en", "explanation", "explanation_en")}
-    common.update(template_id=tpl["id"], topic=tpl["topic"], tier=block["tier"], expected_output="")
+    common.update(grammar=block["grammar"], template_id=tpl["id"], topic=tpl["topic"], tier=block["tier"], expected_output="")
     primary = dict(common, type=typ, code=code, solution_code=solution, data=data)
     if debug:
         debug = dict(common, **debug)
@@ -381,6 +382,10 @@ def load_templates():
             raise ValueError(f"{path}: invalid id/lang")
         if any(len(tpl[key]) != 3 for key in ("hints", "hints_en")):
             raise ValueError(f"{path}: needs three hints in both languages")
+        from app.grammar import KEYS
+        for block in tpl["blocks"]:
+            if block.get("grammar") not in KEYS:
+                raise ValueError(f"{path}: missing or unknown grammar: {block.get('grammar')}")
         templates.append(tpl)
     return templates
 
@@ -451,6 +456,8 @@ def main(argv=None):
         print(f"CELL {topic}: " + ", ".join(
             f"tier {tier}={sum(p['topic'] == topic and p['tier'] == tier and not p['debug_only'] for p in puzzles)}"
             for tier in (1, 2, 3)))
+    for key, count in sorted(Counter(p["grammar"] for p in puzzles if not p["debug_only"]).items()):
+        print(f"GRAMMAR {key}: {count}")
     print(f"Total: {sum(not p['debug_only'] for p in puzzles)} puzzles + "
           f"{sum(p['debug_only'] for p in puzzles)} debug-only forms")
     if problems:

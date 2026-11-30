@@ -2,7 +2,7 @@
 
 Backend: Python FastAPI in `backend/`, serves the static frontend from `frontend/` at `/` and the API under `/api`.
 Run: `cd backend && python -m uvicorn app.main:app --port 8000`
-The server keeps no learner accounts. Game state (grid, score, mistakes, streak) lives in the browser. The server owns puzzles, scenes and correctness; it also keeps classroom rooms, ranked runs, live 1v1 matches and shared custom puzzle sets.
+The server keeps no learner accounts. Game state (grid, score, mistakes, streak) lives in the browser. The server owns puzzles, scenes and correctness; it also keeps classroom rooms, ranked runs, live 1v1 matches, shared custom puzzle sets and, for the optional device sync, an opaque progress object behind a hashed code.
 
 All user-facing strings (prompt, message, explanation, hints) are Vietnamese with full diacritics, unless the request
 asks for English (next section). German sentences, words and option texts are always German.
@@ -43,13 +43,13 @@ Topic keys are the original internal keys; only their names changed. They also n
 - `topic`: `"variables" | "conditions" | "loops" | "functions"`
 - `type`: `"parsons" | "fill_blank" | "predict_output" | "find_bug"`, shown as Sắp xếp câu (put the words in order), Điền chỗ trống (fill the gap), Chọn câu đúng (pick the right sentence) and Sửa lỗi (fix the mistake)
 - `tier`: `1 | 2 | 3` (1 row cleared → 1, 2 rows → 2, 3+ rows → 3; a 4+ "Boss" clear = the client requests two tier-3 puzzles)
-- `level`: `"beginner" | "intermediate" | "advanced"`
+- `level`: `"beginner" | "intermediate" | "advanced"`. The game offers two choices, **Dễ** (`beginner`: 3 options, the first hint free) and **Chuẩn** (`intermediate`: 4 options). The API still accepts `advanced` (old clients and stored data; it behaves like `intermediate` for options) and the browser shows it as Chuẩn. Ranked boards merge `advanced` runs into the Chuẩn board.
 - `kind`: `"rescue" | "debug" | "last_commit"`. `debug` is the "Sửa lỗi" puzzle for a ✕ error row; `last_commit` is "Cơ hội cuối" (Last Chance). The names are kept for compatibility.
-- `error_group` of a checked sentence: `"empty" | "missing_element" | "verb_position" | "extra_word" | "wrong_preposition" | "wrong_case" | "wrong_article" | "wrong_conjugation" | "wrong_meaning"`, in priority order (see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)). Fix-the-mistake puzzles also use `"wrong_line"` (a word that was not the wrong one) and `"wrong_fix"` (right word, wrong replacement).
+- `error_group` of a checked sentence: `"empty" | "missing_comma" | "dass_needs_verb" | "split_particle_in_sub" | "sub_verb_position" | "missing_element" | "verb_position" | "wrong_auxiliary" | "participle_position" | "participle_form" | "extra_word" | "wrong_preposition" | "wrong_case" | "pronoun_case" | "pronoun_order" | "wrong_article" | "wrong_conjugation" | "wrong_meaning"`, in priority order (see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)). Fix-the-mistake puzzles also use `"wrong_line"` (a word that was not the wrong one) and `"wrong_fix"` (right word, wrong replacement).
 
 ## GET /api/health
 ```json
-{ "ok": true, "puzzles": 536,
+{ "ok": true, "puzzles": 1360,
   "tutor": { "configured": true, "provider": "n8n", "calls_today": 12, "ai_today": 10, "fallback_today": 3, "limit": 500, "client_limit": 40 } }
 ```
 `puzzles` counts playable rows only; the debug-only `find_bug` forms are not included (`0` means the bank file is missing). `tutor` reports the AI tutor since local midnight (in-process, reset on restart): `configured` = a provider is set up; `provider` = `"n8n"`, `"gemini"` or `null`; `calls_today` = real outbound calls (cache hits are not counted); `ai_today` = those that produced an AI reply; `fallback_today` = canned replies for any reason; `limit` = `SYNTAX_STACK_TUTOR_DAILY_LIMIT` (default 500, `0` = tutor disabled); `client_limit` = `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` (default 40 real calls per visitor per day).
@@ -64,13 +64,17 @@ Request:
   "kind": "rescue",
   "template_id": null,
   "exclude_ids": ["artikel_fill__007"],
-  "exclude_templates": ["artikel_fill"]
+  "exclude_templates": ["artikel_fill"],
+  "grammar": null,
+  "listen": false
 }
 ```
 - `kind: "last_commit"` selects like `rescue`, but `topic` is optional (a random topic is picked) and `tier` defaults to 3. `kind: "rescue"` requires `topic` and `tier`.
 - `kind: "debug"` requires `template_id` (the template of the puzzle the player got wrong). Returns a different variant of that same template, as type `find_bug` if the template family has a find_bug form (the four `*_fill` templates also have debug-only forms), otherwise the same type. `topic` and `tier` are ignored for debug; the client excludes the puzzle that was just answered with `exclude_ids`.
 - `exclude_templates` is a soft preference (ignored if it would leave nothing). `exclude_ids` is hard.
 - `level` changes option count: beginner max 3 options, intermediate/advanced 4.
+- `grammar` (optional, a `key` from `GET /api/grammar-points`) restricts the pick to that grammar point. `topic` then defaults to the point's topic and `tier` to 3; when that tier has no puzzle, any tier of the point is used. 422 for an unknown key, or together with `set_id`, `run_id`/`run_token`, `match_id`/`match_token` or `room`/`player_token`. See [puzzle-bank.md](puzzle-bank.md#42a-the-grammar-filter).
+- `listen: true` adds the listening fields to a `parsons` puzzle, see [Listening audio](#listening-audio).
 
 Response (`Puzzle`, never contains the answer):
 ```json
@@ -85,10 +89,11 @@ Response (`Puzzle`, never contains the answer):
   "expected_output": null,
   "lines": null,
   "options": [ { "id": "a", "text": "Der" }, { "id": "b", "text": "Den" }, { "id": "c", "text": "Die" } ],
-  "lang": "de"
+  "lang": "de",
+  "grammar": "genus"
 }
 ```
-`code` and `expected_output` are the old field names; `code` now holds the German sentence (or `""`), and `expected_output` is always `null`. `lang` is always `"de"`.
+`code` and `expected_output` are the old field names; `code` now holds the German sentence (or `""`), and `expected_output` is always `null`. `lang` is always `"de"`. `grammar` is the key of the puzzle's grammar point (`null` for custom `c-` puzzles).
 
 Per type:
 - `fill_blank`: `code` is a sentence with exactly one `___`. `options` = candidate fragments (an article, a preposition, a verb form).
@@ -149,6 +154,24 @@ context from the bank (topic counts, most-missed topic, prompts, checker evidenc
 Response: `{ "text": "...", "source": "ai" | "canned", "focus_topic": "conditions" }` where `focus_topic` is
 `variables`, `conditions`, `loops` or `functions` (ties go to the topic seen first).
 
+## GET /api/grammar-points
+The authored catalogue of grammar points (`backend/content/grammar_points.yaml`), in display order:
+```json
+[ { "key": "genus", "topic": "variables", "vi": "Giống danh từ", "en": "Noun gender", "count": 55 } ]
+```
+`count` is the number of playable (not debug-only) bank puzzles of that point. The 14 keys are `genus`, `plural`, `possessiv`, `akkusativ`, `dativ`, `wechselpraepositionen`, `pronomen`, `konjugation`, `trennbare_verben`, `modalverben`, `perfekt`, `verb_praeposition`, `v2` and `weil_dass`. The skill map lists a point only when `count` is above 0; its "Luyện" button asks `POST /api/puzzle/next` with `grammar`.
+
+## GET /api/drill/articles?level=&n=
+Practice-only nouns for the der/die/das drill. `level` is `beginner` (A1 nouns only) or `intermediate` / `advanced` (A1 and A2), default `intermediate`; `n` is 5 to 40, default 20 (422 outside that range). Response: `{ "nouns": [ { "lemma": "Hund", "gender": "m", "plural": "Hunde", "vi": "con chó", "en": "dog" } ] }`, a random sample of lexicon nouns that have both glosses (fewer than `n` if the lexicon has fewer). Nothing is recorded.
+
+## Listening audio
+`POST /api/puzzle/next` with `"listen": true` adds two fields to a **`parsons`** puzzle (other types, and every request that carries room, run or match credentials, get neither):
+
+- `speech`: the correct German sentence as text (the server's solution order). The browser falls back to its own German voice with it.
+- `speech_audio`: a same-origin URL `/api/listen/<token>.wav`, present only when the server voice is available (Piper and the voice file loaded).
+
+`GET /api/listen/{token}.wav` returns `audio/wav` (`Cache-Control: public, max-age=31536000, immutable`). The token is the sentence plus an HMAC signature made with `SATZ_LISTEN_SECRET`, so only sentences the server issued can be synthesised; there is no expiry, but without a stable secret in the environment every URL stops working at a restart. `404` for a bad token, `503` when the voice is unavailable, `429` after 60 uncached syntheses per client in an hour (a cached clip is free). Clips are cached on disk (`SATZ_TTS_CACHE`, 300 MB, least recently used removed first), two syntheses run at a time. The engine is Piper 1.8.0 with the Thorsten medium voice (`SATZ_TTS_VOICE` sets the model path); see [operations.md](operations.md#offline-listening-audio).
+
 ---
 
 # Custom puzzle sets ("Tạo câu đố từ câu")
@@ -160,7 +183,7 @@ Puzzles made from pasted German sentences. The checker verifies the sentences an
 { "text": "Wir rufen die Oma an.
 Das Buch liegt im Regal.", "level": "intermediate" }
 ```
-`level` is optional (default `intermediate`; it only changes the option count, as for `POST /api/puzzle/next`). `text` holds 1 to 5 sentences, one per line or separated by `.`, at most 600 characters in total and 120 per sentence. Every sentence must be one A1 to A2 main clause that the checker accepts, written without commas or other punctuation, and every word must be in the lexicon. A repeated sentence is made once. Each sentence yields up to four puzzles (`parsons`, `fill_blank`, `predict_output`, `find_bug`); a type whose wrong options cannot be verified is left out and listed in `skipped`. The `fill_blank` gap is the article after a two-way preposition when the sentence has one. The set also gets one Satz Rows scene with one row per sentence.
+`level` is optional (default `intermediate`; it only changes the option count, as for `POST /api/puzzle/next`). `text` holds 1 to 5 sentences, one per line or separated by `.`, at most 600 characters in total and 120 per sentence. Every sentence must be one A1 to A2 main clause that the checker accepts (the Perfekt is allowed), optionally followed by one `weil` or `dass` clause after a comma. The comma before `weil` / `dass` is the only punctuation allowed, and every word must be in the lexicon. A repeated sentence is made once. Each sentence yields up to four puzzles (`parsons`, `fill_blank`, `predict_output`, `find_bug`); a type whose wrong options cannot be verified is left out and listed in `skipped`. The `fill_blank` gap is the article after a two-way preposition when the sentence has one. The set also gets one Satz Rows scene with one row per sentence.
 
 Response:
 ```json
@@ -175,7 +198,7 @@ Das Buch liegt im Regal.",
 ```
 `id` is 8 characters. `topic` is the most common topic of the sentences. Puzzle ids are `c-<id>-<n>`; each puzzle also carries `sentence` (1-based). `rows_level` is `c-<id>`, or `null` when the scene could not be built (a `skipped` entry with type `rows` says so). `skipped[].reason` is in the request's language.
 
-Errors: `422` with a learner-facing `detail` that names the sentence when there are several ("Sentence 2: ...") and lists the unknown words, for too many or too long sentences, a sentence the checker rejects, commas or other punctuation, fewer than 3 tokens, or when no puzzle could be made. `429` after 10 new sets per client in an hour (the client is a hash of the IP, in memory only).
+Errors: `422` with a learner-facing `detail` that names the sentence when there are several ("Sentence 2: ...") and lists the unknown words, for too many or too long sentences, a sentence the checker rejects, other punctuation or a comma that does not introduce `weil` / `dass`, fewer than 3 tokens, or when no puzzle could be made. `429` after 10 new sets per client in an hour (the client is a hash of the IP, in memory only).
 
 ## GET /api/custom/sets/{set_id}?level=
 The same body as the one above, but with `text` and `sentences` set to `null`: a shared link must not show the sentences, which answer every puzzle. `404` for an unknown, malformed or expired id. Sets expire after 30 days and are stored in `custom.sqlite` (`SYNTAX_STACK_CUSTOM_DB`, in the data volume). Sets from the old Python feature that may still be in that file answer 404.
@@ -193,14 +216,13 @@ The game used to teach Python. These endpoints were removed with the Python cont
 
 | Endpoint | What it did |
 | --- | --- |
-| `POST /api/misaki/puzzle` | Misaki wrote a Python program for a puzzle set |
 | `POST /api/rows/levels/{level_id}/twist` | change one token to reach a second target output |
 | `POST /api/rows/levels/{level_id}/teach-back` | explain the solution in your own words |
 | `POST /api/rows/levels/{level_id}/explain-prediction` | explain a wrong output prediction |
 
-Also gone: the chat action `make_puzzle` and the `error_group` values `wrong_order`, `bad_indent`, `syntax`, `output_mismatch`, `missing_colon`, `missing_construct`
+`POST /api/misaki/puzzle` and the chat action `make_puzzle` were removed with the Python content and later came back with a German meaning, see [Misaki writes a puzzle set](#misaki-writes-a-puzzle-set). Also gone: the `error_group` values `wrong_order`, `bad_indent`, `syntax`, `output_mismatch`, `missing_colon`, `missing_construct`
 as server output. Old clients that still call these get the errors above. `POST /api/misaki/chat` still accepts the
-`rehearsal` field but ignores it. `puzzle_review.set_id` is accepted and ignored.
+`rehearsal` field but ignores it.
 
 ---
 
@@ -217,6 +239,24 @@ POST /api/misaki/voice
 {"ticket":"<signed string>","stream":false}
 ```
 It returns `audio/wav`. With `stream: true` and a server-side Gemini key it returns a 24 kHz mono 16-bit PCM stream (`application/octet-stream`). The text and the speech language come from the signed ticket (`lang: "de"` gives German pronunciation). 403 for a bad or expired ticket, 503 when speech is unavailable.
+
+---
+
+## Misaki writes a puzzle set
+```http
+POST /api/misaki/puzzle
+{ "topic": "functions", "idea": "Perfekt mit sein", "level": "intermediate",
+  "from_puzzles": ["kasus_fill__003"], "voice": false, "voice_language": "vi" }
+```
+`topic` is required; `idea` is optional (at most 200 characters); `level` defaults to `intermediate`; `voice` and `voice_language` work as in chat. `from_puzzles` (optional, 1 to 5 bank puzzle ids, each at most 80 characters) builds the set from the solutions of puzzles the learner got wrong: the web client sends up to five recent mistakes when Misaki's `make_puzzle` action has `from_mistakes: true`. Ids of custom `c-` puzzles are skipped; when no sentence can be made from them the request goes on as a normal one.
+
+Without `from_puzzles` the server asks the tutor for 1 to 4 German main-clause sentences about the topic (task `misaki_puzzle`) and, if the tutor is off, over quota or its sentences are rejected, uses an authored sentence set for the topic. Either way the sentences go through the same creation as `POST /api/custom/sets` (checker verification, the 30-day expiry, the shared 10 sets per client per hour limit). Response:
+```json
+{ "set": { "...": "same body as POST /api/custom/sets" }, "source": "ai" | "canned", "note": "Mình viết sẵn vài câu ...", "voice": { "ticket": "...", "expires": 1796000000, "transcript": "...", "lang": "vi" } }
+```
+`source` is `canned` for authored sentences and for sets from mistakes. `note` is at most 300 characters in the request's language; `voice` is present only when requested and available. Errors: `429` when the rate limit is hit, `503` when no set could be made, `422` for a bad body.
+
+A set made this way is marked as Misaki's. Only for such sets, `context.puzzle_review.set_id` in `POST /api/misaki/chat` lets the server re-check the attempts at the set's `c-` puzzles and let Misaki review them; any other custom set answers 422 ("Misaki doesn't review custom puzzle sets."). The chat action is `{ "type": "make_puzzle", "topic": "...", "idea": "...", "from_mistakes"?: true }`; a second action, `{ "type": "article_drill" }`, opens the der/die/das drill ([misaki-chat.md](misaki-chat.md#2-api)).
 
 ---
 
@@ -295,6 +335,46 @@ Send the last attempt in the same format as the run endpoint, plus optional `tra
 
 ---
 
+# Progress sync codes
+
+No account or identity is attached to a sync code. The code is a bearer secret: anyone with it can read,
+replace or delete the opaque browser progress object. Only its SHA-256 hash is stored. All responses have
+`Cache-Control: no-store`; JSON requests use `Content-Type: application/json`. Optional `X-Lang: en` selects
+English messages (Vietnamese by default).
+
+| Method and path | Request JSON | Status and response JSON |
+| --- | --- | --- |
+| `POST /api/sync` | `{"data": {"any": "browser progress"}}` | `200 {"code": "01AB-CDEF-GHJK", "version": 1, "updated_at": 1796032800}` |
+| `GET /api/sync/{code}` | none | `200 {"data": {"any": "browser progress"}, "version": 1, "updated_at": 1796032800}` |
+| `PUT /api/sync/{code}` | `{"data": {"any": "replacement progress"}, "base_version": 1}` | `200 {"version": 2, "updated_at": 1796032801}` |
+| `PUT /api/sync/{code}` (stale version) | same shape | `409 {"data": {"any": "current server progress"}, "version": 2, "updated_at": 1796032801}` |
+| `DELETE /api/sync/{code}` | none | `204`, empty body |
+
+`updated_at` is integer Unix seconds, changed only by create or a successful PUT; `version` starts at 1
+and increments on every successful PUT, even when data is unchanged. `base_version` must be a positive
+JSON integer (no string or boolean coercion). PUT replaces the whole object; the server never merges. The browser merges the two copies itself (`frontend/js/sync.js`: it only reads and writes an allowlist of its own storage keys, takes the newer entry per grammar point, the later review date per scheduled review, the best stars and score per scene and so on) and sends the result with the version it started from; a `409` makes it merge again.
+The 409 body is the server copy directly, with no `detail` wrapper.
+
+Codes contain 12 random Crockford base32 symbols (60 bits), displayed in three groups of four. Input is
+case-insensitive, ignores dashes and whitespace, and maps O to 0 and I/L to 1. URL-encode spaces when used
+in the path. A malformed, unknown, deleted or expired code returns `404 {"detail": "..."}`.
+
+`data` must be a JSON object whose compact UTF-8 JSON serialization is at most **262144 bytes** (no ASCII
+escaping, no spaces between fields). Invalid JSON, non-object data, missing data or invalid base_version:
+`422 {"detail": "..."}`. Oversized data: `413 {"detail": "..."}`. Raw request bodies, including streamed bodies,
+are capped at 1573888 bytes to allow JSON escaping plus the envelope; the regular API's 64 KB cap does not
+apply to sync. Non-finite numbers and invalid Unicode are rejected with 422.
+
+Per client IP, rolling one-hour limits: 5 creates; 20 failed lookups across GET/PUT/DELETE; 120 write attempts
+(POST/PUT/DELETE, including conflicts). The first 20 failed lookups return 404, then all lookups, including
+correct codes, return `429 {"detail": "..."}` until failure slots age out. Valid reads do not consume failure
+slots. Limits use the existing process-local pattern and reset on restart. A successful read, write, or
+conflict response refreshes the 180-day inactivity expiry. Expired rows are purged on access.
+
+Storage is `sync.sqlite` beside `custom.sqlite` (therefore `/var/lib/syntax-stack/sync.sqlite` in Docker),
+overridable with `SATZ_SYNC_DB` at startup, with the same temporary-directory fallback as classrooms.
+The table and WAL are created on first use.
+
 # Live classroom rooms
 
 A teacher opens a room, students join with a nickname and play normally, and the teacher's dashboard
@@ -305,11 +385,13 @@ expires 12 hours after its last student activity (create, join, answer, progress
 All errors are `{ "detail": "<message in the request's language>" }`. Room codes are case-insensitive.
 
 ## POST /api/rooms
-`{ "level": "beginner"|"intermediate"|"advanced", "title"?: str (max 40, no control characters), "names"?: "random"|"free" (default "random") }` ->
+`{ "level": "beginner"|"intermediate"|"advanced", "title"?: str (max 40, no control characters), "names"?: "random"|"free" (default "random"), "set_id"?: str }` ->
 ```json
 { "code": "K7M2Q", "teacher_key": "<32 hex, secret>", "join_url": "https://host/?room=K7M2Q",
   "level": "intermediate", "title": "Lớp 10A", "names": "random" }
 ```
+A room can instead be made **from a custom set**: send `set_id` (the set's 8-character id, with or without the `c-` prefix) and no `level`; a request with both is rejected with 422. `404` when the set does not exist or has expired. The room then keeps a copy of the set's puzzles, so it stays playable after the set expires, and its response, `GET /api/rooms/{code}`, the join response and the summary carry `"set_id": "c-ab3d7fq2"`. The room level is `intermediate`. In such a room, `POST /api/puzzle/next` with a valid `room` and `player_token` serves the set's puzzles in order (skipping `exclude_ids`; `404` once the player has done them all), and `POST /api/puzzle/{c-id}/answer` with the room fields is logged for the dashboard.
+
 `code` is 5 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. `title` is `""` when omitted. `join_url` is
 built from the request, honouring `X-Forwarded-Proto` / `X-Forwarded-Host`; the env var
 `SYNTAX_STACK_PUBLIC_URL` (e.g. `https://satz.example`) overrides it. The teacher key is shown
@@ -376,6 +458,42 @@ token; a closed room ignores it (204). Satz Rows sends nothing to a room.
   is a named mistake, which is the usual case for bank puzzles.
 - `unsolved`: puzzles with at least 2 wrong attempts and 0 correct ones, top 5 by `attempts` (wrong attempts).
 - `recent`: the last 10 answers, newest first; `mistake_label` is `null` for correct answers.
+
+## GET /api/rooms/{code}/export/students.csv and /api/rooms/{code}/export/answers.csv
+
+No request body. Send `X-Teacher-Key: <teacher_key>` exactly as for summary, and optionally `X-Lang: en`
+(`vi` by default). Keys in query parameters do not authorize a download. `403 {"detail": "..."}` for a wrong
+or missing key on an existing room; `404 {"detail": "..."}` for unknown, expired or deleted rooms.
+Normal rooms, set-based rooms (even after their source set disappears), and closed rooms are supported
+while the room still exists under the existing classroom expiry policy.
+
+Success is `200` with these response headers:
+
+```text
+Content-Type: text/csv; charset=utf-8
+Cache-Control: no-store
+Content-Disposition: attachment; filename="lop-K7M2Q-hoc-sinh.csv"
+```
+
+For answers the filename is `lop-K7M2Q-cau-tra-loi.csv`; the code in both filenames is the canonical
+uppercase room code. Files use UTF-8 with BOM, CRLF record endings and standard CSV quoting. Every cell
+starting with `=`, `+`, `-`, `@`, tab or carriage return is prefixed with an apostrophe.
+
+Column order and exact headers:
+
+| File | Vietnamese (default) | English (`X-Lang: en`) |
+| --- | --- | --- |
+| students | `Biệt danh,Trạng thái,Điểm,Số câu trả lời,Số câu đúng,Tỷ lệ đúng (%),Số lỗi đã sửa,Lỗi thường gặp nhất` | `Nickname,Status,Score,Answers,Correct,Accuracy (%),Bugs fixed,Most common mistake` |
+| answers | `Thời gian,Biệt danh,Mã câu đố,Chủ đề,Loại,Bậc,Đúng,Lỗi` | `Time,Nickname,Puzzle ID,Topic,Type,Tier,Correct,Mistake` |
+
+Student rows are sorted by score descending, then nickname. `status` retains `playing`, `crash`, or `nofit`;
+accuracy is correct / answers * 100, rounded to two decimal places (0 for no answers). Most common mistake
+uses the requested language; no mistakes yields an empty cell; tied counts use mistake-key order.
+Answers are oldest first. Time is ISO 8601 in the server's local timezone with a UTC offset. Topic names
+are localized (`Mạo từ` / `Articles`, `Cách & giới từ` / `Cases & prepositions`, `Động từ` / `Verbs`,
+`Trật tự câu` / `Word order`); type retains the API type key. Correct is `1` or `0`; correct answers have
+an empty mistake cell, others have a localized label. Unknown historical tiers are empty. Exports contain
+nicknames, with no player IDs or tokens.
 
 ## POST /api/rooms/{code}/players/{player_id}/kick   (header `X-Teacher-Key`; 403 if wrong or missing)
 -> `204`. 404 for an unknown player. The player and all their answers disappear from every part of the summary

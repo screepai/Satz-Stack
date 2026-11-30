@@ -14,6 +14,7 @@ explanation: "{N.lemma} là {gname(N)}, nên ở đây phải là {answer}."
 explanation_en: "{N.lemma} is {gname_en(N)}, so this needs {answer}."
 blocks:
   - tier: 1
+    grammar: genus
     count: 9
     nouns: [N]
     params:
@@ -31,6 +32,7 @@ blocks:
       - {name: akk_for_nom, rep: "Den"}
       - {name: dat_for_akk, rep: "Dem"}
   - tier: 2
+    grammar: plural
     count: 9
     nouns: [N]
     params:
@@ -51,6 +53,7 @@ blocks:
       - {name: dat_for_akk, rep: "{art('def', N, 'dat')}"}
       - {name: nom_for_akk, rep: "{art('def', N, 'nom')}"}
   - tier: 3
+    grammar: plural
     count: 5
     nouns: [N]
     params:
@@ -66,6 +69,7 @@ blocks:
     distractors:
       - {name: dat_plural_n, rep: "{nf(N, 'dat', 'pl')}"}
   - tier: 3
+    grammar: plural
     count: 5
     nouns: [N]
     params:

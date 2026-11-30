@@ -3,11 +3,18 @@
 Status (2026-11-29): steps 1 to 5 are built and tested. The game is Satz Stack, with Wort Rescue and Satz
 Rows, and no Python content is left. Full backend suite: 1,254 passed (`backend/MIGRATION_REPORT.md`).
 
+Since step 5 (German content and features, all built on the checker): custom puzzle sets in German (pasted by the
+learner, or written by Misaki, also from the learner's recent mistakes), the Perfekt, weil/dass clauses and
+personal pronouns by case in the bank and the checker, 14 grammar points with practice by point, the der/die/das
+drill, spaced review ("Ôn tập"), listening practice with a server German voice, sync codes instead of accounts,
+classroom rooms from a custom set with CSV exports, a two-choice level switch (Dễ / Chuẩn), English glosses and a
+lexicon of 613 nouns and 274 verbs. Each is described in the document for its area (see [README.md](README.md)).
+The bank has 1,360 playable puzzles and 376 debug-only forms.
+
 Still open after step 5:
 
-- **Server and domain.** The domain is `satz.screepai.moe`. Satz Stack will run on the owner's own server beside
-  the live Syntax Stack, with the same pull-from-GitHub deploy, at `/opt/stacks/satz-stack` on port 8001. The
-  server side is not set up yet, and the Docker image has never been built from this tree
+- **Server and domain.** Satz Stack is live at https://satz.screepai.moe, on the owner's own server beside the
+  live Syntax Stack, with the same pull-from-GitHub deploy, at `/opt/stacks/satz-stack` on port 8001
   ([operations.md](operations.md#production-server-satz-stack-beside-the-live-syntax-stack)).
 - **Share image and icons.** `og-image.png` and the icons are still the old keycap art until the redesign lands. A redesign is specified in
   [satz-redesign-spec.md](satz-redesign-spec.md) and is being built.
@@ -15,9 +22,9 @@ Still open after step 5:
   lexicon, the 16 templates and the five scenes later; this is a later review, not a blocker.
 - Real AI replies and real German pronunciation were not checked (no AI key was available locally).
 
-What step 5 removed: the Python bank, templates and levels (`r1` to `r5`), the validator and sandbox, custom
-puzzle sets, the Python tutor prompts, the Misaki puzzle writer, the presenter rehearsal demo, and the Satz Rows
-twist, teach-back and prediction endpoints. Six endpoints are gone; the list, with what each did, is in
+What step 5 removed: the Python bank, templates and levels (`r1` to `r5`), the validator and sandbox, the Python custom
+puzzle sets, the Python tutor prompts, the Python Misaki puzzle writer (German versions of both came back later), the presenter rehearsal demo, and the Satz Rows
+twist, teach-back and prediction endpoints. Six endpoints were removed (`POST /api/misaki/puzzle` came back later with a German meaning); the list, with what each did, is in
 [api-contract.md](api-contract.md#removed-endpoints). The file `backend/MIGRATION_REPORT.md` has the full list of
 deleted files and tests. The sections below are the plan as it was written, kept as history; where they talk
 about `validator.py`, `generate_bank.py` or the Python levels, those files no longer exist. Two file names were

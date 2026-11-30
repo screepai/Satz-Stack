@@ -14,6 +14,7 @@ explanation: "Câu đúng: {answer}"
 explanation_en: "The right sentence is: {answer}"
 blocks:
   - tier: 1
+    grammar: v2
     count: 9
     params:
       A: [{de: Heute, vi: "Hôm nay"}, {de: Morgen, vi: "Ngày mai"}, {de: Dann, vi: "Sau đó"}, {de: Jetzt, vi: "Bây giờ"}]
@@ -32,6 +33,7 @@ blocks:
       - {name: verb_not_second, sentence: "{A.de} {PRON[P]} {pres(V, P)} {X.r}."}
       - {name: verb_not_second, sentence: "{cap(PRON[P])} {A.de.lower()} {X.r} {pres(V, P)}."}
   - tier: 2
+    grammar: v2
     count: 9
     params:
       X:
@@ -54,6 +56,7 @@ blocks:
       - {name: particle_not_last, sentence: "{cap(PRON[P])} {pres(V, P)} {V.particle} {X.r}."}
       - {name: infinitive_conjugated, sentence: "{cap(PRON[P])} {V.lemma} {X.r}."}
   - tier: 3
+    grammar: v2
     count: 9
     params:
       X:
@@ -78,6 +81,7 @@ blocks:
       - {name: infinitive_not_last, sentence: "{cap(PRON[P])} {pres(M, P)} {X.v} {X.r}."}
       - {name: infinitive_conjugated, sentence: "{cap(PRON[P])} {pres(M, P)} {X.r} {pres(V, P)}."}
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -127,6 +131,7 @@ blocks:
     - name: participle_form
       sentence: '{cap(PRON[P])} {H} {R} {V.lemma}.'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -178,6 +183,7 @@ blocks:
     - name: participle_form
       sentence: '{cap(PRON[P])} {H} {R} {V.lemma}.'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -229,6 +235,7 @@ blocks:
     - name: participle_form
       sentence: '{cap(PRON[P])} {H} {R} {V.lemma}.'
   - tier: 1
+    grammar: weil_dass
     count: 16
     params:
       X:
@@ -287,6 +294,7 @@ blocks:
     - name: missing_comma
       sentence: '{M} {C} {X.s} {Tail}.'
   - tier: 2
+    grammar: weil_dass
     count: 12
     params:
       X:
@@ -343,6 +351,7 @@ blocks:
     - name: split_particle_in_sub
       sentence: '{M}, {C} {Pre0} {pres(V, P)} {V.particle}.'
   - tier: 2
+    grammar: weil_dass
     count: 12
     params:
       X:
@@ -398,6 +407,7 @@ blocks:
     - name: missing_comma
       sentence: '{M} {C} {X.s} {Tail}.'
   - tier: 3
+    grammar: weil_dass
     count: 16
     params:
       X:

@@ -14,6 +14,7 @@ explanation: "Đúng phải là {answer}."
 explanation_en: "It should be {answer}."
 blocks:
   - tier: 1
+    grammar: v2
     count: 9
     params:
       X:
@@ -39,6 +40,7 @@ blocks:
     explanation_en: "{V.lemma} splits into {pres(V, P)} ... {answer}."
     distractors: []
   - tier: 2
+    grammar: v2
     count: 9
     params:
       X: [{v: einkaufen, a: heute}, {v: fernsehen, a: abends}, {v: aufstehen, a: morgen}, {v: einkaufen, a: morgen}]
@@ -58,6 +60,7 @@ blocks:
     distractors:
       - {name: particle_missing, rep: "{V.lemma[len(V.particle):]}"}
   - tier: 3
+    grammar: v2
     count: 9
     params:
       A: [Heute, Morgen, Dann, Jetzt]
@@ -80,6 +83,7 @@ blocks:
     distractors:
       - {name: infinitive_conjugated, rep: "{V.lemma}"}
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -127,6 +131,7 @@ blocks:
     - name: participle_form
       rep: '{V.lemma}'
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -176,6 +181,7 @@ blocks:
     - name: participle_form
       rep: '{H} {R} {V.lemma}'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -225,6 +231,7 @@ blocks:
     - name: participle_form
       rep: '{V.lemma}'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -276,6 +283,7 @@ blocks:
     - name: participle_form
       rep: '{H} {R} {V.lemma}'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -325,6 +333,7 @@ blocks:
     - name: participle_form
       rep: '{V.lemma}'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -376,6 +385,7 @@ blocks:
     - name: participle_form
       rep: '{H} {R} {V.lemma}'
   - tier: 1
+    grammar: weil_dass
     count: 16
     params:
       X:
@@ -434,6 +444,7 @@ blocks:
     - name: sub_verb_position
       rep: '{'' ''.join([x for x in [F, B, R] if x])}'
   - tier: 1
+    grammar: weil_dass
     count: 16
     params:
       X:
@@ -492,6 +503,7 @@ blocks:
     - name: missing_comma
       rep: '{C}'
   - tier: 2
+    grammar: weil_dass
     count: 12
     params:
       X:
@@ -546,6 +558,7 @@ blocks:
     - name: split_particle_in_sub
       rep: '{V.particle} {pres(V, P)}'
   - tier: 2
+    grammar: weil_dass
     count: 12
     params:
       X:
@@ -601,6 +614,7 @@ blocks:
     - name: sub_verb_position
       rep: '{'' ''.join([x for x in [F, B, R] if x])}'
   - tier: 3
+    grammar: weil_dass
     count: 16
     params:
       X:

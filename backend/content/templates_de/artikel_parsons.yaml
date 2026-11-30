@@ -14,6 +14,7 @@ explanation: "Câu đúng: {answer} Mạo từ đi liền với danh từ, độ
 explanation_en: "Right sentence: {answer} The article sticks to its noun, and the verb is second."
 blocks:
   - tier: 1
+    grammar: genus
     count: 8
     nouns: [N]
     params:
@@ -26,6 +27,7 @@ blocks:
       - {name: article_after_noun, sentence: "{N.lemma} {art('def', N, 'nom')} ist hier"}
       - {name: verb_not_second, sentence: "{art('def', N, 'nom')} {N.lemma} hier ist"}
   - tier: 2
+    grammar: genus
     count: 8
     nouns: [N]
     params:
@@ -39,6 +41,7 @@ blocks:
       - {name: verb_not_second, sentence: "{A} ich kaufe {art('indef', N, 'akk')} {N.lemma}"}
       - {name: article_after_noun, sentence: "{A} kaufe ich {N.lemma} {art('indef', N, 'akk')}"}
   - tier: 3
+    grammar: plural
     count: 8
     nouns: [R, T]
     params:

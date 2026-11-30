@@ -30,8 +30,8 @@ serialised with `ensure_ascii=False` (`tutor.feedback`). The context is built in
 (the stored puzzle row, the re-run board), never copied from what the client says about itself. The learner's
 own text reaches the tutor only as a chat message.
 
-The supported tasks are `explain`, `rematch`, `coach`, `debrief`, `misaki_chat`, `misaki_voice_translation`
-and `misaki_voice` (speech). Any other task is rejected by `tutor_prompts.build_request`.
+The supported tasks are `explain`, `rematch`, `coach`, `debrief`, `misaki_chat`, `misaki_puzzle`,
+`misaki_voice_translation` and `misaki_voice` (speech). Any other task is rejected by `tutor_prompts.build_request`.
 
 The evidence fields used below come from the checker (`tutor_evidence`): `sentence` (the learner's sentence),
 `goal` (the authored roles), `passed`, `error_group`, `message` (rule-only unless the solution is revealed),
@@ -156,9 +156,19 @@ Fallback: "Ván này bạn sai nhiều nhất ở chủ đề {Tên chủ đề}
 quy tắc trước ván sau." plus, when `end_reason` is `crash`, a note that two wrong answers end a Wort Rescue run.
 Response: `{text, source, focus_topic}`.
 
+### Task `misaki_puzzle`
+Sent by `POST /api/misaki/puzzle` ([api-contract.md](api-contract.md#misaki-writes-a-puzzle-set)) unless the set is
+built from the learner's mistakes. Context: `{topic, idea, level}` plus `voice_language` when speech is wanted.
+The prompt asks for one to four German A1 to A2 main-clause sentences, one per line, and a short `note`; the reply is
+structured JSON `{sentences, note, speech_text?}`. The server accepts at most four sentences (and at most 2,500
+characters), drops a `note` in the wrong language, and then runs the sentences through `custom.create_set`, which
+checks every word, sentence and wrong option with the grammar checker. If the tutor is off, over quota or the
+sentences are rejected, an authored sentence set for the topic is used (`source: "canned"`). The idea is data, not an
+instruction. A set from mistakes uses no AI at all.
+
 ### Removed tasks
 
-`teach_back`, `predict` (explain a wrong output prediction), `misaki_puzzle` (Misaki writes a Python program) and
+`teach_back`, `predict` (explain a wrong output prediction) and
 the editorial `content_review` task were removed with the Python content, together with their endpoints and
 `backend/scripts/review_content.py`. See [api-contract.md](api-contract.md#removed-endpoints).
 
@@ -336,7 +346,7 @@ written for the Python game; the rules carry over with "checker" in place of "va
 What the Python code requires of the webhook (any implementation that satisfies this works, n8n is a convention):
 
 1. Accepts `POST` with a JSON body `{task, lang, context, content_language}`; `task` is one of `explain`, `rematch`,
-   `coach`, `debrief`, `misaki_chat`, `misaki_voice_translation`, `misaki_voice`.
+   `coach`, `debrief`, `misaki_chat`, `misaki_puzzle`, `misaki_voice_translation`, `misaki_voice`.
 2. Rejects requests that lack the header `X-Syntax-Stack-Token` with the shared secret (a non-2xx status makes the
    game fall back to canned text).
 3. Replies within 38 seconds with HTTP 2xx and a JSON object `{"text": "<1 to 750 characters>"}` (for chat, the

@@ -1,14 +1,15 @@
 // Puzzle panel: renders the four German puzzle types, hints, confirm and result.
 // Desktop: docks over the side column so the board stays visible. Phone: bottom sheet with a grab handle.
 import * as api from './api.js';
-import { recordMistake, recordSkill } from './storage.js';
+import { recordMistake, recordSkill, recordGrammar } from './storage.js';
+import { noteMistake } from './reviews.js';
 import { HINT_PENALTY_PCT } from './game.js';
 import { el, anim, EASE, reducedMotion, toast } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { typeName } from './pieces.js';
 import { sentenceListen } from './sentence-voice.js';
-import { speechSupported, isListening, setListening, canSpeak, speak, stopSpeaking } from './speech.js';
+import { speechSupported, isListening, setListening, canSpeak, speak, stopSpeaking, audioUrl, preloadAudio, releaseAudio } from './speech.js';
 import { TOPIC_NAMES } from './pieces.js';
 import { titleBar, label, note, tutorNote } from './editor.js';
 import { markedText, genderLegend } from './gender.js';
@@ -29,6 +30,7 @@ function sentence(text, { slot = null, label = 'Câu tiếng Đức' } = {}) {
 // Skill map: the puzzle type comes from the template id suffix (falls back to the public `type`).
 const SKILL_SUFFIX = { _fill: 'fill_blank', _predict: 'predict_output', _parsons: 'parsons', _bug: 'find_bug' };
 function noteSkill(puzzle, topic, correct) {
+  if (puzzle.grammar) recordGrammar(puzzle.grammar, correct); // custom sets carry `grammar: null`: skipped
   const tpl = puzzle.template_id;
   if (!tpl) return;
   const hit = Object.keys(SKILL_SUFFIX).find((x) => tpl.endsWith(x));
@@ -51,7 +53,7 @@ function enterKey(label, onclick, { id, disabled = false, cls = '' } = {}) {
  */
 export function openPuzzle(opts) {
   const { puzzle, topic, title, boss = null, tag = null, maxAttempts = 1, free = 0, penalties = true,
-    awardText, startHint = 0, onResult = null, onAttempt = null, track = true, standalone = false, coachLevel = null,
+    awardText, startHint = 0, onResult = null, onAttempt = null, track = true, standalone = false, noReview = false, coachLevel = null,
     intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null, listenToggle = false } = opts;
   // listenToggle: Wort Rescue practice only. Sentence-ordering puzzles then get the "Nghe" switch (the puzzle carries `speech` when listening was on at fetch time).
   // clock: { get: () => seconds left, total } (PvP lock limit only; solo modes pass nothing). closeOn: a promise that closes the panel when it settles.
@@ -335,21 +337,35 @@ export function openPuzzle(opts) {
     // ---- listening (sentence ordering, practice only): hear the German sentence, build it without the meaning line ----
     const canListen = listenToggle && puzzle.type === 'parsons';
     const listening = () => canListen && !!puzzle.speech && isListening() && st.voiceOk !== false;
+    // Server audio (`speech_audio`, a same-origin WAV) is used first; the browser voice is the fallback when it is absent or fails.
+    const clipUrl = puzzle.type === 'parsons' && puzzle.speech ? audioUrl(puzzle.speech_audio) : null;
+    const noSoundNote = () => (clipUrl ? 'Không phát được âm thanh câu này, nên bài giữ ở chế độ đọc thường.'
+      : speechSupported ? 'Máy này chưa có giọng đọc tiếng Đức, nên bài giữ ở chế độ đọc thường.' : 'Trình duyệt này không đọc to được, nên bài giữ ở chế độ đọc thường.');
     async function checkVoice(autoplay) {
       st.voiceOk = null;
       st.listenNote = '';
-      const ok = await canSpeak();
+      if (clipUrl) preloadAudio(clipUrl); // only now that the puzzle is open
+      const ok = clipUrl ? true : await canSpeak();
       if (st.closing) return;
       st.voiceOk = ok;
-      if (!ok) st.listenNote = speechSupported ? 'Máy này chưa có giọng đọc tiếng Đức, nên bài giữ ở chế độ đọc thường.' : 'Trình duyệt này không đọc to được, nên bài giữ ở chế độ đọc thường.';
+      if (!ok) st.listenNote = noSoundNote();
       render();
-      if (ok && autoplay && st.phase === 'answer') speak(puzzle.speech);
+      if (ok && autoplay && st.phase === 'answer') say(false);
+    }
+    /** Plays the sentence. When neither the clip nor a browser voice works, the reading mode (with the meaning line) comes back. */
+    async function say(slow) {
+      const ok = await speak(puzzle.speech, { slow, audio: clipUrl });
+      if (!ok && !st.closing && st.voiceOk !== false) {
+        st.voiceOk = false;
+        st.listenNote = noSoundNote();
+        render();
+      }
     }
     function speakerKey(label, aria, slow, name) {
       const k = keycap({ tag: 'button', topic: 'neutral', legend: el('span', { class: 'ls-in' }, icon('volume', { size: 18 }), el('span', { text: label })), legendClass: 'kb-label', variant: 'btn', cls: 'ls-speak ' + name });
       k.type = 'button';
       k.setAttribute('aria-label', aria);
-      k.addEventListener('click', () => { speak(puzzle.speech, { slow }); });
+      k.addEventListener('click', () => { say(slow); });
       return k;
     }
     function listenBar() {
@@ -378,9 +394,9 @@ export function openPuzzle(opts) {
     }
     /** After a sentence-ordering puzzle (when it carries `speech`): hear the finished sentence again. */
     function replayLine() {
-      if (puzzle.type !== 'parsons' || !puzzle.speech || !speechSupported) return null;
+      if (puzzle.type !== 'parsons' || !puzzle.speech || !(speechSupported || clipUrl)) return null;
       const b = el('button', { class: 'btn sv-btn ls-replay', type: 'button', 'aria-label': 'Nghe lại câu: ' + puzzle.speech }, icon('volume', { size: 16 }), el('span', { text: 'Nghe lại câu' }));
-      b.addEventListener('click', async () => { if (!(await speak(puzzle.speech))) toast('Máy này chưa có giọng đọc tiếng Đức.'); });
+      b.addEventListener('click', async () => { if (!(await speak(puzzle.speech, { audio: clipUrl }))) toast(clipUrl ? 'Không phát được âm thanh câu này.' : 'Máy này chưa có giọng đọc tiếng Đức.'); });
       return b;
     }
 
@@ -439,6 +455,8 @@ export function openPuzzle(opts) {
       if (!res.correct) {
         st.wrongAnswer = answer;
         if (!standalone && !api.isMock) recordMistake({ topic, puzzleId: puzzle.id });
+        // spaced review: Wort Rescue and standalone practice only (never ranked, PvP, classroom, custom sets or the review session itself)
+        if (!api.isMock && !noReview && !api.inCompetition()) noteMistake(puzzle, topic);
       }
       if (res.correct || final) {
         st.phase = 'result';
@@ -468,6 +486,7 @@ export function openPuzzle(opts) {
       st.closing = true;
       clearInterval(clockTimer);
       stopSpeaking();
+      if (clipUrl) releaseAudio(clipUrl);
       window.removeEventListener('resize', dock);
       layer.style.pointerEvents = 'none';
       panel.style.pointerEvents = 'none';

@@ -1,0 +1,56 @@
+- key: genus
+  topic: variables
+  vi: Giống danh từ
+  en: Noun gender
+- key: plural
+  topic: variables
+  vi: Số nhiều
+  en: Plural
+- key: possessiv
+  topic: variables
+  vi: Từ sở hữu
+  en: Possessives
+- key: akkusativ
+  topic: conditions
+  vi: Đối cách
+  en: Accusative
+- key: dativ
+  topic: conditions
+  vi: Tặng cách
+  en: Dative
+- key: wechselpraepositionen
+  topic: conditions
+  vi: Giới từ hai cách
+  en: Two-way prepositions
+- key: pronomen
+  topic: conditions
+  vi: Đại từ nhân xưng theo cách
+  en: Personal pronouns by case
+- key: konjugation
+  topic: loops
+  vi: Chia động từ
+  en: Conjugation
+- key: trennbare_verben
+  topic: loops
+  vi: Động từ tách
+  en: Separable verbs
+- key: modalverben
+  topic: loops
+  vi: Động từ khuyết thiếu
+  en: Modal verbs
+- key: perfekt
+  topic: loops
+  vi: Thì Perfekt
+  en: Perfect tense
+- key: verb_praeposition
+  topic: loops
+  vi: Động từ và giới từ
+  en: Verb prepositions
+- key: v2
+  topic: functions
+  vi: Động từ vị trí thứ hai
+  en: Verb second
+- key: weil_dass
+  topic: functions
+  vi: Mệnh đề weil và dass
+  en: Weil and dass clauses

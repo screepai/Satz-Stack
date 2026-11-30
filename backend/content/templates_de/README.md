@@ -21,6 +21,7 @@ sentence), `parsons` (put chunks in order), `find_bug` (find and fix the wrong w
 
 | Field | Types | Meaning |
 | --- | --- | --- |
+| `grammar` | all | Required key from `content/grammar_points.yaml`; missing or unknown keys fail generation. Stored on visible and debug puzzles. |
 | `tier` | all | 1, 2 or 3. |
 | `count` | all | Maximum variants kept from this block (after dropping bad ones). |
 | `params` | all | Name -> list of values. Cartesian product, shuffled by seed. A value that is a map becomes an object with attribute access (`X.v`, `X.vi`, `X.g`). |
@@ -67,3 +68,10 @@ Plain Python expressions over the names below; no other builtins except `len`, `
 | `cap(s)` | First letter upper case. |
 | `gname(N)`, `gname_en(N)` | "giống đực (der)" / "masculine (der)" and so on. |
 | `answer` | In hints and explanations only: the fill fragment, the correct sentence, one right order, or the fix. |
+
+`grammar` is also exposed by `public_puzzle` and tutor attempt context (custom `c-` puzzles use null).
+`GET /api/grammar-points` returns the authored catalogue with `count` of visible puzzles.
+Practice `POST /api/puzzle/next` accepts `grammar`; selection falls back to any tier of that point
+when the requested tier has no candidates. It cannot accompany custom-set, run, match or room credentials.
+Pronoun tier 3 teaches neutral object order: two nouns Dativ–Akkusativ, two pronouns Akkusativ–Dativ,
+and a pronoun before a noun. Contextual emphasis outside this neutral order is outside these exercises.

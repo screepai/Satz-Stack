@@ -22,11 +22,13 @@ modes that share one grammar checker:
   the sentence.
 
 Around them: Misaki (an optional AI tutor and chat character with a German voice), classroom rooms, ranked
-runs and races, real-time 1v1 (against a friend or Misaki), a skill map and a leaderboard.
+runs and races, real-time 1v1 (against a friend or Misaki), a skill map with grammar points, a der/die/das drill,
+spaced review of mistakes, listening practice and a leaderboard.
 
 The whole thing is one FastAPI process (`backend/app/main.py`) that serves the JSON API under `/api`, the
 1v1 WebSocket and the static frontend (`frontend/`) at `/`. There are no learner accounts. The server keeps
-SQLite files for classroom rooms, ranked runs, races, 1v1 ratings and shared custom puzzle sets.
+SQLite files for classroom rooms, ranked runs, races, 1v1 ratings, shared custom puzzle sets and sync codes, and
+a disk cache of listening audio.
 
 The game was a Python-learning game (Syntax Stack) until step 5 of the German plan
 ([deutsch-plan.md](deutsch-plan.md)). All Python content, the Python runner and the sandbox are gone.
@@ -89,8 +91,11 @@ flowchart LR
 | Grammar checker | `backend/app/checker.py`, `backend/app/lexicon.py` | `check_sentence(tokens, goal)`: the only judge of German. No AI, no I/O. See [validator-and-safety.md](validator-and-safety.md). |
 | Hints | `backend/app/hints.py` | Authored three-level hints (`source: "canned"`). |
 | Tutor | `backend/app/tutor.py`, `tutor_prompts.py` | Optional natural-language feedback from an n8n webhook or Gemini. Falls back to authored text. See [ai-tutor.md](ai-tutor.md). |
-| Misaki | `backend/app/misaki.py`, `misaki_voice.py` | Chat safety check, validated game actions, authored fallbacks, signed speech tickets. See [misaki-chat.md](misaki-chat.md). |
-| Rooms, ranked, 1v1 | `rooms.py`, `ranked.py`, `rescue_engine.py`, `pvp.py`, `pvp_bot.py`, `pvp_coach.py` | Classroom dashboard data, verified scores by replay, live matches. |
+| Misaki | `backend/app/misaki.py`, `misaki_voice.py` | Chat safety check, validated game actions, authored fallbacks, signed speech tickets, and custom puzzle sets (`make_puzzle`: the tutor or authored text proposes sentences, `custom.create_set` verifies them). See [misaki-chat.md](misaki-chat.md). |
+| Grammar points, drill | `backend/app/grammar.py`, `drill.py`, `content/grammar_points.yaml` | The catalogue of 14 grammar points (`GET /api/grammar-points`, the `grammar` filter of `POST /api/puzzle/next`) and the practice-only article drill samples (`GET /api/drill/articles`). |
+| Listening audio | `backend/app/listen_tts.py` | Signed `/api/listen/{token}.wav` URLs, Piper synthesis with the Thorsten voice (server only), a bounded disk cache and a per-client limit. The browser voice (`speech.js`) is the fallback. |
+| Sync codes | `backend/app/sync.py` | Stores an opaque browser progress object under the SHA-256 of a bearer code (`sync.sqlite`, 180-day expiry). The merge happens in the browser (`sync.js`). |
+| Rooms, ranked, 1v1 | `rooms.py`, `room_exports.py`, `ranked.py`, `rescue_engine.py`, `pvp.py`, `pvp_bot.py`, `pvp_coach.py` | Classroom dashboard data (rooms from a level or a custom set) and its CSV exports, verified scores by replay, live matches. |
 | Offline generator | `backend/scripts/generate_bank_de.py` | Expands 16 YAML templates into verified puzzles stored in SQLite, using the same checker. |
 | Frontend | `frontend/index.html`, `css/`, `js/` | Rendering, input, game rules for Wort Rescue, local progress. See [frontend.md](frontend.md). |
 
@@ -107,11 +112,13 @@ flowchart LR
 | Tutor text (AI or canned) | **Server** | `tutor.feedback()` |
 | Ranked scores, race results, 1v1 matches and ratings | **Server** | replayed from the move list (`ranked.sqlite`) or live in process memory |
 | Classroom rooms and their answer logs | **Server** | `rooms.sqlite` |
+| Sync code and the progress object behind it | **Server** (opaque), merged by the **browser** | `sync.sqlite`; only a hash of the code is stored |
+| Listening clips | **Server** | disk cache `SATZ_TTS_CACHE` (300 MB) |
 | Grid, tray, score, streak, items, mistakes, error rows, phase of a solo game | **Browser** | In-memory object from `game.newGame()` (`frontend/js/game.js`) |
 | Which puzzles were seen this run, last 3 templates | **Browser** | `seenIds`, `recentTemplates`; sent back as `exclude_ids` / `exclude_templates` |
 | Number of attempts at a puzzle (1 in Rescue, 3 in practice) | **Browser** | `maxAttempts` in `puzzle-modal.js`; the server only sees `reveal` |
 | Satz Rows stars, score, number of checks, hints used | **Browser** | `rows-game.js` (`starsFor`, `scoreFor`); best values saved in `localStorage` |
-| High score, preferences, scene progress, mistake history, skill map | **Browser** | `localStorage` (keys in [frontend.md](frontend.md#localstorage)) |
+| High score, preferences, scene progress, mistake history, skill map, grammar point results, the spaced-review schedule | **Browser** | `localStorage` (keys in [frontend.md](frontend.md#localstorage)); a linked sync code copies the allowlisted keys to the server |
 
 Consequence: in solo play the server never counts attempts, so the "one answer only" rule and the
 star and score rules are enforced by the client. Anyone calling the API directly can retry a puzzle as
@@ -273,6 +280,12 @@ A teacher opens a room (`POST /api/rooms`), students join with a nickname, and a
 `GET /api/rooms/{code}/summary`. The code lives in `backend/app/rooms.py` with its own SQLite file,
 `rooms.sqlite`, in the same folder as `SYNTAX_STACK_CUSTOM_DB` (the custom-sets database, `custom.sqlite`; the folder is the data volume).
 
+A room can be opened for a **custom set** instead of a level (`set_id` in `POST /api/rooms`). The room keeps a copy
+of the set's puzzles; students get them in order from `POST /api/puzzle/next` and their answers are logged like any
+other. The teacher can download the class as two CSV files (`GET /api/rooms/{code}/export/students.csv` and
+`answers.csv`, `room_exports.py`; the key goes in the `X-Teacher-Key` header, cells that start with `=`, `+`, `-` or
+`@` are neutralised).
+
 - **Verified data.** `/api/puzzle/{id}/answer` checks the answer against the bank as always and then, if the
   request carries a valid `room` and `player_token`, records the result (`correct`, named mistake or error
   group) in one cheap insert wrapped in try/except: logging can never fail or slow the answer. Nothing the
@@ -345,31 +358,30 @@ sextax-deutsch/
 ├── README.md                         project overview and quick start
 ├── Dockerfile, compose.yaml          container build and run (Linux host)
 ├── .dockerignore                     whitelist of files that enter the image
-├── Code_Rescue_Gameplay_Spec.md      Python-era rules (Vietnamese), history only
-├── Syntax_Rows_Gameplay_Spec.md      Python-era rules (Vietnamese), history only
 ├── deploy/
 │   ├── n8n-tutor.json                importable n8n workflow for the tutor webhook
 │   └── update.sh, server-setup.sh    pull-from-GitHub deploy (see operations.md)
 ├── docs/                             this documentation (see docs/README.md)
 ├── backend/
-│   ├── app/                          FastAPI package: main, bank, rows, custom, custom_gen, checker, lexicon, hints, tutor,
-│   │                                 tutor_prompts, misaki, misaki_voice, rooms, ranked, rescue_engine, pvp, pvp_bot,
-│   │                                 pvp_coach, nicknames, i18n
+│   ├── app/                          FastAPI package: main, bank, rows, custom, custom_gen, grammar, drill, checker, lexicon,
+│   │                                 hints, tutor, tutor_prompts, misaki, misaki_voice, listen_tts, sync, rooms, room_exports,
+│   │                                 ranked, rescue_engine, pvp, pvp_bot, pvp_coach, nicknames, i18n
 │   ├── content/
 │   │   ├── lexicon/*.yaml            nouns, verbs, words (prepositions, adverbs, contractions, phrases)
+│   │   ├── grammar_points.yaml       the 14 grammar points
 │   │   ├── templates_de/*.yaml       16 Wort Rescue templates (+ README.md author guide)
 │   │   ├── levels/d1..d5.yaml        5 Satz Rows scenes
 │   │   ├── mistakes_de.yaml, mistake_labels.yaml   named mistakes: notes and short labels
 │   │   ├── misaki_coach.yaml         Misaki's authored coaching lines
 │   │   └── nickname_words.yaml, name_blocklist.yaml
-│   ├── data/                         puzzles_de.sqlite (generated), generator-de-report.txt; custom, rooms and ranked SQLite files at run time
+│   ├── data/                         puzzles_de.sqlite (generated), generator-de-report.txt; custom, rooms, ranked and sync SQLite files at run time
 │   ├── scripts/                      generate_bank_de.py (and a test-only temp-dir helper)
 │   ├── tests/                        pytest suite (incl. tests/js_harness/play.mjs, the Node golden harness for the replay engine)
 │   ├── requirements.txt, pytest.ini, README.md
 │   └── MIGRATION_REPORT.md, GREP_REPORT.md   reports of the step 5 migration
 └── frontend/
     ├── index.html                    all screens as <section> elements; loads js/main.js
-    ├── css/                          base, game, rows, modal, features, rooms, ranked, pvp, misaki
+    ├── css/                          base, game, rows, modal, features, drill, rooms, ranked, pvp, misaki
     └── js/                           ES modules (see frontend.md for the module map)
 ```
 
@@ -378,7 +390,8 @@ sextax-deutsch/
 - Single process. Throughput is bounded by one Python interpreter; live 1v1 matches need exactly one worker.
 - `tutor.py` keeps its cache, concurrency counter and quotas in process memory. Running several uvicorn
   workers would give each worker its own cache, its own 2 slots and its own daily count.
-- Solo progress is browser-only. Clearing site data resets stars, high score, the skill map and mistake
-  history. Rooms, ranked runs and ratings are server-side.
-- The checker covers A1 to A2 main clauses only (no adjective endings, genitive or subordinate clauses).
+- Solo progress is browser-only unless a sync code is linked. Clearing site data resets stars, high score, the skill
+  map, grammar results, reviews and mistake history; a sync code restores them. Rooms, ranked runs and ratings are
+  server-side.
+- The checker covers A1 to A2 main clauses and one weil/dass clause (no adjective endings, genitive or other subordinate clauses).
   See [validator-and-safety.md](validator-and-safety.md#1-the-checker).

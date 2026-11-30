@@ -54,3 +54,8 @@ dass_needs_verb: Mệnh đề dass chỉ đi sau các động từ như wissen, 
 dass_needs_verb_en: A dass clause only follows verbs such as wissen, sagen, glauben, denken, hoffen, meinen, finden.
 split_particle_in_sub: Trong mệnh đề weil/dass, viết liền động từ tách.
 split_particle_in_sub_en: In a weil/dass clause, join the separable verb.
+
+pronoun_case: "Động từ hoặc giới từ quyết định cách của đại từ: ich → mich/mir, du → dich/dir, er → ihn/ihm. Sie lịch sự viết hoa: Sie/Ihnen."
+pronoun_case_en: "The verb or preposition determines pronoun case: ich → mich/mir, du → dich/dir, er → ihn/ihm. Formal Sie/Ihnen stays capitalized."
+pronoun_order: "Thứ tự trung hòa: hai danh từ Dativ trước Akkusativ; hai đại từ Akkusativ trước Dativ; đại từ đứng trước danh từ."
+pronoun_order_en: "Neutral order: two nouns put dative before accusative; two pronouns put accusative before dative; a pronoun precedes a noun."

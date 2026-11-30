@@ -14,6 +14,7 @@ explanation: "Đáp án: {answer}. {N.lemma} là {gname(N)}."
 explanation_en: "The answer is {answer}. {N.lemma} is {gname_en(N)}."
 blocks:
   - tier: 1
+    grammar: dativ
     count: 5
     nouns: [N]
     params:
@@ -31,6 +32,7 @@ blocks:
       - {name: wrong_prep, frag: "für {art('def', N, 'akk')}"}
       - {name: wrong_gender, frag: "mit der"}
   - tier: 1
+    grammar: akkusativ
     count: 6
     nouns: [N]
     params:
@@ -48,6 +50,7 @@ blocks:
       - {name: wrong_gender, frag: "für meinen"}
       - {name: wrong_gender, frag: "für meine"}
   - tier: 2
+    grammar: wechselpraepositionen
     count: 6
     nouns: [N]
     params:
@@ -65,6 +68,7 @@ blocks:
       - {name: wrong_gender, frag: "im"}
       - {name: nom_for_akk, frag: "in {art('def', N, 'nom')}"}
   - tier: 2
+    grammar: wechselpraepositionen
     count: 6
     nouns: [N]
     params:
@@ -82,6 +86,7 @@ blocks:
       - {name: wrong_gender, frag: "ins"}
       - {name: wrong_gender, frag: "in den"}
   - tier: 3
+    grammar: dativ
     count: 9
     nouns: [N]
     params:
@@ -101,6 +106,7 @@ blocks:
 
   # Position: paired Wo?/Wohin? scenes, all nine two-way prepositions.
   - tier: 1
+    grammar: wechselpraepositionen
     count: 4
     params:
       X:
@@ -174,6 +180,7 @@ blocks:
       frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
         ''dat'', X.num))}'
   - tier: 2
+    grammar: wechselpraepositionen
     count: 4
     params:
       X:
@@ -247,6 +254,7 @@ blocks:
       frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
         ''dat'', X.num))}'
   - tier: 3
+    grammar: wechselpraepositionen
     count: 3
     params:
       X:
@@ -312,6 +320,7 @@ blocks:
       frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
         ''dat'', X.num))}'
   - tier: 1
+    grammar: wechselpraepositionen
     count: 4
     params:
       X:
@@ -386,6 +395,7 @@ blocks:
       frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
         ''akk'', X.num))}'
   - tier: 2
+    grammar: wechselpraepositionen
     count: 4
     params:
       X:
@@ -460,6 +470,7 @@ blocks:
       frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
         ''akk'', X.num))}'
   - tier: 3
+    grammar: wechselpraepositionen
     count: 3
     params:
       X:
@@ -525,3 +536,310 @@ blocks:
     - name: wrong_prep
       frag: '{contr(''vor'' if X.prep != ''vor'' else ''hinter'', art(''def'', noun(X.n),
         ''akk'', X.num))}'
+
+  - tier: 1
+    grammar: pronomen
+    count: 14
+    params:
+      S: &id001
+      - {s: ich, g: ich, p: 0, vi: Tôi, en: I, third: false}
+      - {s: du, g: du, p: 1, vi: Bạn, en: You, third: false}
+      - {s: wir, g: wir, p: 3, vi: Chúng tôi, en: We, third: false}
+      - {s: ihr, g: ihr, p: 4, vi: Các bạn, en: You all, third: false}
+      - {s: Sie, g: Sie, p: 5, vi: Quý vị, en: You (formal), third: false}
+      - {s: meine Mutter, g: {noun: Mutter}, p: 2, vi: Mẹ tôi, en: My mother, third: true}
+      - {s: mein Bruder, g: {noun: Bruder}, p: 2, vi: Anh trai tôi, en: My brother, third: true}
+      - {s: die Ärztin, g: {noun: Ärztin}, p: 2, vi: Nữ bác sĩ, en: The doctor, third: true}
+      - {s: der Nachbar, g: {noun: Nachbar}, p: 2, vi: Người hàng xóm, en: The neighbor, third: true}
+      - {s: das Kind, g: {noun: Kind}, p: 2, vi: Đứa trẻ, en: The child, third: true}
+      - {s: die Kellnerin, g: {noun: Kellnerin}, p: 2, vi: Cô phục vụ, en: The waitress, third: true}
+      - {s: unser Chef, g: {noun: Chef}, p: 2, vi: Sếp chúng tôi, en: Our boss, third: true}
+      R: &id002
+      - {a: mich, d: mir, w: ich, vi: tôi, en: me}
+      - {a: dich, d: dir, w: du, vi: bạn, en: you}
+      - {a: ihn, d: ihm, w: er, vi: anh ấy, en: him}
+      - {a: sie, d: ihr, w: sie, vi: cô ấy, en: her}
+      - {a: uns, d: uns, w: wir, vi: chúng tôi, en: us}
+      - {a: euch, d: euch, w: ihr, vi: các bạn, en: you all}
+      - {a: sie, d: ihnen, w: sie, vi: họ, en: them}
+      - {a: Sie, d: Ihnen, w: Sie, vi: quý vị, en: you (formal)}
+      V:
+      - {v: sehen, vi: nhìn thấy, en: see}
+      - {v: besuchen, vi: đến thăm, en: visit}
+      - {v: fragen, vi: hỏi, en: ask}
+    derived:
+      v: verb(V.v)
+      head: cap(S.s) + ' ' + pres(v, S.p)
+      a: R.a
+      w: R.d if R.a != R.d else R.w
+      meaning_vi: S.vi + ' ' + V.vi + ' ' + R.vi
+      meaning_en: S.en + ' ' + (('talks with' if V.en == 'talk with' else V.en + 's') if S.third else V.en) + ' ' + R.en
+      full: head + ' ' + a + '.'
+      wrong: head + ' ' + w + '.'
+    where:
+    - S.s != R.w
+    - not (S.s == 'ihr' and R.d == 'ihr')
+    goal:
+      subj: '{S.g}'
+      verb: '{V.v}'
+      obj: '{R.a}'
+    prompt: 'Điền đại từ đúng: “{meaning_vi}.”'
+    prompt_en: 'Fill in the right pronoun: “{meaning_en}.”'
+    hints:
+    - 'Akkusativ: mich/dich/ihn; Dativ: mir/dir/ihm; Sie/Ihnen.'
+    - Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - 'Accusative: mich/dich/ihn; dative: mir/dir/ihm; Sie/Ihnen.'
+    - 'Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    - 'Answer: {answer}.'
+    explanation: 'Đáp án: {answer}. Chọn cách theo động từ hoặc giới từ.'
+    explanation_en: 'Answer: {answer}. The verb or preposition determines the case.'
+    sentence: '{head} ___.'
+    answer: '{a}'
+    distractors:
+    - name: pronoun_case
+      frag: '{w}'
+  - tier: 2
+    grammar: pronomen
+    count: 18
+    params:
+      S: *id001
+      R: *id002
+      V:
+      - {v: helfen, vi: giúp, en: help, prep: ''}
+      - {v: danken, vi: cảm ơn, en: thank, prep: ''}
+      - {v: sprechen, vi: nói chuyện với, en: talk with, prep: 'mit '}
+    goal_extra: '{extra}'
+    derived:
+      v: verb(V.v)
+      head: cap(S.s) + ' ' + pres(v, S.p)
+      a: V.prep + R.d
+      w: V.prep + R.w
+      meaning_vi: S.vi + ' ' + V.vi + ' ' + R.vi
+      meaning_en: S.en + ' ' + (('talks with' if V.en == 'talk with' else V.en + 's') if S.third else V.en) + ' ' + R.en
+      extra: '{''pps'': [{''prep'': ''mit'', ''pronoun'': R.d}]} if V.prep else {''obj'': R.d}'
+      full: head + ' ' + a + '.'
+      wrong: head + ' ' + w + '.'
+    where:
+    - S.s != R.w
+    - not (S.s == 'ihr' and R.d == 'ihr')
+    goal:
+      subj: '{S.g}'
+      verb: '{V.v}'
+    prompt: 'Điền đại từ đúng: “{meaning_vi}.”'
+    prompt_en: 'Fill in the right pronoun: “{meaning_en}.”'
+    hints:
+    - 'Akkusativ: mich/dich/ihn; Dativ: mir/dir/ihm; Sie/Ihnen.'
+    - Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - 'Accusative: mich/dich/ihn; dative: mir/dir/ihm; Sie/Ihnen.'
+    - 'Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    - 'Answer: {answer}.'
+    explanation: 'Đáp án: {answer}. Chọn cách theo động từ hoặc giới từ.'
+    explanation_en: 'Answer: {answer}. The verb or preposition determines the case.'
+    sentence: '{head} ___.'
+    answer: '{a}'
+    distractors:
+    - name: pronoun_case
+      frag: '{w}'
+  - tier: 3
+    grammar: pronomen
+    count: 6
+    params:
+      S: *id001
+      R: *id002
+      V: &id003
+      - {v: zeigen, n: Foto, vi: 'cho {R.vi} xem bức ảnh', en: 'show {R.en} the photo'}
+      - {v: zeigen, n: Weg, vi: 'chỉ đường cho {R.vi}', en: 'show {R.en} the way'}
+      - {v: erklären, n: Aufgabe, vi: 'giải thích bài tập cho {R.vi}', en: 'explain the task to {R.en}'}
+      - {v: erklären, n: Problem, vi: 'giải thích vấn đề cho {R.vi}', en: 'explain the problem to {R.en}'}
+      - {v: bringen, n: Kaffee, vi: 'mang cà phê cho {R.vi}', en: 'bring {R.en} the coffee'}
+      - {v: bringen, n: Rechnung, vi: 'mang hóa đơn cho {R.vi}', en: 'bring {R.en} the bill'}
+      - {v: schenken, n: Buch, vi: 'tặng {R.vi} cuốn sách', en: 'give {R.en} the book'}
+      - {v: bringen, n: Handy, vi: 'mang điện thoại cho {R.vi}', en: 'bring {R.en} the phone'}
+    derived:
+      v: verb(V.v)
+      head: cap(S.s) + ' ' + pres(v, S.p)
+      N: noun(V.n)
+      obj: art('def', N, 'akk') + ' ' + nf(N, 'akk')
+      recipient: '''dem Mann'''
+      a: R.d + ' ' + obj
+      w: obj + ' ' + R.d
+      meaning_vi: S.vi + ' ' + V.vi.replace('{R.vi}', R.vi)
+      engverb: ('shows' if V.v == 'zeigen' else 'explains' if V.v == 'erklären' else 'brings' if V.v == 'bringen' else 'gives') if S.third else ('show' if V.v == 'zeigen' else 'explain' if V.v == 'erklären' else 'bring' if V.v == 'bringen' else
+        'give')
+      meaning_en: S.en + ' ' + V.en.replace('{R.en}', R.en if True else 'the man').replace(V.en.split()[0], engverb, 1)
+      full: head + ' ' + a + '.'
+      wrong: head + ' ' + w + '.'
+    where:
+    - S.s != R.w
+    - not (S.s == 'ihr' and R.d == 'ihr')
+    goal:
+      subj: '{S.g}'
+      verb: '{V.v}'
+      obj: '{R.d}'
+      obj2:
+        noun: '{V.n}'
+    prompt: 'Điền phần còn thiếu: “{meaning_vi}.”'
+    prompt_en: 'Fill in the missing words: “{meaning_en}.”'
+    hints:
+    - 'Akkusativ: mich/dich/ihn; Dativ: mir/dir/ihm; Sie/Ihnen.'
+    - Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - 'Accusative: mich/dich/ihn; dative: mir/dir/ihm; Sie/Ihnen.'
+    - 'Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    - 'Answer: {answer}.'
+    explanation: 'Đáp án: {answer}. Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.'
+    explanation_en: 'Answer: {answer}. Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    sentence: '{head} ___.'
+    answer: '{a}'
+    distractors:
+    - name: pronoun_order
+      frag: '{w}'
+  - tier: 3
+    grammar: pronomen
+    count: 6
+    params:
+      S: *id001
+      R: *id002
+      V: *id003
+    derived:
+      v: verb(V.v)
+      head: cap(S.s) + ' ' + pres(v, S.p)
+      N: noun(V.n)
+      obj: art('def', N, 'akk') + ' ' + nf(N, 'akk')
+      recipient: '''dem Mann'''
+      a: '''es '' + R.d'
+      w: R.d + ' es'
+      meaning_vi: S.vi + ' ' + ('cho ' if V.v == 'zeigen' else 'giải thích nó cho ' if V.v == 'erklären' else 'mang nó cho ' if V.v == 'bringen' else 'tặng nó cho ') + (R.vi if True else 'người đàn ông') + (' xem nó' if V.v == 'zeigen' else '')
+      engverb: ('shows' if V.v == 'zeigen' else 'explains' if V.v == 'erklären' else 'brings' if V.v == 'bringen' else 'gives') if S.third else ('show' if V.v == 'zeigen' else 'explain' if V.v == 'erklären' else 'bring' if V.v == 'bringen' else
+        'give')
+      meaning_en: S.en + ' ' + engverb + ' it to ' + (R.en if True else 'the man')
+      full: head + ' ' + a + '.'
+      wrong: head + ' ' + w + '.'
+    where:
+    - S.s != R.w
+    - not (S.s == 'ihr' and R.d == 'ihr')
+    - N.gender == 'n'
+    goal:
+      subj: '{S.g}'
+      verb: '{V.v}'
+      obj: '{R.d}'
+      obj2: es
+    prompt: 'Điền phần còn thiếu: “{meaning_vi}.”'
+    prompt_en: 'Fill in the missing words: “{meaning_en}.”'
+    hints:
+    - 'Akkusativ: mich/dich/ihn; Dativ: mir/dir/ihm; Sie/Ihnen.'
+    - Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - 'Accusative: mich/dich/ihn; dative: mir/dir/ihm; Sie/Ihnen.'
+    - 'Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    - 'Answer: {answer}.'
+    explanation: 'Đáp án: {answer}. Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.'
+    explanation_en: 'Answer: {answer}. Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    sentence: '{head} ___.'
+    answer: '{a}'
+    distractors:
+    - name: pronoun_order
+      frag: '{w}'
+  - tier: 3
+    grammar: pronomen
+    count: 6
+    params:
+      S: *id001
+      R: *id002
+      V: *id003
+    derived:
+      v: verb(V.v)
+      head: cap(S.s) + ' ' + pres(v, S.p)
+      N: noun(V.n)
+      obj: art('def', N, 'akk') + ' ' + nf(N, 'akk')
+      recipient: '''dem Mann'''
+      a: recipient + ' ' + obj
+      w: obj + ' ' + recipient
+      meaning_vi: S.vi + ' ' + V.vi.replace('{R.vi}', 'người đàn ông')
+      engverb: ('shows' if V.v == 'zeigen' else 'explains' if V.v == 'erklären' else 'brings' if V.v == 'bringen' else 'gives') if S.third else ('show' if V.v == 'zeigen' else 'explain' if V.v == 'erklären' else 'bring' if V.v == 'bringen' else
+        'give')
+      meaning_en: S.en + ' ' + V.en.replace('{R.en}', R.en if False else 'the man').replace(V.en.split()[0], engverb, 1)
+      full: head + ' ' + a + '.'
+      wrong: head + ' ' + w + '.'
+    where:
+    - S.s != R.w
+    - not (S.s == 'ihr' and R.d == 'ihr')
+    - N.gender != 'm'
+    goal:
+      subj: '{S.g}'
+      verb: '{V.v}'
+      obj:
+        noun: Mann
+      obj2:
+        noun: '{V.n}'
+    prompt: 'Điền phần còn thiếu: “{meaning_vi}.”'
+    prompt_en: 'Fill in the missing words: “{meaning_en}.”'
+    hints:
+    - 'Akkusativ: mich/dich/ihn; Dativ: mir/dir/ihm; Sie/Ihnen.'
+    - Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - 'Accusative: mich/dich/ihn; dative: mir/dir/ihm; Sie/Ihnen.'
+    - 'Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    - 'Answer: {answer}.'
+    explanation: 'Đáp án: {answer}. Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.'
+    explanation_en: 'Answer: {answer}. Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    sentence: '{head} ___.'
+    answer: '{a}'
+    distractors:
+    - name: pronoun_order
+      frag: '{w}'
+  - tier: 3
+    grammar: pronomen
+    count: 6
+    params:
+      S: *id001
+      R: *id002
+      V: *id003
+    derived:
+      v: verb(V.v)
+      head: cap(S.s) + ' ' + pres(v, S.p)
+      N: noun(V.n)
+      obj: art('def', N, 'akk') + ' ' + nf(N, 'akk')
+      recipient: '''dem Mann'''
+      a: '''es '' + recipient'
+      w: recipient + ' es'
+      meaning_vi: S.vi + ' ' + ('cho ' if V.v == 'zeigen' else 'giải thích nó cho ' if V.v == 'erklären' else 'mang nó cho ' if V.v == 'bringen' else 'tặng nó cho ') + (R.vi if False else 'người đàn ông') + (' xem nó' if V.v == 'zeigen' else '')
+      engverb: ('shows' if V.v == 'zeigen' else 'explains' if V.v == 'erklären' else 'brings' if V.v == 'bringen' else 'gives') if S.third else ('show' if V.v == 'zeigen' else 'explain' if V.v == 'erklären' else 'bring' if V.v == 'bringen' else
+        'give')
+      meaning_en: S.en + ' ' + engverb + ' it to ' + (R.en if False else 'the man')
+      full: head + ' ' + a + '.'
+      wrong: head + ' ' + w + '.'
+    where:
+    - S.s != R.w
+    - not (S.s == 'ihr' and R.d == 'ihr')
+    - N.gender == 'n'
+    goal:
+      subj: '{S.g}'
+      verb: '{V.v}'
+      obj:
+        noun: Mann
+      obj2: es
+    prompt: 'Điền phần còn thiếu: “{meaning_vi}.”'
+    prompt_en: 'Fill in the missing words: “{meaning_en}.”'
+    hints:
+    - 'Akkusativ: mich/dich/ihn; Dativ: mir/dir/ihm; Sie/Ihnen.'
+    - Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.
+    - 'Đáp án: {answer}.'
+    hints_en:
+    - 'Accusative: mich/dich/ihn; dative: mir/dir/ihm; Sie/Ihnen.'
+    - 'Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    - 'Answer: {answer}.'
+    explanation: 'Đáp án: {answer}. Hai danh từ → Dativ trước Akkusativ; hai đại từ → Akkusativ (es) trước Dativ; đại từ trước danh từ.'
+    explanation_en: 'Answer: {answer}. Two nouns: dative before accusative; two pronouns: accusative (es) before dative; pronoun before noun.'
+    sentence: '{head} ___.'
+    answer: '{a}'
+    distractors:
+    - name: pronoun_order
+      frag: '{w}'

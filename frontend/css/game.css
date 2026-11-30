@@ -101,6 +101,7 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 .setup { width: min(100%, 640px); display: grid; gap: 22px; }
 .setup-group { display: flex; flex-direction: column; gap: 10px; }
 .setup-l { font: 800 11px/1 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.setup-note { margin: 0; font: 600 13px/1.4 var(--f-ui); color: var(--muted); }
 .keyrow { display: flex; gap: 8px; }
 .keyrow .key { flex: 1 1 0; }
 .keyrow .keyopt .cap-top { padding: 0 6px; }
@@ -328,3 +329,11 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 .practice-label { font: 600 16px/1.25 var(--f-ui); color: var(--legend); }
 .practice-desc { font: 400 13px/1.4 var(--f-ui); color: var(--legend); opacity: 0.72; white-space: normal; }
 .strip-plain .strip-r { display: none; }
+
+/* spaced review badge (home, next to the practice entry) */
+.review-btn {
+  background: var(--yellow); color: var(--on-yellow); text-decoration: none; font-weight: 800;
+  border: var(--bw) solid var(--ink); border-radius: var(--r-ctl); padding: 8px 14px; box-shadow: 0 2px 0 var(--ink);
+}
+.review-btn[hidden] { display: none; }
+.review-btn:active { box-shadow: none; transform: translateY(2px); }

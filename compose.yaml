@@ -12,6 +12,7 @@ services:
       # baked into the image. A missing folder just shows her keycap avatar.
       - ./frontend/live2d:/app/frontend/live2d:ro
     environment:
+      SATZ_LISTEN_SECRET: ${SATZ_LISTEN_SECRET:-}
       SYNTAX_STACK_TUTOR_URL: ${SYNTAX_STACK_TUTOR_URL:-http://127.0.0.1:5678/webhook/satz-stack-tutor}
       SYNTAX_STACK_TUTOR_TOKEN: ${SYNTAX_STACK_TUTOR_TOKEN:-}
       # Direct Gemini for voice streaming and as the tutor provider when n8n is unavailable.

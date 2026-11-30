@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { ensureNickname, renewNickname, getNickname, getDeviceId } from './identity.js';
-import { rankMark, fmtTime, fmtScore, LEVEL_NAME } from './rank-ui.js';
+import { rankMark, fmtTime, fmtScore, LEVEL_NAME, normLevel } from './rank-ui.js';
 import { setUrl } from './rooms.js';
 
 const $ = (id) => document.getElementById(id);
@@ -184,7 +184,7 @@ export function openRaceNew() {
   showStrip(true, { back: () => nav.home(), backLabel: 'Về màn hình chính' });
   setMode('ĐẤU TỐC ĐỘ');
   setStreak(null);
-  const r = document.querySelector(`input[name=race-level][value=${nav.level()}]`);
+  const r = document.querySelector(`input[name=race-level][value=${normLevel(nav.level())}]`);
   if (r) r.checked = true;
   showErr('race-new-err', '');
   const act = $('race-new-act');

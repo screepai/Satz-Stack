@@ -50,3 +50,8 @@ dass_needs_verb: Động từ này không đi với dass
 dass_needs_verb_en: This verb can't take a dass clause
 split_particle_in_sub: Động từ tách phải viết liền
 split_particle_in_sub_en: Keep the separable verb joined
+
+pronoun_case: Sai cách của đại từ
+pronoun_case_en: Wrong pronoun case
+pronoun_order: Thứ tự đại từ và tân ngữ
+pronoun_order_en: Pronoun and object order

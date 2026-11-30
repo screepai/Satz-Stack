@@ -14,6 +14,7 @@ explanation: "{answer} {N.lemma} là {gname(N)}."
 explanation_en: "{answer} {N.lemma} is {gname_en(N)}."
 blocks:
   - tier: 1
+    grammar: plural
     count: 9
     nouns: [N]
     params:
@@ -31,6 +32,7 @@ blocks:
       - {name: wrong_gender, sentence: "{cap(art('def', N, 'nom'))} {N.plural} sind hier."}
       - {name: plural_form, sentence: "Die {N.lemma} sind hier."}
   - tier: 2
+    grammar: genus
     count: 9
     nouns: [N]
     params:
@@ -45,6 +47,7 @@ blocks:
       - {name: wrong_gender, sentence: "Ich kaufe eine {N.lemma}."}
       - {name: wrong_gender, sentence: "Ich kaufe einen {N.lemma}."}
   - tier: 3
+    grammar: plural
     count: 9
     nouns: [N, S]
     params:

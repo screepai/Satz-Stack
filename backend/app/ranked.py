@@ -538,20 +538,24 @@ def period_start(period: str, now: Optional[float] = None) -> float:
 _BEST = """WITH best AS (
     SELECT id, nickname, device_hash, score, locks, finished_at,
            ROW_NUMBER() OVER (PARTITION BY device_hash ORDER BY score DESC, finished_at ASC, id ASC) AS rn
-    FROM runs WHERE kind = 'ranked' AND status = 'verified' AND level = ? AND finished_at >= ? AND score > 0)
+    FROM runs WHERE kind = 'ranked' AND status = 'verified' AND level IN (?, ?) AND finished_at >= ? AND score > 0)
 """
+
+
+def _board_levels(level: str) -> tuple[str, str]:
+    return ("beginner", "beginner") if level == "beginner" else ("intermediate", "advanced")
 
 
 def _rank_of(con: sqlite3.Connection, level: str, period: str, device_hash: str) -> Optional[dict]:
     since = period_start(period)
     mine = con.execute(_BEST + "SELECT * FROM best WHERE rn = 1 AND device_hash = ?",
-                       (level, since, device_hash)).fetchone()
+                       (*_board_levels(level), since, device_hash)).fetchone()
     if mine is None:
         return None
     ahead = con.execute(
         _BEST + "SELECT COUNT(*) FROM best WHERE rn = 1 AND (score > ? OR (score = ? AND "
         "(finished_at < ? OR (finished_at = ? AND id < ?))))",
-        (level, since, mine["score"], mine["score"], mine["finished_at"], mine["finished_at"], mine["id"])
+        (*_board_levels(level), since, mine["score"], mine["score"], mine["finished_at"], mine["finished_at"], mine["id"])
     ).fetchone()[0]
     return {"rank": ahead + 1, "score": mine["score"]}
 
@@ -561,7 +565,7 @@ def leaderboard(level: str, period: str, device_id: Optional[str] = None) -> dic
         rows = con.execute(
             _BEST + "SELECT nickname, score, locks, finished_at FROM best WHERE rn = 1 "
             "ORDER BY score DESC, finished_at ASC, id ASC LIMIT ?",
-            (level, period_start(period), LEADERBOARD_SIZE)).fetchall()
+            (*_board_levels(level), period_start(period), LEADERBOARD_SIZE)).fetchall()
         you = None
         if isinstance(device_id, str) and _DEVICE_RE.match(device_id):
             you = _rank_of(con, level, period, _device_hash(device_id))

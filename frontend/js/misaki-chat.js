@@ -16,6 +16,8 @@ import { createVoicePlayer, voiceSupported } from './misaki-voice.js';
 import { createFollowAlong } from './misaki-follow-along.js';
 import { isMuted, onMuteChange, prepareAudio } from './sound.js';
 import { lang, t } from './i18n.js';
+import { normLevel } from './rank-ui.js';
+import { misakiNudge, markMisakiDay } from './reviews.js';
 
 const $ = (id) => document.getElementById(id);
 const CHAT_KEY = 'syntaxstack.misaki.chat';
@@ -81,7 +83,7 @@ export function cleanAction(a) {
     case 'rescue': {
       const focus = a.focus_topic || null;
       if (!['rescue', 'practice'].includes(a.mode) || !LEVELS.includes(a.level) || (focus && !TOPICS.includes(focus))) return null;
-      return { type: 'rescue', mode: a.mode, level: a.level, focus_topic: focus };
+      return { type: 'rescue', mode: a.mode, level: normLevel(a.level), focus_topic: focus };
     }
     case 'rows':
       return typeof a.level_id === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(a.level_id) ? { type: 'rows', level_id: a.level_id } : null;
@@ -90,6 +92,7 @@ export function cleanAction(a) {
       return TOPICS.includes(a.topic) ? { type: 'make_puzzle', topic: a.topic, idea, ...(a.from_mistakes === true ? { from_mistakes: true } : {}) } : null;
     }
     case 'practice_tray':
+    case 'review':
     case 'skills':
     case 'article_drill':
       return { type: a.type };
@@ -112,6 +115,7 @@ function actionLabel(a) {
     case 'make_puzzle': return a.from_mistakes ? 'Ôn lại lỗi sai của mình' : 'Viết câu đố cho mình';
     case 'article_drill': return 'Luyện der/die/das';
     case 'practice_tray': return 'Luyện theo lỗi';
+    case 'review': return 'Ôn ngay';
     case 'skills': return 'Mở bản đồ kỹ năng';
     case 'pvp_training': return `Luyện tập với ${misakiTitle(a.misaki)}`;
     default: return 'Mở';
@@ -352,7 +356,7 @@ async function send(raw, puzzleRequest) {
       recent_mistakes: store.recentMistakePuzzleIds(1).length > 0 }; // Misaki only offers "practise my mistakes" when there are some
     if (review?.attempts.length) context.puzzle_review = { set_id: review.set_id, attempts: review.attempts };
     if (puzzleRequest) context.puzzle_request = puzzleRequest;
-    if (previous?.role === 'misaki' && previous.action) context.previous_action = previous.action;
+    if (previous?.role === 'misaki' && previous.action && previous.action.type !== 'review') context.previous_action = previous.action;
     reply = await api.misakiChat({
       messages: payload(), context,
       voice: liveVoice, voice_language: liveVoice ? voiceLanguage : undefined,
@@ -582,6 +586,11 @@ export function openMisakiChat() {
     if (!msgs?.some((m) => m.role === 'user')) msgs = [greeting()];
   }
   renderAll();
+  const due = misakiNudge(); // once per day: a local bubble, no API call
+  if (due) {
+    markMisakiDay();
+    append({ role: 'misaki', text: `Hôm nay có ${due} câu cần ôn. Ôn luôn nhé?`, mood: 'happy', action: { type: 'review' }, local: true, language: lang() });
+  }
   setBusy(busy);
   setMood(busy ? 'loading' : [...msgs].reverse().find((m) => m.role === 'misaki')?.mood);
   $('mk-title').focus({ preventScroll: true });

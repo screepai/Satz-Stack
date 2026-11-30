@@ -14,6 +14,7 @@ explanation: "{N.lemma} là {gname(N)}. Ở vị trí này cần {answer}."
 explanation_en: "{N.lemma} is {gname_en(N)}. This position needs {answer}."
 blocks:
   - tier: 1
+    grammar: genus
     count: 10
     nouns: [N]
     params:
@@ -29,6 +30,7 @@ blocks:
       - {name: wrong_gender, frag: "Das"}
       - {name: akk_for_nom, frag: "Den"}
   - tier: 2
+    grammar: genus
     count: 6
     nouns: [N]
     params:
@@ -45,6 +47,7 @@ blocks:
       - {name: wrong_gender, frag: "die"}
       - {name: wrong_gender, frag: "das"}
   - tier: 2
+    grammar: genus
     count: 5
     nouns: [N]
     params:
@@ -61,6 +64,7 @@ blocks:
       - {name: dat_for_akk, frag: "{art('indef', N, 'dat')}"}
       - {name: wrong_gender, frag: "einen"}
   - tier: 3
+    grammar: possessiv
     count: 6
     nouns: [N]
     params:
@@ -76,6 +80,7 @@ blocks:
       - {name: wrong_gender, frag: "meinem"}
       - {name: wrong_gender, frag: "meiner"}
   - tier: 3
+    grammar: plural
     count: 5
     nouns: [N]
     params:

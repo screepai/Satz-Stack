@@ -4,11 +4,31 @@ WORKDIR /app
 COPY backend/requirements.txt backend/
 RUN pip install --no-cache-dir -r backend/requirements.txt
 
+# Immutable CC0 Thorsten voice; verify both downloads before using them.
+RUN python - <<'PY'
+import hashlib, pathlib, urllib.request
+root = pathlib.Path('/opt/satz-tts')
+root.mkdir()
+base = 'https://huggingface.co/rhasspy/piper-voices/resolve/03b8afc6a42ab34599a268d00c874e0024f4345c/de/de_DE/thorsten/medium/'
+for name, sha in [('de_DE-thorsten-medium.onnx', 'fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f'), ('de_DE-thorsten-medium.onnx.json', 'e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9')]:
+    data = urllib.request.urlopen(base + name, timeout=120).read()
+    if hashlib.sha256(data).hexdigest() != sha:
+        raise RuntimeError('Voice checksum mismatch: ' + name)
+    path = root / name
+    path.write_bytes(data)
+    path.chmod(0o444)
+root.chmod(0o555)
+PY
+ENV SATZ_TTS_VOICE=/opt/satz-tts/de_DE-thorsten-medium.onnx
+ENV SATZ_TTS_CACHE=/var/lib/syntax-stack/tts
+
 COPY backend/app backend/app
 COPY backend/content/levels backend/content/levels
 COPY backend/content/templates_de backend/content/templates_de
 COPY backend/content/lexicon backend/content/lexicon
 COPY backend/content/mistakes_de.yaml backend/content/
+# grammar-point catalogue: read by the bank generator and by app.grammar at import time
+COPY backend/content/grammar_points.yaml backend/content/
 # mistake notes and short labels: used by the live-classroom dashboard at runtime
 COPY backend/content/mistake_labels.yaml backend/content/
 # generated nicknames and the free-name blocklist: loaded at import time

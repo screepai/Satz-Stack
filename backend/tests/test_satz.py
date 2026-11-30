@@ -161,7 +161,7 @@ def test_empty_and_first_failure(client):
 @pytest.mark.parametrize("lang", ["vi", "en"])
 def test_removed_features_have_no_routes(client,lang):
     from app.main import app
-    paths={route.path for route in app.routes}
+    paths={route.path for route in app.routes if hasattr(route, "path")}
     assert not {"/api/rows/levels/{level_id}/twist","/api/rows/levels/{level_id}/teach-back","/api/rows/levels/{level_id}/explain-prediction"} & paths
     assert "/api/misaki/puzzle" in paths
 
@@ -191,6 +191,8 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Ich gebe ihm es", None, "pronoun_order"),
+    ("Ich gebe ihm es", None, "pronoun_order"),
     ("Ich lerne , weil ich habe keine Zeit", None, "sub_verb_position"),
     ("Ich lerne weil ich keine Zeit habe", None, "missing_comma"),
     ("Ich lerne , dass er arbeitet", None, "dass_needs_verb"),

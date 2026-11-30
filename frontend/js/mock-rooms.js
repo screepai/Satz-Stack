@@ -1,5 +1,6 @@
 // Mock of the live-classroom endpoints (?mock=1 only). The summary is simulated: a few made-up players
 // answer every couple of seconds, so the teacher dashboard can be judged without a backend.
+import { lang } from './i18n.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (status, detail) => Object.assign(new Error(detail), { status });
 
@@ -165,6 +166,28 @@ export async function roomSummary(code, key) {
       .map((u) => ({ puzzle_id: u.puzzle_id, prompt: u.prompt, topic: u.topic, attempts: u.attempts, players: u.who.size })),
     recent: r.recent.slice(-8).reverse().map((e) => ({ nickname: e.nickname, topic: e.topic, type: e.type, correct: e.correct, mistake_label: e.mistake_label, ago_s: ago(e.at) })),
   };
+}
+
+// GET /api/rooms/{code}/export/{students|answers}.csv: UTF-8 BOM, CRLF, localized headers, the filename in Content-Disposition.
+const CSV_HEAD = {
+  students: { vi: ['Biệt danh', 'Trạng thái', 'Điểm', 'Số câu trả lời', 'Số câu đúng', 'Tỷ lệ đúng (%)', 'Số lỗi đã sửa', 'Lỗi thường gặp nhất'],
+    en: ['Nickname', 'Status', 'Score', 'Answers', 'Correct', 'Accuracy (%)', 'Bugs fixed', 'Most common mistake'] },
+  answers: { vi: ['Thời gian', 'Biệt danh', 'Mã câu đố', 'Chủ đề', 'Loại', 'Bậc', 'Đúng', 'Lỗi'],
+    en: ['Time', 'Nickname', 'Puzzle ID', 'Topic', 'Type', 'Tier', 'Correct', 'Mistake'] },
+};
+const csvCell = (v) => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+
+export async function roomExport(code, key, which) {
+  await sleep(200);
+  if (key !== 'mock-key') throw fail(403, 'Sai khoá phòng');
+  const r = ensure(code);
+  const en = lang() === 'en';
+  const rows = which === 'students'
+    ? [...r.players].sort((a, b) => b.score - a.score).map((p) => [p.nickname, p.status, p.score, p.answers, p.correct, p.answers ? Math.round((p.correct / p.answers) * 10000) / 100 : 0, 0, ''])
+    : r.recent.map((e) => [new Date(e.at).toISOString(), e.nickname, 'mock', e.topic, e.type, 1, e.correct ? 1 : 0, e.correct ? '' : e.mistake_label]);
+  const text = '\ufeff' + [CSV_HEAD[which][en ? 'en' : 'vi'], ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const name = `lop-${code}-${which === 'students' ? 'hoc-sinh' : 'cau-tra-loi'}.csv`;
+  return { blob: new Blob([text], { type: 'text/csv;charset=utf-8' }), disposition: `attachment; filename="${name}"` };
 }
 
 export async function kickPlayer(code, playerId, key) {

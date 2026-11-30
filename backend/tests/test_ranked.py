@@ -321,6 +321,19 @@ def test_leaderboard_best_run_per_device_and_ordering(client):
     assert client.get("/api/leaderboard").status_code == 422
 
 
+def test_intermediate_board_merges_advanced_runs_and_ranks(client):
+    adv = device()
+    mid = device()
+    put_run(score=700, dev=adv, nickname="Advanced", level="advanced")
+    put_run(score=600, dev=mid, nickname="Intermediate", level="intermediate")
+    put_run(score=900, nickname="Beginner", level="beginner")
+    board = client.get("/api/leaderboard", params={"level": "intermediate", "period": "all", "device_id": adv}).json()
+    assert [(e["nickname"], e["score"]) for e in board["entries"]] == [("Advanced", 700), ("Intermediate", 600)]
+    assert board["you"] == {"rank": 1, "score": 700}
+    assert client.get("/api/leaderboard", params={"level": "advanced", "period": "all"}).json()["entries"] == board["entries"]
+    assert [e["nickname"] for e in client.get("/api/leaderboard", params={"level": "beginner", "period": "all"}).json()["entries"]] == ["Beginner"]
+
+
 def test_leaderboard_is_limited_to_50_and_you_is_found_outside_it(client):
     me = device()
     for i in range(55):

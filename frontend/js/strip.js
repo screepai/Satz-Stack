@@ -1,7 +1,7 @@
 // The indicator strip (header): wordmark, mode label, streak, status LEDs, score.
 import { icon } from './icons.js';
 import { rollNumber, reducedMotion } from './ui.js';
-import { isMuted, setMuted, sfx } from './sound.js';
+import { isMuted, setMuted, sfx, onMuteChange } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 let backFn = null;
@@ -19,6 +19,7 @@ export function initStrip() {
     snd.setAttribute('aria-label', m ? 'Bật âm thanh' : 'Tắt âm thanh');
   };
   paint();
+  onMuteChange(paint); // a sync can change the saved sound setting
   snd.addEventListener('click', () => {
     setMuted(!isMuted());
     paint();

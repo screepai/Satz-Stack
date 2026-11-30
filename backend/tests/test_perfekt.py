@@ -156,7 +156,7 @@ def test_perfekt_bank_blocks_cover_both_topics_all_types_and_tiers():
     assert sum(cells.values()) == 360
     for tpl in gen.load_templates():
         for number, block in enumerate(tpl["blocks"], 1):
-            if block["goal"].get("tense") != "perfekt":
+            if not isinstance(block["goal"], dict) or block["goal"].get("tense") != "perfekt":
                 continue
             actual = next(r for r in report if r["template"] == tpl["id"] and r["block"] == number)
             assert actual["kept"] == block["count"] and actual["drops"] == []
@@ -186,7 +186,7 @@ def test_perfekt_pools_pair_each_verb_with_a_sensible_phrase():
     lex = load_lexicon()
     for tpl in gen.load_templates():
         for block in tpl["blocks"]:
-            if block["goal"].get("tense") != "perfekt" or block["goal"].get("subordinate"):
+            if not isinstance(block["goal"], dict) or block["goal"].get("tense") != "perfekt" or block["goal"].get("subordinate"):
                 continue
             pool = block["params"]["X"]
             assert len(pool) >= 12 and block["count"] <= len(pool)

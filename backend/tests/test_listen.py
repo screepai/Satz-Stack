@@ -2,11 +2,12 @@ from copy import deepcopy
 
 import pytest
 
-from app import bank, pvp, ranked, rooms
+from app import bank, pvp, ranked, rooms, listen_tts
 
 
 @pytest.fixture
 def listening_row(all_rows, monkeypatch):
+    monkeypatch.setattr(listen_tts, "available", lambda: False)
     row = deepcopy(next(r for r in all_rows if r["type"] == "parsons"))
     # Deliberately shuffled tiles, including a separate comma and a phrase tile.
     row["data"]["lines"] = [

@@ -138,6 +138,30 @@ export function recordSkill({ templateId, topic, type, correct, prompt = '' }) {
   }
 }
 
+// ---- Grammar points: the last 10 outcomes per point ({ v: 1, points: { [key]: { recent: (1|0)[<=10], updatedAt } } }) ----
+const GRAMMAR_KEY = 'syntaxstack.grammar';
+
+export function loadGrammar() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GRAMMAR_KEY));
+    return v && v.v === 1 && v.points && typeof v.points === 'object' && !Array.isArray(v.points) ? v.points : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordGrammar(key, correct) {
+  if (!key || typeof key !== 'string') return;
+  try {
+    const points = loadGrammar();
+    const old = Array.isArray(points[key]?.recent) ? points[key].recent : [];
+    points[key] = { recent: [...old, correct ? 1 : 0].slice(-10), updatedAt: Date.now() };
+    localStorage.setItem(GRAMMAR_KEY, JSON.stringify({ v: 1, points }));
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Mastery levels shown the last time the map was opened: { 'topic:type': 0..3 }. */
 export function loadSkillsSeen() {
   try {

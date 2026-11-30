@@ -46,7 +46,7 @@ PRIORITY = {group: i for i, group in enumerate((
     "empty", "missing_comma", "dass_needs_verb", "split_particle_in_sub", "sub_verb_position",
     "missing_element", "verb_position", "wrong_auxiliary", "participle_position",
     "participle_form", "extra_word", "wrong_preposition", "wrong_case",
-    "wrong_article", "wrong_conjugation", "wrong_meaning",
+    "pronoun_case", "pronoun_order", "wrong_article", "wrong_conjugation", "wrong_meaning",
 ), 1)}
 DEFINITE = {"m": ("der", "den", "dem"), "f": ("die", "die", "der"),
             "n": ("das", "das", "dem"), "pl": ("die", "die", "den")}
@@ -79,6 +79,7 @@ PRONOUNS = (
 REFLEXIVES = {"akk": ("mich", "dich", "sich", "uns", "euch", "sich"),
               "dat": ("mir", "dir", "sich", "uns", "euch", "sich")}
 MESSAGES = {
+    "pronoun_order": ("Hai đại từ: Akkusativ trước Dativ; đại từ trước danh từ; hai danh từ: Dativ trước Akkusativ.", "Two pronouns: accusative before dative; pronoun before noun; two nouns: dative before accusative."),
     "sub_verb_position": ("Trong mệnh đề weil/dass, động từ chia '{got}' phải đứng cuối.",
                           "In a weil/dass clause, the finite verb '{got}' must go last."),
     "missing_comma": ("Cần dấu phẩy trước mệnh đề weil/dass.",
@@ -303,6 +304,8 @@ def _pronouns(surface):
     return tuple(_Reading(lemma, gender, number, person, forms=forms)
                  for lemma, person, gender, number, forms in PRONOUNS
                  if surface.casefold() in [f.casefold() for f in forms]
+                 and not (surface == "Ihnen" and lemma != "Sie")
+                 and not (surface == "ihnen" and lemma == "Sie")
                  and not (lemma == "Sie" and surface.casefold() == "sie" and not surface[0].isupper()))
 
 
@@ -390,7 +393,7 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
         for kind, stem in kinds:
             current = list(issues)
             def case_error(tile, expected, got):
-                return _issue("wrong_case", tile, expected, template, verb=verb, case=case, got=got, **context)
+                return _issue("wrong_case" if reading.noun else "pronoun_case", tile, expected, template, verb=verb, case=case, got=got, **context)
             if reading.noun:
                 noun = reading.noun
                 if kind is None and not node.contraction and reading.number == "sg" and not noun.mass:
@@ -418,7 +421,8 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
                     current.append(case_error(node.head_tile, expected_noun, tokens[node.head_tile]))
             else:
                 expected = reading.forms[tuple(CASES).index(case)]
-                if tokens[node.head_tile].casefold() != expected.casefold():
+                if (tokens[node.head_tile] != expected if reading.lemma == "Sie" else
+                        tokens[node.head_tile].casefold() != expected.casefold()):
                     current.append(case_error(node.head_tile, expected, tokens[node.head_tile]))
             phrase = Phrase(node.start, node.end, role, reading.lemma, case,
                             reading.gender, reading.number, node.prep)
@@ -532,6 +536,8 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal):
 
 
 def _hint(spec, case, lex):
+    if isinstance(spec, dict) and "pronoun" in spec:
+        return spec["pronoun"]
     if isinstance(spec, str):
         return spec
     if "phrase" in spec:
@@ -544,9 +550,11 @@ def _hint(spec, case, lex):
 
 
 def _matches(choice, spec):
+    if isinstance(spec, dict) and "pronoun" in spec:
+        return _matches(choice, spec["pronoun"])
     if isinstance(spec, str):
         # Pronoun goals may use an inflected form, e.g. obj: dich.
-        if spec == "Sie":
+        if spec in ("Sie", "Ihnen"):
             return choice.phrase.lemma == "Sie"
         readings = _pronouns(spec)
         case_index = tuple(CASES).index(choice.phrase.case) if choice.phrase.case in CASES else 0
@@ -797,6 +805,13 @@ def _check_clause(tokens, lex, goal, subordinate=False):
     best = None
     for analysis in _analyses(tokens, lex, goal, subordinate):
         errors, phrases, choices, main, modal, finite_index, frame, tense = analysis
+        objects = sorted((p for p in phrases if p.role in ("object", "object2")), key=lambda p: p.start)
+        if len(objects) == 2 and objects[0].start > finite_index:
+            a, b = objects
+            ap, bp = a.lemma not in lex.nouns, b.lemma not in lex.nouns
+            wrong = (not ap and bp) or (ap == bp and a.case != ("akk" if ap else "dat"))
+            if wrong:
+                errors = errors + [_issue("pronoun_order", a.start, None, "pronoun_order")]
         grammar_score = _score(errors)
         goal_errors = _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense) if not errors and goal else []
         score = (grammar_score, _score(goal_errors))

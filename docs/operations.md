@@ -10,10 +10,13 @@ something goes wrong. Related: [architecture.md](architecture.md), [puzzle-bank.
   limit came from the old Python validator; the current code was not tested on older versions. The local
   virtual environment used for these docs runs a newer Python.
 - Packages (`backend/requirements.txt`, unpinned minimums): `fastapi>=0.115`, `uvicorn>=0.30`,
-  `PyYAML>=6.0`, `pytest>=8.0`, `httpx>=0.27`, `segno>=1.6` (QR codes), `websockets>=13` (1v1). `httpx` is
+  `PyYAML>=6.0`, `pytest>=8.0`, `httpx>=0.27`, `segno>=1.6` (QR codes), `websockets>=13` (1v1) and
+  `piper-tts==1.8.0` (the German listening voice, pinned; GPL-3.0-or-later, used on the server only). `httpx` is
   needed at run time by the tutor client; `pytest` is only for tests but lives in the same file.
 - A browser. No build step. Node.js is only needed for the golden tests of the game rules (`tests/js_harness/play.mjs`).
 - Internet access for the fonts (see section 6). The tutor additionally needs an n8n webhook or a Gemini key.
+  The Docker build also downloads the German voice (about 63 MB, from Hugging Face, checksum-verified), so it
+  needs network access. Locally, listening audio is optional (see "Offline listening audio" in section 6).
 
 ## 2. Setup
 
@@ -81,9 +84,13 @@ purpose, so deploy files and the server's `.env` keep working.
 | `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day, counted in process. `0` turns the tutor and voice off (always canned). An unparsable value falls back to 500. |
 | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | `app/tutor.py` (read on every call) | `40` | Maximum real tutor calls per visitor (IP) per local day, so one visitor cannot use up the daily limit for everyone. Over it: canned text (reason `client_limit`). |
 | `SYNTAX_STACK_PUBLIC_URL` | `app/rooms.py` (read on every call) | unset | Public base URL used for classroom, race and duel links and QR codes (e.g. `https://satz.screepai.moe`). Unset: the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else the request host. |
-| `SYNTAX_STACK_CUSTOM_DB` | `app/custom.py`, `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | Path of the custom-sets database (pasted sentences and their puzzles, kept 30 days). Its **folder** is also where `rooms.sqlite` and `ranked.sqlite` live. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
+| `SYNTAX_STACK_CUSTOM_DB` | `app/custom.py`, `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | Path of the custom-sets database (pasted sentences and their puzzles, kept 30 days). Its **folder** is also where `rooms.sqlite`, `ranked.sqlite` and `sync.sqlite` live. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
 | `SYNTAX_STACK_ROOMS_DB` | `app/rooms.py` (read at import) | `rooms.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the live-classroom database (nicknames and answer log, rooms expire 12 h after last activity). |
 | `SYNTAX_STACK_RANKED_DB` | `app/ranked.py` (read at import) | `ranked.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the ranked-runs database (nicknames, hashed device ids, served puzzles, scores, 1v1 ratings). Abandoned runs are purged after 3 h, finished runs after 90 days, races after 7 days. Keep it on the data volume. |
+| `SATZ_LISTEN_SECRET` | `app/listen_tts.py` (read at import) | random per process | Secret that signs the `/api/listen/...wav` URLs. **Set it to a stable random value in the server's `.env`**; without it a warning is logged and every URL stops working at a restart (cached audio is fine, but old links break). |
+| `SATZ_TTS_VOICE` | `app/listen_tts.py` (read at import) | `backend/data/tts-voice/de_DE-thorsten-medium.onnx` (the Docker image sets `/opt/satz-tts/de_DE-thorsten-medium.onnx`) | Path of the Piper voice model; its `.onnx.json` must sit beside it. Missing file or Piper: server audio is off and the browser voice reads instead. |
+| `SATZ_TTS_CACHE` | `app/listen_tts.py` (read at import) | `/var/lib/syntax-stack/tts` if that folder exists, else `backend/data/tts-cache/` | Folder of the synthesised clips. Pruned oldest-used first above 300 MB. |
+| `SATZ_SYNC_DB` | `app/sync.py` (read at import) | `sync.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the sync-code database (hashed codes and opaque progress, 180-day expiry). |
 | `SYNTAX_STACK_API_DOCS` | `app/main.py` (at startup) | off | `1` turns the interactive API docs (`/docs`, `/redoc`, `/openapi.json`) back on. Leave off in production. |
 | `SYNTAX_STACK_BUILD` | `app/main.py`, `compose.yaml` | hash of the frontend files | Asset version stamped on CSS/JS URLs. `deploy/update.sh` sets it to the git commit. |
 | `SYNTAX_STACK_BIND` | `compose.yaml` only | `127.0.0.1` | Address uvicorn binds to inside the compose service. |
@@ -128,7 +135,7 @@ Output (abridged): one line per template block with kept and dropped counts and 
 reason, then per template, per topic and tier, and
 
 ```
-Total: 448 puzzles + 122 debug-only forms
+Total: 1360 puzzles + 376 debug-only forms
 Coverage OK.
 ```
 
@@ -196,22 +203,20 @@ deploy and no separate web server is required.
 `.dockerignore` whitelists the paths that enter the image, so `.venv`, tests, screenshots (`frontend/_screens`)
 and documents stay out.
 
-**Check before the first deploy.** At the time of writing, the repository's `.dockerignore` and `Dockerfile` do not
-agree: `.dockerignore` still whitelists the removed Python paths (`backend/content/templates/`,
-`generate_bank.py`, `review_content.py`, `puzzles.sqlite`, `frontend/audio/misaki-rehearsal/`) and does not
-whitelist what the Dockerfile copies (`backend/content/templates_de/`, `lexicon/`, `mistakes_de.yaml`,
-`generate_bank_de.py`), and the Dockerfile still copies `frontend/audio/misaki-rehearsal`, whose audio was deleted.
-Align the two files and build the image once (no Docker executable was available when step 5 was verified; the image
-has never been built from this tree).
+`.dockerignore` whitelists the paths the `Dockerfile` copies. When you add a content file the app reads at
+run time (for example `content/grammar_points.yaml`), add a matching `COPY` line to the `Dockerfile` as well: the
+whitelist only lets the file into the build context.
 
 ### With Docker (as configured in the repository)
 
-`Dockerfile`: `python:3.12-slim`, installs `backend/requirements.txt`, copies the files above, runs
+`Dockerfile`: `python:3.12-slim`, installs `backend/requirements.txt`, **downloads and verifies the Piper voice**
+(`de_DE-thorsten-medium.onnx` and its `.json`, pinned to one Hugging Face commit, about 63 MB, into the read-only
+`/opt/satz-tts`; the build fails on a checksum mismatch and needs network access), copies the files above, runs
 `generate_bank_de.py`, runs as user `10001`. It has **no `CMD`**; the command comes from `compose.yaml`.
 
 `compose.yaml`: project name `satz-stack`, one service `game`, `network_mode: host` (so it can reach n8n on the
-loopback address), `restart: unless-stopped`, a named volume mounted at `/var/lib/syntax-stack` (rooms, ranked runs
-and ratings), the Live2D folder mounted read-only, environment `SYNTAX_STACK_TUTOR_URL` (default
+loopback address), `restart: unless-stopped`, a named volume mounted at `/var/lib/syntax-stack` (rooms, ranked runs and ratings, custom sets, `sync.sqlite`
+and the `tts/` audio cache), the Live2D folder mounted read-only, environment `SATZ_LISTEN_SECRET` (from the server's `.env`), `SYNTAX_STACK_TUTOR_URL` (default
 `http://127.0.0.1:5678/webhook/satz-stack-tutor`), `SYNTAX_STACK_TUTOR_TOKEN`, `SYNTAX_STACK_GEMINI_API_KEY`,
 `SYNTAX_STACK_GEMINI_MODEL` and `SYNTAX_STACK_BUILD`, and the command:
 
@@ -279,19 +284,37 @@ and is served by the same app, no CORS setup is needed.
   deployed by `deploy/update.sh`) or a hash of the frontend files. Response headers: versioned CSS/JS `public,
   max-age=31536000, immutable`; HTML and other code `no-cache` (revalidated with ETag); images and icons one day;
   `/api/*` `no-store`. The live page reports its build in the `X-Build` response header.
-- **Cloudflare** (the site at the planned domain `satz.screepai.moe` is meant to sit behind it, as the older site
-  does). Set *Caching > Configuration > Browser Cache TTL* to **Respect Existing Headers**; otherwise Cloudflare
+- **Cloudflare** (the live site at `satz.screepai.moe` sits behind it, as the older site does). Set *Caching > Configuration > Browser Cache TTL* to **Respect Existing Headers**; otherwise Cloudflare
   replaces the headers above with its own 4-hour TTL. Versioned URLs make deploys safe either way. No minification.
 - **Live2D model.** The model files are not in git. Copy them once into the stack directory's `frontend/live2d/`
   (see [misaki-chat.md](misaki-chat.md#6-the-live2d-model)); without them the chat shows the keycap avatar.
 
+### Offline listening audio
+
+The "Nghe" practice switch can read a word-order sentence with a server voice. The server makes the clips with
+**Piper 1.8.0** (GPL-3.0-or-later, run on the server only and never sent to browsers) and the **Thorsten medium**
+German voice (dataset CC0), pinned to Hugging Face commit `03b8afc6a42ab34599a268d00c874e0024f4345c`.
+
+- Set `SATZ_LISTEN_SECRET` to a stable random secret in the server's `.env` before deploying (compose passes it
+  through). Without it the URLs stop working at every restart.
+- The Docker build downloads the model and its config (about 63 MB, checksums verified) into the read-only
+  `/opt/satz-tts`; the build needs network access.
+- Audio is cached in the existing `custom-sets` volume under `/var/lib/syntax-stack/tts` (writable by image uid
+  10001; an externally provisioned volume must be owned by uid 10001 too). The cache is pruned at 300 MB, least
+  recently used first. Each client may cause 60 new syntheses an hour; a cached clip is free. The same volume also
+  holds `custom.sqlite`, `rooms.sqlite`, `ranked.sqlite` and `sync.sqlite`.
+- For local development download the same two files from the Dockerfile URLs into `backend/data/tts-voice/`, or set
+  `SATZ_TTS_VOICE` to the `.onnx` path. `SATZ_TTS_CACHE` overrides the local default `backend/data/tts-cache/`.
+- A missing Piper or model disables server audio quietly; the browser's German voice reads instead. Playback speed is
+  the browser's and does not make another file.
+
 ### Production server: Satz Stack beside the live Syntax Stack
 
 Satz Stack deploys to the owner's own server with the same pull-from-GitHub process as the older Python
-site, **alongside it, never replacing it**. The server is not set up yet; these are the planned defaults, which the
-scripts in `deploy/` use:
+site, **alongside it, never replacing it**. The site is live at https://satz.screepai.moe. These are the defaults
+the scripts in `deploy/` use:
 
-| Item | Satz Stack (planned) | Live Syntax Stack (untouched) |
+| Item | Satz Stack | Live Syntax Stack (untouched) |
 | --- | --- | --- |
 | Domain | `satz.screepai.moe` | `syntax.screepai.moe` |
 | Repository, branch | `github.com/screepai/Syntax-Stack`, `main` | its own repository |
@@ -314,6 +337,11 @@ A cron job runs `deploy/update.sh` every 5 minutes (it is installed by `deploy/s
 4. Poll `/api/health` on the app port for up to 60 s. If it never answers, reset to the previous commit and redeploy
    that (automatic rollback), and exit non-zero.
 
+**After a deploy that changes Misaki's prompts or tools, import `deploy/n8n-tutor.json` into n8n again** and publish
+it: it carries the `misaki_puzzle` task (Misaki's puzzle sets) and the `article_drill` and `make_puzzle` chat tools.
+Until then Misaki's chat falls back to authored text for those. Check that the container user can write to the volume
+(`/var/lib/syntax-stack`, uid 10001): the first listening request creates `tts/` there.
+
 So **deploying = pushing to `main`**. A `flock` stops two runs overlapping. Push while nobody plays: a restart ends
 every live 1v1 match.
 
@@ -327,7 +355,9 @@ repository into `/opt/stacks/satz-stack` (or, if the directory exists, backs it 
 `~/satz-stack-backup-<date>.tgz` and turns it into a checkout), deploys, and installs the cron job. It is safe to
 re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR` if needed. Then:
 
-1. Create `/opt/stacks/satz-stack/.env` with `SYNTAX_STACK_TUTOR_TOKEN` (and `SYNTAX_STACK_GEMINI_API_KEY` if used).
+1. Create `/opt/stacks/satz-stack/.env` with `SATZ_LISTEN_SECRET` (a stable random secret, for example
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`), `SYNTAX_STACK_TUTOR_TOKEN` (and
+   `SYNTAX_STACK_GEMINI_API_KEY` if used).
 2. Import `deploy/n8n-tutor.json` as a new n8n workflow, set its credentials and publish it
    ([ai-tutor.md](ai-tutor.md#9-setting-up-the-n8n-side)).
 3. Copy the Live2D model into `/opt/stacks/satz-stack/frontend/live2d/`. The files must be readable by the
@@ -351,6 +381,7 @@ re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR
 | The tutor never shows (MISAKI AI block missing, a plain note instead) | The game is using the canned fallback | Work through the checklist below. |
 | Browser console shows CORS errors | The page is not served by the FastAPI app | See the CORS section below. |
 | `docker compose up` starts but the tutor cannot be reached | `network_mode: host` may not behave like Linux (Docker Desktop), or n8n is not on `127.0.0.1:5678` | Change `SYNTAX_STACK_TUTOR_URL`, or run without Docker. |
+| Practice "Nghe" plays the browser voice, `GET /api/listen/...` answers 503, or the log says "SATZ_LISTEN_SECRET missing" | Piper or the voice file could not be loaded (`SATZ_TTS_VOICE`), or the secret is not set | Check the log for "Listening audio unavailable"; set `SATZ_LISTEN_SECRET` in the server `.env`; in Docker the voice is at `/opt/satz-tts`. |
 | The "Nghe" button never appears | No voice ticket: no tutor provider key, or the daily limit is 0 | Set the n8n pair or the Gemini key and a non-zero `SYNTAX_STACK_TUTOR_DAILY_LIMIT`. |
 
 ### Unexpected duel endings
@@ -439,10 +470,8 @@ supported today.
   behaviour (the Starlette `TestClient` warning is an early sign).
 - The Docker image installs `pytest` and `httpx` together with the runtime packages and has no health check or
   `CMD`.
-- The Docker build was not run in step 5 (no Docker executable) and `.dockerignore` and the `Dockerfile` disagree
-  (section 6). Fix and build before the first deploy.
 - `compose.yaml` and the Dockerfile use `SYNTAX_STACK_CUSTOM_DB` (the custom-sets database, whose folder also holds
   the other databases) and the volume name `custom-sets` for the data directory. Under the `satz-stack` project the volume is new and empty; nothing from the
   older site is shared.
-- Cloudflare, DNS, the reverse proxy and the n8n workflow for `satz.screepai.moe` are not set up yet.
+- The Live2D model files are not in git; copy them to the server once (section 6).
 - There is no automated check that the committed `puzzles_de.sqlite` equals a fresh generation.

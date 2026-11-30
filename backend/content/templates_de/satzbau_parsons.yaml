@@ -14,6 +14,7 @@ explanation: "Câu đúng: {answer} Có thể bắt đầu bằng chủ ngữ ho
 explanation_en: "Right sentence: {answer} It can start with the subject or the time word; the conjugated verb stays second."
 blocks:
   - tier: 1
+    grammar: v2
     count: 9
     params:
       A: [{de: heute, vi: "Hôm nay"}, {de: morgen, vi: "Ngày mai"}, {de: dann, vi: "Sau đó"}]
@@ -29,6 +30,7 @@ blocks:
     distractors:
       - {name: verb_not_second, sentence: "{A.de} {PRON[P]} {pres(V, P)} {X.r}"}
   - tier: 2
+    grammar: v2
     count: 9
     params:
       X:
@@ -48,6 +50,7 @@ blocks:
     distractors:
       - {name: particle_not_last, sentence: "{PRON[P]} {pres(V, P)} {V.particle} {X.a}"}
   - tier: 3
+    grammar: v2
     count: 9
     params:
       A: [{de: morgen, vi: "Ngày mai"}, {de: heute, vi: "Hôm nay"}]
@@ -66,6 +69,7 @@ blocks:
     distractors:
       - {name: infinitive_not_last, sentence: "{A.de} {pres(M, P)} {PRON[P]} {X.v} {X.r}"}
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -113,6 +117,7 @@ blocks:
     - name: wrong_auxiliary
       sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -162,6 +167,7 @@ blocks:
     - name: wrong_auxiliary
       sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -211,6 +217,7 @@ blocks:
     - name: wrong_auxiliary
       sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
   - tier: 1
+    grammar: weil_dass
     count: 16
     params:
       X:
@@ -269,6 +276,7 @@ blocks:
     - name: missing_comma
       sentence: '{M} {C} {X.s} {Tail}.'
   - tier: 2
+    grammar: weil_dass
     count: 12
     params:
       X:
@@ -325,6 +333,7 @@ blocks:
     - name: split_particle_in_sub
       sentence: '{M}, {C} {Pre0} {pres(V, P)} {V.particle}.'
   - tier: 2
+    grammar: weil_dass
     count: 12
     params:
       X:
@@ -380,6 +389,7 @@ blocks:
     - name: missing_comma
       sentence: '{M} {C} {X.s} {Tail}.'
   - tier: 3
+    grammar: weil_dass
     count: 16
     params:
       X:

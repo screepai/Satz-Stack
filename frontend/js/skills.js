@@ -1,18 +1,24 @@
 // Skill map ("Bản đồ kỹ năng"): 4 topics x 4 puzzle types laid out as a keyboard section.
-// Fully client-side: reads the outcomes puzzle-modal.js records in storage. No network except the optional Satz Rows stars.
+// Reads the outcomes puzzle-modal.js records in storage. Network: the optional Satz Rows stars, the grammar point list, and the puzzles of a grammar practice run.
 import * as api from './api.js';
 import * as store from './storage.js';
 import * as R from './rows-game.js';
 import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
-import { el, anim, EASE } from './ui.js';
+import { el, anim, EASE, toast, confirmDialog } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
+import { lang } from './i18n.js';
+import { runPuzzles } from './puzzle-run.js';
 
 const $ = (id) => document.getElementById(id);
-let nav = { show: () => {}, home: () => {}, practice: () => {}, play: () => {} };
+let nav = { show: () => {}, home: () => {}, practice: () => {}, play: () => {}, level: () => 'beginner' };
 let sel = null; // { topic, type }
-let view = null; // { map, levels }
+let view = null; // { map, mastered, stars }
+let sampleSkills = null; // QA demo: skills shown instead of storage
+let points = null; // GET /api/grammar-points of this visit (null until loaded, or when it failed)
+let running = false; // a grammar practice run is open
+const RUN_LENGTH = 5;
 let token = 0;
 
 const LEVEL_WORD = ['chưa có dữ liệu', 'đang học', 'khá tốt', 'thành thạo'];
@@ -144,29 +150,94 @@ function renderDetail() {
     el('div', { class: 'sk-card-act' }, practice)));
 }
 
-function renderSummary(mastered, stars) {
+function renderSummary() {
+  const { mastered, stars } = view;
   const p = $('sk-summary');
   p.replaceChildren(el('span', { class: 'stat' }, icon('check', { size: 14 }), el('b', { text: `${mastered}/16` }), ' kỹ năng thành thạo'));
   if (stars) p.append(el('span', { class: 'stat' }, icon('star', { size: 14, fill: true }), el('b', { text: `${stars.stars}/${stars.max}` }), ' sao Satz Rows'));
 }
 
-/** opts.sample: skills object shown instead of storage (QA demo; nothing is saved). */
-export function openSkills({ sample = null } = {}) {
-  const mine = ++token;
-  nav.show('screen-skills');
-  showStrip(true, { back: nav.home, backLabel: 'Về màn hình chính' });
-  setMode('BẢN ĐỒ KỸ NĂNG');
-  setStreak(null);
-  const map = aggregate(sample || store.loadSkills());
-  view = { map };
+// ---- grammar points: one row per point with puzzles, grouped by topic colour ----
+const gLabel = (p) => (lang() === 'en' ? p.en : p.vi) || p.vi || p.en || p.key;
+
+/** What a row shows, from the last 10 outcomes stored for the point. mastery uses the same rule as the grid (masteryOf). */
+function grammarStats(rec) {
+  const recent = Array.isArray(rec?.recent) ? rec.recent.slice(-10).map(Boolean) : [];
+  const right = recent.filter(Boolean).length;
+  return { n: recent.length, right, level: masteryOf({ attempts: recent.length, recent }) };
+}
+
+function grammarRow(p, rec) {
+  const st = grammarStats(rec);
+  const label = gLabel(p);
+  const pips = el('span', { class: 'sk-pips l' + st.level, role: 'img', 'aria-label': 'Mức: ' + LEVEL_WORD[st.level] }, el('i'), el('i'), el('i'));
+  const go = el('button', { class: 'btn sk-gp-go', type: 'button', 'aria-label': 'Luyện: ' + label, text: 'Luyện' });
+  go.disabled = running;
+  go.addEventListener('click', () => practiceGrammar(p));
+  return el('li', { class: 'sk-gp-row', dataset: { gp: p.key } },
+    el('span', { class: 'sk-gp-name', text: label }),
+    el('span', { class: 'sk-gp-acc' + (st.n ? '' : ' none'), 'aria-label': st.n ? `${st.right} đúng trong ${st.n} lần gần nhất` : null, text: st.n ? `${st.right}/${st.n}` : 'Chưa luyện' }),
+    el('span', { class: 'sk-gp-lv' }, pips, st.level ? el('span', { class: 'sk-state l' + st.level, text: LEVEL_WORD[st.level] }) : null),
+    go);
+}
+
+function renderGrammar() {
+  const sec = $('sk-grammar');
+  const list = (points || []).filter((p) => p && p.count > 0 && TOPICS.includes(p.topic));
+  sec.hidden = !list.length;
+  if (!list.length) return;
+  const rec = store.loadGrammar();
+  $('sk-grammar-list').replaceChildren(...TOPICS.filter((t) => list.some((p) => p.topic === t)).map((t) =>
+    el('section', { class: 'sk-gp t-' + t, 'aria-label': TOPIC_NAMES[t] },
+      el('div', { class: 'sk-gp-head' }, el('span', { class: 'chip', text: TOPIC_NAMES[t] })),
+      el('ul', { class: 'sk-gp-list' }, ...list.filter((p) => p.topic === t).map((p) => grammarRow(p, rec[p.key]))))));
+}
+
+const rowGo = (key) => $('sk-grammar-list').querySelector(`[data-gp="${key}"] .sk-gp-go`);
+
+/** A short practice run (5 puzzles, no penalties) on one grammar point, then a summary like the review session's. */
+async function practiceGrammar(p) {
+  if (running) return;
+  running = true;
+  renderGrammar();
+  const label = gLabel(p);
+  const seen = [];
+  let res = { asked: 0, right: 0 };
+  try {
+    res = await runPuzzles(Array.from({ length: RUN_LENGTH }, (_, i) => i), {
+      load: async () => {
+        const puzzle = await api.nextPuzzle({ kind: 'rescue', grammar: p.key, level: nav.level(), exclude_ids: seen.slice(-500) });
+        seen.push(puzzle.id);
+        return { puzzle };
+      },
+      onLoadError: (e) => { toast('Không tải được câu luyện: ' + e.message); return true; },
+      open: (v, _step, i) => ({ puzzle: v.puzzle, topic: v.puzzle.topic || p.topic, title: label, tag: `Câu ${i + 1}/${RUN_LENGTH}`, closeLabel: 'Dừng luyện' }),
+    });
+  } finally {
+    running = false;
+  }
+  if ($('screen-skills').hidden) return;
+  paint({ pop: true });
+  rowGo(p.key)?.focus({ preventScroll: true });
+  if (!res.asked) return;
+  await confirmDialog({
+    title: `Xong! ${res.right}/${res.asked} đúng`,
+    text: res.right === res.asked ? 'Bạn làm đúng hết. Cứ giữ nhịp này nhé.' : 'Luyện thêm một lượt để chắc hơn.',
+    buttons: [{ label: 'Xong', value: 'ok' }],
+  });
+  rowGo(p.key)?.focus({ preventScroll: true });
+}
+
+/** Draws the grid, summary, detail card and grammar rows from storage. pop: light up keys whose mastery rose (otherwise only on the first paint of a visit). */
+function paint({ pop = false } = {}) {
+  const map = aggregate(sampleSkills || store.loadSkills());
   const all = Object.values(map);
-  const mastered = all.filter((m) => m.level === 3).length;
-  const seen = sample ? {} : store.loadSkillsSeen();
+  view = { map, mastered: all.filter((m) => m.level === 3).length, stars: view?.stars || null };
+  const seen = sampleSkills ? {} : store.loadSkillsSeen();
   const levels = Object.fromEntries(all.map((m) => [`${m.topic}:${m.type}`, m.level]));
-  sel = null;
 
   $('sk-case').replaceChildren(buildCase(map));
-  renderSummary(mastered, null);
+  renderSummary();
   const empty = !all.some((m) => m.attempts);
   const slot = $('sk-empty');
   slot.hidden = !empty;
@@ -177,9 +248,9 @@ export function openSkills({ sample = null } = {}) {
     slot.replaceChildren(el('p', { class: 'sk-empty-t', text: 'Chưa có dữ liệu. Mỗi câu đố bạn giải trong Wort Rescue sẽ bật sáng một phím trên bản đồ này.' }), cta);
   }
   renderDetail();
-  $('sk-title').focus({ preventScroll: true });
+  renderGrammar();
 
-  // Keys whose mastery rose since the last visit pop once (anim() already drops the transform under reduced motion).
+  // Keys whose mastery rose since the last view pop once (anim() already drops the transform under reduced motion).
   for (const b of document.querySelectorAll('#sk-case .skill')) {
     if ((levels[b.dataset.key] || 0) > (seen[b.dataset.key] || 0)) {
       anim(b, [
@@ -189,11 +260,32 @@ export function openSkills({ sample = null } = {}) {
       ], { duration: 460, easing: EASE.out });
     }
   }
-  if (!sample) store.saveSkillsSeen(levels);
+  if (!sampleSkills) store.saveSkillsSeen(levels);
+}
 
-  // Satz Rows stars: never block the screen on the network.
+/** opts.sample: skills object shown instead of storage (QA demo; nothing is saved). */
+export function openSkills({ sample = null } = {}) {
+  const mine = ++token;
+  nav.show('screen-skills');
+  showStrip(true, { back: nav.home, backLabel: 'Về màn hình chính' });
+  setMode('BẢN ĐỒ KỸ NĂNG');
+  setStreak(null);
+  sampleSkills = sample;
+  sel = null;
+  view = null;
+  points = null;
+  paint();
+  $('sk-title').focus({ preventScroll: true });
+
+  // Satz Rows stars and the grammar point list: never block the screen on the network.
   api.rowsLevels().then((lv) => {
     if (mine !== token || $('screen-skills').hidden) return;
-    renderSummary(mastered, R.totals(lv, store.loadRowsProgress()));
+    view.stars = R.totals(lv, store.loadRowsProgress());
+    renderSummary();
+  }).catch(() => {});
+  api.grammarPoints().then((list) => {
+    if (mine !== token || $('screen-skills').hidden || !Array.isArray(list)) return;
+    points = list;
+    renderGrammar();
   }).catch(() => {});
 }

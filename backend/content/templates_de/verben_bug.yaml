@@ -14,6 +14,7 @@ explanation: "Đúng phải là {answer}."
 explanation_en: "It should be {answer}."
 blocks:
   - tier: 1
+    grammar: konjugation
     count: 10
     params:
       X: [{v: trinken, m: Kaffee}, {v: trinken, m: Tee}, {v: trinken, m: Wasser}, {v: kaufen, m: Brot}, {v: essen, m: Brot}, {v: trinken, m: Milch}]
@@ -34,6 +35,7 @@ blocks:
     distractors:
       - {name: infinitive_conjugated, rep: "{V.lemma}"}
   - tier: 2
+    grammar: verb_praeposition
     count: 10
     params:
       X:
@@ -62,6 +64,7 @@ blocks:
     distractors:
       - {name: wrong_prep, rep: "über"}
   - tier: 3
+    grammar: modalverben
     count: 10
     params:
       X: [{v: trinken, o: Kaffee}, {v: trinken, o: Tee}, {v: trinken, o: Wasser}, {v: kaufen, o: Brot}, {v: kaufen, o: Milch}, {v: essen, o: Brot}]
@@ -81,6 +84,7 @@ blocks:
     distractors:
       - {name: wrong_person, rep: "{pres(V, 2)}"}
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -128,6 +132,7 @@ blocks:
     - name: participle_form
       rep: '{V.lemma}'
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -177,6 +182,7 @@ blocks:
     - name: participle_form
       rep: '{H} {R} {V.lemma}'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -226,6 +232,7 @@ blocks:
     - name: participle_form
       rep: '{V.lemma}'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -277,6 +284,7 @@ blocks:
     - name: participle_form
       rep: '{H} {R} {V.lemma}'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -326,6 +334,7 @@ blocks:
     - name: participle_form
       rep: '{V.lemma}'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:

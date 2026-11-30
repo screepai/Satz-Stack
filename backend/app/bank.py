@@ -8,6 +8,7 @@ import sqlite3
 from pathlib import Path
 from typing import Optional
 
+from .grammar import POINTS, KEYS
 from . import i18n
 from .i18n import tr
 from .checker import gender_marks, check_sentence, sentence_text, sentence_tokens, tutor_evidence
@@ -118,7 +119,7 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
         "tier": row["tier"], "prompt": i18n.pick(row, "prompt", lang), "code": row["code"],
         "expected_output": None,  # retained public response field
         "lines": None, "options": None,
-        "lang": "de",
+        "lang": "de", "grammar": row.get("grammar"),
     }
     if "sentence" in row:
         out["sentence"] = row["sentence"]
@@ -138,10 +139,14 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
 
 def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level: str,
                   template_id: Optional[str], exclude_ids: list[str],
-                  exclude_templates: list[str], rng: Optional[random.Random] = None) -> dict:
+                  exclude_templates: list[str], rng: Optional[random.Random] = None, grammar: Optional[str] = None) -> dict:
     """Pick one puzzle. With ``rng`` (ranked runs and races) the pick is reproducible: the candidates are
     put in a fixed order and every random choice comes from ``rng`` instead of the global generator."""
+    if grammar is not None and grammar not in KEYS:
+        raise Malformed("Unknown grammar point.")
     rand = rng if rng is not None else random
+    if grammar and topic is None:
+        topic = next(p["topic"] for p in POINTS if p["key"] == grammar)
     excl_ids = set(exclude_ids or [])
     excl_tpl = set(exclude_templates or [])
     con = _connect()
@@ -159,6 +164,11 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
             if not rows:
                 raise NotFound(tr(f"Không tìm thấy mẫu câu đố '{template_id}'.",
                                   f"Puzzle template '{template_id}' was not found."))
+            if grammar:
+                allowed = {r[0] for r in con.execute("SELECT id FROM puzzles WHERE grammar = ?", (grammar,))}
+                rows = [r for r in rows if r["id"] in allowed]
+                if not rows and kind != "debug":
+                    rows = con.execute("SELECT id, template_id, type FROM puzzles WHERE topic = ? AND grammar = ? AND debug_only = 0", (topic, grammar)).fetchall()
             rows = [r for r in rows if r["id"] not in excl_ids]
             if rng is not None:
                 rows.sort(key=lambda r: r["id"])
@@ -175,6 +185,11 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
             rows = con.execute(
                 "SELECT id, template_id, type FROM puzzles WHERE topic = ? AND tier = ? AND debug_only = 0",
                 (topic, tier)).fetchall()
+            if grammar:
+                allowed = {r[0] for r in con.execute("SELECT id FROM puzzles WHERE grammar = ?", (grammar,))}
+                rows = [r for r in rows if r["id"] in allowed]
+                if not rows and kind != "debug":
+                    rows = con.execute("SELECT id, template_id, type FROM puzzles WHERE topic = ? AND grammar = ? AND debug_only = 0", (topic, grammar)).fetchall()
             rows = [r for r in rows if r["id"] not in excl_ids]
             if rng is not None:
                 rows.sort(key=lambda r: r["id"])
@@ -230,7 +245,7 @@ def attempt_context(row: dict, result: dict, *, option_id: Optional[str] = None,
     """Tutor evidence for an already checked attempt, limited to the revealed answer."""
     sentence = german_answer_sentence(row, option_id=option_id, order=order)
     evidence = german_context(row, sentence, reveal=result["solution_code"] is not None)
-    return {**evidence, "prompt": i18n.pick(row, "prompt"), "type": row["type"],
+    return {**evidence, "grammar": row.get("grammar"), "prompt": i18n.pick(row, "prompt"), "type": row["type"],
             "choice": sentence, "diagnosis": result["message"], "correct": result["correct"],
             "reference": result["explanation"], "solution": result["solution_code"],
             "actual_output": None, "expected_output": None}
@@ -310,3 +325,12 @@ def _check_german(row, option_id, order, reveal, lang):
     if result["solution_code"] is not None:
         result["gender_marks"] = gender_marks(result["solution_code"], data["goal"])
     return result
+
+
+def grammar_points():
+    con = _connect()
+    try:
+        counts = dict(con.execute("SELECT grammar, COUNT(*) FROM puzzles WHERE debug_only = 0 GROUP BY grammar"))
+        return [dict(p, count=counts.get(p["key"], 0)) for p in POINTS]
+    finally:
+        con.close()

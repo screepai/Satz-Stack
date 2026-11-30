@@ -135,10 +135,10 @@
         <div class="setup-group">
           <span class="setup-l">Cấp độ</span>
           <div class="keyrow">
-            <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="beginner" checked><span class="cap-top"><span class="kb-label">Beginner</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="intermediate"><span class="cap-top"><span class="kb-label">Intermediate</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="advanced"><span class="cap-top"><span class="kb-label">Advanced</span></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="beginner" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="intermediate"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
           </div>
+          <p class="setup-note" id="level-note" aria-live="polite"></p>
         </div>
         <div class="setup-group">
           <span class="setup-l">Chế độ Wort Rescue</span>
@@ -154,10 +154,12 @@
       <nav class="hub" aria-label="Các chức năng khác">
         <div class="hub-col">
           <h2 class="hub-h">Học</h2>
+          <button id="btn-review" class="btn review-btn" type="button" hidden></button>
           <button id="btn-practice-tray" class="btn" type="button">Luyện theo lỗi</button>
           <button id="btn-skills" class="btn" type="button">Bản đồ kỹ năng</button>
           <button id="btn-drill" class="btn" type="button">Luyện der/die/das</button>
           <button id="btn-misaki" class="btn" type="button">Trò chuyện với Misaki</button>
+          <button id="btn-sync" class="btn" type="button">Đồng bộ thiết bị</button>
         </div>
         <div class="hub-col">
           <h2 class="hub-h">Thi đấu</h2>
@@ -202,6 +204,11 @@
       <div class="board-case sk-case" id="sk-case"></div>
       <div id="sk-empty" class="sk-empty" hidden></div>
       <div id="sk-detail" class="sk-detail" aria-live="polite"></div>
+      <section id="sk-grammar" class="sk-grammar" aria-labelledby="sk-grammar-h" hidden>
+        <h2 id="sk-grammar-h" class="sk-grammar-h">Điểm ngữ pháp</h2>
+        <p class="cm">Mỗi điểm cho biết 10 lần làm gần nhất. Bấm Luyện để làm 5 câu về điểm đó.</p>
+        <div id="sk-grammar-list" class="sk-grammar-list"></div>
+      </section>
     </div>
   </section>
 
@@ -213,6 +220,17 @@
         <p id="dr-sub" class="rs-sub"></p>
       </div>
       <div id="dr-body" class="dr-body"></div>
+    </div>
+  </section>
+
+  <!-- DEVICE SYNC: a code that carries progress between devices (js/sync-ui.js) -->
+  <section id="screen-sync" class="screen sync" hidden>
+    <div class="sy-wrap">
+      <div class="sy-head">
+        <h1 id="sy-title" class="rs-title" tabindex="-1">Đồng bộ thiết bị</h1>
+        <p class="rs-sub">Mang tiến độ học sang điện thoại hay máy tính khác bằng một mã. Không cần tài khoản.</p>
+      </div>
+      <div id="sy-body" class="sy-body"></div>
     </div>
   </section>
 
@@ -264,9 +282,8 @@
       <div id="room-level-group" class="setup-group">
         <span class="setup-l" id="room-level-l">Cấp độ</span>
         <div class="keyrow" role="radiogroup" aria-labelledby="room-level-l">
-          <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Beginner</span></span></label>
-          <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="intermediate"><span class="cap-top"><span class="kb-label">Intermediate</span></span></label>
-          <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="advanced"><span class="cap-top"><span class="kb-label">Advanced</span></span></label>
+          <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
+          <label class="key keyopt"><input class="sr-only" type="radio" name="room-level" value="intermediate"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
         </div>
       </div>
       <div id="room-set-group" class="setup-group" hidden>
@@ -306,6 +323,11 @@
         <p class="tp-scan">Quét mã QR hoặc mở liên kết</p>
         <p id="tp-url" class="tp-url"></p>
         <p id="tp-count" class="tp-count" aria-live="polite"></p>
+        <div class="tp-export" role="group" aria-labelledby="tp-export-h">
+          <span id="tp-export-h" class="panel-h">Xuất dữ liệu lớp</span>
+          <button id="tp-csv-students" class="btn" type="button" data-which="students"></button>
+          <button id="tp-csv-answers" class="btn" type="button" data-which="answers"></button>
+        </div>
         <div class="tp-ctl">
           <button id="tp-fs" class="btn" type="button">Toàn màn hình</button>
           <button id="tp-close" class="btn" type="button">Đóng phòng</button>
@@ -380,9 +402,8 @@
         <div class="setup-group">
           <span class="setup-l" id="lb-level-l">Cấp độ</span>
           <div class="keyrow" role="radiogroup" aria-labelledby="lb-level-l">
-            <label class="key keyopt"><input class="sr-only" type="radio" name="lb-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Beginner</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="lb-level" value="intermediate"><span class="cap-top"><span class="kb-label">Intermediate</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="lb-level" value="advanced"><span class="cap-top"><span class="kb-label">Advanced</span></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="lb-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="lb-level" value="intermediate"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
           </div>
         </div>
       </div>
@@ -405,9 +426,8 @@
       <div class="setup-group">
         <span class="setup-l" id="race-level-l">Cấp độ</span>
         <div class="keyrow" role="radiogroup" aria-labelledby="race-level-l">
-          <label class="key keyopt"><input class="sr-only" type="radio" name="race-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Beginner</span></span></label>
-          <label class="key keyopt"><input class="sr-only" type="radio" name="race-level" value="intermediate"><span class="cap-top"><span class="kb-label">Intermediate</span></span></label>
-          <label class="key keyopt"><input class="sr-only" type="radio" name="race-level" value="advanced"><span class="cap-top"><span class="kb-label">Advanced</span></span></label>
+          <label class="key keyopt"><input class="sr-only" type="radio" name="race-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
+          <label class="key keyopt"><input class="sr-only" type="radio" name="race-level" value="intermediate"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
         </div>
         <p class="setup-note">Không tính vào bảng xếp hạng.</p>
       </div>
@@ -466,9 +486,8 @@
         <div class="setup-group">
           <span class="setup-l" id="pv-level-l">Cấp độ</span>
           <div class="keyrow" role="radiogroup" aria-labelledby="pv-level-l">
-            <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Beginner</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="intermediate"><span class="cap-top"><span class="kb-label">Intermediate</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="advanced"><span class="cap-top"><span class="kb-label">Advanced</span></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="beginner" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="intermediate"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
           </div>
         </div>
         <ol id="pv-options" class="practice-list pv-options"></ol>

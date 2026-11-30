@@ -36,7 +36,13 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang`; a 15 s deadline, 45 s for tutor calls; `?mock=1` routes to the mocks. | no | yes |
 | `mock-api.js`, `mock-rows.js`, `mock-pvp.js`, `mock-rooms.js`, `mock-ranked.js` | In-browser stand-ins for the API. Used only with `?mock=1`. | no | no |
 | `storage.js` | `localStorage` wrappers (all in try/catch). | no | no |
-| `skills.js` | The skill map: 4 topics x 4 puzzle types, read from what `puzzle-modal.js` recorded. | yes | optional `api.js` |
+| `skills.js` | The skill map: 4 topics x 4 puzzle types, read from what `puzzle-modal.js` recorded; below it the **"Điểm ngữ pháp"** section: one row per grammar point (from `GET /api/grammar-points`, points with puzzles only) with the right answers of the last 10 and a "Luyện" button that runs 5 puzzles with the `grammar` filter. | yes | `api.js` |
+| `puzzle-run.js` | `runPuzzles()`: runs a short sequence of puzzles in the standalone puzzle panel without penalties and counts right answers. Shared by the review session and the grammar practice run. | yes | via `puzzle-modal.js` |
+| `drill.js` | The der/die/das drill (`screen-drill`): a 60-second round, 3 answer keys (keys 1/2/3 or D/I/A), streak bonus, a summary of missed nouns. Nouns come in batches of 20 from `GET /api/drill/articles`. Practice only: nothing is posted. | yes | `api.js` |
+| `reviews.js` | Spaced review of mistakes ("Ôn tập"): the schedule and its storage (`syntaxstack.reviews`). A wrong answer in Wort Rescue or practice schedules the puzzle for tomorrow; each correct review moves it to 3, 7 and then 14 days, after which it is retired; a wrong review sends it back to tomorrow. At most 200 items, 10 reviews per day, a bank puzzle only (never a custom `c-` one, a mock, or a competition). Retired ids stay as tombstones for 60 days so a sync cannot bring them back. | no | no |
+| `review-session.js` | The "N câu cần ôn hôm nay" badge on the home screen and the session: due items oldest first, one sibling variant of the same template each (`POST /api/puzzle/next` with `template_id`, else `GET .../rematch`), a summary card with the next review date. Misaki shows a local once-a-day nudge. | yes | `api.js` |
+| `sync.js`, `sync-ui.js`, `mock-sync.js` | Sync codes ("Đồng bộ thiết bị"). `sync.js` is pure (runs under Node): the allowlist of storage keys, the merge rules, the code format. `sync-ui.js` is the screen and the automatic sync (a pull and merge at start, a push 5 s after a change and when the tab is hidden). | yes (`sync-ui.js`) | `api.js` |
+| `speech.js` | Listening practice audio: plays the server's `speech_audio` clip ("Chậm" = 0.75 speed, pitch kept) and falls back to the browser's German `speechSynthesis` voice when there is no clip or it fails. | no | no (the clip is a same-origin request) |
 | `custom.js` | "Tạo câu đố từ câu" (`screen-custom`): the form for 1 to 5 sentences (`Ctrl+Enter` creates, example chips), the result list (up to four puzzles per sentence, then the Satz Rows scene), the share link (`?set=<id>`) and the shared view. A puzzle opens in the standalone puzzle panel (3 tries, no penalties, nothing recorded, tag TỰ TẠO); "Chơi lần lượt" plays the unsolved cards in order. | yes | via `api.js` |
 | `theme-init.js`, `theme.js` | The light \| dark theme. `theme-init.js` is a classic script in `<head>` that sets `html[data-theme]` before first paint from `localStorage` `satz-theme`, else the system preference (and follows system changes until a choice is saved), and updates the two `theme-color` metas. `theme.js` wires the two-key switch beside VI \| EN on the start screen. | yes | no |
 | `misaki-chat.js` | "Chat with Misaki": history (module + `sessionStorage`), composer, quick replies, her one action keycap, hide/show of the stage. See [misaki-chat.md](misaki-chat.md). | yes | via `api.js` |
@@ -78,6 +84,13 @@ API calls made by `api.js` for the two games:
 | `rowsReview` | `POST .../hint?level=1` with `review: true` and the earlier failed board |
 | `createCustomSet`, `getCustomSet` | `POST /api/custom/sets` (30 s deadline; a 422 or 429 `detail` is shown under the form), `GET /api/custom/sets/{id}?level=` |
 | `misakiChat`, `misakiVoice` | `POST /api/misaki/chat`, `POST /api/misaki/voice` |
+| `misakiPuzzle` | `POST /api/misaki/puzzle` (longer deadline; 429 means rate limited) |
+| `grammarPoints` | `GET /api/grammar-points` |
+| `articleDrill` | `GET /api/drill/articles?level=&n=` (8 s deadline) |
+| `createRoom`, `roomExport` | `POST /api/rooms` (with `set_id` for a custom-set room); `GET /api/rooms/{code}/export/{students,answers}.csv` with the teacher key in `X-Teacher-Key`, never in the URL |
+| `syncCreate`, `syncGet`, `syncPut`, `syncDelete` | `POST /api/sync`, `GET`, `PUT` and `DELETE /api/sync/{code}`; a 409 body carries the server copy |
+
+`nextPuzzle` also passes `grammar` and `listen`. `listen` is dropped when a ranked run, race, duel or classroom is on.
 
 Errors: a non-2xx response throws `Error(detail)` using the server's `detail` string. A request that passes
 its deadline throws "Máy chủ phản hồi quá lâu. Thử lại sau." There is no retry.
@@ -121,8 +134,9 @@ flowchart LR
   PR --> Start
 ```
 
-Level (`beginner`, `intermediate`, `advanced`) and mode (`rescue`, `practice`, `ranked`) are radio keys on the
-start screen, saved in `localStorage`. They affect Wort Rescue only. Satz Rows ignores them.
+Level and mode (`rescue`, `practice`, `ranked`) are radio keys on the start screen, saved in `localStorage`. The level
+has two choices, **Dễ** (`beginner`: 3 options, first hint free) and **Chuẩn** (`intermediate`: 4 options, no free
+hint). A stored `advanced` (old runs, rooms, races, preferences) reads as Chuẩn (`rank-ui.js: normLevel`). They affect Wort Rescue only. Satz Rows ignores them.
 
 ## 3. Wort Rescue state machine (`game.js`)
 
@@ -467,6 +481,11 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 | `syntaxstack.rescue.prefs` | JSON `{"mode":"rescue\|practice","level":"beginner\|intermediate\|advanced"}` | start screen radio keys |
 | `syntaxstack.rows.progress` | JSON `{ "d1": {"stars": 3, "score": 400}, ... }`, best values | `recordRowsResult` on a normal pass |
 | `syntaxstack.skills`, `syntaxstack.skills.seen` | per-template outcomes for the skill map; which scenes the map has shown | `recordSkill` in `puzzle-modal.js` |
+| `syntaxstack.grammar` | JSON `{ "v": 1, "points": { "<key>": { "recent": [1, 0, ...], "updatedAt": ms } } }`: the last 10 outcomes per grammar point | `recordGrammar` in `puzzle-modal.js` (not for custom puzzles) |
+| `syntaxstack.reviews` | JSON `{ v: 1, items: { "<puzzleId>": { topic, templateId, tier, step, due, added, lastSeen } }, retired: { "<puzzleId>": "YYYY-MM-DD" }, day: { date, done }, misakiDay }`; dates are local `YYYY-MM-DD` | `reviews.js` |
+| `syntaxstack.practice.listen` | `1` when the practice "Nghe" switch is on | `speech.js` via `storage.js` |
+| `syntaxstack.sync` | JSON `{ code, version, at }`: the code this device is linked to (never part of what is synced) | `sync-ui.js` |
+| `syntaxstack.sound` | `off` when muted | `sound.js` |
 | `syntaxstack.misaki.body` | `chibi` (default) or `normal`: which body her model shows | `misaki-stage.js` |
 | `syntaxstack.misaki.stage` | `hidden` or `shown` (default): the stage panel of the Misaki chat | `misaki-chat.js` |
 | `syntaxstack.misaki.language` | `vi`, `en`, or `ja` for Misaki's voice. Defaults to the game language until a choice is saved. | `misaki-chat.js` via `storage.js` |
@@ -477,8 +496,15 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 holds the Misaki chat history (last 60 messages) for the tab.
 
 The mistake history includes the player's board (`rows`) so "Sửa lỗi trên bàn" can restore it. Nothing in storage
-is ever sent to the server, except the topic labels derived from it (`weak_topics`) and the list of finished
-scenes (`rows_completed`), which Misaki's chat sends as hints.
+is sent to the server, except the topic labels derived from it (`weak_topics`), the list of finished scenes
+(`rows_completed`), the ids of recent mistakes (`from_puzzles`, only when the learner asks Misaki for a set from
+their mistakes), and, once a sync code is linked, the allowlisted keys below as one opaque object. The sync
+allowlist (`sync.js`) is: `skills`, `skills.seen`, `grammar`, `reviews`, `practice.mistakes`, `rows.progress`,
+`rescue.highscore`, `pvp.rating`, `rescue.prefs`, `practice.listen`, `sound` and `satz-theme`. Device ids,
+nicknames, tokens, tickets, room and run state, the Misaki chat and the sync link itself are never in it.
+Merge rules: newer entry per skill and per grammar point, the better stars and score per scene, the union of the
+mistake history (last 40), the larger high score, for reviews the entry seen later (a tombstone wins unless the
+item was missed again after it), and the local value for plain settings.
 
 ## The practice screen
 
@@ -509,8 +535,7 @@ From the home screen, while focus is outside an input:
 | `Ctrl+Alt+4` | Misaki's ordinary 1v1 menu, level 1 selected and training enabled; the presenter still starts the match. |
 
 Shortcuts ignore held-key repeats, composition and editable fields, and only work from home, so they cannot
-abandon a live match or reset work already on screen. The finals material under `docs/presentation-*.md` was
-written for the Python version and is kept as history; its Python demo steps no longer match the game.
+abandon a live match or reset work already on screen.
 
 ## 14. Mock mode and demo hooks
 
@@ -550,6 +575,8 @@ mode is for UI work only, never for judging correctness. Coverage:
 | `demo=skills` | the skill map with sample data (shown only, never saved) |
 | `set=<id>` | open the shared view of a custom puzzle set (with `mock=1`, ids `mock0001` and `demo` exist) |
 | `demo=custom` | opens the "Tạo câu đố từ câu" screen |
+| `demo=drill` | opens the der/die/das drill |
+| `reviews=demo` (with `mock=1`) | seeds a few due reviews so the "Ôn tập" badge shows |
 | `demo=misaki` | opens the Chat with Misaki screen (`?mock=1` answers with canned keyword rules) |
 | `demo=judge` | legacy alias for the ordinary practice screen |
 | `demo=rows-select` | scene select with `d1` (2 stars) saved |
@@ -578,7 +605,7 @@ keys afterwards.
 
 ## SEO and sharing
 
-Planned production domain: `https://satz.screepai.moe` (no trailing slash in the base; root URLs end with `/`).
+Production domain: `https://satz.screepai.moe` (no trailing slash in the base; root URLs end with `/`).
 It is used only where an absolute URL is required. To change it run
 `python tools/social/set-site-url.py https://new-domain` (stdlib, idempotent, reads the old domain from the
 canonical link). Places it appears:

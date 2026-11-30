@@ -11,7 +11,7 @@ import { showStrip, setMode, setStreak } from './strip.js';
 import { copyLink } from './race.js';
 import { setUrl } from './rooms.js';
 import { TOPICS } from './pieces.js';
-import { LEVEL_NAME, fmtTime } from './rank-ui.js';
+import { LEVEL_NAME, normLevel, fmtTime } from './rank-ui.js';
 import { LADDER, misakiTitle, misakiAvatar } from './misaki.js';
 
 const $ = (id) => document.getElementById(id);
@@ -161,7 +161,7 @@ export function openPvp() {
   showStrip(true, { back: backFromPvp, backLabel: 'Quay lại' });
   setMode('ĐỐI KHÁNG');
   setStreak(null);
-  const r = document.querySelector(`input[name=pv-level][value=${nav.level()}]`);
+  const r = document.querySelector(`input[name=pv-level][value=${normLevel(nav.level())}]`);
   if (r) r.checked = true;
   $('pv-title').textContent = 'Đối kháng 1v1';
   showErr('');

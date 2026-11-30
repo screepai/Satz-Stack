@@ -110,6 +110,9 @@ run, 410 run older than 3 hours, 413 body over 192 KB (the one endpoint with a b
 
 `GET /api/leaderboard?level=beginner|intermediate|advanced&period=day|week|all&device_id=<optional>`
 → `{level, period, entries: [{rank, nickname, score, locks, at}], you: {rank, score} | null}`.
+The game has two levels, Dễ (`beginner`) and Chuẩn (`intermediate`). The server still accepts `advanced`, and
+the Chuẩn board merges `intermediate` and `advanced` runs (`ranked._board_levels`), so asking for either returns
+the same board; the browser sends `advanced` as `intermediate`.
 Top 50, verified **ranked** runs with a score above 0, best run per device per period (ties: earlier run
 first). `at` is the finish time in Unix seconds; `you` is that device's own best run in the period and its
 rank even outside the top 50 (`null` without a valid `device_id` or without a run in the period).

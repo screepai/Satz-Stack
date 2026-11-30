@@ -1,9 +1,13 @@
 # Step 4: German Misaki
 
+Historical record of step 4 of the German migration. Nothing in it describes Python content: the Python content, custom
+puzzle generation and tutor prompts were removed in step 5 (the current German versions are in
+[misaki-chat.md](misaki-chat.md) and [api-contract.md](api-contract.md)).
+
 Misaki explains German for Vietnamese A1–A2 learners in the requested UI language (`vi` or `en`),
 preserving German examples. Checker verdicts remain authoritative. German chat offers bank practice
-and scenes d1–d5; Python custom puzzle generation and Python tutor prompts remain available for
-Python content. Crisis handling, privacy restrictions and untrusted-message handling are preserved.
+and scenes d1–d5. (When this report was written, the Python custom puzzle generation and tutor prompts were still
+in the code; step 5 removed them.) Crisis handling, privacy restrictions and untrusted-message handling are preserved.
 
 ## Frontend handoff
 

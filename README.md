@@ -2,29 +2,39 @@
 
 Satz Stack is a browser game that teaches German to Vietnamese learners at CEFR A1 to A2. It is the German
 fork of Syntax Stack, a Python-learning game by team Le Rouge at BTEC FPT; the Python content was removed.
-Planned address: **https://satz.screepai.moe** (the server is not set up yet).
+Play it at **https://satz.screepai.moe**.
 
 - **Wort Rescue**: an 8x8 block puzzle. Every full row or column locks until the player solves a short German
   puzzle (fill the gap, pick the right sentence, put the words in order, fix the mistake) on one of four topics:
   Mạo từ (articles), Cách & giới từ (cases and prepositions), Động từ (verbs) and Trật tự câu (word order).
-  One wrong answer leaves an error row of ✕ tiles; the second ends the run with a study plan.
+  One wrong answer leaves an error row of ✕ tiles; the second ends the run with a study plan. The bank covers
+  14 **grammar points**, including personal pronouns by case, the Perfekt and weil/dass clauses. The level switch
+  has two choices: **Dễ** (3 answer options, first hint free) and **Chuẩn** (4 options).
 - **Satz Rows**: each board row is one German sentence. The verb is given; the learner adds the preposition,
   article and noun. Five scenes (at the bus stop, where are you, where to, birthday presents, the weekend).
   A row only clears when the grammar checker accepts the sentence.
 - **Misaki**: the Live2D German tutor. She explains what the checker found, suggests what to play, chats about
-  German, and reads correct sentences aloud with a German voice (the "Nghe" button). She is advisory only.
+  German, writes **custom puzzle sets** on request (or from your recent mistakes; the checker verifies every
+  sentence), and reads correct sentences aloud with a German voice (the "Nghe" button). She is advisory only.
   Her voice for explanations can be Vietnamese, English or Japanese, separate from the **VI | EN** text setting.
 - **Play together**: real-time 1v1 duels (against a friend or Misaki, who has four levels and a training mode),
   a ranked leaderboard and friend races whose scores the server verifies by replaying the moves, and a **live
-  classroom** where a teacher opens a room, students join by QR code, and checked answers update the class
-  dashboard.
+  classroom** where a teacher opens a room (for a level, or for a custom set), students join by QR code, checked
+  answers update the class dashboard, and the teacher can download the class as CSV files.
 - **Make puzzles from a sentence**: paste one to five German sentences (the "Tạo câu đố từ câu" button in the
   teacher column, `Ctrl+Alt+2`). The checker verifies the sentences and every wrong option, and the game builds
   up to four puzzles per sentence plus a Satz Rows scene with one row per sentence. A `?set=` link shares the set
   for 30 days. No AI and no code execution are involved.
-- **More**: a skill map, practice by your own mistakes, generated friendly nicknames, a **VI | EN** language
-  switch (Vietnamese by default; `?lang=en` also works) and a light | dark theme switch beside it (it follows
-  the system until you choose).
+- **Practice tools**: a **der/die/das drill** (60 seconds, practice only); **Ôn tập**, a spaced review that brings
+  mistakes back after 1, 3, 7 and 14 days (at most 10 a day); a **skill map** with an "Điểm ngữ pháp" section where
+  each grammar point has a "Luyện" run of 5 puzzles; and **listening** practice, where a word-order puzzle can be
+  heard first, read by a German server voice (Piper, Thorsten) or, failing that, by the browser.
+- **Sync codes**: no accounts. A code like `01AB-CDEF-GHJK` carries your progress between devices ("Đồng bộ
+  thiết bị"); the server stores only a hash of the code, plus your progress data until the code has been
+  unused for 180 days.
+- **More**: practice by your own mistakes, generated friendly nicknames, a **VI | EN** language switch
+  (Vietnamese by default; `?lang=en` also works) and a light | dark theme switch beside it (it follows the
+  system until you choose).
 
 A deterministic German grammar checker, not an AI, decides what is correct. One FastAPI process serves the JSON
 API, the 1v1 WebSocket and the plain HTML/CSS/JS frontend. The German content is A1 to A2 and has not been
@@ -32,9 +42,8 @@ reviewed by a German teacher yet; a mentor will review it later.
 
 ## Try it
 
-Open [Chat with Misaki](https://satz.screepai.moe/?demo=misaki&lang=en) (once the site is up), or run it locally
+Open [Chat with Misaki](https://satz.screepai.moe/?demo=misaki&lang=en) or run it locally
 as below and open `http://localhost:8000/?demo=misaki`. Ask her to open Wort Rescue, then a Satz Rows scene.
-The finals material in `docs/presentation-*.md` was written for the Python version and is kept as history.
 
 ## Quick start
 
@@ -69,8 +78,8 @@ Open **http://localhost:8000/**. Set `SYNTAX_STACK_API_DOCS=1` to enable the API
 .venv/bin/python -m pytest -q -p no:cacheprovider    # Windows: .venv\Scripts\python -m pytest -q -p no:cacheprovider
 ```
 
-The last full run: 1,573 passed. The golden tests replay games in the real `game.js` using Node.js and check that
-the Python engine reaches the same result. On Windows setups where pytest cannot create its temp folder, see
+The golden tests replay games in the real `game.js` using Node.js and check that the Python engine reaches the same
+result; `node frontend/tools/sync-merge.test.mjs` tests the device-sync merge rules. On Windows setups where pytest cannot create its temp folder, see
 [docs/operations.md](docs/operations.md#5-tests).
 
 Enable the optional tutor with `SYNTAX_STACK_TUTOR_URL` and `SYNTAX_STACK_TUTOR_TOKEN` for n8n, or
@@ -81,15 +90,19 @@ handles chat. The game has authored hints and explanations for when the AI is un
 
 Run uvicorn with **one worker**: 1v1 matches live in the server process.
 
+Listening audio is optional locally: it needs the Piper voice files and `SATZ_LISTEN_SECRET` (the server's `.env`
+in production); without them the browser voice reads the sentence
+([docs/operations.md](docs/operations.md#offline-listening-audio)).
+
 UI work without the backend: `python -m http.server 5173 -d frontend`, then open
 `http://localhost:5173/?mock=1` ([docs/frontend.md](docs/frontend.md#14-mock-mode-and-demo-hooks)).
 
 ## Deploying
 
-Satz Stack is planned to run on the owner's own server **beside** the live Syntax Stack, never replacing it, at
+Satz Stack runs on the owner's own server **beside** the live Syntax Stack, never replacing it, at
 `satz.screepai.moe`. It uses the same pull-from-GitHub process: **push to `main`** and the server picks it up
 within 5 minutes, rebuilds, checks `/api/health` and rolls back on its own if the new build does not answer. The
-planned defaults are the folder `/opt/stacks/satz-stack`, port 8001, the compose project `satz-stack` and the n8n
+defaults are the folder `/opt/stacks/satz-stack`, port 8001, the compose project `satz-stack` and the n8n
 webhook `satz-stack-tutor`. Details, the checklist before the first deploy, and manual commands:
 [docs/operations.md](docs/operations.md#production-server-satz-stack-beside-the-live-syntax-stack).
 
@@ -100,17 +113,13 @@ sextax-deutsch/
 ├── README.md                          this file
 ├── Dockerfile, compose.yaml           container build and run (Linux host)
 ├── .dockerignore                      whitelist of files that go into the image
-├── Code_Rescue_Gameplay_Spec.md       Python-era rules (Vietnamese), history only
-├── Syntax_Rows_Gameplay_Spec.md       Python-era rules (Vietnamese), history only
-├── Syntax_Stack_BTEC_Best_Coder_2026_Proposal.pdf   proposal of the Python game (Vietnamese)
 ├── deploy/
 │   ├── n8n-tutor.json                 importable n8n workflow for the tutor webhook (German tutor)
 │   ├── update.sh                      server: pull main from GitHub and redeploy (cron, every 5 min)
 │   └── server-setup.sh                one-time server setup: git checkout + cron job
 ├── docs/                              documentation (index: docs/README.md)
 │   ├── deutsch-plan.md                the plan for the German version, with its status
-│   ├── satz-redesign-spec.md          the "Bauhaus blocks" redesign (in progress)
-│   └── presentation-*.md, *.pptx      finals material of the Python version (history)
+│   └── satz-redesign-spec.md          the "Bauhaus blocks" redesign (in progress)
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                    FastAPI routes, request models, CORS, static mount
@@ -119,6 +128,10 @@ sextax-deutsch/
 │   │   ├── bank.py                    Wort Rescue: select puzzles, build public view, check answers
 │   │   ├── rows.py                    Satz Rows: scenes, board assembly, per-sentence checking, practice
 │   │   ├── custom.py, custom_gen.py   "make puzzles from a sentence": storage, rate limit, verified puzzle generation
+│   │   ├── grammar.py, drill.py       grammar point catalogue; der/die/das drill samples
+│   │   ├── listen_tts.py              listening audio: signed URLs, Piper voice, disk cache
+│   │   ├── sync.py                    sync codes (hashed bearer codes, opaque progress)
+│   │   ├── room_exports.py            classroom CSV exports
 │   │   ├── hints.py                   authored (canned) hints
 │   │   ├── rescue_engine.py           Python port of game.js for server-side replay
 │   │   ├── ranked.py                  ranked runs, races and leaderboards (verified by replay)
@@ -126,10 +139,11 @@ sextax-deutsch/
 │   │   ├── pvp_bot.py, pvp_coach.py   Misaki as opponent (search) and as training coach
 │   │   ├── rooms.py                   live classroom rooms and the teacher dashboard data
 │   │   ├── nicknames.py               generated friendly nicknames (vi and en)
-│   │   ├── misaki.py, misaki_voice.py chat safety, actions, authored replies, signed speech tickets
+│   │   ├── misaki.py, misaki_voice.py chat safety, actions, puzzle sets, authored replies, signed speech tickets
 │   │   └── tutor.py, tutor_prompts.py n8n and Gemini client, German prompts, cache and quotas
 │   ├── content/
-│   │   ├── lexicon/*.yaml             nouns, verbs and word classes the checker knows
+│   │   ├── lexicon/*.yaml             nouns, verbs and word classes the checker knows (with vi and en glosses)
+│   │   ├── grammar_points.yaml        the 14 grammar points (key, topic, vi and en names)
 │   │   ├── templates_de/*.yaml        16 Wort Rescue templates (4 topics x 4 types), vi + *_en text
 │   │   ├── levels/d1..d5.yaml         5 Satz Rows scenes
 │   │   ├── mistakes_de.yaml, mistake_labels.yaml  named common mistakes and their short labels
@@ -160,7 +174,11 @@ sextax-deutsch/
         ├── misaki-chat.js, misaki-stage.js, misaki-voice.js  Live2D tutor, chat and playback
         ├── ranked.js, race.js, leaderboard.js, runlog.js, rank-ui.js  ranked play and races
         ├── rooms.js                   live classroom (teacher and student)
-        ├── skills.js                  skill map
+        ├── skills.js, puzzle-run.js   skill map with grammar points; shared runner for short puzzle sequences
+        ├── drill.js                   der/die/das drill
+        ├── reviews.js, review-session.js  spaced review "Ôn tập": schedule and session
+        ├── sync.js, sync-ui.js        sync codes: allowlist and merge rules (pure), screen and auto sync
+        ├── speech.js                  listening: server audio first, browser voice as fallback
         ├── custom.js                  "Tạo câu đố từ câu" screen: paste, play, share link
         ├── theme-init.js, theme.js    light | dark theme: set before first paint, and the switch
         ├── identity.js                nicknames and device id
@@ -170,6 +188,17 @@ sextax-deutsch/
         ├── api.js, storage.js         fetch/WebSocket client (sends X-Lang), localStorage
         └── mock-*.js                  fake API for ?mock=1
 ```
+
+## Credits and licences
+
+- **Vocabulary.** The A1 to A2 lexicon (`backend/content/lexicon/`, 613 nouns, 274 verbs, 22 prepositions, 15 adverbs,
+  2 conjunctions and 8 contractions) was extended with the Goethe-Institut A1 to A2 word lists as headwords. Its
+  grammar facts (gender, plural, verb forms, participles) come from English Wiktionary via
+  [kaikki.org](https://kaikki.org), licensed **CC BY-SA 4.0**; the Vietnamese and English glosses and the verb frames
+  were written for this game.
+- **Listening voice.** Piper 1.8.0 (GPL-3.0-or-later) runs only on the server and is not shipped to browsers. The
+  German voice is Thorsten (medium), whose dataset is CC0.
+- Third-party browser libraries: `frontend/vendor/LICENSES.txt`.
 
 ## Documentation
 
@@ -191,5 +220,3 @@ sextax-deutsch/
 | [docs/design-brief.md](docs/design-brief.md) | Visual design brief (Keycap) and the pointer to the redesign spec |
 | [docs/satz-redesign-spec.md](docs/satz-redesign-spec.md) | The "Bauhaus blocks" redesign (in progress) |
 | [backend/README.md](backend/README.md) | Backend quick reference |
-| [docs/presentation-script.md](docs/presentation-script.md), [docs/presentation-content.md](docs/presentation-content.md) | Finals talk and slides of the Python version (history) |
-| [Code_Rescue_Gameplay_Spec.md](Code_Rescue_Gameplay_Spec.md), [Syntax_Rows_Gameplay_Spec.md](Syntax_Rows_Gameplay_Spec.md) | Python-era game rules (Vietnamese, history) |

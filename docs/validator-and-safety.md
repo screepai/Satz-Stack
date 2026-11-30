@@ -26,12 +26,14 @@ authored goal, and returns a `CheckResult`: `ok`, the first `error_group`, the t
 form, every issue found, and the phrase breakdown (`Phrase`: tile range, role, lemma, case, gender,
 number, preposition).
 
-Scope: German A1 to A2 **main clauses**. It knows der / ein / kein / possessive articles in the nominative,
-accusative and dative, personal pronouns, present-tense conjugation, separable verbs (the particle goes last),
-modal verbs with an infinitive (last), verbs with a fixed preposition, two-way prepositions (*wo?* dative,
-*wohin?* accusative), and verb-second order. Out of scope: adjective endings, the genitive, subordinate
-clauses (*weil*, *dass*) with the verb at the end, and free text. The German plan listed *weil* and *dass*;
-they are not implemented, although Misaki's prompts still name them in her scope.
+Scope: German A1 to A2 main clauses, each optionally followed by one *weil* or *dass* clause. It knows
+der / ein / kein / possessive articles in the nominative, accusative and dative, personal pronouns by case
+(*ich / mich / mir*) and their order with two objects, present-tense conjugation, the Perfekt (*haben* or *sein*
+and a Partizip II at the end), separable verbs (the particle goes last; in a *weil* / *dass* clause it is
+joined to the verb), modal verbs with an infinitive (last), verbs with a fixed preposition, two-way
+prepositions (*wo?* dative, *wohin?* accusative), and verb-second order. In a *weil* / *dass* clause the
+finite verb goes last and a comma comes before the clause. Out of scope: adjective endings, the genitive,
+other subordinate clauses and free text.
 
 How a sentence is checked:
 
@@ -50,27 +52,42 @@ How a sentence is checked:
    checked. Several word orders can satisfy one goal: *Heute warte ich auf den Bus* and *Ich warte heute
    auf den Bus* both pass.
 
-The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`) has 98 nouns, 48 verbs with
-frames, 22 prepositions, 14 adverbs, 8 contractions and 2 fixed phrases (*nach Hause*, *zu Hause*). The
-tables for articles and pronouns are in code. The lexicon was drafted for A1 to A2 and has not been
+The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`) has 613 nouns, 274 verbs with
+frames (and Partizip II and auxiliary), 22 prepositions, 15 adverbs, 2 conjunctions (*weil*, *dass*),
+8 contractions and 2 fixed phrases (*nach Hause*, *zu Hause*). Every noun and verb has Vietnamese (`vi`) and
+English (`en`) glosses; the English ones appear in the English UI. The A1 to A2 entries added later take their
+grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0; see the README credits). The tables for
+articles and pronouns are in code. The lexicon was drafted for A1 to A2 and has not been
 reviewed by a German teacher yet; that review is planned for later.
 
 ## 2. Error groups and priority
 
-The checker reports groups in this order. When a sentence has several problems, the one that comes
-first in the table is the `error_group` the learner sees.
+The checker reports groups in this order (`PRIORITY` in `checker.py`). When a sentence has several
+problems, the one that comes first in the table is the `error_group` the learner sees.
 
 | Order | Group | Example of the mistake | Vietnamese label in the UI |
 | --- | --- | --- | --- |
 | 1 | `empty` | nothing placed on the row | Chưa có từ |
-| 2 | `missing_element` | *Ich warte den Bus.* (the verb needs *auf*; also missing subject, article, reflexive pronoun, separable part, or a goal element) | Thiếu thành phần |
-| 3 | `verb_position` | *Ich auf den Bus warte.* (the finite verb is not second; a separable part or infinitive is not last) | Sai vị trí động từ |
-| 4 | `extra_word` | a tile with no place in the sentence | Thừa từ |
-| 5 | `wrong_preposition` | *Ich warte an den Bus.* | Sai giới từ |
-| 6 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here) | Sai cách |
-| 7 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
-| 8 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
-| 9 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
+| 2 | `missing_comma` | no comma before a *weil* / *dass* clause | |
+| 3 | `dass_needs_verb` | the main verb cannot take a *dass* clause (it follows *wissen, sagen, glauben, denken, hoffen, meinen, finden*) | |
+| 4 | `split_particle_in_sub` | a separable verb split inside a *weil* / *dass* clause (it must be joined) | |
+| 5 | `sub_verb_position` | the finite verb is not last in the *weil* / *dass* clause | |
+| 6 | `missing_element` | *Ich warte den Bus.* (the verb needs *auf*; also missing subject, article, reflexive pronoun, separable part, or a goal element) | Thiếu thành phần |
+| 7 | `verb_position` | *Ich auf den Bus warte.* (the finite verb is not second; a separable part or infinitive is not last) | Sai vị trí động từ |
+| 8 | `wrong_auxiliary` | the Perfekt with the wrong auxiliary (*haben* instead of *sein* or the reverse) | |
+| 9 | `participle_position` | the Partizip II is not at the end of the Perfekt sentence | |
+| 10 | `participle_form` | the wrong Partizip II form | |
+| 11 | `extra_word` | a tile with no place in the sentence | Thừa từ |
+| 12 | `wrong_preposition` | *Ich warte an den Bus.* | Sai giới từ |
+| 13 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here) | Sai cách |
+| 14 | `pronoun_case` | a personal pronoun in the wrong case | |
+| 15 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | |
+| 16 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
+| 17 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
+| 18 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
+
+The Vietnamese and English messages of the new groups are in `MESSAGES` and `RULE_MESSAGES` in `checker.py`.
+The classroom dashboard has no label of its own for them (see section 9).
 
 Wort Rescue puzzles add two more groups of their own for the "fix the mistake" type: `wrong_line` (the
 learner chose a word that was not the wrong one) and `wrong_fix` (right word, wrong replacement). They
@@ -129,7 +146,7 @@ enforced:
 | Crisis check first. A message about self-harm, abuse or wanting to die gets a fixed reply (a trusted adult or teacher; Vietnamese adds the child helpline 111) and `source: "safety"`, with **no AI call**, no action and no voice. | `misaki.is_crisis`, `safety_reply`; accent-insensitive Vietnamese, English and Japanese patterns |
 | Never ask for or record personal information. | prompt |
 | Stay on German and the game; steer gently back. | prompt |
-| Buttons come only from a whitelist. The AI calls one native tool (`reply`, `rescue`, `rows`, `practice_tray`, `skills`, `pvp_training`, `follow_up_puzzle`, `repeat_offer`); the server validates every field. A `rows` action must name an existing scene; a request about one topic cannot return an action on another. A bad call falls back to authored text. | `misaki.validate_action`, `validate_chat_reply` |
+| Buttons come only from a whitelist. The AI calls one native tool (`reply`, `rescue`, `rows`, `practice_tray`, `skills`, `pvp_training`, `article_drill`, `make_puzzle`, `follow_up_puzzle`, `repeat_offer`); the server validates every field. A `rows` action must name an existing scene; a request about one topic cannot return an action on another. A bad call falls back to authored text. | `misaki.validate_action`, `validate_chat_reply` |
 | Plain text only: URLs are stripped, text is cut to 600 characters, the mood is one of eight values. | `misaki.clean_text`, `normalize_mood` |
 | The reply must be in the requested language. An English reply with three or more Vietnamese-only letters is rejected and the authored line is used. | `misaki.wrong_language` |
 | Replies are shown as text nodes (never `innerHTML`). | `frontend/js/ui.js`, `editor.js` |
@@ -152,7 +169,9 @@ enforced:
 | Request body | 64 KB (413 above); 192 KB for a ranked run's `finish` | `main.py` |
 | List caps | `exclude_ids` 1000, `exclude_templates` 50, `order` 30, `rows` 30, tiles per row 30, chat `messages` 12 | `main.py` models |
 | Rooms, runs, races, matchmaking | per-IP hourly limits, see [api-contract.md](api-contract.md) | `rooms.py`, `ranked.py`, `pvp.py` |
-| Custom puzzle sets | 10 new sets per client per hour (429), 1 to 5 sentences, 120 characters each and 600 in all, sets kept 30 days | `custom.py`, `custom_gen.py` |
+| Custom puzzle sets | 10 new sets per client per hour (429; Misaki's sets share this limit), 1 to 5 sentences, 120 characters each and 600 in all, sets kept 30 days | `custom.py`, `custom_gen.py` |
+| Listening audio | 60 uncached syntheses per client per hour (429; cached clips are free), 2 syntheses at a time, disk cache pruned at 300 MB | `listen_tts.py` |
+| Sync codes | per client IP and hour: 5 creates, 20 failed lookups, 120 writes; data at most 256 KB; expiry 180 days after last use | `sync.py`, [api-contract.md](api-contract.md#progress-sync-codes) |
 
 Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_configured`, `busy`, `limit`,
 `client_limit`, `error`). `GET /api/health` shows the counters.
@@ -164,7 +183,9 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 - **No learner code runs.** The Python runner, the AST whitelist and the child-process sandbox of the
   old game were deleted with the Python content. The checker only reads data: tile texts that the
   server itself chose, the lexicon, and authored goals. A sentence pasted into "make puzzles from a
-  sentence" is also only tokenised and checked, never executed, and no AI is involved.
+  sentence" is also only tokenised and checked, never executed. When Misaki writes a custom set, the AI only
+  proposes sentences; `custom.create_set` runs them through the same checker and limits as a learner's text.
+  A set "from your mistakes" is built from bank solutions without any AI.
 - **Answers stay on the server** until an answer or `reveal` releases them. Public puzzle and scene
   views never contain `correct`, the solution, the checker goal, `is_distractor` or hints
   (`test_public_views_never_leak`, `test_public_level`).
@@ -173,6 +194,11 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 - **The tutor is a one-way text helper.** Its output is length-limited, stripped of URLs, shown as text,
   and never changes a verdict. Buttons come from a whitelist.
 - **Cost.** Daily and per-visitor caps, two slots, a cache, and authored fallbacks.
+- **Listening audio** is made from text the server chose: the `speech_audio` URL carries the sentence and an
+  HMAC signature (`SATZ_LISTEN_SECRET`), so a client cannot get the server voice to read other text.
+- **Sync codes** are bearer secrets with no account behind them; the server stores only a SHA-256 hash and
+  validates and size-limits the opaque progress object (`sync.py`). Whoever holds a code can read and replace
+  that progress, and the browser warns about it.
 - **Privacy.** Nicknames and a device id only; no names, emails or IPs are stored (IPs are hashed in
   memory for quotas and rate limits). Misaki's prompts forbid asking for personal data. The one text a
   learner stores is a custom set's pasted sentences, kept in `custom.sqlite` for 30 days, together with a
@@ -198,22 +224,25 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 
 ## 8. How the tests cover it
 
-Counts are from the last full run (1,573 passed).
+Counts come from `pytest --collect-only` for the files that could be collected when these docs were
+refreshed; files without a number were not counted.
 
 | File | Tests | What it covers |
 | --- | --- | --- |
 | `tests/test_checker.py` | 466 | every lexicon frame, every error group, the tie rules, word-order variants, messages in both languages |
 | `tests/test_lexicon.py` | 23 | lexicon loading and validation |
-| `tests/test_satz.py` | 267 | scene validation, canonical solutions pass, every distractor swap fails on its row, practice boards, public views without answers, trace, rule-only messages, removed features have no routes |
+| `tests/test_satz.py` | 285 | scene validation, canonical solutions pass, every distractor swap fails on its row, practice boards, public views without answers, trace, rule-only messages, removed features have no routes |
 | `tests/test_bank_de.py`, `test_bank_integrity.py` | 35 + 5 | bank shape and coverage, every answer passes and every distractor fails the checker, no leaks |
 | `tests/test_custom_puzzles.py` | 37 | custom sets end to end: every generated answer passes and every wrong option fails, unknown words and sentence errors, limits, the 30-day expiry, the rate limit, shared links hide the sentences, `c-` puzzles and scenes are never recorded for rooms, ranked or 1v1 |
+| `tests/test_grammar_points.py`, `test_perfekt.py`, `test_weil.py` | 34 + 317 + 69 | grammar point catalogue and filter, the Perfekt and personal pronoun content and checker groups, weil/dass clauses |
+| `tests/test_listen.py`, `test_listen_tts.py`, `test_sync.py`, `test_room_exports.py`, `test_drill_mistakes_rooms.py` | | listening audio and its limits, sync codes, CSV exports, the article drill, set-based rooms |
 | `tests/test_rescue_api.py` | 26 | puzzle API, reveal on and off, `wrong_line` and `wrong_fix`, 404 and 422 cases |
 | `tests/test_misaki.py`, `test_misaki_chat.py`, `test_misaki_de.py` | 28 + 153 + 56 | crisis handling, action validation, language checks, quotas, German chat, sentence tickets, mocked speech |
 | `tests/test_tutor*.py` | 7 + 15 + 44 + 11 | evidence built on the server, fallbacks, daily and per-visitor caps, cache, log line, direct Gemini parity with the n8n flow |
 | `tests/test_security.py`, `test_hardening.py`, `test_cache_headers.py` | 18 + 2 + 12 | headers, body limits, concurrency, cache policy |
 
-The tests do not cover the frontend, a live AI provider, or real pronunciation audio (no AI key was
-available when they were written).
+`frontend/tools/sync-merge.test.mjs` tests the sync merge rules under Node. The tests do not cover the rest of the
+frontend, a live AI provider, or real pronunciation audio (no AI key was available when they were written).
 
 ## 9. Open questions
 

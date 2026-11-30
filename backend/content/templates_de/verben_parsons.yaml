@@ -14,6 +14,7 @@ explanation: "Câu đúng: {answer}"
 explanation_en: "Right sentence: {answer}"
 blocks:
   - tier: 1
+    grammar: trennbare_verben
     count: 9
     nouns: [N]
     params:
@@ -30,6 +31,7 @@ blocks:
     distractors:
       - {name: particle_not_last, sentence: "{PRON[P]} {pres(V, P)} an {art('def', N, 'akk')} {nf(N, 'akk')}"}
   - tier: 2
+    grammar: modalverben
     count: 9
     params:
       X: [{v: trinken, o: "einen Kaffee", vi: "uống một cốc cà phê"}, {v: trinken, o: "einen Tee", vi: "uống một cốc trà"}, {v: essen, o: "einen Apfel", vi: "ăn một quả táo"}, {v: kaufen, o: "ein Buch", vi: "mua một quyển sách"}, {v: kaufen, o: "ein Fahrrad", vi: "mua một chiếc xe đạp"}]
@@ -46,6 +48,7 @@ blocks:
     distractors:
       - {name: infinitive_not_last, sentence: "{PRON[P]} {pres(M, P)} {X.v} {X.o}"}
   - tier: 3
+    grammar: verb_praeposition
     count: 9
     nouns: [N]
     params:
@@ -65,6 +68,7 @@ blocks:
     distractors:
       - {name: verb_not_second, sentence: "{PRON[P]} {refl(P)} {pres(V, P)} {X.p} {art('def', N, 'akk')} {N.lemma}"}
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -112,6 +116,7 @@ blocks:
     - name: wrong_auxiliary
       sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -161,6 +166,7 @@ blocks:
     - name: wrong_auxiliary
       sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:

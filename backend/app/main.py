@@ -20,6 +20,8 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from . import bank, custom, drill, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
 from .i18n import tr
+from . import room_exports, sync
+from . import listen_tts
 
 
 # The interactive API docs (/docs, /redoc, /openapi.json) are a free map of the API, so they are off
@@ -34,6 +36,7 @@ async def _lifespan(_app):
 app = FastAPI(title="Satz Stack API", version="1.0", lifespan=_lifespan,
               docs_url="/docs" if _DOCS else None, redoc_url="/redoc" if _DOCS else None,
               openapi_url="/openapi.json" if _DOCS else None)
+sync.register_routes(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -61,6 +64,9 @@ class _BodyLimit:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
             return await self.app(scope, receive, send)
+        if scope["method"] in ("POST", "PUT") and (scope.get("path") == "/api/sync" or
+                                                       scope.get("path", "").startswith("/api/sync/")):
+            return await self.app(scope, receive, send)  # sync bounds its own stream before JSON parsing
         limit = MAX_FINISH_BODY_BYTES if _FINISH_PATH.match(scope.get("path", "")) else self.limit
         declared = dict(scope.get("headers") or []).get(b"content-length", b"")
         if declared.isdigit() and int(declared) > limit:
@@ -157,6 +163,8 @@ Kind = Literal["rescue", "debug", "last_commit"]
 
 
 class NextRequest(BaseModel):
+    grammar: Optional[str] = Field(default=None, max_length=80)
+    set_id: Optional[str] = Field(default=None, max_length=80)
     listen: bool = False
     topic: Optional[Topic] = None
     tier: Optional[Literal[1, 2, 3]] = None
@@ -390,8 +398,16 @@ def article_drill(level: Level = "intermediate", n: int = Query(default=20, ge=5
     return drill.articles(level, n)
 
 
+@app.get("/api/grammar-points")
+def grammar_points():
+    return bank.grammar_points()
+
+
 @app.post("/api/puzzle/next")
 def puzzle_next(req: NextRequest):
+    if req.grammar is not None:
+        if req.grammar not in bank.KEYS or any(x is not None for x in (req.set_id, req.run_id, req.run_token, req.match_id, req.match_token, req.room, req.player_token)):
+            raise HTTPException(422, "Invalid grammar filter or incompatible play context.")
     if req.room or req.player_token:
         room_puzzle = rooms.serve_puzzle(req.room, req.player_token, req.exclude_ids)
         if room_puzzle is not None:
@@ -400,7 +416,7 @@ def puzzle_next(req: NextRequest):
     if req.kind == "debug":
         if not req.template_id:
             raise HTTPException(422, tr("kind 'debug' cần có template_id.", "kind 'debug' needs a template_id."))
-    elif req.kind == "rescue" and (req.topic is None or req.tier is None):
+    elif req.kind == "rescue" and req.grammar is None and (req.topic is None or req.tier is None):
         raise HTTPException(422, tr("kind 'rescue' cần có topic và tier.", "kind 'rescue' needs a topic and a tier."))
     live = pvp.serve_puzzle(req.match_id, req.match_token, kind=req.kind, bug=req.bug, topic=req.topic,
                             template_id=req.template_id)
@@ -414,12 +430,20 @@ def puzzle_next(req: NextRequest):
         return bank.public_puzzle(row, level)
     row = bank.select_puzzle(
         kind=req.kind, topic=req.topic, tier=req.tier, level=req.level, template_id=req.template_id,
-        exclude_ids=req.exclude_ids, exclude_templates=req.exclude_templates)
+        exclude_ids=req.exclude_ids, exclude_templates=req.exclude_templates, grammar=req.grammar)
     public = bank.public_puzzle(row, req.level)
     if req.listen and row["type"] == "parsons" and not any((
             req.room, req.player_token, req.run_id, req.run_token, req.match_id, req.match_token)):
         public["speech"] = bank.german_answer_sentence(row, order=row["data"]["solution"])
+        if audio_url := listen_tts.issue(public["speech"]):
+            public["speech_audio"] = audio_url
     return public
+
+
+@app.get("/api/listen/{token}.wav")
+def listen_audio(token: str, request: Request):
+    return Response(listen_tts.audio(token, _client_ip(request)), media_type="audio/wav",
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 def _get_puzzle(puzzle_id: str) -> dict:
@@ -703,6 +727,17 @@ def rooms_progress(code: str, req: RoomProgressRequest):
 @app.get("/api/rooms/{code}/summary")
 def rooms_summary(code: str, x_teacher_key: Optional[str] = Header(default=None)):
     return rooms.summary(code, x_teacher_key)
+
+
+@app.get("/api/rooms/{code}/export/students.csv")
+def rooms_export_students(code: str, x_teacher_key: Optional[str] = Header(default=None)):
+    return room_exports.export(code, x_teacher_key, "students", {})
+
+
+@app.get("/api/rooms/{code}/export/answers.csv")
+def rooms_export_answers(code: str, x_teacher_key: Optional[str] = Header(default=None)):
+    names = TOPIC_NAMES_EN if i18n.cur() == "en" else TOPIC_NAMES_VI
+    return room_exports.export(code, x_teacher_key, "answers", names)
 
 
 @app.post("/api/rooms/{code}/close")

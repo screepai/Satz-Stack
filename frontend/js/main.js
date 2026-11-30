@@ -21,15 +21,19 @@ import { setScreenTitle } from './title.js';
 import { initSkills, openSkills } from './skills.js';
 import { initCustom, openCustom } from './custom.js';
 import { initDrill, openDrill } from './drill.js';
-import { isListening, setListening, speechSupported } from './speech.js';
+import { isListening, setListening } from './speech.js';
 import * as Rooms from './rooms.js';
 import { mulberry } from './rng.js';
 import * as RunLog from './runlog.js';
 import * as Ranked from './ranked.js';
 import { initLeaderboard, openLeaderboard } from './leaderboard.js';
+import { LEVEL_NAME, normLevel } from './rank-ui.js';
 import { initRace, openRace } from './race.js';
 import * as Pvp from './pvp-screen.js';
 import { initMisakiChat, openMisakiChat } from './misaki-chat.js';
+import { initReviews, syncBadge, startReviewSession } from './review-session.js';
+import { seedDemo } from './reviews.js';
+import { initSync, openSync, start as startSync, changed as syncChanged } from './sync-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -50,7 +54,8 @@ let board = null;
 let busy = false;
 let ui = { selected: null, bomb: false };
 const prefs = { mode: 'rescue', level: 'beginner', ...store.loadPrefs() };
-const LEVEL_NAME = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
+prefs.level = normLevel(prefs.level);
+const LEVEL_NOTE = { beginner: 'Dễ: 3 đáp án, gợi ý đầu miễn phí.', intermediate: 'Chuẩn: 4 đáp án, không có gợi ý miễn phí.' };
 
 function show(id) {
   setScreenTitle(id);
@@ -58,6 +63,7 @@ function show(id) {
   if (['screen-start', 'screen-end', 'screen-pvp-end'].includes(id)) showStrip(false);
   $('strip').classList.toggle('strip-plain', ['screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race', 'screen-pvp', 'screen-misaki', 'screen-drill'].includes(id));
   Rooms.syncChip(id);
+  syncChanged(); // progress may have changed (a game, a rows level, a drill ended): a linked device pushes it soon
   window.scrollTo(0, 0);
 }
 
@@ -78,6 +84,11 @@ function goHome() {
   show('screen-start');
   const hs = store.getHighScore();
   $('hs-line').textContent = hs ? `Điểm cao nhất (Rescue): ${hs}` : '';
+  syncBadge();
+}
+
+function syncLevelNote() {
+  $('level-note').textContent = LEVEL_NOTE[prefs.level] || '';
 }
 
 function initStart() {
@@ -88,9 +99,11 @@ function initStart() {
       i.addEventListener('change', () => {
         prefs[k] = i.value;
         store.savePrefs({ mode: prefs.mode, level: prefs.level });
+        if (k === 'level') syncLevelNote();
       }),
     );
   }
+  syncLevelNote();
   $('btn-play').addEventListener('click', () => playPrefs());
   const syncRankedNote = () => { $('ranked-note').hidden = prefs.mode !== 'ranked'; };
   document.querySelectorAll('input[name=mode]').forEach((i) => i.addEventListener('change', syncRankedNote));
@@ -101,6 +114,7 @@ function initStart() {
   $('btn-custom').addEventListener('click', () => openCustom());
   $('btn-misaki').addEventListener('click', () => openMisakiChat());
   $('btn-drill').addEventListener('click', () => openDrill());
+  $('btn-sync').addEventListener('click', () => openSync());
   $('practice-home').addEventListener('click', goHome);
   for (const [card, btn] of [['card-rescue', 'btn-play'], ['card-rows', 'btn-rows']]) {
     $(card).addEventListener('click', (e) => {
@@ -252,7 +266,7 @@ async function playRun(kind, level, race = null) {
     const res = await Ranked.beginRun({ kind, level, race });
     if (!res) return;
     if (res.unranked) startGame({ mode: 'rescue', level });
-    else startGame({ mode: 'rescue', level: res.run.level }, null, res.run);
+    else startGame({ mode: 'rescue', level: normLevel(res.run.level) }, null, res.run);
   } finally {
     runStarting = false;
   }
@@ -328,7 +342,6 @@ function listenToggle() {
   k.addEventListener('click', () => {
     setListening(!on);
     banner();
-    if (!on && !speechSupported) toast('Trình duyệt này không đọc to được. Bài vẫn chạy ở chế độ thường.', 3200);
     $('lock-banner').querySelector('.ls-toggle')?.focus({ preventScroll: true });
   });
   return k;
@@ -810,6 +823,7 @@ async function boot() {
     home: goHome,
     practice: (focusTopic) => startGame({ mode: 'practice', level: prefs.level, focusTopic }),
     play: () => playPrefs(),
+    level: () => prefs.level,
   });
   initDrill({ show, home: goHome, level: () => prefs.level });
   initCustom({ show, home: goHome, level: () => prefs.level, room: (setId) => Rooms.openRoomNew({ set: setId }) });
@@ -826,14 +840,27 @@ async function boot() {
       skills: () => openSkills(),
       article_drill: () => openDrill(),
       pvp_training: ({ misaki }) => Pvp.startMisakiTraining(misaki),
+      review: () => { goHome(); startReviewSession(); },
     },
   });
+  if (isMock && params.get('reviews') === 'demo') seedDemo((await import('./mock-api.js')).demoReviewPuzzles());
   initStart();
+  initReviews({ level: () => prefs.level });
+  initSync({
+    show,
+    home: goHome,
+    onApplied: () => { // a sync merged progress from another device
+      syncBadge();
+      const hs = store.getHighScore();
+      if (!$('screen-start').hidden) $('hs-line').textContent = hs ? `Điểm cao nhất (Rescue): ${hs}` : '';
+    },
+  });
+  startSync();
   Ranked.initRanked({ openBoard: (level) => openLeaderboard({ level }) });
   initLeaderboard({ show, home: goHome, level: () => prefs.level, playRun });
   initRace({ show, home: goHome, level: () => prefs.level, playRun });
   Pvp.initPvp({ show, home: goHome, level: () => prefs.level, getBoard: () => { ensureBoard(); return board; } });
-  Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? level : prefs.level }) });
+  Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? normLevel(level) : prefs.level }) });
   if (Pvp.resumeIfAny()) return;
   const duelCode = params.get('duel');
   if (duelCode) return Pvp.openDuel(duelCode);
@@ -857,8 +884,8 @@ async function boot() {
   if (demo === 'end') {
     // ?mock=1&demo=end&run=ranked|race[&rcode=DEMO1] shows the ranked / race end screen (needs a saved nickname)
     const kind = params.get('run');
-    const begun = kind ? await Ranked.beginRun({ kind, level: params.get('level') || 'beginner', race: kind === 'race' ? params.get('rcode') || 'DEMO1' : null }) : null;
-    startGame({ mode, level: params.get('level') || 'beginner' }, (s) => {
+    const begun = kind ? await Ranked.beginRun({ kind, level: normLevel(params.get('level') || 'beginner'), race: kind === 'race' ? params.get('rcode') || 'DEMO1' : null }) : null;
+    startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, (s) => {
       demoSetup(s);
       s.grid = s.grid.map((r) => r.map(() => null));
       s.bugLines = [];
@@ -875,7 +902,7 @@ async function boot() {
     store.setHighScore(1500);
     return showEnd();
   }
-  startGame({ mode, level: params.get('level') || 'beginner' }, demoSetup);
+  startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, demoSetup);
   if (demo.startsWith('puzzle-')) await runLock();
 }
 boot();

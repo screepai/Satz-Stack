@@ -14,6 +14,7 @@ explanation: "Câu đúng: {answer}"
 explanation_en: "The right sentence is: {answer}"
 blocks:
   - tier: 1
+    grammar: konjugation
     count: 9
     nouns: [N]
     params:
@@ -32,6 +33,7 @@ blocks:
       - {name: wrong_person, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} {pres(V, 0)} {X.m}."}
       - {name: wrong_person, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} {pres(V, 1)} {X.m}."}
   - tier: 2
+    grammar: konjugation
     count: 9
     nouns: [N]
     params:
@@ -50,6 +52,7 @@ blocks:
       - {name: "{'akk_for_dat' if X.c == 'dat' else 'dat_for_akk'}", sentence: "Ich {pres(V, 0)} {art('def', N, O)} {nf(N, O)}."}
       - {name: nom_for_akk, sentence: "Ich {pres(V, 0)} {art('def', N, 'nom')} {N.lemma}."}
   - tier: 3
+    grammar: konjugation
     count: 9
     nouns: [R, T]
     params:
@@ -69,6 +72,7 @@ blocks:
       - {name: dat_for_akk, sentence: "Ich {pres(V, 0)} {art('def', R, 'dat')} {nf(R, 'dat')} {art('indef', T, 'dat')} {T.lemma}."}
       - {name: akk_for_dat, sentence: "Ich {pres(V, 0)} {art('def', R, 'akk')} {nf(R, 'akk')} {art('indef', T, 'dat')} {T.lemma}."}
   - tier: 1
+    grammar: perfekt
     count: 6
     params:
       X:
@@ -118,6 +122,7 @@ blocks:
     - name: participle_form
       sentence: '{cap(PRON[P])} {H} {R} {V.lemma}.'
   - tier: 2
+    grammar: perfekt
     count: 12
     params:
       X:
@@ -169,6 +174,7 @@ blocks:
     - name: participle_form
       sentence: '{cap(PRON[P])} {H} {R} {V.lemma}.'
   - tier: 3
+    grammar: perfekt
     count: 12
     params:
       X:

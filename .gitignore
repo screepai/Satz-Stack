@@ -30,6 +30,7 @@ node_modules/
 # Learner-made puzzle sets (created on demand by the server)
 backend/data/custom.sqlite
 backend/data/rooms.sqlite
+backend/data/sync.sqlite
 
 # SQLite runtime files beside the checked-in puzzle bank
 *.sqlite*-journal
@@ -50,3 +51,7 @@ frontend/live2d/
 # Obsidian vault settings and the local copy of the finals deck
 .obsidian/
 docs/Syntax-Stack-finals.pptx.pptx
+
+backend/data/tts-voice/
+backend/data/tts-cache/
+backend/data/tts-tmp/

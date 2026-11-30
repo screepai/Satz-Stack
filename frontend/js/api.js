@@ -36,13 +36,16 @@ async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null
   }
   if (!res.ok) {
     let detail = '';
+    let body = null;
     try {
-      detail = (await res.json()).detail;
+      body = await res.json();
+      detail = body.detail;
     } catch {
       /* ignore */
     }
     const err = new Error(typeof detail === 'string' && detail ? detail : 'Lỗi máy chủ (' + res.status + ')');
     err.status = res.status;
+    err.body = body; // a 409 on a sync PUT carries the server copy here
     throw err;
   }
   if (raw || res.status === 204) return null;
@@ -80,6 +83,9 @@ export async function nextPuzzle(params) {
   return request('POST', '/api/puzzle/next', params);
 }
 
+/** True while a ranked run, a live match or a classroom is active (those puzzles never enter the review schedule). */
+export const inCompetition = () => !!(runCtx || matchCtx || roomCtx);
+
 // While a student is in a live classroom, every answer carries the room code + player token.
 let roomCtx = null;
 export function setRoomContext(ctx) {
@@ -116,6 +122,12 @@ export async function explainChoice(id, body, { coach = false, level = 'intermed
 export async function rematch(id, level) {
   if (isMock) return (await mock()).rematch(id, level);
   return request('GET', '/api/puzzle/' + encodeURIComponent(id) + '/rematch?level=' + encodeURIComponent(level), null, { timeout: TUTOR_TIMEOUT_MS });
+}
+
+/** -> [{ key, topic, vi, en, count }] the grammar points the puzzle bank covers (count 0 = no puzzles yet). */
+export async function grammarPoints() {
+  if (isMock) return (await mock()).grammarPoints();
+  return request('GET', '/api/grammar-points');
 }
 
 // ---- Satz Rows ----
@@ -250,10 +262,43 @@ export async function deleteRoom(code, key) {
   return request('DELETE', room(code), null, { headers: keyHeader(key) });
 }
 
+/** The class CSV ('students' | 'answers'), sent with the teacher key header (never in the URL) and X-Lang. -> { blob, disposition } (disposition = the Content-Disposition header text) */
+export async function roomExport(code, key, which) {
+  if (isMock) return (await mock()).roomExport(code, key, which);
+  const res = await request('GET', room(code) + '/export/' + which + '.csv', null, { headers: keyHeader(key), response: true, timeout: 30000 });
+  return { blob: await res.blob(), disposition: res.headers.get('Content-Disposition') || '' };
+}
+
 /** -> { nickname } a random generated name ("Mèo Xanh 42"). 429 when asked too often. */
 export async function fetchNickname() {
   if (isMock) return (await mock()).fetchNickname();
   return request('GET', '/api/nickname');
+}
+
+// ---- Progress sync codes (docs/api-contract.md "Progress sync codes"). A 409 on syncPut has the server copy in `err.body`. ----
+const syncPath = (code) => '/api/sync/' + encodeURIComponent(code);
+
+/** data = the progress blob -> { code, version, updated_at }. 429 = too many codes from this address. */
+export async function syncCreate(data) {
+  if (isMock) return (await mock()).syncCreate(data);
+  return request('POST', '/api/sync', { data });
+}
+
+/** -> { data, version, updated_at }. 404 = unknown, deleted or expired code. */
+export async function syncGet(code) {
+  if (isMock) return (await mock()).syncGet(code);
+  return request('GET', syncPath(code));
+}
+
+/** -> { version, updated_at }, or throws status 409 with the current server copy in `err.body` ({ data, version, updated_at }). */
+export async function syncPut(code, data, baseVersion) {
+  if (isMock) return (await mock()).syncPut(code, data, baseVersion);
+  return request('PUT', syncPath(code), { data, base_version: baseVersion });
+}
+
+export async function syncDelete(code) {
+  if (isMock) return (await mock()).syncDelete(code);
+  return request('DELETE', syncPath(code));
 }
 
 // ---- Ranked runs, leaderboard, races (docs/ranked-and-race.md) ----

@@ -25,6 +25,8 @@ const WHITELIST = [
   { file: 'i18n-core.js', re: /./, reason: 'i18n core (contains Vietnamese character classes only)' },
   { file: 'index.html', re: /^Satz Stack cần JavaScript để chạy/, reason: '<noscript> text: only shown when JavaScript is off, so no script can translate it' },
   { file: 'mock-api.js', re: /^(con chó|cái bàn|quả táo|xe buýt|người đàn ông|pho mát|người phụ nữ|cái đèn|con mèo|trường học|sữa|thành phố|quyển sách|đứa trẻ|ngôi nhà|cửa sổ|nước|xe hơi|quà sinh nhật|bảo hiểm y tế|nhà ga|tờ báo|cô bé|khu vườn|bông hoa|bánh mì)$/, reason: 'Vietnamese glosses of the mock drill nouns (English mode shows the `en` field instead)' },
+  { file: 'mock-api.js', re: /^(Số nhiều|Từ sở hữu|Đối cách|Tặng cách|Giới từ hai cách|Đại từ nhân xưng theo cách|Chia động từ|Động từ tách|Động từ khuyết thiếu|Thì Perfekt|Động từ và giới từ|Động từ vị trí thứ hai|Mệnh đề weil và dass)$/, reason: 'Vietnamese names of the mock grammar points (English mode shows the `en` field instead)' },
+  { file: 'mock-rooms.js', re: /^(Biệt danh|Trạng thái|Số câu trả lời|Số câu đúng|Tỷ lệ đúng \(%\)|Số lỗi đã sửa|Lỗi thường gặp nhất|Mã câu đố|Chủ đề|Loại|Bậc|Đúng)$/, reason: 'Vietnamese CSV headers of the mock export (the server sends the English headers itself for X-Lang: en)' },
   { file: 'mock-ranked.js', re: /^(Hải|Thảo|Quân|Bảo|Phúc|Ngọc|Tùng|Hà|Khánh|Sơn|Yến|Đạt|Kiên)$/, reason: 'Vietnamese given names in the fake leaderboard (personal names are not translated)' },
 ];
 
