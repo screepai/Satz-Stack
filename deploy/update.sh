@@ -54,6 +54,9 @@ deploy() {
   if [[ -z "$port" && -f .env ]]; then
     port="$(grep -E '^[[:space:]]*SYNTAX_STACK_PORT=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"' \r" || true)"
   fi
+  if [[ -d frontend/live2d ]] && ! chmod -R a+rX frontend/live2d 2>/dev/null; then
+    echo "$(stamp) warning: Live2D model folder may not be readable by the container; run sudo chmod -R a+rX $PWD/frontend/live2d"
+  fi
   # The commit id becomes the asset version stamped on every CSS/JS URL (see app/main.py).
   SYNTAX_STACK_BUILD="${1:0:12}" docker compose --project-name satz-stack up -d --build --remove-orphans &&
     healthy "${port:-8001}"
