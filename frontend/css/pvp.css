@@ -22,7 +22,7 @@
 .game-screen.is-pvp .pvp-opp { grid-column: 1 / -1; }
 .game-screen.is-away .board::before { opacity: 0.55; }
 .game-screen.is-pvp .board-hint { display: none; }
-@media (min-width: 720px) and (max-width: 1179px) { .game-screen.is-pvp .pvp-opp { max-width: 600px; } }
+@media (min-width: 720px) and (max-width: 1179px) { .game-screen.is-pvp .pvp-opp { max-width: 600px; width: 100%; justify-self: center; } }
 @media (min-width: 1024px) and (max-width: 1179px) {
   .game-screen.is-pvp .pvp-opp { grid-column: 1; grid-row: 1; }
   .game-screen.is-pvp .board-col { grid-column: 1; grid-row: 2; }

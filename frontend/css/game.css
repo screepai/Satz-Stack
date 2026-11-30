@@ -131,6 +131,7 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
   border: var(--bw) solid var(--ink); box-shadow: var(--shadow-card);
   max-width: 600px;
   width: 100%;
+  align-self: center; /* single-column layouts (< 1024px) are wider than the 600px case: keep it centred above the tray */
 }
 @media (min-width: 720px) { .board-case { padding: 14px; } }
 .board {

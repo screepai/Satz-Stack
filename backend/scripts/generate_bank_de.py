@@ -150,6 +150,19 @@ def ev(expr, ctx):
     return eval(expr, {"__builtins__": {}, **HELPERS, **ctx})  # trusted repository templates
 
 
+_DOUBLE_STOP = re.compile(r"(?<!\.)\.\.(?!\.)")
+
+
+def _one_stop(value):
+    """Learner-facing text: a rendered sentence that already ends in '.' followed by the template's own '.'
+    becomes one full stop ("Đáp án: {answer}." with answer "Ich gehe."). Ellipses ('...') are left alone."""
+    if isinstance(value, str):
+        return _DOUBLE_STOP.sub(".", value)
+    if isinstance(value, list):
+        return [_one_stop(v) for v in value]
+    return value
+
+
 def render(value, ctx):
     if isinstance(value, dict):
         return {k: render(v, ctx) for k, v in value.items()}
@@ -365,7 +378,7 @@ def make_variant(tpl, block, ctx, mistakes, rng):
     else:
         solution, code, data = bug_data(skeleton, answer, goal, ds, str(render(block["mistake"], ctx)), mistakes, rng)
     texts = dict(ctx, answer=answer)
-    common = {key: render(block.get(key, tpl.get(key)), texts)
+    common = {key: _one_stop(render(block.get(key, tpl.get(key)), texts))
               for key in ("prompt", "prompt_en", "hints", "hints_en", "explanation", "explanation_en")}
     common.update(grammar=block["grammar"], template_id=tpl["id"], topic=tpl["topic"], tier=block["tier"], expected_output="")
     primary = dict(common, type=typ, code=code, solution_code=solution, data=data)

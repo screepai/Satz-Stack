@@ -86,3 +86,15 @@ def test_find_bug_options_reference_words_for_every_level(all_rows):
             pub=bank.public_puzzle(row,level)
             assert all(set(o) == {"id","line_id","text"} and o["line_id"] in ids for o in pub["options"])
             assert any(o["id"] == next(v["id"] for v in row["data"]["options"] if v["correct"]) for o in pub["options"])
+
+
+def test_learner_text_has_no_doubled_full_stop(all_rows):
+    # "Đáp án: {answer}." with an answer that already ends in "." must not show "Ich gehe.." to the learner.
+    import re
+    double = re.compile(r"(?<!\.)\.\.(?!\.)")
+    for r in all_rows:
+        for key in ("prompt", "prompt_en", "explanation", "explanation_en"):
+            assert not double.search(r[key] or ""), (r["id"], key, r[key])
+        for key in ("hints", "hints_en"):
+            for hint in r[key] or []:
+                assert not double.search(hint), (r["id"], key, hint)

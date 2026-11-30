@@ -192,7 +192,7 @@ export function openPuzzle(opts) {
       for (const o of list) {
         const sel = st.option === o.id;
         const target = find ? lineById(optLine(o)) : null;
-        const legend = el('span', { class: 'opt-fl' }, target ? el('span', { class: 'opt-line', text: `thay "${target.text}"` }) : null, el('span', { class: 'opt-de', lang: 'de', text: o.text }));
+        const legend = el('span', { class: 'opt-fl' }, target ? el('span', { class: 'opt-line', text: `sửa "${target.text}"` }) /* needs a Vietnamese diacritic: the EN translator only runs patterns on such text */ : null, el('span', { class: 'opt-de', lang: 'de', text: o.text }));
         let state = '';
         if (result) {
           if (o.id === rightId || (sel && st.correct)) state = ' is-correct';

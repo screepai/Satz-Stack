@@ -114,7 +114,7 @@ export function confirmDialog({ title, text, buttons }) {
       if (b.variant === 'ghost') {
         actions.append(el('button', { class: 'btn', type: 'button', text: b.label, onclick: () => close(b.value) }));
       } else {
-        const k = keycap({ tag: 'button', legend: b.label, legendClass: 'kb-label', variant: 'btn', topic: b.variant === 'danger' ? 'bug' : 'neutral', enter: true });
+        const k = keycap({ tag: 'button', legend: b.label, legendClass: 'kb-label', variant: 'btn', topic: b.variant === 'danger' ? 'loops' : 'neutral', enter: true }); // danger = solid red: the hatched 'bug' cap made the label unreadable
         k.type = 'button';
         k.addEventListener('click', () => close(b.value));
         actions.append(k);

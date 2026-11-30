@@ -674,6 +674,8 @@ export const EN = new Map([
   // ---- rows-screen.js ----
   ["màn", "levels"],
   ["sao", "stars"],
+  // "N sao" has no Vietnamese diacritic, so the "(\d+) sao" pattern never runs on it: exact entries instead
+  ["0 sao", "0 stars"], ["1 sao", "1 star"], ["2 sao", "2 stars"], ["3 sao", "3 stars"],
   ["sao Satz Rows", "Satz Rows stars"],
   ["Lượt chơi lại: chỉ lượt đầu tiên được tính trên bảng.", "Practice run: only your first run counts on the board."],
   ["1 sao", "1 star"],
@@ -1086,7 +1088,7 @@ export const EN_PATTERNS = [
   [/^(Mạo từ|Cách & giới từ|Động từ|Trật tự câu), (Điền chỗ trống|Chọn câu đúng|Sắp xếp câu|Sửa lỗi)$/, (m, t) => `${t(m[1])}, ${t(m[2])}`],
 
   // ---- puzzle panel ----
-  [/^thay "([\s\S]+)"$/, (m) => `replace "${m[1]}"`],
+  [/^sửa "([\s\S]+)"$/, (m) => `replace "${m[1]}"`],
   [/^Từ ([\s\S]+), vị trí (\d+)$/, (m) => `Word ${m[1]}, position ${m[2]}`],
   [/^Điều khiển từ ([\s\S]*)$/, (m) => `Controls for word ${m[1]}`],
   [/^Đưa từ ([\s\S]+) sang trái$/, (m) => `Move word ${m[1]} left`],
