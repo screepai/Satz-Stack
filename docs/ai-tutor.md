@@ -209,8 +209,8 @@ REST API directly; the key travels in the `x-goog-api-key` header, never in a UR
 | `SYNTAX_STACK_TUTOR_TOKEN` | the shared secret | Sent as `X-Syntax-Stack-Token`; also signs the speech tickets when n8n is the provider. |
 | `SYNTAX_STACK_GEMINI_API_KEY` | server-side Gemini API key | Streams Misaki's speech directly. Also enables the direct tutor when n8n is unset. |
 | `SYNTAX_STACK_GEMINI_MODEL` | model name | Overrides the text model of the direct provider. |
-| `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | integer, default `500` | Real calls per local day (resets at local midnight, in process). `0` disables the tutor and voice (always canned, reason `limit`). Cache hits do not count. |
-| `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | integer, default `40` | Real calls per device per local day. The device is the `X-Device-Id` header, hashed; the IP (`CF-Connecting-IP`, else the direct peer) is a second bucket with a fixed ceiling of 250 a day, used only when the request has a device id. Without a device id the 40 count against the IP. Both hashes are kept in memory only. Over either: canned, reason `client_limit`. Cache hits do not count. See [validator-and-safety.md](validator-and-safety.md#6-quotas-and-limits). |
+| `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | integer, default `500` | Real calls per local day (resets at local midnight; counted in Redis when `SYNTAX_STACK_REDIS_URL` is set, else in process). `0` disables the tutor and voice (always canned, reason `limit`). Cache hits do not count. |
+| `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | integer, default `40` | Real calls per device per local day. The device is the `X-Device-Id` header, hashed; the IP (`CF-Connecting-IP`, else the direct peer) is a second bucket with a fixed ceiling of 250 a day, used only when the request has a device id. Without a device id the 40 count against the IP. Both hashes are kept in memory, or in Redis as hashed `satz:` keys that expire at local midnight. Over either: canned, reason `client_limit`. Cache hits do not count. See [validator-and-safety.md](validator-and-safety.md#6-quotas-and-limits). |
 | Request timeout | 20 s (`_call`, both providers) | The browser waits 25 s for tutor calls and 45 s for the Misaki puzzle call. |
 | Reply limit | 1 to 750 characters after `strip()` | Violations raise `ValueError` and fall back. Chat text is also cut to 600 characters. |
 | Cache | 128-entry LRU keyed by provider URL, language, and payload | Speech audio bypasses the server cache. |
@@ -226,9 +226,19 @@ are configured, n8n handles text and Gemini serves streamed speech.
 
 ### Cache
 
-`feedback()` and structured tutor requests share a 128-entry `OrderedDict` cache. The keys include
-the URL, language, and payload, so only an **identical** task and context is served from memory. Only successful
-replies are cached. It is per process, has no expiry, and is cleared on restart.
+`feedback()` and structured tutor requests share one reply cache. The keys include
+the URL, language, and payload, so only an **identical** task and context is served from it. Only successful
+replies are cached. Without Redis it is a 128-entry `OrderedDict` per process, with no expiry, cleared on restart.
+With `SYNTAX_STACK_REDIS_URL` set it is in Redis (hashed `satz:tutor:cache` keys, 24-hour TTL), so it is shared by
+workers and survives restarts; the 128-entry memory cache is used only for calls where Redis fails.
+
+### Redis store
+
+`app/store.py` is optional. It holds the daily quotas (global, device, IP, reserved together in one Lua script so
+a call is charged to all or none), the counters shown in `/api/health` and the reply cache. The two concurrency
+slots stay per process. On any Redis error the operation uses the in-memory objects instead and a warning is
+logged at most every 5 minutes, with no connection details. Memory and Redis counts are separate during an
+outage. Setup and details: [operations.md](operations.md#environment-variables).
 
 ### Concurrency and non-blocking behaviour
 
@@ -259,8 +269,8 @@ payloads are logged.
 Every attempt logs one INFO line: `tutor task=<task> outcome=<outcome> latency_ms=<n>`, where outcome is `ai`,
 `cached` or `canned:<reason>` (`not_configured`, `busy`, `limit`, `client_limit`, `leak`, `blocked`, `error`). The
 context and the reply text are never logged. `GET /api/health` returns `tutor: {configured, provider, calls_today,
-ai_today, fallback_today, leak_today, blocked_today, limit, client_limit}`. Cache hits are in none of the counters. They reset at local midnight and on
-restart.
+ai_today, fallback_today, leak_today, blocked_today, limit, client_limit}`. Cache hits are in none of the counters. They reset at local midnight; without Redis they also reset on
+restart. `GET /api/health` also has `store: "redis" | "memory"`.
 
 Tests that cover this: `backend/tests/test_tutor.py`, `test_tutor_tasks.py` (evidence built on the server,
 fallbacks, quotas for visitors, debrief and rematch), `test_tutor_cost.py` (bad URL, daily cap, counters, cache,
@@ -420,7 +430,7 @@ checked against the provider):
   server checks every reply for the answer (section 5).
 - **Tutor text may contain markdown backticks** even though the prompt says no markdown; the frontend renders
   backtick spans as emphasised German words, which is probably what is wanted.
-- **Single process state.** Cache, slots and quotas are per process (see section 4). Moving them to Redis is in
-  progress; see [architecture.md](architecture.md).
+- **Single process state.** The two slots are per process. Cache, quotas and counters are shared through Redis when
+  `SYNTAX_STACK_REDIS_URL` is set and per process otherwise (see section 4 and [architecture.md](architecture.md)).
 - **n8n workflow id.** The workflow was renamed and given a new webhook id so it can sit beside the older one;
   the Vietnamese prompts inside still name the game "Satz Stack".

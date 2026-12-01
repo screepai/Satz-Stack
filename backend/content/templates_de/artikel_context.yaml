@@ -63,3 +63,237 @@ blocks:
       - {name: akk_for_dat, sentence: "Ich fahre mit {art('def', N, 'akk')} {N.lemma} {contr('zu', art('def', S, 'dat'))} {S.lemma}."}
       - {name: nom_for_akk, sentence: "Ich fahre mit {art('def', N, 'nom')} {N.lemma} {contr('zu', art('def', S, 'dat'))} {S.lemma}."}
       - {name: akk_for_dat, sentence: "Ich fahre mit {art('def', N, 'dat')} {N.lemma} zu {art('def', S, 'akk')} {S.lemma}."}
+  - tier: 1
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    derived:
+      E: "'en' if N.gender == 'm' else ('es' if N.gender == 'n' else 'e')"
+    params:
+      N: &things [Pullover, Hemd, Kleid, Jacke, Mantel, Hose, Tasche, Buch, Auto, Fahrrad, Handy, Haus, Tisch, Stuhl, Computer]
+      A: &colors
+        - {l: rot, s: rot, vi: đỏ, en: red}
+        - {l: blau, s: blau, vi: xanh dương, en: blue}
+        - {l: grün, s: grün, vi: xanh lá, en: green}
+        - {l: schwarz, s: schwarz, vi: đen, en: black}
+        - {l: weiß, s: weiß, vi: trắng, en: white}
+        - {l: neu, s: neu, vi: mới, en: new}
+        - {l: alt, s: alt, vi: cũ, en: old}
+        - {l: groß, s: groß, vi: to, en: big}
+        - {l: klein, s: klein, vi: nhỏ, en: small}
+        - {l: schön, s: schön, vi: đẹp, en: nice}
+        - {l: billig, s: billig, vi: rẻ, en: cheap}
+        - {l: teuer, s: teur, vi: đắt, en: expensive}
+        - {l: dunkel, s: dunkl, vi: tối màu, en: dark}
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi mua một {N.vi} {A.vi}.\""
+    prompt_en: "Pick the right sentence for: \"I'm buying one {A.en} {N.en}.\""
+    sentence: "Ich kaufe {art('indef', N, 'akk')} {A.s}{E} {N.lemma}."
+    goal: {subj: ich, verb: kaufen, obj: {noun: "{N.lemma}", det: indef}}
+    hints: &adj_hints
+      - "Đọc nghĩa tiếng Việt trước, rồi xem mạo từ, giống và cách của danh từ."
+      - "Sau der/die/das (và dem, den), tính từ chỉ có -e hoặc -en. Sau ein-/kein-/mein-, giống đực Nominativ là -er, giống trung là -es."
+      - "Câu đúng: {answer}"
+    hints_en: &adj_hints_en
+      - "Read the Vietnamese meaning first, then look at the article, gender and case of the noun."
+      - "After der/die/das (and dem, den) the adjective only ends in -e or -en. After ein-/kein-/mein-, the masculine nominative is -er and the neuter is -es."
+      - "The right sentence is: {answer}"
+    explanation: "{N.lemma} là {gname(N)}. Sau {art('indef', N, 'akk')} ở Akkusativ, tính từ có đuôi -{E}: {A.s}{E}."
+    explanation_en: "{N.lemma} is {gname_en(N)}. After {art('indef', N, 'akk')} in the accusative the adjective ends in -{E}: {A.s}{E}."
+    distractors:
+      - {name: adjective_ending_mixed, sentence: "Ich kaufe {art('indef', N, 'akk')} {A.s}e {N.lemma}."}
+      - {name: adjective_ending_mixed, sentence: "Ich kaufe {art('indef', N, 'akk')} {A.s}en {N.lemma}."}
+      - {name: adjective_ending_mixed, sentence: "Ich kaufe {art('indef', N, 'akk')} {A.s}er {N.lemma}."}
+      - {name: adjective_ending_mixed, sentence: "Ich kaufe {art('indef', N, 'akk')} {A.s}es {N.lemma}."}
+  - tier: 1
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    params:
+      N: [Kaffee, Tee, Suppe, Kuchen, Milch, Wasser, Apfel, Brot]
+      A:
+        - {l: kalt, vi: lạnh, en: cold}
+        - {l: warm, vi: ấm, en: warm}
+        - {l: heiß, vi: nóng, en: hot}
+        - {l: frisch, vi: tươi, en: fresh}
+        - {l: lecker, vi: ngon, en: tasty}
+        - {l: gesund, vi: tốt cho sức khỏe, en: healthy}
+    prompt: "Chọn câu đúng cho nghĩa: \"{N.vi} {A.vi}.\" (tính từ đứng sau sein)"
+    prompt_en: "Pick the right sentence for: \"The {N.en} is {A.en}.\" (the adjective comes after sein)"
+    sentence: "{cap(art('def', N, 'nom'))} {N.lemma} ist {A.l}."
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein}
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "Sau sein, tính từ đứng một mình, không có đuôi: ist {A.l}."
+    explanation_en: "After sein the adjective stands alone with no ending: ist {A.l}."
+    distractors:
+      - {name: adjective_predicative, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} ist {A.l}e."}
+      - {name: adjective_predicative, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} ist {A.l}en."}
+      - {name: adjective_predicative, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} ist {A.l}er."}
+  - tier: 2
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    derived:
+      E: "'en' if N.gender == 'm' else 'e'"
+    params:
+      N: *things
+      A: *colors
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi nhìn thấy {N.vi} {A.vi}.\""
+    prompt_en: "Pick the right sentence for: \"I see the {A.en} {N.en}.\""
+    sentence: "Ich sehe {art('def', N, 'akk')} {A.s}{E} {N.lemma}."
+    goal: {subj: ich, verb: sehen, obj: {noun: "{N.lemma}", det: def}}
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "{N.lemma} là {gname(N)}. Sau {art('def', N, 'akk')} ở Akkusativ, tính từ có đuôi -{E}: {A.s}{E}."
+    explanation_en: "{N.lemma} is {gname_en(N)}. After {art('def', N, 'akk')} in the accusative the adjective ends in -{E}: {A.s}{E}."
+    distractors:
+      - {name: adjective_ending_weak, sentence: "Ich sehe {art('def', N, 'akk')} {A.s}e {N.lemma}."}
+      - {name: adjective_ending_weak, sentence: "Ich sehe {art('def', N, 'akk')} {A.s}en {N.lemma}."}
+      - {name: adjective_ending_weak, sentence: "Ich sehe {art('def', N, 'akk')} {A.s}er {N.lemma}."}
+      - {name: adjective_ending_weak, sentence: "Ich sehe {art('def', N, 'akk')} {A.s}es {N.lemma}."}
+  - tier: 2
+    grammar: adjektivendungen
+    count: 1
+    nouns: [N]
+    params:
+      N: [Mann, Frau, Kind, Freund, Freundin, Lehrer, Lehrerin, Kollege, Junge, Verkäufer]
+      A:
+        - {l: nett, s: nett, vi: tử tế, en: kind}
+        - {l: freundlich, s: freundlich, vi: thân thiện, en: friendly}
+        - {l: jung, s: jung, vi: trẻ, en: young}
+        - {l: alt, s: alt, vi: già, en: old}
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi nói chuyện với {N.vi} {A.vi}.\""
+    prompt_en: "Pick the right sentence for: \"I talk to the {A.en} {N.en}.\""
+    sentence: "Ich spreche mit {art('def', N, 'dat')} {A.s}en {nf(N, 'dat')}."
+    goal: {subj: ich, verb: sprechen, pps: [{prep: mit, noun: "{N.lemma}"}]}
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "mit luôn đi với Dativ. Sau {art('def', N, 'dat')} ở Dativ, tính từ luôn có đuôi -en: {A.s}en."
+    explanation_en: "mit always takes the dative. After {art('def', N, 'dat')} in the dative the adjective always ends in -en: {A.s}en."
+    distractors:
+      - {name: adjective_ending_weak, sentence: "Ich spreche mit {art('def', N, 'dat')} {A.s}e {nf(N, 'dat')}."}
+      - {name: adjective_ending_weak, sentence: "Ich spreche mit {art('def', N, 'dat')} {A.s}er {nf(N, 'dat')}."}
+      - {name: adjective_ending_weak, sentence: "Ich spreche mit {art('def', N, 'dat')} {A.s}es {nf(N, 'dat')}."}
+      - {name: adjective_ending_weak, sentence: "Ich spreche mit {art('def', N, 'dat')} {A.l} {nf(N, 'dat')}."}
+  - tier: 3
+    grammar: adjektivendungen
+    count: 1
+    nouns: [N]
+    where:
+      - "N.plural is not None"
+    params:
+      N: [Schuh, Hose, Apfel, Tomate, Banane, Jacke, Tasche, Buch, Hemd, Kleid]
+      A: *colors
+    prompt: "Chọn câu đúng cho nghĩa: \"Tôi mua những {N.vi} {A.vi}.\" (số nhiều, không có mạo từ)"
+    prompt_en: "Pick the right sentence for: \"I'm buying {A.en} {N.en} (plural, no article).\""
+    sentence: "Ich kaufe {A.s}e {N.plural}."
+    goal: {subj: ich, verb: kaufen, obj: {noun: "{N.lemma}"}}
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "Không có mạo từ, tính từ mang đuôi của mạo từ. Số nhiều ở Akkusativ là -e: {A.s}e {N.plural}."
+    explanation_en: "With no article the adjective carries the article's ending. The accusative plural is -e: {A.s}e {N.plural}."
+    distractors:
+      - {name: adjective_ending_strong, sentence: "Ich kaufe {A.s}en {N.plural}."}
+      - {name: adjective_ending_strong, sentence: "Ich kaufe {A.s}er {N.plural}."}
+      - {name: adjective_ending_strong, sentence: "Ich kaufe {A.s}es {N.plural}."}
+      - {name: adjective_ending_strong, sentence: "Ich kaufe {A.l} {N.plural}."}
+  - tier: 1
+    grammar: komparation
+    count: 3
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P: &pairs
+        - {x: Zug, y: Bus, a: schnell, c: schneller, p: schnellsten, vi: nhanh, en: fast, ec: faster, ep: fastest}
+        - {x: Auto, y: Fahrrad, a: schnell, c: schneller, p: schnellsten, vi: nhanh, en: fast, ec: faster, ep: fastest}
+        - {x: Haus, y: Wohnung, a: groß, c: größer, p: größten, vi: to, en: big, ec: bigger, ep: biggest}
+        - {x: Bruder, y: Vater, a: jung, c: jünger, p: jüngsten, vi: trẻ, en: young, ec: younger, ep: youngest}
+        - {x: Kaffee, y: Tee, a: heiß, c: heißer, p: heißesten, vi: nóng, en: hot, ec: hotter, ep: hottest}
+        - {x: Computer, y: Handy, a: teuer, c: teurer, p: teuersten, vi: đắt, en: expensive, ec: more expensive, ep: most expensive}
+        - {x: Winter, y: Sommer, a: kalt, c: kälter, p: kältesten, vi: lạnh, en: cold, ec: colder, ep: coldest}
+        - {x: Buch, y: Heft, a: lang, c: länger, p: längsten, vi: dài, en: long, ec: longer, ep: longest}
+        - {x: Katze, y: Hund, a: klein, c: kleiner, p: kleinsten, vi: nhỏ, en: small, ec: smaller, ep: smallest}
+        - {x: Sofa, y: Stuhl, a: schwer, c: schwerer, p: schwersten, vi: nặng, en: heavy, ec: heavier, ep: heaviest}
+        - {x: Kuchen, y: Brot, a: lecker, c: leckerer, p: leckersten, vi: ngon, en: tasty, ec: tastier, ep: tastiest}
+        - {x: Bus, y: Zug, a: langsam, c: langsamer, p: langsamsten, vi: chậm, en: slow, ec: slower, ep: slowest}
+    prompt: "Chọn câu đúng cho nghĩa: \"{X.vi} {P.vi} hơn {Y.vi}.\""
+    prompt_en: "Pick the right sentence for: \"The {X.en} is {P.ec} than the {Y.en}.\""
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist {P.c} als {art('def', Y, 'nom')} {Y.lemma}."
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    hints: &komp_hints
+      - "Đọc nghĩa tiếng Việt trước. So sánh hơn: tính từ + -er và als."
+      - "So sánh hơn đi với als. So sánh bằng là so ... wie. So sánh nhất là am ...-sten."
+      - "Câu đúng: {answer}"
+    hints_en: &komp_hints_en
+      - "Read the Vietnamese meaning first. Comparative: adjective + -er and als."
+      - "The comparative goes with als. Equality is so ... wie. The superlative is am ...-sten."
+      - "The right sentence is: {answer}"
+    explanation: "So sánh hơn của {P.a} là {P.c}, và đi với als."
+    explanation_en: "The comparative of {P.a} is {P.c}, and it goes with als."
+    distractors:
+      - {name: comparison_word, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist {P.c} wie {art('def', Y, 'nom')} {Y.lemma}."}
+      - {name: comparative_form, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist {P.a} als {art('def', Y, 'nom')} {Y.lemma}."}
+  - tier: 2
+    grammar: komparation
+    count: 2
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P: *pairs
+    prompt: "Chọn câu đúng cho nghĩa: \"{X.vi} {P.vi} như {Y.vi}.\""
+    prompt_en: "Pick the right sentence for: \"The {X.en} is as {P.en} as the {Y.en}.\""
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist so {P.a} wie {art('def', Y, 'nom')} {Y.lemma}."
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "So sánh bằng dùng so + tính từ + wie."
+    explanation_en: "Equality uses so + adjective + wie."
+    distractors:
+      - {name: comparison_word, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist so {P.a} als {art('def', Y, 'nom')} {Y.lemma}."}
+      - {name: comparative_form, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist so {P.c} wie {art('def', Y, 'nom')} {Y.lemma}."}
+  - tier: 2
+    grammar: komparation
+    count: 2
+    derived:
+      X: "noun(P.x)"
+    params:
+      P: *pairs
+    prompt: "Chọn câu đúng cho nghĩa: \"{X.vi} {P.vi} nhất.\""
+    prompt_en: "Pick the right sentence for: \"The {X.en} is the {P.ep}.\""
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist am {P.p}."
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "So sánh nhất sau sein: am {P.p}."
+    explanation_en: "The superlative after sein: am {P.p}."
+    distractors:
+      - {name: superlative_form, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist am {P.p[:-1]}."}
+      - {name: superlative_form, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist {P.p}."}
+      - {name: superlative_form, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist am {P.c}."}
+  - tier: 3
+    grammar: komparation
+    count: 1
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P:
+        - {x: Kaffee, y: Tee}
+        - {x: Pizza, y: Suppe}
+        - {x: Kuchen, y: Brot}
+        - {x: Eis, y: Kuchen}
+        - {x: Suppe, y: Salat}
+    prompt: "Chọn câu đúng cho nghĩa: \"{X.vi} ngon hơn {Y.vi}.\""
+    prompt_en: "Pick the right sentence for: \"The {X.en} is better than the {Y.en}.\""
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist besser als {art('def', Y, 'nom')} {Y.lemma}."
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "gut, besser, am besten: đây là dạng bất quy tắc."
+    explanation_en: "gut, besser, am besten: an irregular form."
+    distractors:
+      - {name: comparative_form, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist guter als {art('def', Y, 'nom')} {Y.lemma}."}
+      - {name: comparative_form, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist gut als {art('def', Y, 'nom')} {Y.lemma}."}
+      - {name: comparison_word, sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist besser wie {art('def', Y, 'nom')} {Y.lemma}."}

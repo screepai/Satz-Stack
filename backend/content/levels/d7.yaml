@@ -1,0 +1,63 @@
+# German sentence scene. Schema: see d1.yaml.
+# Comparison (schneller als, am besten) and a predicative adjective with no ending after werden.
+# The check dict names the adjective lemma as well as the other required content.
+id: d7
+kind: satz
+order: 7
+title: "Miêu tả"
+title_en: "Describing"
+concept: variables
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Sau sein và werden, tính từ không đổi đuôi; so sánh dùng als và am ...-sten."
+goal_en: "Build one German sentence on each row. After sein and werden the adjective takes no ending; comparison uses als and am ...-sten."
+practice: {replace: t5, with: t18}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tàu hỏa nhanh hơn xe buýt."
+    goal_en: "The train is faster than the bus."
+    target: "Der Zug ist schneller als der Bus."
+    verb: t3
+    check: {adjective: schnell, subj: {noun: Zug, det: def}, verb: sein}
+  - goal: "Hôm nay kem là ngon nhất."
+    goal_en: "Today the ice cream is the best."
+    target: "Das Eis ist heute am besten."
+    verb: t10
+    check: {adjective: gut, subj: {noun: Eis, det: def}, verb: sein, adverbs: [heute]}
+  - goal: "Món súp đang nguội dần."
+    goal_en: "The soup is getting cold."
+    target: "Die Suppe wird kalt."
+    verb: t16
+    check: {adjective: kalt, subj: {noun: Suppe, det: def}, verb: werden}
+tokens:
+  - {id: t1, text: "Der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t2, text: "Zug", w: 1, topic: variables, is_distractor: false}
+  - {id: t3, text: "ist", w: 1, topic: loops, is_distractor: false}
+  - {id: t4, text: "schneller", w: 3, topic: syntax, is_distractor: false}
+  - {id: t5, text: "als", w: 1, topic: syntax, is_distractor: false}
+  - {id: t6, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t7, text: "Bus", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "Das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t9, text: "Eis", w: 1, topic: variables, is_distractor: false}
+  - {id: t10, text: "ist", w: 1, topic: loops, is_distractor: false}
+  - {id: t11, text: "heute", w: 2, topic: syntax, is_distractor: false}
+  - {id: t12, text: "am", w: 1, topic: syntax, is_distractor: false}
+  - {id: t13, text: "besten", w: 2, topic: syntax, is_distractor: false}
+  - {id: t14, text: "Die", w: 1, topic: syntax, is_distractor: false}
+  - {id: t15, text: "Suppe", w: 2, topic: variables, is_distractor: false}
+  - {id: t16, text: "wird", w: 1, topic: loops, is_distractor: false}
+  - {id: t17, text: "kalt", w: 1, topic: syntax, is_distractor: false}
+  - {id: t18, text: "wie", w: 1, topic: syntax, is_distractor: true}
+  - {id: t19, text: "gutsten", w: 3, topic: syntax, is_distractor: true}
+  - {id: t20, text: "kalte", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6, t7]}
+  - {indent: 0, tokens: [t8, t9, t10, t11, t12, t13]}
+  - {indent: 0, tokens: [t14, t15, t16, t17]}
+hints:
+  - "Màn này có ba kiểu câu: so sánh hơn (schneller als), so sánh nhất (am besten) và tính từ đứng một mình sau sein hoặc werden."
+  - "So sánh hơn đi với als. So sánh nhất là am + tính từ + -sten, và gut là bất quy tắc: gut, besser, am besten. Sau sein và werden tính từ không có đuôi."
+  - "Der Zug ist schneller als der Bus. Das Eis ist heute am besten. Die Suppe wird kalt, không phải kalte."
+hints_en:
+  - "This level has three sentence types: the comparative (schneller als), the superlative (am besten) and an adjective standing alone after sein or werden."
+  - "The comparative goes with als. The superlative is am + adjective + -sten, and gut is irregular: gut, besser, am besten. After sein and werden the adjective takes no ending."
+  - "Der Zug ist schneller als der Bus. Das Eis ist heute am besten. Die Suppe wird kalt, not kalte."

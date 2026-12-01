@@ -88,7 +88,7 @@ Notes:
   a gender colour would give away der / die / das.
 - `indent` is always 0 and kept only for the response shape.
 - Hints: `hints` is the fallback; `group_hints` (optional) gives three hints for an error group. If a
-  group has no hints in the file, `hints.py` falls back to generic hints for all nine groups (the verb
+  group has no hints in the file, `hints.py` falls back to generic hints for the original groups (the verb
   position, case and article hints are in `GENERIC_ROWS_HINTS` and the `_EN` copy).
 
 Language: `title`, `goal`, sentence `goal` and hints have `_en` siblings. `i18n.pick` chooses by the
@@ -221,8 +221,8 @@ or mistake history. See [frontend.md](frontend.md#the-practice-screen).
 ## 6. Hint endpoints
 
 - `GET /api/rows/levels/{id}/hint?level=1|2|3[&error_group=<group>]` returns authored text,
-  `{"level": 1, "text": "...", "source": "canned"}`. `error_group` is one of the eight checker groups
-  (all except `empty`); without it you get the scene's general hint.
+  `{"level": 1, "text": "...", "source": "canned"}`. `error_group` is one of the checker groups
+  (all except `empty`; see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)); without it you get the scene's general hint.
 - `POST /api/rows/levels/{id}/hint?level=1|2|3` takes the board (`{rows, trace_step?, review?,
   previous_rows?, preview?}`). The server **re-runs the board itself**:
   - passing board and not `review`: returns the authored hint, no tutor call;

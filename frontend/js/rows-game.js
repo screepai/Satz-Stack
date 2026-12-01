@@ -133,6 +133,9 @@ export const GROUP_LABEL = {
   wrong_article: 'Sai mạo từ',
   wrong_conjugation: 'Sai chia động từ',
   wrong_meaning: 'Sai nghĩa',
+  adjective_ending: 'Đuôi tính từ',
+  comparative_form: 'Dạng so sánh',
+  comparison_word: 'Từ so sánh (als/wie)',
   empty: 'Chưa có từ',
 };
 

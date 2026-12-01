@@ -45,6 +45,7 @@ let firstCall = true;
 // ---- grammar points (GET /api/grammar-points): the real catalogue; counts are made up, weil_dass has no puzzles yet ----
 const GRAMMAR = [
   ['genus', 'variables', 'Giống danh từ', 'Noun gender', 24], ['plural', 'variables', 'Số nhiều', 'Plural', 18], ['possessiv', 'variables', 'Từ sở hữu', 'Possessives', 12],
+  ['adjektivendungen', 'variables', 'Đuôi tính từ', 'Adjective endings', 0], ['komparation', 'variables', 'So sánh hơn và nhất', 'Comparatives and superlatives', 0],
   ['akkusativ', 'conditions', 'Đối cách', 'Accusative', 30], ['dativ', 'conditions', 'Tặng cách', 'Dative', 26], ['wechselpraepositionen', 'conditions', 'Giới từ hai cách', 'Two-way prepositions', 16],
   ['pronomen', 'conditions', 'Đại từ nhân xưng theo cách', 'Personal pronouns by case', 10], ['konjugation', 'loops', 'Chia động từ', 'Conjugation', 28], ['trennbare_verben', 'loops', 'Động từ tách', 'Separable verbs', 14],
   ['modalverben', 'loops', 'Động từ khuyết thiếu', 'Modal verbs', 15], ['perfekt', 'loops', 'Thì Perfekt', 'Perfect tense', 20], ['verb_praeposition', 'loops', 'Động từ và giới từ', 'Verb prepositions', 9],

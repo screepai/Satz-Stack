@@ -60,14 +60,15 @@ Topic keys are the original internal keys; only their names changed. They also n
 - `tier`: `1 | 2 | 3` (1 row cleared → 1, 2 rows → 2, 3+ rows → 3; a 4+ "Boss" clear = the client requests two tier-3 puzzles)
 - `level`: `"beginner" | "intermediate" | "advanced"`. The game offers two choices, **Dễ** (`beginner`: 3 options, the first hint free) and **Chuẩn** (`intermediate`: 4 options). The API still accepts `advanced` (old clients and stored data; it behaves like `intermediate` for options) and the browser shows it as Chuẩn. Ranked boards merge `advanced` runs into the Chuẩn board.
 - `kind`: `"rescue" | "debug" | "last_commit"`. `debug` is the "Sửa lỗi" puzzle for a ✕ error row; `last_commit` is "Cơ hội cuối" (Last Chance). The names are kept for compatibility.
-- `error_group` of a checked sentence: `"empty" | "missing_comma" | "dass_needs_verb" | "split_particle_in_sub" | "sub_verb_position" | "missing_element" | "verb_position" | "wrong_auxiliary" | "participle_position" | "participle_form" | "extra_word" | "wrong_preposition" | "wrong_case" | "pronoun_case" | "pronoun_order" | "wrong_article" | "wrong_conjugation" | "wrong_meaning"`, in priority order (see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)). Fix-the-mistake puzzles also use `"wrong_line"` (a word that was not the wrong one) and `"wrong_fix"` (right word, wrong replacement).
+- `error_group` of a checked sentence: `"empty" | "missing_comma" | "dass_needs_verb" | "split_particle_in_sub" | "sub_verb_position" | "missing_element" | "verb_position" | "wrong_auxiliary" | "participle_position" | "participle_form" | "extra_word" | "wrong_preposition" | "comparison_word" | "wrong_case" | "pronoun_case" | "pronoun_order" | "wrong_article" | "adjective_ending" | "comparative_form" | "wrong_conjugation" | "wrong_meaning"`, in priority order (see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)). Fix-the-mistake puzzles also use `"wrong_line"` (a word that was not the wrong one) and `"wrong_fix"` (right word, wrong replacement).
 
 ## GET /api/health
 ```json
 { "ok": true, "puzzles": 1360,
-  "tutor": { "configured": true, "provider": "n8n", "calls_today": 12, "ai_today": 10, "fallback_today": 3, "leak_today": 1, "blocked_today": 0, "limit": 500, "client_limit": 40 } }
+  "tutor": { "configured": true, "provider": "n8n", "calls_today": 12, "ai_today": 10, "fallback_today": 3, "leak_today": 1, "blocked_today": 0, "limit": 500, "client_limit": 40 },
+  "store": "memory" }
 ```
-`puzzles` counts playable rows only; the debug-only `find_bug` forms are not included (`0` means the bank file is missing). `tutor` reports the AI tutor since local midnight (in-process, reset on restart): `configured` = a provider is set up; `provider` = `"n8n"`, `"gemini"` or `null`; `calls_today` = real outbound calls (cache hits are not counted); `ai_today` = those that produced an AI reply; `fallback_today` = canned replies for any reason; `leak_today` = replies replaced with authored text because they contained the answer (`canned:leak`; counted in `fallback_today` too); `blocked_today` = replies the provider blocked or left empty (`canned:blocked`; also in `fallback_today`); `limit` = `SYNTAX_STACK_TUTOR_DAILY_LIMIT` (default 500, `0` = tutor disabled); `client_limit` = `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` (default 40 real calls per device per day; 250 per IP when a device id is sent).
+`puzzles` counts playable rows only; the debug-only `find_bug` forms are not included (`0` means the bank file is missing). `store` is `"redis"` when the optional Redis store (`SYNTAX_STACK_REDIS_URL`) answers a ping, else `"memory"`; it never includes connection details. `tutor` reports the AI tutor since local midnight (in Redis when `store` is `redis`, else in process and reset on restart): `configured` = a provider is set up; `provider` = `"n8n"`, `"gemini"` or `null`; `calls_today` = real outbound calls (cache hits are not counted); `ai_today` = those that produced an AI reply; `fallback_today` = canned replies for any reason; `leak_today` = replies replaced with authored text because they contained the answer (`canned:leak`; counted in `fallback_today` too); `blocked_today` = replies the provider blocked or left empty (`canned:blocked`; also in `fallback_today`); `limit` = `SYNTAX_STACK_TUTOR_DAILY_LIMIT` (default 500, `0` = tutor disabled); `client_limit` = `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` (default 40 real calls per device per day; 250 per IP when a device id is sent).
 
 ## POST /api/puzzle/next
 Request:
@@ -213,7 +214,7 @@ Das Buch liegt im Regal.",
 ```
 `id` is 8 characters. `topic` is the most common topic of the sentences. Puzzle ids are `c-<id>-<n>`; each puzzle also carries `sentence` (1-based). `rows_level` is `c-<id>`, or `null` when the scene could not be built (a `skipped` entry with type `rows` says so). `skipped[].reason` is in the request's language.
 
-Errors: `422` with a learner-facing `detail` that names the sentence when there are several ("Sentence 2: ...") and lists the unknown words, for too many or too long sentences, a sentence the checker rejects, other punctuation or a comma that does not introduce `weil` / `dass`, fewer than 3 tokens, or when no puzzle could be made. `429` after 10 new sets per client in an hour (the client is a hash of the IP, in memory only).
+Errors: `422` with a learner-facing `detail` that names the sentence when there are several ("Sentence 2: ...") and lists the unknown words, for too many or too long sentences, a sentence the checker rejects, other punctuation or a comma that does not introduce `weil` / `dass`, fewer than 3 tokens, or when no puzzle could be made. `429` after 10 new sets per client in an hour (the client is a hash of the IP, kept in memory or, with Redis, as a hashed key with a TTL).
 
 ## GET /api/custom/sets/{set_id}?level=
 The same body as the one above, but with `text` and `sentences` set to `null`: a shared link must not show the sentences, which answer every puzzle. `404` for an unknown, malformed or expired id. Sets expire after 30 days and are stored in `custom.sqlite` (`SYNTAX_STACK_CUSTOM_DB`, in the data volume). Sets from the old Python feature that may still be in that file answer 404.
@@ -336,7 +337,7 @@ Response (shortened):
 Returns `{ rows }`: the solution board with one authored mistake (a tile swapped for a distractor). It always fails on that row.
 
 ## GET /api/rows/levels/{id}/hint?level=1|2|3&error_group=wrong_case
-`{ "level": 1, "text": "...", "source": "canned" }`. `error_group` is optional and one of `missing_element`, `verb_position`, `extra_word`, `wrong_preposition`, `wrong_case`, `wrong_article`, `wrong_conjugation`, `wrong_meaning`. Without it, returns the scene's general hint.
+`{ "level": 1, "text": "...", "source": "canned" }`. `error_group` is optional and one of `missing_element`, `verb_position`, `extra_word`, `wrong_preposition`, `comparison_word`, `wrong_case`, `wrong_article`, `adjective_ending`, `comparative_form`, `wrong_conjugation`, `wrong_meaning`. Without it, returns the scene's general hint.
 
 ## POST /api/rows/levels/{id}/hint?level=1|2|3
 Send the last attempt in the same format as the run endpoint, plus optional `trace_step`, `review` and `previous_rows`. The server diagnoses that board itself and returns `{ "level": 1, "text": "...", "source": "ai" }` for contextual coaching when available. `trace_step` (zero-based, must exist in the breakdown, else 422) gives the tutor the selected phrase. `review: true` asks Misaki to look back at a finished board ("Hỏi Misaki" after a pass; `previous_rows` is the earlier failed board). An empty or passing board without `review`, or an unavailable tutor, returns the authored text with `"canned"`.
@@ -383,7 +384,7 @@ apply to sync. Non-finite numbers and invalid Unicode are rejected with 422.
 Per device (and per IP at 10 times the numbers; see [Device header](#device-header-x-device-id-optional)), rolling one-hour limits: 5 creates; 20 failed lookups across GET/PUT/DELETE; 120 write attempts
 (POST/PUT/DELETE, including conflicts). The first 20 failed lookups return 404, then all lookups, including
 correct codes, return `429 {"detail": "..."}` until failure slots age out. Valid reads do not consume failure
-slots. Limits are process-local and reset on restart. A successful read, write, or
+slots. Limits are process-local and reset on restart, unless the optional Redis store is on (`SYNTAX_STACK_REDIS_URL`), which shares them across workers and restarts. A successful read, write, or
 conflict response refreshes the 180-day inactivity expiry. Expired rows are purged on access.
 
 Storage is `sync.sqlite` beside `custom.sqlite` (therefore `/var/lib/syntax-stack/sync.sqlite` in Docker),

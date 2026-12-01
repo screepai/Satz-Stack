@@ -303,7 +303,7 @@ other. The teacher can download the class as two CSV files (`GET /api/rooms/{cod
   look-alikes and repeated letters normalised); that list is never complete, so the teacher can also remove a
   player (`POST /api/rooms/{code}/players/{player_id}/kick`, which deletes the player and their answers).
 - **Privacy.** Nicknames only: no names, accounts, emails or IPs are stored (the IP and the `X-Device-Id` header
-  are hashed in memory for the 5-rooms-per-hour rate limit only). A room expires 12 hours after the last student activity and
+  are hashed for the 5-rooms-per-hour rate limit only, in memory or, with Redis, as hashed keys with a TTL). A room expires 12 hours after the last student activity and
   is purged lazily (on create, join and lookup); the teacher can delete it at once.
 - **Secrets.** The teacher key and each player token are 128-bit random values returned once; only their
   SHA-256 is stored. The teacher key (header `X-Teacher-Key`) gates summary, close and delete.
@@ -344,7 +344,14 @@ decisions), `rescue_engine.py` (`RescueGame(mode="pvp")`, the rules), `frontend/
 - **When to move live matches out of the process** (decision of 2026-12-01, with pub/sub and sticky routing as the
   likely way). Do it when one of these happens: more than about 3 classrooms play at once, CPU stays above 70% for a
   sustained stretch during a lesson, or a second instance is wanted for uptime. Until then one worker is enough.
-  Counters and the tutor cache are moving to Redis (in progress); that does not move live matches.
+  Rate limits, tutor quotas and counters and the tutor reply cache are already in the optional Redis store (below); that does not move live matches.
+- **Optional Redis store** (`backend/app/store.py`, `SYNTAX_STACK_REDIS_URL`). It sits behind the existing seams:
+  `client_limits.take` (all hourly rate limits) and `tutor.py` (daily quotas, counters, reply cache). The callers
+  keep their in-memory objects and locks. Each call asks `store` to do the operation in Redis and falls back to
+  the memory object for that call on any Redis error. Keys are `satz:`-prefixed, hashed and always have a TTL.
+  Multi-bucket checks run as one Lua script, so device and IP buckets are charged together or not at all. Unset
+  URL: pure memory, as before. `/api/health` reports `"store": "redis"` or `"memory"`. Memory and Redis counts are
+  separate during an outage. Operations: [operations.md](operations.md#environment-variables).
 - **What a deploy does.** Restarting the container drops every live match: players see a closed socket and
   `bad_ticket` on reconnect (the app also ends matches with `server_restart`, no rating change, when it still can).
   `deploy/update.sh` restarts the container only when a new commit arrives, but it runs from cron, so push while

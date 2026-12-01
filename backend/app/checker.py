@@ -367,6 +367,7 @@ class _Choice:
     issues: list[Issue]
     person: int = 2
     det_kind: str | None = None
+    adjectives: tuple[str, ...] = ()
 
 
 def _pronouns(surface):
@@ -532,21 +533,23 @@ def _predicate_choice(node, subject, tokens, lex, *, adverb=False):
     tile = node.adjective_tiles[0]
     got = tokens[tile].casefold()
     comparison = node.comparison
-    degree = ("superlative" if node.marker == "am" else
+    degree = ("superlative" if node.marker == "am" and not comparison else
               "comparative" if comparison and node.marker != "so" else "positive")
     if adverb and not node.marker and not comparison and any(
             a.adverb_only and got == a.comparative.casefold() for a, _ in lex.adjective_forms[got]):
         degree = "comparative"
+    error_tile = node.start if node.marker == "am" and comparison else tile
+    error_got = " ".join(tokens[node.start:tile + 1]) if error_tile != tile else tokens[tile]
     alternatives = []
     for adjective, reading_degree in lex.adjective_forms[got]:
         if adjective.adverb_only != adverb or reading_degree != degree:
             continue
         expected = adjective.form(degree, "en" if degree == "superlative" else "")
         issues = []
-        if got != expected.casefold():
+        if got != expected.casefold() or (node.marker == "am" and comparison):
             group = ("adjective_ending" if degree == "positive" and not (
                 node.marker == "so" and got == adjective.comparative.casefold()) else "comparative_form")
-            issues.append(_issue(group, tile, expected, got=tokens[tile],
+            issues.append(_issue(group, error_tile, expected, got=error_got,
                                  det="sein/werden", noun=subject.phrase.lemma,
                                  gender="pl" if subject.phrase.number == "pl" else subject.phrase.gender or "n",
                                  case="nom", declension="predicative"))
@@ -558,7 +561,7 @@ def _predicate_choice(node, subject, tokens, lex, *, adverb=False):
                 expected = adjective.form(degree, "en" if degree == "superlative" else "")
                 if not node.marker and not comparison and reading_degree == "superlative":
                     expected = "am " + adjective.form("superlative", "en")
-                alternatives.append(([_issue("comparative_form", tile, expected, got=tokens[tile])], adjective.lemma))
+                alternatives.append(([_issue("comparative_form", error_tile, expected, got=error_got)], adjective.lemma))
     if not alternatives:
         return None
     issues, lemma = min(alternatives, key=lambda entry: _score(entry[0]))
@@ -572,7 +575,7 @@ def _predicate_choice(node, subject, tokens, lex, *, adverb=False):
             issues = issues + min(choices, key=lambda c: _score(c.issues)).issues
         else:
             issues = issues + [_issue("missing_element", comparison.start, "Nominativ", "goal")]
-    return _Choice(Phrase(node.start, node.end, "adverb" if adverb else "adjective", lemma), issues)
+    return _Choice(Phrase(node.start, node.end, "adverb" if adverb else "adjective", lemma), issues, adjectives=(lemma,))
 
 
 def _np_choices(node, case, role, verb, tokens, lex, context=None):
@@ -621,7 +624,9 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
                     current.append(case_error(node.head_tile, expected, tokens[node.head_tile]))
             phrase = Phrase(node.start, node.end, role, reading.lemma, case,
                             reading.gender, reading.number, node.prep)
-            choices.append(_Choice(phrase, current, reading.person, kind))
+            choices.append(_Choice(phrase, current, reading.person, kind,
+                                   tuple(a.lemma for tile in node.adjective_tiles
+                                         for a, _ in lex.adjective_forms[tokens[tile].casefold()])))
     return choices
 
 
@@ -775,6 +780,7 @@ def _matches(choice, spec):
         lemmas = lemmas or {r.lemma for r in readings} or {spec}
         return choice.phrase.lemma in lemmas
     return (choice.phrase.lemma == spec.get("noun", spec.get("phrase"))
+            and ("adjective" not in spec or spec["adjective"] in choice.adjectives)
             and (spec.get("det", "any") == "any" or choice.det_kind == spec["det"]))
 
 
@@ -798,6 +804,8 @@ def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense):
             issues.append(_issue("wrong_meaning", finite_index))
     elif goal.get("modal", modal) != modal:
         issues.append(_issue("wrong_meaning", finite_index))
+    if "adjective" in goal and not any(goal["adjective"] in c.adjectives for c in choices):
+        issues.append(_issue("wrong_meaning", next((c.phrase.start for c in choices if c.adjectives), finite_index)))
     pps = [c for c in choices if c.phrase.role == "pp"]
     for spec in goal.get("pps", []):
         exact = next((c for c in pps if _matches(c, spec) and c.phrase.prep == spec.get("prep")), None)

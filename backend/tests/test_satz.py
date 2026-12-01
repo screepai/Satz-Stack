@@ -6,7 +6,7 @@ from app import hints, rows as R
 from app.checker import MESSAGES, RULE_MESSAGES, check_sentence
 
 
-LEVELS = [f"d{i}" for i in range(1, 6)]
+LEVELS = [f"d{i}" for i in range(1, 8)]
 
 
 def board(lv, replacement=None):

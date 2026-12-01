@@ -117,7 +117,7 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
   Misaki 40 a day per device and 250 per IP; runs 30 an hour per device and 300 per IP). The per-IP Misaki ceiling
   stays below the global daily cap (500), so one class can't use up the site's tutor for the day. Raise the global
   cap only after the real cost per call is known.
-- **Redis** (already on the server): counters, limits and the tutor reply cache move to Redis, through
+- **Redis** (already on the server): counters, limits and the tutor reply cache move to Redis (built 2026-12-01, commit `22b103c`; see operations.md), through
   `SYNTAX_STACK_REDIS_URL`, keys prefixed `satz:`, a TTL on every key. Unset or unreachable: in-memory as today, one
   warning. Tests use a fake Redis.
 - **Still one worker:** live 1v1 matches stay in the process. Move them out (pub/sub, sticky routing) when one of
@@ -139,7 +139,7 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
 - **D9:** stale; the twist feature was removed. Closed.
 - **D10:** extend the checker now, in four phases (A to D), each ending with the full suite green and an approved
   commit. The teacher review (E1) follows phase D and covers everything.
-  - **A. Adjectives:**
+  - **A. Adjectives** (checker and lexicon built 2026-12-01, commit `22b103c`; grammar point, `artikel_*` / `kasus_*` blocks, scenes and the bank-variant report are still to do; phases B to D are open):
     - Attributive endings: weak, mixed and strong (strong reuses the existing `mass` flag, plus bare plurals).
     - Predicative after *sein* and *werden*, with no ending.
     - Several adjectives in one phrase.
@@ -178,6 +178,19 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
     - New group `zu_infinitive` (missing, extra or misplaced *zu*) right after `sub_verb_position`; an infinitive
       not at the end stays `verb_position`.
     - Scene d11 "What for?".
+  - **Vocabulary gap** (measured 2026-12-01 against the Goethe-Institut A1 and A2 word lists; the list is the
+    "Missing words" tab of the review sheet):
+    - Nouns and verbs are nearly complete (35 nouns, 2 verbs missing). 256 adjectives, adverbs and small words are
+      missing, and about 450 nouns and 180 verbs are in the lexicon but in no puzzle or scene.
+    - Plain vocabulary (adjectives, nouns, verbs, adverbs) is added after phase B, with glosses written for the game;
+      the teacher review covers it.
+    - Words that need grammar get their own checker phases after C (decided 2026-12-01; details still to be
+      grilled): **E. Joining clauses** with *und, aber, oder, denn* and **F. Questions** (W-questions, yes/no
+      questions with the verb first, *ja/nein*).
+    - Every phase's new blocks and scenes use unused lexicon words. One extra pass fills the thinnest grammar
+      points: `possessiv`, `trennbare_verben`, `akkusativ`, `modalverben`.
+  - **Order** (decided 2026-12-01): finish A, speed up the test suite, B, plain vocabulary, C, D, E, F, then the
+    teacher review (E1).
   - **Who:**
     - Codex sol / high: checker, lexicon schema, generator, checker tests.
     - Codex luna / low: kaikki.org extraction.

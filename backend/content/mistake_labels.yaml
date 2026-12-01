@@ -55,3 +55,24 @@ pronoun_case: Sai cách của đại từ
 pronoun_case_en: Wrong pronoun case
 pronoun_order: Thứ tự đại từ và tân ngữ
 pronoun_order_en: Pronoun and object order
+
+adjective_ending: Sai đuôi tính từ
+adjective_ending_en: Wrong adjective ending
+adjective_ending_weak: Đuôi tính từ sau der/die/das
+adjective_ending_weak_en: Ending after der/die/das
+adjective_ending_mixed: Đuôi tính từ sau ein-/kein-
+adjective_ending_mixed_en: Ending after ein-/kein-
+adjective_ending_strong: Đuôi tính từ không mạo từ
+adjective_ending_strong_en: Ending with no article
+adjective_predicative: Tính từ sau sein không đổi đuôi
+adjective_predicative_en: No ending after sein
+adjective_position: Tính từ đứng trước danh từ
+adjective_position_en: Adjective goes before the noun
+comparative_form: Sai dạng so sánh hơn
+comparative_form_en: Wrong comparative form
+superlative_form: Sai dạng so sánh nhất
+superlative_form_en: Wrong superlative form
+comparison_word: Nhầm als và wie
+comparison_word_en: als and wie mixed up
+comparison_order: Vị trí từ so sánh
+comparison_order_en: Comparison word position

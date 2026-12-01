@@ -86,3 +86,301 @@ blocks:
     explanation_en: "In the dative plural the noun adds -n: mit den {answer}."
     distractors:
       - {name: plural_form, rep: "{N.lemma}"}
+  - tier: 1
+    grammar: adjektivendungen
+    count: 1
+    nouns: [N]
+    params:
+      N: &things [Pullover, Hemd, Kleid, Jacke, Mantel, Hose, Tasche, Buch, Auto, Fahrrad, Handy, Haus, Tisch, Stuhl, Computer]
+      A: &colors
+        - {l: rot, s: rot, vi: đỏ, en: red}
+        - {l: blau, s: blau, vi: xanh dương, en: blue}
+        - {l: grün, s: grün, vi: xanh lá, en: green}
+        - {l: schwarz, s: schwarz, vi: đen, en: black}
+        - {l: weiß, s: weiß, vi: trắng, en: white}
+        - {l: neu, s: neu, vi: mới, en: new}
+        - {l: alt, s: alt, vi: cũ, en: old}
+        - {l: groß, s: groß, vi: to, en: big}
+        - {l: klein, s: klein, vi: nhỏ, en: small}
+        - {l: schön, s: schön, vi: đẹp, en: nice}
+        - {l: billig, s: billig, vi: rẻ, en: cheap}
+        - {l: teuer, s: teur, vi: đắt, en: expensive}
+        - {l: dunkel, s: dunkl, vi: tối màu, en: dark}
+      W: [en, er, es]
+    prompt: "Sau der/die/das, tính từ ở Nominativ có đuôi -e. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "After der/die/das, an adjective in the nominative ends in -e. One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(art('def', N, 'nom'))} [{A.s}{W}] {N.lemma} ist hier."
+    fix: "{A.s}e"
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
+    mistake: adjective_ending_weak
+    hints: &adj_hints
+      - "Tìm tính từ có đuôi không khớp với mạo từ, giống và cách của danh từ."
+      - "Sau der/die/das (và dem, den), tính từ chỉ có -e hoặc -en. Sau ein-/kein-/mein-, giống đực Nominativ là -er, giống trung là -es."
+      - "Từ sai cần đổi thành {answer}."
+    hints_en: &adj_hints_en
+      - "Find the adjective whose ending doesn't match the article, gender and case of the noun."
+      - "After der/die/das (and dem, den) the adjective only ends in -e or -en. After ein-/kein-/mein-, the masculine nominative is -er and the neuter is -es."
+      - "The wrong word should be {answer}."
+    explanation: "{N.lemma} là {gname(N)}. Sau {art('def', N, 'nom')} ở Nominativ, tính từ có đuôi -e: {answer}."
+    explanation_en: "{N.lemma} is {gname_en(N)}. After {art('def', N, 'nom')} in the nominative the adjective ends in -e: {answer}."
+    distractors:
+      - {name: adjective_ending_weak, rep: "{A.s}en"}
+      - {name: adjective_ending_weak, rep: "{A.s}er"}
+      - {name: adjective_ending_weak, rep: "{A.s}es"}
+      - {name: adjective_ending_weak, rep: "{A.l}"}
+  - tier: 1
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    derived:
+      E: "'en' if N.gender == 'm' else ('es' if N.gender == 'n' else 'e')"
+    where:
+      - "W != E"
+    params:
+      N: *things
+      A: *colors
+      W: [e, en, er, es]
+    prompt: "Sau ein-/eine-/einen- ở Akkusativ: giống đực -en, giống cái -e, giống trung -es. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "After ein-/eine-/einen- in the accusative: masculine -en, feminine -e, neuter -es. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich kaufe {art('indef', N, 'akk')} [{A.s}{W}] {N.lemma}."
+    fix: "{A.s}{E}"
+    goal: {subj: ich, verb: kaufen, obj: {noun: "{N.lemma}", det: indef}}
+    mistake: adjective_ending_mixed
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "{N.lemma} là {gname(N)}. Sau {art('indef', N, 'akk')} ở Akkusativ, tính từ có đuôi -{E}: {answer}."
+    explanation_en: "{N.lemma} is {gname_en(N)}. After {art('indef', N, 'akk')} in the accusative the adjective ends in -{E}: {answer}."
+    distractors:
+      - {name: adjective_ending_mixed, rep: "{A.s}e"}
+      - {name: adjective_ending_mixed, rep: "{A.s}en"}
+      - {name: adjective_ending_mixed, rep: "{A.s}er"}
+      - {name: adjective_ending_mixed, rep: "{A.s}es"}
+  - tier: 2
+    grammar: adjektivendungen
+    count: 1
+    nouns: [N]
+    derived:
+      E: "'en' if N.gender == 'm' else 'e'"
+    where:
+      - "W != E"
+    params:
+      N: *things
+      A: *colors
+      W: [e, en, er, es]
+    prompt: "Sau der/die/das ở Akkusativ, chỉ giống đực đổi đuôi thành -en. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "After der/die/das in the accusative only the masculine changes to -en. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich sehe {art('def', N, 'akk')} [{A.s}{W}] {N.lemma}."
+    fix: "{A.s}{E}"
+    goal: {subj: ich, verb: sehen, obj: {noun: "{N.lemma}", det: def}}
+    mistake: adjective_ending_weak
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "{N.lemma} là {gname(N)}. Sau {art('def', N, 'akk')} ở Akkusativ, tính từ có đuôi -{E}: {answer}."
+    explanation_en: "{N.lemma} is {gname_en(N)}. After {art('def', N, 'akk')} in the accusative the adjective ends in -{E}: {answer}."
+    distractors:
+      - {name: adjective_ending_weak, rep: "{A.s}e"}
+      - {name: adjective_ending_weak, rep: "{A.s}en"}
+      - {name: adjective_ending_weak, rep: "{A.s}er"}
+      - {name: adjective_ending_weak, rep: "{A.s}es"}
+  - tier: 2
+    grammar: adjektivendungen
+    count: 1
+    nouns: [N]
+    params:
+      N: [Mann, Frau, Kind, Freund, Freundin, Lehrer, Lehrerin, Kollege, Junge, Verkäufer]
+      A:
+        - {l: nett, s: nett, vi: tử tế, en: kind}
+        - {l: freundlich, s: freundlich, vi: thân thiện, en: friendly}
+        - {l: jung, s: jung, vi: trẻ, en: young}
+        - {l: alt, s: alt, vi: già, en: old}
+      W: [e, er, es]
+    prompt: "helfen + Dativ. Sau dem/der ở Dativ, tính từ luôn có đuôi -en. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "helfen + dative. After dem/der in the dative the adjective always ends in -en. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich helfe {art('def', N, 'dat')} [{A.s}{W}] {nf(N, 'dat')}."
+    fix: "{A.s}en"
+    goal: {subj: ich, verb: helfen, obj: {noun: "{N.lemma}", det: def}}
+    mistake: adjective_ending_weak
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "Sau helfen là Dativ. Sau {art('def', N, 'dat')} ở Dativ, tính từ luôn có đuôi -en: {answer}."
+    explanation_en: "helfen takes the dative. After {art('def', N, 'dat')} in the dative the adjective always ends in -en: {answer}."
+    distractors:
+      - {name: adjective_ending_weak, rep: "{A.s}e"}
+      - {name: adjective_ending_weak, rep: "{A.s}er"}
+      - {name: adjective_ending_weak, rep: "{A.s}es"}
+  - tier: 2
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    params:
+      N: [Kaffee, Tee, Suppe, Kuchen, Milch, Wasser, Apfel, Brot]
+      A:
+        - {l: kalt}
+        - {l: warm}
+        - {l: heiß}
+        - {l: frisch}
+        - {l: lecker}
+        - {l: gesund}
+      W: [e, er, en]
+    prompt: "Sau sein và werden, tính từ không thêm đuôi. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "After sein and werden the adjective takes no ending. One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(art('def', N, 'nom'))} {N.lemma} ist [{A.l}{W}]."
+    fix: "{A.l}"
+    goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein}
+    mistake: adjective_predicative
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "Sau sein, tính từ đứng một mình, không có đuôi: ist {answer}."
+    explanation_en: "After sein the adjective stands alone with no ending: ist {answer}."
+    distractors:
+      - {name: adjective_predicative, rep: "{A.l}e"}
+      - {name: adjective_predicative, rep: "{A.l}en"}
+      - {name: adjective_predicative, rep: "{A.l}er"}
+  - tier: 3
+    grammar: adjektivendungen
+    count: 1
+    nouns: [N]
+    where:
+      - "N.plural is not None"
+    params:
+      N: [Schuh, Hose, Apfel, Tomate, Banane, Jacke, Tasche, Buch, Hemd, Kleid]
+      A: *colors
+      W: [en, er, es]
+    prompt: "Số nhiều không có mạo từ: tính từ mang đuôi -e ở Akkusativ. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "Plural with no article: in the accusative the adjective carries the ending -e. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich kaufe [{A.s}{W}] {N.plural}."
+    fix: "{A.s}e"
+    goal: {subj: ich, verb: kaufen, obj: {noun: "{N.lemma}"}}
+    mistake: adjective_ending_strong
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "Không có mạo từ, tính từ mang đuôi của mạo từ. Số nhiều ở Akkusativ là -e: {answer} {N.plural}."
+    explanation_en: "With no article the adjective carries the article's ending. The accusative plural is -e: {answer} {N.plural}."
+    distractors:
+      - {name: adjective_ending_strong, rep: "{A.s}en"}
+      - {name: adjective_ending_strong, rep: "{A.s}er"}
+      - {name: adjective_ending_strong, rep: "{A.s}es"}
+  - tier: 1
+    grammar: komparation
+    count: 2
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P: &pairs
+        - {x: Zug, y: Bus, a: schnell, c: schneller, p: schnellsten, vi: nhanh, en: fast}
+        - {x: Auto, y: Fahrrad, a: schnell, c: schneller, p: schnellsten, vi: nhanh, en: fast}
+        - {x: Haus, y: Wohnung, a: groß, c: größer, p: größten, vi: to, en: big}
+        - {x: Bruder, y: Vater, a: jung, c: jünger, p: jüngsten, vi: trẻ, en: young}
+        - {x: Kaffee, y: Tee, a: heiß, c: heißer, p: heißesten, vi: nóng, en: hot}
+        - {x: Computer, y: Handy, a: teuer, c: teurer, p: teuersten, vi: đắt, en: expensive}
+        - {x: Winter, y: Sommer, a: kalt, c: kälter, p: kältesten, vi: lạnh, en: cold}
+        - {x: Buch, y: Heft, a: lang, c: länger, p: längsten, vi: dài, en: long}
+        - {x: Katze, y: Hund, a: klein, c: kleiner, p: kleinsten, vi: nhỏ, en: small}
+        - {x: Sofa, y: Stuhl, a: schwer, c: schwerer, p: schwersten, vi: nặng, en: heavy}
+        - {x: Kuchen, y: Brot, a: lecker, c: leckerer, p: leckersten, vi: ngon, en: tasty}
+        - {x: Bus, y: Zug, a: langsam, c: langsamer, p: langsamsten, vi: chậm, en: slow}
+    prompt: "So sánh hơn đi với als. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "The comparative goes with als. One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist {P.c} [wie] {art('def', Y, 'nom')} {Y.lemma}."
+    fix: "als"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    mistake: comparison_word
+    hints: &komp_hints
+      - "Tìm từ so sánh hoặc dạng tính từ không đúng."
+      - "So sánh hơn đi với als. So sánh bằng là so ... wie. So sánh nhất là am ...-sten."
+      - "Từ sai cần đổi thành {answer}."
+    hints_en: &komp_hints_en
+      - "Find the comparison word or the adjective form that is wrong."
+      - "The comparative goes with als. Equality is so ... wie. The superlative is am ...-sten."
+      - "The wrong word should be {answer}."
+    explanation: "{P.c} là so sánh hơn, nên dùng als."
+    explanation_en: "{P.c} is a comparative, so it takes als."
+    distractors:
+      - {name: comparison_word, rep: "so"}
+  - tier: 2
+    grammar: komparation
+    count: 1
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P: *pairs
+    prompt: "So sánh bằng là so ... wie. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "Equality is so ... wie. One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist so {P.a} [als] {art('def', Y, 'nom')} {Y.lemma}."
+    fix: "wie"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    mistake: comparison_word
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "So sánh bằng dùng so + tính từ + wie."
+    explanation_en: "Equality uses so + adjective + wie."
+    distractors:
+      - {name: comparison_word, rep: "so"}
+  - tier: 1
+    grammar: komparation
+    count: 2
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P: *pairs
+    prompt: "So sánh hơn = tính từ + -er. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "The comparative is the adjective + -er. One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist [{P.a}] als {art('def', Y, 'nom')} {Y.lemma}."
+    fix: "{P.c}"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    mistake: comparative_form
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "Trước als cần dạng so sánh hơn của {P.a}: {answer}."
+    explanation_en: "Before als you need the comparative of {P.a}: {answer}."
+    distractors:
+      - {name: comparative_form, rep: "{P.p}"}
+  - tier: 2
+    grammar: komparation
+    count: 1
+    derived:
+      X: "noun(P.x)"
+    params:
+      P: *pairs
+    prompt: "So sánh nhất sau sein là am + tính từ + -sten. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "The superlative after sein is am + adjective + -sten. One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist am [{P.p[:-1]}]."
+    fix: "{P.p}"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    mistake: superlative_form
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "So sánh nhất sau sein: am {answer}."
+    explanation_en: "The superlative after sein: am {answer}."
+    distractors:
+      - {name: superlative_form, rep: "{P.c}"}
+      - {name: superlative_form, rep: "{P.a}"}
+  - tier: 3
+    grammar: komparation
+    count: 1
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P:
+        - {x: Kaffee, y: Tee}
+        - {x: Pizza, y: Suppe}
+        - {x: Kuchen, y: Brot}
+        - {x: Eis, y: Kuchen}
+        - {x: Suppe, y: Salat}
+    prompt: "gut là tính từ bất quy tắc. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "gut is an irregular adjective. One word in the sentence is wrong; find it and fix it."
+    sentence: "{cap(art('def', X, 'nom'))} {X.lemma} ist [guter] als {art('def', Y, 'nom')} {Y.lemma}."
+    fix: "besser"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    mistake: comparative_form
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "gut, besser, am besten: đây là dạng bất quy tắc."
+    explanation_en: "gut, besser, am besten: an irregular form."
+    distractors:
+      - {name: comparative_form, rep: "gut"}
+      - {name: comparative_form, rep: "besten"}

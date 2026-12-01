@@ -94,7 +94,7 @@ def test_rows_recommendation_and_safety(client):
     reply = client.post("/api/misaki/chat", json={"messages": [{"role": "user", "text": "Nên chơi gì?"}],
                                                "context": {"level": "beginner"}}).json()
     assert reply["action"] == {"type": "rows", "level_id": "d1"}
-    assert misaki.rows_level_ids() == {"d1", "d2", "d3", "d4", "d5"}
+    assert misaki.rows_level_ids() == {"d1", "d2", "d3", "d4", "d5", "d6", "d7"}
     assert misaki.validate_action({"type": "rows", "level_id": "r1"}) is None
     assert misaki.chat([{"role": "user", "text": "I want to die"}], None, None)["source"] == "safety"
     for text in ("Hi", "something unrelated"):
@@ -146,7 +146,7 @@ def test_rescue_tutor_evidence(client, puzzle, feedback, lang):
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
-@pytest.mark.parametrize("lid", ["d1", "d2", "d3", "d4", "d5"])
+@pytest.mark.parametrize("lid", ["d1", "d2", "d3", "d4", "d5", "d6", "d7"])
 def test_satz_coach_and_review(client, feedback, lang, lid):
     lv = rows.get_level(lid)
     good, bad = rows.canonical_rows(lv), rows.practice_rows(lv)

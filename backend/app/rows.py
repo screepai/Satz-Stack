@@ -168,6 +168,7 @@ PHRASE_ROLES = {
     "participle": ("phân từ II", "past participle"),
     "conjunction": ("liên từ", "conjunction"),
     "punctuation": ("dấu câu", "punctuation"),
+    "adjective": ("tính từ", "adjective"), "comparison": ("cụm so sánh", "comparison"),
 }
 
 

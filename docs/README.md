@@ -73,7 +73,7 @@ Outside `docs/`:
 | **Satz Rows** | Mode 2: each board row is one German sentence; the verb is given and the learner adds the rest. |
 | **Misaki** | The AI tutor and chat character. She explains and suggests; the checker decides. |
 | **Checker** | `backend/app/checker.py`: the deterministic German grammar checker. The only judge of German. |
-| **Lexicon** | The nouns, verbs and word classes the checker knows (`backend/content/lexicon/`): 613 nouns, 274 verbs, 22 prepositions, 15 adverbs, with Vietnamese and English glosses. |
+| **Lexicon** | The nouns, verbs and word classes the checker knows (`backend/content/lexicon/`): 613 nouns, 274 verbs, 50 adjectives, 22 prepositions, 15 adverbs, with Vietnamese and English glosses. |
 | **Topic** | One of four keys with a colour: `variables` = Mạo từ (Matcha), `conditions` = Cách & giới từ (Mustard), `loops` = Động từ (Coral), `functions` = Trật tự câu (Ice). The puzzle topic is the majority colour in the locked line. |
 | **Type** (puzzle type) | `fill_blank` (Điền chỗ trống, fill the gap), `predict_output` (Chọn câu đúng, pick the right sentence), `parsons` (Sắp xếp câu, put the words in order), `find_bug` (Sửa lỗi, fix the mistake). |
 | **Chunk** | One tile of a word-order puzzle; it can be several words (*mit dem Bus*). |

@@ -56,3 +56,164 @@ blocks:
     distractors:
       - {name: article_after_noun, sentence: "ich gebe {nf(R, 'dat')} {art('def', R, 'dat')} {art('indef', T, 'akk')} {T.lemma}"}
       - {name: verb_not_second, sentence: "ich {art('def', R, 'dat')} {nf(R, 'dat')} gebe {art('indef', T, 'akk')} {T.lemma}"}
+  - tier: 1
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    derived:
+      E: "'en' if N.gender == 'm' else ('es' if N.gender == 'n' else 'e')"
+    params:
+      N: &things [Pullover, Hemd, Kleid, Jacke, Mantel, Hose, Tasche, Buch, Auto, Fahrrad, Handy, Haus, Tisch, Stuhl, Computer]
+      A: &colors
+        - {l: rot, s: rot, vi: đỏ, en: red}
+        - {l: blau, s: blau, vi: xanh dương, en: blue}
+        - {l: grün, s: grün, vi: xanh lá, en: green}
+        - {l: schwarz, s: schwarz, vi: đen, en: black}
+        - {l: weiß, s: weiß, vi: trắng, en: white}
+        - {l: neu, s: neu, vi: mới, en: new}
+        - {l: alt, s: alt, vi: cũ, en: old}
+        - {l: groß, s: groß, vi: to, en: big}
+        - {l: klein, s: klein, vi: nhỏ, en: small}
+        - {l: schön, s: schön, vi: đẹp, en: nice}
+        - {l: billig, s: billig, vi: rẻ, en: cheap}
+        - {l: teuer, s: teur, vi: đắt, en: expensive}
+        - {l: dunkel, s: dunkl, vi: tối màu, en: dark}
+    prompt: "Xếp các mảnh thành câu: \"Tôi mua một {N.vi} {A.vi}.\""
+    prompt_en: "Put the pieces in order: \"I'm buying one {A.en} {N.en}.\""
+    chunks: "ich | kaufe | {art('indef', N, 'akk')} | {A.s}{E} | {N.lemma}"
+    goal: {subj: ich, verb: kaufen, obj: {noun: "{N.lemma}", det: indef}}
+    hints: &adj_hints
+      - "Tính từ đứng giữa mạo từ và danh từ, và mang đuôi theo giống và cách."
+      - "Động từ chia đứng ở vị trí thứ hai. Phần đứng đầu có thể là chủ ngữ hoặc một phần khác."
+      - "Một thứ tự đúng: {answer}"
+    hints_en: &adj_hints_en
+      - "The adjective stands between the article and the noun, and carries an ending for the gender and case."
+      - "The conjugated verb goes in second place. The first part can be the subject or something else."
+      - "One right order: {answer}"
+    explanation: "Câu đúng: {answer} Tính từ đứng giữa mạo từ và danh từ, đuôi -{E} vì {N.lemma} là {gname(N)} ở Akkusativ."
+    explanation_en: "Right sentence: {answer} The adjective stands between the article and the noun, with ending -{E} because {N.lemma} is {gname_en(N)} in the accusative."
+    distractors:
+      - {name: adjective_position, sentence: "ich kaufe {art('indef', N, 'akk')} {N.lemma} {A.s}{E}"}
+      - {name: article_after_noun, sentence: "ich kaufe {A.s}{E} {N.lemma} {art('indef', N, 'akk')}"}
+      - {name: verb_not_second, sentence: "ich {art('indef', N, 'akk')} {A.s}{E} {N.lemma} kaufe"}
+  - tier: 2
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    derived:
+      E: "'en' if N.gender == 'm' else 'e'"
+    params:
+      N: *things
+      A: *colors
+      ADV: [heute, morgen, jetzt]
+    prompt: "Xếp các mảnh thành câu: \"{ADV} tôi nhìn thấy {N.vi} {A.vi}.\""
+    prompt_en: "Put the pieces in order: \"I see the {A.en} {N.en} ({ADV}).\""
+    chunks: "{ADV} | sehe | ich | {art('def', N, 'akk')} | {A.s}{E} | {N.lemma}"
+    goal: {subj: ich, verb: sehen, adverbs: ["{ADV}"], obj: {noun: "{N.lemma}", det: def}}
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "Câu đúng: {answer} Sau {art('def', N, 'akk')} ở Akkusativ, tính từ có đuôi -{E}."
+    explanation_en: "Right sentence: {answer} After {art('def', N, 'akk')} in the accusative the adjective ends in -{E}."
+    distractors:
+      - {name: adjective_position, sentence: "{ADV} sehe ich {art('def', N, 'akk')} {N.lemma} {A.s}{E}"}
+      - {name: verb_not_second, sentence: "{ADV} ich sehe {art('def', N, 'akk')} {A.s}{E} {N.lemma}"}
+      - {name: article_after_noun, sentence: "{ADV} sehe ich {A.s}{E} {N.lemma} {art('def', N, 'akk')}"}
+  - tier: 3
+    grammar: adjektivendungen
+    count: 2
+    nouns: [N]
+    params:
+      N: [Mann, Frau, Kind, Freund, Freundin, Lehrer, Lehrerin, Kollege, Junge, Verkäufer]
+      A:
+        - {l: nett, s: nett, vi: tử tế, en: kind}
+        - {l: freundlich, s: freundlich, vi: thân thiện, en: friendly}
+        - {l: jung, s: jung, vi: trẻ, en: young}
+        - {l: alt, s: alt, vi: già, en: old}
+    prompt: "Xếp các mảnh thành câu: \"Tôi giúp {N.vi} {A.vi}.\" (helfen + Dativ)"
+    prompt_en: "Put the pieces in order: \"I help the {A.en} {N.en}.\" (helfen + dative)"
+    chunks: "ich | helfe | {art('def', N, 'dat')} | {A.s}en | {nf(N, 'dat')}"
+    goal: {subj: ich, verb: helfen, obj: {noun: "{N.lemma}", det: def}}
+    hints: *adj_hints
+    hints_en: *adj_hints_en
+    explanation: "Câu đúng: {answer} Sau helfen là Dativ, nên tính từ có đuôi -en."
+    explanation_en: "Right sentence: {answer} helfen takes the dative, so the adjective ends in -en."
+    distractors:
+      - {name: adjective_position, sentence: "ich helfe {art('def', N, 'dat')} {nf(N, 'dat')} {A.s}en"}
+      - {name: article_after_noun, sentence: "ich helfe {A.s}en {nf(N, 'dat')} {art('def', N, 'dat')}"}
+      - {name: verb_not_second, sentence: "ich {art('def', N, 'dat')} {A.s}en {nf(N, 'dat')} helfe"}
+  - tier: 1
+    grammar: komparation
+    count: 3
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P: &pairs
+        - {x: Zug, y: Bus, a: schnell, c: schneller, p: schnellsten, vi: nhanh, en: fast, ec: faster, ep: fastest}
+        - {x: Auto, y: Fahrrad, a: schnell, c: schneller, p: schnellsten, vi: nhanh, en: fast, ec: faster, ep: fastest}
+        - {x: Haus, y: Wohnung, a: groß, c: größer, p: größten, vi: to, en: big, ec: bigger, ep: biggest}
+        - {x: Bruder, y: Vater, a: jung, c: jünger, p: jüngsten, vi: trẻ, en: young, ec: younger, ep: youngest}
+        - {x: Kaffee, y: Tee, a: heiß, c: heißer, p: heißesten, vi: nóng, en: hot, ec: hotter, ep: hottest}
+        - {x: Computer, y: Handy, a: teuer, c: teurer, p: teuersten, vi: đắt, en: expensive, ec: more expensive, ep: most expensive}
+        - {x: Winter, y: Sommer, a: kalt, c: kälter, p: kältesten, vi: lạnh, en: cold, ec: colder, ep: coldest}
+        - {x: Buch, y: Heft, a: lang, c: länger, p: längsten, vi: dài, en: long, ec: longer, ep: longest}
+        - {x: Katze, y: Hund, a: klein, c: kleiner, p: kleinsten, vi: nhỏ, en: small, ec: smaller, ep: smallest}
+        - {x: Sofa, y: Stuhl, a: schwer, c: schwerer, p: schwersten, vi: nặng, en: heavy, ec: heavier, ep: heaviest}
+        - {x: Kuchen, y: Brot, a: lecker, c: leckerer, p: leckersten, vi: ngon, en: tasty, ec: tastier, ep: tastiest}
+        - {x: Bus, y: Zug, a: langsam, c: langsamer, p: langsamsten, vi: chậm, en: slow, ec: slower, ep: slowest}
+    prompt: "Xếp các mảnh thành câu: \"{X.vi} {P.vi} hơn {Y.vi}.\""
+    prompt_en: "Put the pieces in order: \"The {X.en} is {P.ec} than the {Y.en}.\""
+    chunks: "{art('def', X, 'nom')} {X.lemma} | ist | {P.c} | als | {art('def', Y, 'nom')} {Y.lemma}"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    hints: &komp_hints
+      - "So sánh hơn: tính từ + -er, rồi als và vật được so sánh."
+      - "Động từ chia đứng ở vị trí thứ hai. Phần đứng đầu có thể là chủ ngữ hoặc một phần khác."
+      - "Một thứ tự đúng: {answer}"
+    hints_en: &komp_hints_en
+      - "Comparative: adjective + -er, then als and the thing compared."
+      - "The conjugated verb goes in second place. The first part can be the subject or something else."
+      - "One right order: {answer}"
+    explanation: "Câu đúng: {answer} Als đứng ngay sau tính từ so sánh hơn."
+    explanation_en: "Right sentence: {answer} Als comes right after the comparative."
+    distractors:
+      - {name: comparison_order, sentence: "{art('def', X, 'nom')} {X.lemma} ist als {P.c} {art('def', Y, 'nom')} {Y.lemma}"}
+      - {name: verb_not_second, sentence: "{art('def', X, 'nom')} {X.lemma} {P.c} ist als {art('def', Y, 'nom')} {Y.lemma}"}
+      - {name: comparison_order, sentence: "{art('def', X, 'nom')} {X.lemma} ist {P.c} {art('def', Y, 'nom')} {Y.lemma} als"}
+  - tier: 2
+    grammar: komparation
+    count: 2
+    derived:
+      X: "noun(P.x)"
+      Y: "noun(P.y)"
+    params:
+      P: *pairs
+    prompt: "Xếp các mảnh thành câu: \"{X.vi} {P.vi} như {Y.vi}.\""
+    prompt_en: "Put the pieces in order: \"The {X.en} is as {P.en} as the {Y.en}.\""
+    chunks: "{art('def', X, 'nom')} {X.lemma} | ist | so | {P.a} | wie | {art('def', Y, 'nom')} {Y.lemma}"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "Câu đúng: {answer} So sánh bằng: so + tính từ + wie."
+    explanation_en: "Right sentence: {answer} Equality: so + adjective + wie."
+    distractors:
+      - {name: comparison_order, sentence: "{art('def', X, 'nom')} {X.lemma} ist {P.a} so wie {art('def', Y, 'nom')} {Y.lemma}"}
+      - {name: comparison_order, sentence: "{art('def', X, 'nom')} {X.lemma} ist so wie {P.a} {art('def', Y, 'nom')} {Y.lemma}"}
+      - {name: verb_not_second, sentence: "{art('def', X, 'nom')} {X.lemma} so {P.a} wie ist {art('def', Y, 'nom')} {Y.lemma}"}
+  - tier: 2
+    grammar: komparation
+    count: 1
+    derived:
+      X: "noun(P.x)"
+    params:
+      P: *pairs
+    prompt: "Xếp các mảnh thành câu: \"{X.vi} {P.vi} nhất.\""
+    prompt_en: "Put the pieces in order: \"The {X.en} is the {P.ep}.\""
+    chunks: "{art('def', X, 'nom')} {X.lemma} | ist | am | {P.p}"
+    goal: {subj: {noun: "{X.lemma}", det: def}, verb: sein}
+    hints: *komp_hints
+    hints_en: *komp_hints_en
+    explanation: "Câu đúng: {answer} So sánh nhất sau sein: am + tính từ + -sten."
+    explanation_en: "Right sentence: {answer} The superlative after sein: am + adjective + -sten."
+    distractors:
+      - {name: comparison_order, sentence: "{art('def', X, 'nom')} {X.lemma} ist {P.p} am"}
+      - {name: verb_not_second, sentence: "{art('def', X, 'nom')} {X.lemma} am {P.p} ist"}

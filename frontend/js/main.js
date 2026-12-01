@@ -152,7 +152,7 @@ const PRACTICE_LEVEL = { variables: 'd2', conditions: 'd3', loops: 'd1', functio
 function showPractice() {
   const saved = store.practiceFocus(TOPICS);
   const topic = saved.topic || 'loops';
-  const level = ['d1', 'd2', 'd3', 'd4', 'd5'].includes(saved.levelId) ? saved.levelId : PRACTICE_LEVEL[topic];
+  const level = /^d\d+$/.test(saved.levelId || '') ? saved.levelId : PRACTICE_LEVEL[topic];
   const back = () => showPractice();
   const title = $('practice-title');
   title.textContent = 'Luyện theo lỗi';

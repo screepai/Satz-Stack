@@ -1,0 +1,61 @@
+# German sentence scene. Schema: see d1.yaml.
+# Attributive adjective endings after ein- (accusative), after dem (dative) and with no article (plural).
+# The check dict names the adjective lemma as well as the other required content.
+id: d6
+kind: satz
+order: 6
+title: "Đi mua sắm"
+title_en: "Shopping"
+concept: variables
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Tính từ đứng trước danh từ và đổi đuôi theo mạo từ, giống và cách."
+goal_en: "Build one German sentence on each row. The adjective goes before the noun and its ending changes with the article, gender and case."
+practice: {replace: t4, with: t16}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi mua một chiếc áo len màu đỏ."
+    goal_en: "I'm buying a red sweater."
+    target: "Ich kaufe einen roten Pullover."
+    verb: t2
+    check: {adjective: rot, subj: ich, verb: kaufen, obj: {noun: Pullover, det: indef}}
+  - goal: "Tôi nói chuyện với người bán hàng dễ mến."
+    goal_en: "I'm talking to the nice shop assistant."
+    target: "Ich spreche mit dem netten Verkäufer."
+    verb: t7
+    check: {adjective: nett, subj: ich, verb: sprechen, pps: [{prep: mit, noun: Verkäufer}]}
+  - goal: "Chúng tôi cần những đôi giày ấm."
+    goal_en: "We need warm shoes."
+    target: "Wir brauchen warme Schuhe."
+    verb: t13
+    check: {adjective: warm, subj: wir, verb: brauchen, obj: {noun: Schuh}}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "kaufe", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "einen", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "roten", w: 2, topic: syntax, is_distractor: false}
+  - {id: t5, text: "Pullover", w: 3, topic: variables, is_distractor: false}
+  - {id: t6, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t7, text: "spreche", w: 2, topic: loops, is_distractor: false}
+  - {id: t8, text: "mit", w: 1, topic: conditions, is_distractor: false}
+  - {id: t9, text: "dem", w: 1, topic: syntax, is_distractor: false}
+  - {id: t10, text: "netten", w: 2, topic: syntax, is_distractor: false}
+  - {id: t11, text: "Verkäufer", w: 3, topic: variables, is_distractor: false}
+  - {id: t12, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t13, text: "brauchen", w: 3, topic: loops, is_distractor: false}
+  - {id: t14, text: "warme", w: 2, topic: syntax, is_distractor: false}
+  - {id: t15, text: "Schuhe", w: 2, topic: variables, is_distractor: false}
+  - {id: t16, text: "roter", w: 2, topic: syntax, is_distractor: true}
+  - {id: t17, text: "netter", w: 2, topic: syntax, is_distractor: true}
+  - {id: t18, text: "warmes", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5]}
+  - {indent: 0, tokens: [t6, t7, t8, t9, t10, t11]}
+  - {indent: 0, tokens: [t12, t13, t14, t15]}
+hints:
+  - "Tính từ đứng giữa mạo từ và danh từ, và mang một đuôi. Đuôi phụ thuộc vào mạo từ, giống và cách của danh từ."
+  - "Sau einen (Akkusativ giống đực) và dem (Dativ) tính từ có đuôi -en. Không có mạo từ ở số nhiều, tính từ có đuôi -e."
+  - "Pullover là der, nên einen roten Pullover. Verkäufer là der, nên mit dem netten Verkäufer. Schuhe là số nhiều, nên warme Schuhe."
+hints_en:
+  - "The adjective stands between the article and the noun, and carries an ending. The ending depends on the article, gender and case of the noun."
+  - "After einen (masculine accusative) and dem (dative) the adjective ends in -en. A plural with no article gets -e."
+  - "Pullover is der, so einen roten Pullover. Verkäufer is der, so mit dem netten Verkäufer. Schuhe is plural, so warme Schuhe."

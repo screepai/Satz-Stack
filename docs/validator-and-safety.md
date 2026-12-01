@@ -32,8 +32,23 @@ der / ein / kein / possessive articles in the nominative, accusative and dative,
 and a Partizip II at the end), separable verbs (the particle goes last; in a *weil* / *dass* clause it is
 joined to the verb), modal verbs with an infinitive (last), verbs with a fixed preposition, two-way
 prepositions (*wo?* dative, *wohin?* accusative), and verb-second order. In a *weil* / *dass* clause the
-finite verb goes last and a comma comes before the clause. Out of scope: adjective endings, the genitive,
-other subordinate clauses and free text.
+finite verb goes last and a comma comes before the clause. Adjectives (phase A, built 2026-12-01):
+
+- **Attributive endings.** Weak after *der*-words (*der, die, das, den, dem*), mixed after *ein*, *kein* and the
+  possessives, strong with no article (bare plurals and mass nouns). The checker picks the declension from the
+  determiner, then the ending from gender, number and case. After plural *kein* and the possessives (*meine
+  Hunde*) the ending is *-en*. Several adjectives in one phrase are each checked.
+- **Predicative adjectives.** After *sein* and *werden* the adjective has no ending (*Der Hund ist groß*).
+  An adjective that carries an ending there is `adjective_ending`. The same word after another verb is read as an
+  adverb (*Sie singt schön*) and also stays uninflected.
+- **Comparison.** *als* after a comparative (*größer als der Hund*), *so ... wie* for equal (*so groß wie*), *am*
+  + *-sten* for the superlative (*am größten*), attributive comparatives and superlatives with endings (*ein
+  größerer Hund*, *der größte Hund*). The noun after *als* / *wie* is nominative. *mehr* never takes an ending
+  (*viel* itself is uninflected before a mass noun: *viel Zeit*). An attributive superlative needs a definite
+  determiner. Irregular and umlaut forms (*gut, besser, best-*; *groß, größer*) come from `adjectives.yaml`.
+
+Out of scope: the genitive (phase B), other subordinate clauses (phase C), infinitive clauses with *zu* (phase D)
+and free text.
 
 How a sentence is checked:
 
@@ -52,13 +67,19 @@ How a sentence is checked:
    checked. Several word orders can satisfy one goal: *Heute warte ich auf den Bus* and *Ich warte heute
    auf den Bus* both pass.
 
-The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`) has 613 nouns, 274 verbs with
-frames (and Partizip II and auxiliary), 22 prepositions, 15 adverbs, 2 conjunctions (*weil*, *dass*),
+The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`, `adjectives.yaml`) has 613 nouns, 274 verbs with
+frames (and Partizip II and auxiliary), 50 adjectives, 22 prepositions, 15 adverbs, 2 conjunctions (*weil*, *dass*),
 8 contractions and 2 fixed phrases (*nach Hause*, *zu Hause*). Every noun and verb has Vietnamese (`vi`) and
 English (`en`) glosses; the English ones appear in the English UI. The A1 to A2 entries added later take their
 grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0; see the README credits). The tables for
-articles and pronouns are in code. The lexicon was drafted for A1 to A2 and has not been
-reviewed by a German teacher yet; that review is planned for later.
+articles, pronouns and adjective endings (`ADJECTIVE_ENDINGS` in `checker.py`) are in code.
+`adjectives.yaml` lists each adjective with its stem (where it changes: *hoch* / *hoh-*, *teuer* / *teur-*),
+comparative and superlative. Two optional flags: `adverb_only` (*gern*, which has no attributive use) and
+`uninflected_comparative` (*mehr*). In `verbs.yaml`, *sein* and *werden* have a frame with `adjective: true`; no
+other verb may. The lexicon was drafted for A1 to A2 and has not been
+reviewed by a German teacher yet; that review is planned for later. `adjectives.yaml` was a draft file
+(`adjectives.draft.yaml`) and is now live; its teacher review is pending in the Google Sheet "Satz Stack – German
+content review", like the rest of the lexicon.
 
 ## 2. Error groups and priority
 
@@ -79,12 +100,20 @@ problems, the one that comes first in the table is the `error_group` the learner
 | 10 | `participle_form` | the wrong Partizip II form | Sai dạng phân từ II |
 | 11 | `extra_word` | a tile with no place in the sentence | Thừa từ |
 | 12 | `wrong_preposition` | *Ich warte an den Bus.* | Sai giới từ |
-| 13 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here) | Sai cách |
-| 14 | `pronoun_case` | a personal pronoun in the wrong case | Sai cách của đại từ |
-| 15 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | Sai thứ tự đại từ |
-| 16 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
-| 17 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
-| 18 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
+| 13 | `comparison_word` | *Er ist größer wie ich.* (*als* after a comparative, *wie* after *so ... *) | Nhầm als và wie |
+| 14 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here) | Sai cách |
+| 15 | `pronoun_case` | a personal pronoun in the wrong case | Sai cách của đại từ |
+| 16 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | Sai thứ tự đại từ |
+| 17 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
+| 18 | `adjective_ending` | *Ich sehe den große Hund.* (weak ending *-en* after *den*); *Der Hund ist große.* (no ending after *sein*) | Sai đuôi tính từ |
+| 19 | `comparative_form` | *Er ist am größte.* (*am größten*); *Er ist so größer wie ich.* (*so groß wie*); a superlative without *am* or a definite article | Sai dạng so sánh |
+| 20 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
+| 21 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
+
+Phase A added `comparison_word`, `adjective_ending` and `comparative_form` (the table above is the order in
+`PRIORITY`: the three new groups sit after `wrong_preposition` and after `wrong_article`). Phases B to D
+plan more groups (`genitive_ending`, `wrong_conjunction`, `relative_pronoun`, `zu_infinitive`); see
+[open-questions-triage.md](open-questions-triage.md).
 
 The Vietnamese and English messages of the new groups are in `MESSAGES` and `RULE_MESSAGES` in `checker.py`.
 Every checker group has a Vietnamese and an English label for the classroom dashboard in `rooms.GROUP_LABELS`
@@ -167,11 +196,11 @@ enforced:
 
 | Limit | Value | Where |
 | --- | --- | --- |
-| Real tutor calls per day (global, per process, local midnight) | `SYNTAX_STACK_TUTOR_DAILY_LIMIT`, default 500; `0` turns the tutor and voice off | `tutor.py` |
+| Real tutor calls per day (global, local midnight; shared through Redis when set, else per process) | `SYNTAX_STACK_TUTOR_DAILY_LIMIT`, default 500; `0` turns the tutor and voice off | `tutor.py` |
 | Real tutor calls per device per day | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT`, default 40. The device is the `X-Device-Id` header; without one the same 40 count against the IP | `tutor.py`, `client_limits.py` |
 | Real tutor calls per IP per day | 250, only when the request has a device id, so a class behind one school IP does not share 40 calls. It stays below the global 500 | `tutor.py` |
 | Concurrent tutor calls | 2 per process; extra requests get authored text at once | `_slots` |
-| Reply cache | 128 entries, keyed by provider, language and payload; cache hits are free | `tutor._cache` |
+| Reply cache | keyed by provider, language and payload; cache hits are free. 128 entries in memory; with Redis, 24 hours | `tutor._cache`, `store.py` |
 | Reply size | 1 to 750 characters from the provider; chat text cut to 600 | `tutor._ask`, `misaki.py` |
 | Provider timeout | 20 s, both providers (the frontend waits up to 25 s for tutor calls, 45 s for the Misaki puzzle call, 15 s for others) | `tutor.py`, `api.js` |
 | Voice | shares the same quotas; WAV up to 3 MB; ticket expiry 4 hours | `misaki_voice.py` |
@@ -188,7 +217,7 @@ request. One is the device (`X-Device-Id`, the id the browser keeps in local sto
 value is 10 times that, so a class behind one school IP no longer shares a single bucket (the tutor is the
 exception: 40 per device, 250 per IP). A request without a usable `X-Device-Id` (missing, or longer than 64
 characters) has only the IP bucket with the per-device value, which is the old IP-only limit. Device ids and IPs
-are hashed (SHA-256) and live only in process memory. The header is not authentication: a client can send any
+are hashed (SHA-256) and live in process memory, or in Redis as hashed `satz:` keys with a TTL when `SYNTAX_STACK_REDIS_URL` is set. The header is not authentication: a client can send any
 value, so the IP bucket is what caps one machine.
 
 Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_configured`, `busy`, `limit`,
@@ -219,7 +248,7 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
   validates and size-limits the opaque progress object (`sync.py`). Whoever holds a code can read and replace
   that progress, and the browser warns about it.
 - **Privacy.** Nicknames and a device id only; no names, emails or IPs are stored (the `X-Device-Id` header and
-  IPs are hashed in memory for quotas and rate limits and forgotten on restart). Misaki's prompts forbid asking
+  IPs are hashed for quotas and rate limits: in memory and forgotten on restart, or in Redis as keys that expire with their window). Misaki's prompts forbid asking
   for personal data, the chat shows a notice, and emails and phone numbers in chat are redacted before the
   provider call. The browser makes no request to a third party for fonts: Be Vietnam Pro is served from
   `frontend/vendor/fonts/` and the CSP allows fonts and styles only from the site. The one text a
@@ -254,7 +283,7 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
   does not store n8n execution data.
 - **No general rate limiting** in the app beyond the ones listed; the Cloudflare rule for `/api/*` is described in
   [operations.md](operations.md).
-- **One process.** Quotas, cache and live matches are in process memory (see [architecture.md](architecture.md)).
+- **One process.** Live matches and the tutor slots are in process memory (see [architecture.md](architecture.md)). Rate limits, tutor quotas and the reply cache are per process too, unless `SYNTAX_STACK_REDIS_URL` is set: then workers share them. If Redis is down they fall back to per-process memory with separate counts, so limits are looser for the outage but play is not blocked.
 
 ## 8. How the tests cover it
 

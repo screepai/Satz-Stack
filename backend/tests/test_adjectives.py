@@ -172,3 +172,33 @@ def test_every_adjective_has_derivable_forms():
     assert lex.adjectives["teuer"].form(ending="e") == "teure"
     assert lex.adjectives["dunkel"].form(ending="e") == "dunkle"
     assert lex.adjectives["viel"].form("comparative", "en") == "mehr"
+
+
+@pytest.mark.parametrize("sentence,expected", [
+    ("Der Zug ist am schnellsten als der Bus", "schneller"),
+    ("Der schnellste Zug ist schneller als der Bus", None),
+    ("Der Zug ist schnellster als der Bus", "schneller"),
+])
+def test_superlative_comparison_regression(sentence, expected):
+    result = check(sentence)
+    if expected is None:
+        assert result.ok
+    else:
+        assert result.error_group == "comparative_form"
+        assert result.expected == expected
+
+
+@pytest.mark.parametrize("sentence,goal,wrong", [
+    ("Der Zug ist schneller als der Bus", {"verb": "sein", "adjective": "schnell"}, "Der Zug ist langsamer als der Bus"),
+    ("Ich sehe den schnellen Zug", {"verb": "sehen", "obj": {"noun": "Zug", "adjective": "schnell"}}, "Ich sehe den langsamen Zug"),
+    ("Ich sehe den schnellen Zug", {"verb": "sehen", "adjective": "schnell"}, "Ich sehe den langsamen Zug"),
+])
+def test_adjective_goal_regression(sentence, goal, wrong):
+    assert check(sentence, goal).ok
+    assert check(wrong, goal).error_group == "wrong_meaning"
+    assert check(wrong, {k: v for k, v in goal.items() if k != "adjective" and k != "obj"}).ok
+
+
+@pytest.mark.parametrize("connector", ["als", "wie"])
+def test_attributive_superlative_cannot_take_comparison(connector):
+    assert not check(f"Der schnellste Zug {connector} der Bus kommt").ok
