@@ -31,7 +31,31 @@ const DE_BANK = [
       options: [{ id: 'a', line_id: 'l3', text: 'ein' }, { id: 'b', line_id: 'l2', text: 'kaufe' }, { id: 'c', line_id: 'l2', text: 'kaufst' }, { id: 'd', line_id: 'l2', text: 'kauft' }] }),
     priv: { gender_marks: [{ word: 'Apfel', gender: 'm' }], answer: 'b', lineId: 'l2', group: 'wrong_conjugation', solution: 'Ich kaufe einen Apfel.', explain: 'Với chủ ngữ "ich", động từ kết thúc bằng -e: ich kaufe.',
       hints: ['Lỗi nằm ở động từ.', 'Chủ ngữ là "ich".', 'ich kaufe.'] } },
+  // The three entries below serve only a grammar point (questions, joining, zu-infinitives); topic and demo pools skip them.
+  { grammarOnly: true,
+    pub: dePub({ id: 'de_ask_parsons__001', template_id: 'de_ask_parsons', topic: 'functions', type: 'parsons', tier: 2, grammar: 'fragen', question: 'w',
+      prompt: 'Sắp xếp các từ thành câu hỏi đúng: "Chú của bạn sống ở đâu?"',
+      lines: [{ id: 'l2', text: 'wohnt' }, { id: 'l3', text: 'dein Onkel' }, { id: 'l1', text: 'wo' }] }),
+    priv: { gender_marks: [{ word: 'Onkel', gender: 'm' }], accept: ['wo wohnt dein onkel'], group: 'verb_position',
+      message: 'Câu hỏi W: từ hỏi đứng đầu, động từ chia đứng ngay sau từ hỏi.', solution: 'Wo wohnt dein Onkel?',
+      explain: 'Câu hỏi W có thứ tự: từ hỏi, động từ, chủ ngữ. Trò chơi tự thêm dấu hỏi.',
+      hints: ['Câu hỏi bắt đầu bằng từ hỏi.', 'Động từ chia đứng ngay sau từ hỏi.', 'Wo wohnt dein Onkel?'] } },
+  { grammarOnly: true,
+    pub: dePub({ id: 'de_join_fill__001', template_id: 'de_join_fill', topic: 'functions', type: 'fill_blank', tier: 2, grammar: 'konjunktionen',
+      prompt: 'Điền từ nối thích hợp: "Anh ấy nấu ăn, nhưng tôi ăn."',
+      code: 'Er kocht, ___ ich esse.', options: [{ id: 'a', text: 'aber' }, { id: 'b', text: 'denn' }, { id: 'c', text: 'und' }] }),
+    priv: { gender_marks: [], answer: 'a', group: 'wrong_conjunction', solution: 'Er kocht, aber ich esse.',
+      explain: 'aber = nhưng, nêu sự tương phản và cần dấu phẩy phía trước.',
+      hints: ['Hai ý đối lập nhau.', 'nhưng = aber.', 'aber.'] } },
+  { grammarOnly: true,
+    pub: dePub({ id: 'de_zu_fill__001', template_id: 'de_zu_fill', topic: 'functions', type: 'fill_blank', tier: 2, grammar: 'zu_infinitiv',
+      prompt: 'Điền chỗ trống: "Tôi cố gắng dậy sớm."',
+      code: 'Ich versuche, früh ___.', options: [{ id: 'a', text: 'aufzustehen' }, { id: 'b', text: 'aufstehen' }, { id: 'c', text: 'zu aufstehen' }] }),
+    priv: { gender_marks: [], answer: 'a', group: 'zu_infinitive', solution: 'Ich versuche, früh aufzustehen.',
+      explain: 'aufstehen là động từ tách: zu chèn giữa auf và stehen thành aufzustehen.',
+      hints: ['Sau versuchen cần zu.', 'Động từ tách chèn zu vào giữa.', 'aufzustehen.'] } },
 ];
+const GENERAL_BANK = DE_BANK.filter((b) => !b.grammarOnly);
 const deVoice = (transcript) => ({ ticket: 'mock-ticket', expires: Math.floor(Date.now() / 1000) + 14400, transcript, lang: 'de' });
 // custom-set puzzles are served as c-<set>-<n>; n picks the bank entry they were copied from
 const byId = (id) => {
@@ -51,6 +75,7 @@ const GRAMMAR = [
   ['modalverben', 'loops', 'Động từ khuyết thiếu', 'Modal verbs', 15], ['perfekt', 'loops', 'Thì Perfekt', 'Perfect tense', 20], ['verb_praeposition', 'loops', 'Động từ và giới từ', 'Verb prepositions', 9],
   ['v2', 'functions', 'Động từ vị trí thứ hai', 'Verb second', 22], ['weil_dass', 'functions', 'Mệnh đề weil và dass', 'Weil and dass clauses', 0],
   ['nebensaetze', 'functions', 'Mệnh đề phụ: wenn, ob, als, obwohl, damit, bevor', 'Subordinate clauses', 14], ['relativsaetze', 'functions', 'Mệnh đề quan hệ', 'Relative clauses', 12],
+  ['zu_infinitiv', 'functions', 'Động từ nguyên mẫu với zu: um … zu', 'zu-infinitives', 12], ['konjunktionen', 'functions', 'Nối câu: und, aber, oder, denn, sondern', 'Joining clauses', 10], ['fragen', 'functions', 'Câu hỏi', 'Questions', 15],
 ];
 
 export async function grammarPoints() {
@@ -109,7 +134,7 @@ async function nextPuzzleBase(req) {
   const demo = new URLSearchParams(location.search).get('demo') || '';
   if (firstCall && demo.startsWith('puzzle-')) {
     const type = demo.slice(7).replace(/-/g, '_');
-    const c = DE_BANK.filter((b) => b.pub.type === type);
+    const c = GENERAL_BANK.filter((b) => b.pub.type === type);
     firstCall = false;
     if (c.length) return publicCopy(pick(c), req.level);
   }
@@ -117,16 +142,16 @@ async function nextPuzzleBase(req) {
 
   if (req.grammar) {
     pool = DE_BANK.filter((b) => b.pub.grammar === req.grammar && !ex.has(b.pub.id));
-    if (!pool.length) pool = DE_BANK.filter((b) => !ex.has(b.pub.id));
-    if (!pool.length) pool = DE_BANK;
+    if (!pool.length) pool = GENERAL_BANK.filter((b) => !ex.has(b.pub.id));
+    if (!pool.length) pool = GENERAL_BANK;
     return publicCopy(pick(pool), req.level);
   }
 
   // tiny German bank: match the topic when there is one, otherwise (or when the topic has none) serve any German puzzle
   if (req.template_id) pool = DE_BANK.filter((b) => b.pub.template_id === req.template_id && !ex.has(b.pub.id));
-  if (!pool?.length) pool = DE_BANK.filter((b) => (req.kind === 'debug' ? b.pub.type === 'find_bug' : b.pub.topic === req.topic) && !ex.has(b.pub.id));
-  if (!pool.length) pool = DE_BANK.filter((b) => !ex.has(b.pub.id));
-  if (!pool.length) pool = DE_BANK;
+  if (!pool?.length) pool = GENERAL_BANK.filter((b) => (req.kind === 'debug' ? b.pub.type === 'find_bug' : b.pub.topic === req.topic) && !ex.has(b.pub.id));
+  if (!pool.length) pool = GENERAL_BANK.filter((b) => !ex.has(b.pub.id));
+  if (!pool.length) pool = GENERAL_BANK;
   if (!pool.length) throw new Error('Không có câu đố phù hợp');
   return publicCopy(pick(pool), req.level);
 }
@@ -135,7 +160,7 @@ function checkDe(entry, body) {
   const { pub, priv } = entry;
   if (pub.type === 'parsons') {
     const text = (body.order || []).map((g) => pub.lines.find((l) => l.id === g.line_id)?.text ?? '').join(' ').toLowerCase().replace(/\s+/g, ' ').trim();
-    return priv.accept.includes(text) ? { ok: true } : { ok: false, group: priv.group, message: 'Thứ tự các từ chưa đúng. Động từ chia phải đứng ở vị trí thứ hai.' };
+    return priv.accept.includes(text) ? { ok: true } : { ok: false, group: priv.group, message: priv.message || 'Thứ tự các từ chưa đúng. Động từ chia phải đứng ở vị trí thứ hai.' };
   }
   if (body.option_id === priv.answer) return { ok: true };
   if (pub.type === 'find_bug') {
@@ -181,7 +206,7 @@ async function submitAnswerBase(id, body) {
 export async function coachChoice(id, body, level) {
   const result = await submitAnswerBase(id, body);
   const puzzle = byId(id)?.pub;
-  const follow = (result.correct || body.reveal) && DE_BANK.find(({ pub }) =>
+  const follow = (result.correct || body.reveal) && GENERAL_BANK.find(({ pub }) =>
     pub.id !== id && pub.topic === puzzle.topic && pub.type === 'predict_output');
   return { text: result.explanation || result.message, source: 'canned',
     ...(follow ? { follow_up: publicCopy(follow, level) } : {}) };
@@ -196,7 +221,7 @@ export async function getHint(id, level, match = null) {
 }
 
 /** ?reviews=demo: puzzles the demo review items are made from (5 items from the 4-puzzle bank). */
-export const demoReviewPuzzles = () => [...DE_BANK.map((b) => b.pub), { ...DE_BANK[0].pub, id: 'de_acc_fill__002' }];
+export const demoReviewPuzzles = () => [...GENERAL_BANK.map((b) => b.pub), { ...DE_BANK[0].pub, id: 'de_acc_fill__002' }];
 
 export async function rematch(id, level) {
   const entry = byId(id);
@@ -329,7 +354,7 @@ function splitSentences(text) {
 }
 
 function mockSet(id, sentences, level) {
-  const puzzles = sentences.flatMap((_, s) => DE_BANK.map((b, i) => ({ ...publicCopy(b, level), id: `c-${id}-s${s + 1}-${i + 1}`, sentence: s + 1, topic: MOCK_TOPICS[(s + i) % 4] })));
+  const puzzles = sentences.flatMap((_, s) => GENERAL_BANK.map((b, i) => ({ ...publicCopy(b, level), id: `c-${id}-s${s + 1}-${i + 1}`, sentence: s + 1, topic: MOCK_TOPICS[(s + i) % 4] })));
   return { id, topic: 'variables', sentences, text: sentences.join('\n'), puzzles, rows_level: `c-${id}~${sentences.length}`, skipped: [] };
 }
 

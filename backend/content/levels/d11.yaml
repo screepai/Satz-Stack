@@ -1,0 +1,113 @@
+# German sentence scene. Schema: see d1.yaml.
+# Purpose and infinitive clauses: um … zu, a licensed verb (aufhören) + zu, and damit for a different subject.
+# zu stands right before the final infinitive; the comma is required. um … zu and damit are told apart by the subject:
+# row 3 changes the subject (wir / du), so only damit is right there.
+# Distractors: ohne and statt (um … zu vs ohne/statt … zu), weil (damit vs weil).
+id: d11
+kind: satz
+order: 11
+title: "Để làm gì?"
+title_en: "What for?"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức nói về mục đích. Động từ nguyên mẫu đứng cuối, zu đứng ngay trước nó, và dấu phẩy ngăn hai phần. Khi chủ ngữ khác nhau thì dùng damit."
+goal_en: "Build one German sentence on each row. The infinitive goes last with zu right before it, and a comma separates the two parts. With a different subject use damit."
+practice: {replace: t20, with: t26}
+rows: 3
+cols: 12
+sentences:
+  - goal: "Chúng tôi đến bãi biển để bơi."
+    goal_en: "We're going to the beach to swim."
+    target: "Wir fahren zum Strand, um zu baden."
+    verb: t2
+    check: {"subj": "wir", "verb": "fahren", "pps": [{"prep": "zu", "noun": "Strand"}], "infinitive": {"introducer": "um", "verb": "baden"}}
+  - goal: "Anh ấy bỏ ăn thịt."
+    goal_en: "He's giving up eating meat."
+    target: "Er hört auf, Fleisch zu essen."
+    verb: t10
+    check: {"subj": "er", "verb": "aufhören", "infinitive": {"verb": "essen", "obj": {"noun": "Fleisch"}}}
+  - goal: "Chúng tôi hát to để bạn nghe thấy chúng tôi."
+    goal_en: "We sing loudly so that you can hear us."
+    target: "Wir singen laut, damit du uns hörst."
+    verb: t17
+    check: {"subj": "wir", "verb": "singen", "adverbs": ["laut"], "subordinate": {"conjunction": "damit", "subj": "du", "verb": "hören", "obj": "wir"}}
+tokens:
+  - {id: t1, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "fahren", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "zum", w: 2, topic: conditions, is_distractor: false}
+  - {id: t4, text: "Strand", w: 2, topic: variables, is_distractor: false}
+  - {id: t5, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t6, text: "um", w: 1, topic: syntax, is_distractor: false}
+  - {id: t7, text: "zu", w: 1, topic: syntax, is_distractor: false}
+  - {id: t8, text: "baden", w: 2, topic: loops, is_distractor: false}
+  - {id: t9, text: "Er", w: 1, topic: variables, is_distractor: false}
+  - {id: t10, text: "hört", w: 2, topic: loops, is_distractor: false}
+  - {id: t11, text: "auf", w: 2, topic: syntax, is_distractor: false}
+  - {id: t12, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t13, text: "Fleisch", w: 2, topic: variables, is_distractor: false}
+  - {id: t14, text: "zu", w: 1, topic: syntax, is_distractor: false}
+  - {id: t15, text: "essen", w: 2, topic: loops, is_distractor: false}
+  - {id: t16, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t17, text: "singen", w: 2, topic: loops, is_distractor: false}
+  - {id: t18, text: "laut", w: 2, topic: syntax, is_distractor: false}
+  - {id: t19, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t20, text: "damit", w: 2, topic: syntax, is_distractor: false}
+  - {id: t21, text: "du", w: 1, topic: variables, is_distractor: false}
+  - {id: t22, text: "uns", w: 1, topic: variables, is_distractor: false}
+  - {id: t23, text: "hörst", w: 2, topic: loops, is_distractor: false}
+  - {id: t24, text: "ohne", w: 2, topic: syntax, is_distractor: true}
+  - {id: t25, text: "statt", w: 2, topic: syntax, is_distractor: true}
+  - {id: t26, text: "weil", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6, t7, t8]}
+  - {indent: 0, tokens: [t9, t10, t11, t12, t13, t14, t15]}
+  - {indent: 0, tokens: [t16, t17, t18, t19, t20, t21, t22, t23]}
+hints:
+  - "Màn này có ba câu nói về mục đích hoặc ý định: um … zu, một động từ đi với zu (aufhören) và damit. Trong cả ba, hai phần được ngăn bằng dấu phẩy."
+  - "Cùng chủ ngữ thì dùng nguyên mẫu với zu: zu đứng ngay trước động từ nguyên mẫu ở cuối (um zu baden, Fleisch zu essen). Khác chủ ngữ (wir / du) thì dùng damit và chia động từ ở cuối mệnh đề (damit du uns hörst)."
+  - "um = để, ohne = mà không, statt = thay vì, weil = vì. Hàng 1 là để đi bơi (um … zu); hàng 2 là aufhören + zu; hàng 3 có hai chủ ngữ khác nhau nên chỉ damit đúng."
+hints_en:
+  - "This level has three sentences about purpose or intention: um … zu, a verb that takes zu (aufhören) and damit. In all three a comma separates the two parts."
+  - "With the same subject use the infinitive with zu: zu goes right before the final infinitive (um zu baden, Fleisch zu essen). With a different subject (wir / du) use damit and put the finite verb last (damit du uns hörst)."
+  - "um = in order to, ohne = without, statt = instead of, weil = because. Row 1 is about going swimming (um … zu); row 2 is aufhören + zu; row 3 has two different subjects, so only damit is right."
+group_hints:
+  wrong_conjunction:
+    - "Có một từ nối không hợp với nghĩa của hàng này."
+    - "um … zu = để (cùng chủ ngữ); damit = để (khác chủ ngữ); ohne … zu = mà không; statt … zu = thay vì."
+    - "Đọc câu tiếng Việt: có phải để làm việc gì không? Chủ ngữ của hai phần có giống nhau không? Rồi đổi mảnh được tô đỏ."
+  zu_infinitive:
+    - "Chỗ của zu chưa đúng."
+    - "zu đứng ngay trước động từ nguyên mẫu ở cuối mệnh đề: zu baden, zu essen."
+    - "Đặt mảnh zu ngay trước động từ cuối: um zu baden, Fleisch zu essen."
+  missing_comma:
+    - "Hai phần của câu cần được ngăn bằng dấu phẩy."
+    - "Mệnh đề nguyên mẫu với zu và mệnh đề damit luôn có dấu phẩy đứng trước."
+    - "Đặt mảnh dấu phẩy vào giữa phần chính và phần mục đích."
+  wrong_meaning:
+    - "Câu đúng ngữ pháp nhưng chưa nói đúng ý của hàng này."
+    - "Hàng này nói về mục đích: để làm gì? Từ nối phải diễn đạt mục đích (um … zu hoặc damit), không phải lý do (weil) hay điều ngược lại (ohne, statt)."
+    - "Hàng 3 có hai chủ ngữ khác nhau (wir / du) và nói về mục đích: dùng damit."
+  sub_verb_position:
+    - "Động từ của mệnh đề damit chưa đúng chỗ."
+    - "Trong mệnh đề damit, động từ chia đứng cuối mệnh đề."
+    - "damit du uns hörst: chủ ngữ đứng ngay sau damit, động từ hörst đứng cuối."
+group_hints_en:
+  wrong_conjunction:
+    - "One joining word doesn't fit the meaning of this row."
+    - "um … zu = in order to (same subject); damit = so that (different subject); ohne … zu = without doing; statt … zu = instead of doing."
+    - "Read the English sentence: is it done for a purpose? Is the subject of both parts the same? Then change the red tile."
+  zu_infinitive:
+    - "The place of zu isn't right."
+    - "zu goes right before the final infinitive of the clause: zu baden, zu essen."
+    - "Put the zu tile right before the last verb: um zu baden, Fleisch zu essen."
+  missing_comma:
+    - "The two parts of the sentence need a comma between them."
+    - "An infinitive clause with zu and a damit clause always have a comma before them."
+    - "Put the comma tile between the main part and the purpose part."
+  wrong_meaning:
+    - "The sentence is grammatical but doesn't say what this row asks."
+    - "This row is about purpose: what for? The joining word must express a purpose (um … zu or damit), not a reason (weil) or the opposite (ohne, statt)."
+    - "Row 3 has two different subjects (wir / du) and talks about a purpose: use damit."
+  sub_verb_position:
+    - "The verb of the damit clause isn't in the right place."
+    - "In a damit clause the finite verb goes last."
+    - "damit du uns hörst: the subject comes right after damit and the verb hörst goes last."

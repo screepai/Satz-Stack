@@ -78,12 +78,19 @@ export function lines(s) {
   return out;
 }
 
+/** The game adds the final punctuation itself: "?" on a question row (level.sentence_questions[row]), "." otherwise. */
+export const sentenceEnd = (level, row) => (level.sentence_questions?.[row] ? '?' : '.');
+
 /** Preview sentences for every board row (empty rows stay blank so they line up with the board). */
 export function previewLines(s) {
   const byRow = new Map(lines(s).map((l) => [l.row, l]));
   return Array.from({ length: s.level.rows }, (_, r) => {
     const l = byRow.get(r);
-    return { n: r + 1, text: l ? l.text : '', row: r, parts: l ? l.parts : [] };
+    return {
+      n: r + 1, row: r, parts: l ? l.parts : [],
+      text: l ? l.text.replace(/\s+([.,!?;:])/g, '$1') : '',
+      end: l ? sentenceEnd(s.level, r) : '', // shown after the tiles, also while the row is still wrong
+    };
   });
 }
 
@@ -136,6 +143,12 @@ export const GROUP_LABEL = {
   verb_position: 'Sai vị trí động từ',
   extra_word: 'Thừa từ',
   wrong_preposition: 'Sai giới từ',
+  question_word: 'Sai từ để hỏi',
+  pronoun_case: 'Sai cách của đại từ',
+  pronoun_order: 'Thứ tự đại từ và tân ngữ',
+  wrong_auxiliary: 'Sai trợ động từ Perfekt',
+  participle_position: 'Partizip II phải đứng cuối',
+  participle_form: 'Sai dạng Partizip II',
   wrong_case: 'Sai cách',
   wrong_article: 'Sai mạo từ',
   wrong_conjugation: 'Sai chia động từ',

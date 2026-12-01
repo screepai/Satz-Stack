@@ -24,9 +24,9 @@ export function sentenceList(lines, { label = 'Câu đang ghép', extra = null }
   for (const item of lines) {
     const row = el('div', { class: 'sent-line ' + (item.cls || '') });
     if (item.marks?.size && item.parts?.length) { // passed row: noun tiles carry their gender mark
-      row.append(el('span', { class: 'sent-text' }, markedTiles(item.parts, item.marks)));
+      row.append(el('span', { class: 'sent-text' }, markedTiles(item.parts, item.marks), item.end || ''));
       marked = true;
-    } else row.append(el('span', { class: 'sent-text', text: item.text || ' ' }));
+    } else row.append(el('span', { class: 'sent-text', text: item.text ? item.text + (item.end || '') : ' ' }));
     const more = extra ? extra(item) : null; // e.g. a per-sentence "Nghe" button
     if (more) row.classList.add('has-extra'), row.append(more);
     wrap.append(row);

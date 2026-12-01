@@ -1,0 +1,102 @@
+# German sentence scene. Schema: see d1.yaml.
+# sondern after nicht/kein (a comma before it) and denn for a reason.
+# sondern gives the right alternative after a negation: keinen Tee, sondern ...; nicht faul, sondern ...
+# denn keeps the verb second: denn es ist spät. Distractors: aber and und (they do not answer a negation) and weil (denn vs weil).
+id: d13
+kind: satz
+order: 13
+title: "Không phải cái này mà là cái kia"
+title_en: "Not this but that"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Sau nicht hoặc kein, dùng sondern để nêu điều đúng; denn nêu lý do. Trước sondern và denn luôn cần dấu phẩy."
+goal_en: "Build one German sentence on each row. After nicht or kein use sondern to give the right alternative; denn gives a reason. A comma always comes before sondern and denn."
+practice: {replace: t6, with: t22}
+rows: 3
+cols: 12
+sentences:
+  - goal: "Tôi không uống trà mà uống nước lọc."
+    goal_en: "I'm not drinking tea but water."
+    target: "Ich trinke keinen Tee, sondern Wasser."
+    verb: t2
+    check: {"subj": "ich", "verb": "trinken", "obj": {"noun": "Tee", "det": "neg"}, "joining": {"conjunction": "sondern", "obj": {"noun": "Wasser"}}}
+  - goal: "Anh ấy không lười mà chỉ mệt."
+    goal_en: "He isn't lazy, he's tired."
+    target: "Er ist nicht faul, sondern müde."
+    verb: t9
+    check: {"subj": "er", "verb": "sein", "adjective": "faul", "joining": {"conjunction": "sondern"}}
+  - goal: "Anh ấy đi vì đã muộn rồi."
+    goal_en: "He's leaving because it's late."
+    target: "Er geht, denn es ist spät."
+    verb: t16
+    check: {"subj": "er", "verb": "gehen", "joining": {"conjunction": "denn", "subj": "es", "verb": "sein", "adjective": "spät"}}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "trinke", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "keinen", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Tee", w: 2, topic: variables, is_distractor: false}
+  - {id: t5, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t6, text: "sondern", w: 2, topic: syntax, is_distractor: false}
+  - {id: t7, text: "Wasser", w: 2, topic: variables, is_distractor: false}
+  - {id: t8, text: "Er", w: 1, topic: variables, is_distractor: false}
+  - {id: t9, text: "ist", w: 2, topic: loops, is_distractor: false}
+  - {id: t10, text: "nicht", w: 2, topic: syntax, is_distractor: false}
+  - {id: t11, text: "faul", w: 2, topic: syntax, is_distractor: false}
+  - {id: t12, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t13, text: "sondern", w: 2, topic: syntax, is_distractor: false}
+  - {id: t14, text: "müde", w: 2, topic: syntax, is_distractor: false}
+  - {id: t15, text: "Er", w: 1, topic: variables, is_distractor: false}
+  - {id: t16, text: "geht", w: 2, topic: loops, is_distractor: false}
+  - {id: t17, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t18, text: "denn", w: 2, topic: syntax, is_distractor: false}
+  - {id: t19, text: "es", w: 1, topic: variables, is_distractor: false}
+  - {id: t20, text: "ist", w: 2, topic: loops, is_distractor: false}
+  - {id: t21, text: "spät", w: 2, topic: syntax, is_distractor: false}
+  - {id: t22, text: "aber", w: 2, topic: syntax, is_distractor: true}
+  - {id: t23, text: "und", w: 1, topic: syntax, is_distractor: true}
+  - {id: t24, text: "weil", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6, t7]}
+  - {indent: 0, tokens: [t8, t9, t10, t11, t12, t13, t14]}
+  - {indent: 0, tokens: [t15, t16, t17, t18, t19, t20, t21]}
+hints:
+  - "Màn này có ba câu: hai câu dùng sondern sau phủ định (kein, nicht) và một câu dùng denn để nêu lý do. Trước sondern và denn luôn có dấu phẩy."
+  - "sondern nêu điều đúng thay cho điều bị phủ định: keinen Tee, sondern Wasser; nicht faul, sondern müde. denn nêu lý do và động từ vẫn ở vị trí thứ hai: denn es ist spät."
+  - "aber = nhưng (không cần phủ định), sondern = mà là (cần nicht/kein ở phần trước), denn = vì, weil = vì (động từ xuống cuối). Hai hàng đầu có phủ định nên dùng sondern."
+hints_en:
+  - "This level has three sentences: two use sondern after a negation (kein, nicht) and one uses denn for a reason. A comma always comes before sondern and denn."
+  - "sondern gives the right alternative to what was negated: keinen Tee, sondern Wasser; nicht faul, sondern müde. denn gives a reason and the verb stays second: denn es ist spät."
+  - "aber = but (no negation needed), sondern = but rather (needs nicht/kein before it), denn = because, weil = because (verb goes last). The first two rows have a negation, so they take sondern."
+group_hints:
+  wrong_conjunction:
+    - "Có một từ nối không hợp với nghĩa của hàng này."
+    - "Có nicht hoặc kein ở phần trước và phần sau nêu điều đúng: dùng sondern. Nêu lý do: dùng denn. aber chỉ là nhưng, không thay cho sondern."
+    - "Hàng nào có phủ định? Đổi mảnh được tô đỏ thành sondern. Hàng nêu lý do thì dùng denn."
+  missing_comma:
+    - "Thiếu một dấu phẩy."
+    - "Trước sondern và trước denn luôn cần dấu phẩy."
+    - "Đặt mảnh dấu phẩy ngay trước sondern hoặc denn."
+  verb_position:
+    - "Động từ của một phần câu chưa đúng chỗ."
+    - "Sau denn, động từ vẫn ở vị trí thứ hai: chủ ngữ trước, động từ ngay sau."
+    - "denn es ist spät: es là chủ ngữ, ist là động từ ở vị trí thứ hai."
+  sub_verb_position:
+    - "Động từ của phần sau chưa đúng chỗ."
+    - "denn không đẩy động từ xuống cuối như weil: động từ vẫn ở vị trí thứ hai."
+    - "Er geht, denn es ist spät: ist đứng sau es, không đứng cuối câu."
+group_hints_en:
+  wrong_conjunction:
+    - "One joining word doesn't fit the meaning of this row."
+    - "A negation (nicht or kein) in the first part and the right alternative after it: use sondern. A reason: use denn. aber only means but; it cannot replace sondern."
+    - "Which row has a negation? Change the red tile to sondern. The row that gives a reason takes denn."
+  missing_comma:
+    - "A comma is missing."
+    - "A comma always comes before sondern and before denn."
+    - "Put the comma tile right before sondern or denn."
+  verb_position:
+    - "The verb of one part isn't in the right place."
+    - "After denn the verb stays second: the subject first, then the verb."
+    - "denn es ist spät: es is the subject, ist is the verb in second place."
+  sub_verb_position:
+    - "The verb of the second part isn't in the right place."
+    - "denn does not send the verb to the end like weil: the verb stays second."
+    - "Er geht, denn es ist spät: ist comes after es, not at the end of the sentence."

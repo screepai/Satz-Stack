@@ -1,0 +1,87 @@
+# German sentence scene. Schema: see d1.yaml.
+# Questions at the information desk: wo (place), wohin (direction) and a yes/no question.
+# The game adds the question mark itself; there is no ? tile. W-question: question word + verb + subject;
+# yes/no question: the verb comes first (row 3). sein asks wo (a place), fahren asks wohin (a destination).
+# Distractors: Woher, Wann and Wer (a question word that does not match what the row asks).
+id: d14
+kind: satz
+order: 14
+title: "Ở quầy thông tin"
+title_en: "At the information desk"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu hỏi tiếng Đức. Câu hỏi W: từ hỏi đứng đầu, động từ ngay sau. Câu hỏi có/không: động từ đứng đầu. Trò chơi tự thêm dấu hỏi."
+goal_en: "Build one German question on each row. W-question: the question word first, the verb right after it. Yes/no question: the verb comes first. The game adds the question mark."
+practice: {replace: t5, with: t14}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Nhà vệ sinh ở đâu?"
+    goal_en: "Where is the toilet?"
+    target: "Wo ist die Toilette?"
+    verb: t2
+    check: {"question": "w", "subj": {"noun": "Toilette", "det": "def"}, "verb": "sein", "adverbs": ["wo"]}
+  - goal: "Chuyến tàu này đi đâu?"
+    goal_en: "Where is the train going?"
+    target: "Wohin fährt der Zug?"
+    verb: t6
+    check: {"question": "w", "subj": {"noun": "Zug", "det": "def"}, "verb": "fahren", "adverbs": ["wohin"]}
+  - goal: "Chuyến tàu có bị trễ không?"
+    goal_en: "Is the train delayed?"
+    target: "Hat der Zug eine Verspätung?"
+    verb: t9
+    check: {"question": "yesno", "subj": {"noun": "Zug", "det": "def"}, "verb": "haben", "obj": {"noun": "Verspätung", "det": "indef"}}
+tokens:
+  - {id: t1, text: "Wo", w: 1, topic: syntax, is_distractor: false}
+  - {id: t2, text: "ist", w: 1, topic: loops, is_distractor: false}
+  - {id: t3, text: "die", w: 1, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Toilette", w: 3, topic: variables, is_distractor: false}
+  - {id: t5, text: "Wohin", w: 2, topic: syntax, is_distractor: false}
+  - {id: t6, text: "fährt", w: 2, topic: loops, is_distractor: false}
+  - {id: t7, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t8, text: "Zug", w: 1, topic: variables, is_distractor: false}
+  - {id: t9, text: "Hat", w: 1, topic: loops, is_distractor: false}
+  - {id: t10, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t11, text: "Zug", w: 1, topic: variables, is_distractor: false}
+  - {id: t12, text: "eine", w: 2, topic: syntax, is_distractor: false}
+  - {id: t13, text: "Verspätung", w: 3, topic: variables, is_distractor: false}
+  - {id: t14, text: "Woher", w: 2, topic: syntax, is_distractor: true}
+  - {id: t15, text: "Wann", w: 2, topic: syntax, is_distractor: true}
+  - {id: t16, text: "Wer", w: 1, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4]}
+  - {indent: 0, tokens: [t5, t6, t7, t8]}
+  - {indent: 0, tokens: [t9, t10, t11, t12, t13]}
+hints:
+  - "Màn này có ba câu hỏi: hai câu hỏi W (wo, wohin) và một câu hỏi có/không. Trò chơi tự thêm dấu hỏi nên không có mảnh dấu hỏi."
+  - "Câu hỏi W: từ hỏi đứng đầu, rồi đến động từ chia, rồi chủ ngữ (Wo ist die Toilette?). Câu hỏi có/không bắt đầu bằng động từ chia (Hat der Zug eine Verspätung?). Không giữ trật tự câu kể."
+  - "wo = ở đâu (nơi chốn, đi với sein), wohin = đi đâu (hướng đi, đi với fahren), woher = từ đâu. Câu hỏi có/không không có từ hỏi: động từ Hat đứng đầu."
+hints_en:
+  - "This level has three questions: two W-questions (wo, wohin) and one yes/no question. The game adds the question mark itself, so there is no ? tile."
+  - "W-question: the question word first, then the finite verb, then the subject (Wo ist die Toilette?). A yes/no question starts with the finite verb (Hat der Zug eine Verspätung?). Do not keep statement order."
+  - "wo = where (a place, with sein), wohin = where to (a direction, with fahren), woher = where from. A yes/no question has no question word: the verb Hat comes first."
+group_hints:
+  question_word:
+    - "Từ hỏi được tô đỏ không hợp với nghĩa của hàng này."
+    - "wo hỏi nơi chốn, wohin hỏi hướng đi, woher hỏi nguồn gốc; wann hỏi thời gian, wer hỏi ai."
+    - "Hàng 1 hỏi một nơi (wo), hàng 2 hỏi tàu đi đâu (wohin). Đổi mảnh từ hỏi cho đúng."
+  verb_position:
+    - "Động từ chưa đúng chỗ trong câu hỏi."
+    - "Câu hỏi W: động từ ngay sau từ hỏi. Câu hỏi có/không: động từ đứng đầu câu."
+    - "Wo ist die Toilette? / Hat der Zug eine Verspätung?: không đặt chủ ngữ trước động từ như câu kể."
+  missing_element:
+    - "Câu hỏi còn thiếu một phần."
+    - "Đọc lại câu tiếng Việt: câu hỏi cần từ hỏi nào, và có đủ chủ ngữ và các phần khác chưa?"
+    - "Câu hỏi W cần một từ hỏi đứng đầu; câu hỏi có/không thì không có từ hỏi."
+group_hints_en:
+  question_word:
+    - "The red question word doesn't fit the meaning of this row."
+    - "wo asks about a place, wohin a direction, woher an origin; wann asks when, wer asks who."
+    - "Row 1 asks about a place (wo), row 2 asks where the train is going (wohin). Change the question-word tile."
+  verb_position:
+    - "The verb isn't in the right place in the question."
+    - "W-question: the verb right after the question word. Yes/no question: the verb comes first."
+    - "Wo ist die Toilette? / Hat der Zug eine Verspätung?: do not put the subject before the verb as in a statement."
+  missing_element:
+    - "The question is missing a part."
+    - "Read the English sentence again: which question word does it need, and are the subject and the other parts all there?"
+    - "A W-question needs a question word first; a yes/no question has none."

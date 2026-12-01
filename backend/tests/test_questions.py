@@ -67,8 +67,10 @@ def test_priority_cards_and_hint_endpoint(client):
     assert groups[groups.index('wrong_preposition') + 1] == 'question_word'
     cards = {c['key'] for c in client.get('/api/grammar').json()}
     assert {'fragen', 'konjunktionen'} <= cards
-    puzzle = client.post('/api/puzzle/next', json={'grammar': 'fragen', 'kind': 'rescue'}).json()
-    assert puzzle['question'] in ('w', 'yesno') and 'goal' not in puzzle
+    # The fragen bank also holds Ja,/Nein, answers and indirect questions, which carry no `question` flag.
+    served = [client.post('/api/puzzle/next', json={'grammar': 'fragen', 'kind': 'rescue'}).json() for _ in range(25)]
+    assert any(p.get('question') in ('w', 'yesno') for p in served)
+    assert all(p.get('question') in (None, 'w', 'yesno') and 'goal' not in p for p in served)
     response = client.get('/api/rows/levels/d1/hint', params={'level': 1, 'error_group': 'question_word'})
     assert response.status_code == 200, response.text
 

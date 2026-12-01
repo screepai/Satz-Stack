@@ -1,20 +1,29 @@
 key: fragen
-title: {vi: "Câu hỏi", en: "Questions"}
+title: {vi: "Câu hỏi: từ hỏi và có/không", en: "Questions: W-words and yes/no"}
 rule:
-  vi: "Câu hỏi W: từ hỏi rồi động từ. Câu hỏi có/không: động từ đầu câu. Câu hỏi gián tiếp: động từ cuối. wo/nơi, wohin/hướng, woher/nguồn."
-  en: "W-question: question phrase then verb. Yes/no: verb first. Indirect question: verb last. wo/place, wohin/destination, woher/origin."
-pattern: "W-Wort + Verb + Subjekt? / Verb + Subjekt?"
+  vi: "Câu hỏi W: từ hỏi, rồi động từ, rồi chủ ngữ. Câu hỏi có/không: động từ đứng đầu. Câu hỏi gián tiếp: động từ chia đứng cuối, sau dấu phẩy."
+  en: "W-question: question word, then verb, then subject. Yes/no question: the verb comes first. Indirect question: the finite verb goes last, after a comma."
+pattern: "Wo + Verb + Subjekt? / Verb + Subjekt + …?"
 examples:
-  - de: "Wann kommt der Lehrer?"
-    vi: "Khi nào thầy giáo đến?"
-    en: "When is the teacher coming?"
-  - de: "Lernt die Frau Englisch?"
-    vi: "Người phụ nữ có học tiếng Anh không?"
-    en: "Is the woman learning English?"
+  - de: "Wo wohnt deine Oma?"
+    vi: "Bà của bạn sống ở đâu?"
+    en: "Where does your grandmother live?"
+  - de: "Wohin fährst du?"
+    vi: "Bạn đi đâu?"
+    en: "Where are you going?"
+  - de: "Lernst du Deutsch?"
+    vi: "Bạn có học tiếng Đức không?"
+    en: "Are you learning German?"
+  - de: "Ich weiß nicht, wo du wohnst."
+    vi: "Tôi không biết bạn sống ở đâu."
+    en: "I don't know where you live."
 mistake:
-  wrong: "Wohin wohnt das Kind?"
-  right: "Wo wohnt das Kind?"
+  wrong: "Wo du wohnst?"
+  right: "Wo wohnst du?"
   note:
-    vi: "wohnen chỉ nơi ở, không chỉ hướng đi: hỏi wo."
-    en: "wohnen describes a place of residence: ask wo."
+    vi: "Trong câu hỏi W, động từ đứng ngay sau từ hỏi, trước chủ ngữ."
+    en: "In a W-question the verb comes right after the question word, before the subject."
+compare_vi:
+  vi: "Tiếng Việt giữ trật tự câu kể: 'Bạn sống ở đâu?'. Tiếng Đức đảo động từ lên trước chủ ngữ: Wo wohnst du?"
+  en: "Vietnamese keeps statement order: 'Bạn sống ở đâu?'. German moves the verb before the subject: Wo wohnst du?"
 related: [v2, pronomen, nebensaetze]

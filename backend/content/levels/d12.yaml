@@ -1,0 +1,101 @@
+# German sentence scene. Schema: see d1.yaml.
+# Joining main clauses: und (with the repeated subject left out), aber (comma required) and oder.
+# The joining word stands outside the clause, so the verb stays second. Row 1 leaves out the second ich: Ich spiele ... und singe.
+# Distractors: denn, sondern and weil (the joining word must match the meaning: und / aber / oder).
+id: d12
+kind: satz
+order: 12
+title: "Kế hoạch cuối tuần"
+title_en: "Weekend plans"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức nối hai ý. Từ nối đứng ngoài mệnh đề nên động từ vẫn ở vị trí thứ hai; trước aber cần dấu phẩy. Chủ ngữ lặp lại có thể bỏ sau und."
+goal_en: "Build one German sentence on each row joining two ideas. The joining word stands outside the clause, so the verb stays second; aber needs a comma before it. A repeated subject can be left out after und."
+practice: {replace: t11, with: t21}
+rows: 3
+cols: 12
+sentences:
+  - goal: "Tôi chơi đàn ghi-ta và hát."
+    goal_en: "I play the guitar and sing."
+    target: "Ich spiele die Gitarre und singe."
+    verb: t2
+    check: {"subj": "ich", "verb": "spielen", "obj": {"noun": "Gitarre", "det": "def"}, "joining": {"conjunction": "und", "verb": "singen"}}
+  - goal: "Chúng tôi muốn nướng thịt, nhưng trời đang mưa."
+    goal_en: "We want to have a barbecue, but it's raining."
+    target: "Wir wollen grillen, aber es regnet."
+    verb: t9
+    check: {"subj": "wir", "verb": "grillen", "modal": "wollen", "joining": {"conjunction": "aber", "subj": "es", "verb": "regnen"}}
+  - goal: "Chúng tôi nấu cơm hoặc chúng tôi ăn trái cây."
+    goal_en: "We cook rice or we eat fruit."
+    target: "Wir kochen Reis oder wir essen Obst."
+    verb: t15
+    check: {"subj": "wir", "verb": "kochen", "obj": {"noun": "Reis"}, "joining": {"conjunction": "oder", "subj": "wir", "verb": "essen", "obj": {"noun": "Obst"}}}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "spiele", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "die", w: 1, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Gitarre", w: 3, topic: variables, is_distractor: false}
+  - {id: t5, text: "und", w: 2, topic: syntax, is_distractor: false}
+  - {id: t6, text: "singe", w: 2, topic: loops, is_distractor: false}
+  - {id: t7, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "wollen", w: 2, topic: loops, is_distractor: false}
+  - {id: t9, text: "grillen", w: 2, topic: loops, is_distractor: false}
+  - {id: t10, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t11, text: "aber", w: 2, topic: syntax, is_distractor: false}
+  - {id: t12, text: "es", w: 1, topic: variables, is_distractor: false}
+  - {id: t13, text: "regnet", w: 2, topic: loops, is_distractor: false}
+  - {id: t14, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t15, text: "kochen", w: 2, topic: loops, is_distractor: false}
+  - {id: t16, text: "Reis", w: 2, topic: variables, is_distractor: false}
+  - {id: t17, text: "oder", w: 2, topic: syntax, is_distractor: false}
+  - {id: t18, text: "wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t19, text: "essen", w: 2, topic: loops, is_distractor: false}
+  - {id: t20, text: "Obst", w: 2, topic: variables, is_distractor: false}
+  - {id: t21, text: "denn", w: 2, topic: syntax, is_distractor: true}
+  - {id: t22, text: "sondern", w: 2, topic: syntax, is_distractor: true}
+  - {id: t23, text: "weil", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6]}
+  - {indent: 0, tokens: [t7, t8, t9, t10, t11, t12, t13]}
+  - {indent: 0, tokens: [t14, t15, t16, t17, t18, t19, t20]}
+hints:
+  - "Màn này có ba câu nối hai ý bằng und, aber và oder. Từ nối đứng ngoài mệnh đề, nên động từ vẫn ở vị trí thứ hai trong mỗi phần."
+  - "Sau und hoặc oder, chủ ngữ giống nhau có thể bỏ (Ich spiele die Gitarre und singe). Trước aber luôn cần dấu phẩy (Wir wollen grillen, aber es regnet)."
+  - "und = và, aber = nhưng, oder = hoặc, denn = vì, sondern = mà (sau nicht/kein). Hàng 1 nối hai việc cùng làm, hàng 2 là sự đối lập, hàng 3 là sự lựa chọn."
+hints_en:
+  - "This level has three sentences joining two ideas with und, aber and oder. The joining word stands outside the clause, so the verb stays second in each part."
+  - "After und or oder a repeated subject can be left out (Ich spiele die Gitarre und singe). A comma is always needed before aber (Wir wollen grillen, aber es regnet)."
+  - "und = and, aber = but, oder = or, denn = because, sondern = but rather (after nicht/kein). Row 1 joins two things done together, row 2 is a contrast, row 3 is a choice."
+group_hints:
+  wrong_conjunction:
+    - "Có một từ nối không hợp với nghĩa của hàng này."
+    - "und = và (hai việc cùng làm); aber = nhưng (đối lập); oder = hoặc (lựa chọn); denn = vì; sondern = mà (sau nicht/kein)."
+    - "Đọc câu tiếng Việt: hai ý đi cùng nhau, đối lập hay là một lựa chọn? Rồi đổi mảnh từ nối được tô đỏ."
+  missing_comma:
+    - "Thiếu một dấu phẩy."
+    - "Trước aber, denn và sondern luôn cần dấu phẩy; trước und và oder thì không bắt buộc."
+    - "Đặt mảnh dấu phẩy ngay trước aber: Wir wollen grillen, aber es regnet."
+  verb_position:
+    - "Động từ của một phần câu chưa đúng chỗ."
+    - "Từ nối đứng ngoài mệnh đề: sau aber hoặc oder vẫn là chủ ngữ rồi đến động từ ở vị trí thứ hai."
+    - "aber es regnet, oder wir essen Obst: chủ ngữ trước, động từ chia ngay sau nó."
+  wrong_conjugation:
+    - "Động từ chia chưa khớp với chủ ngữ."
+    - "Khi bỏ chủ ngữ sau und, động từ vẫn phải chia theo chủ ngữ đã nói ở phần đầu (ich: singe)."
+    - "Ich spiele die Gitarre und singe: cả hai động từ đều chia theo ich."
+group_hints_en:
+  wrong_conjunction:
+    - "One joining word doesn't fit the meaning of this row."
+    - "und = and (two things together); aber = but (a contrast); oder = or (a choice); denn = because; sondern = but rather (after nicht/kein)."
+    - "Read the English sentence: do the two ideas go together, contrast or offer a choice? Then change the red joining-word tile."
+  missing_comma:
+    - "A comma is missing."
+    - "A comma is always needed before aber, denn and sondern; before und and oder it is optional."
+    - "Put the comma tile right before aber: Wir wollen grillen, aber es regnet."
+  verb_position:
+    - "The verb of one part isn't in the right place."
+    - "The joining word stands outside the clause: after aber or oder come the subject and then the verb in second place."
+    - "aber es regnet, oder wir essen Obst: subject first, the finite verb right after it."
+  wrong_conjugation:
+    - "The verb doesn't agree with the subject."
+    - "When the subject is left out after und, the verb still agrees with the subject named in the first part (ich: singe)."
+    - "Ich spiele die Gitarre und singe: both verbs agree with ich."

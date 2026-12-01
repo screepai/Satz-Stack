@@ -51,7 +51,7 @@ export function rowMarks(parts, phrases) {
 export function markedTiles(parts, marks) {
   const frag = document.createDocumentFragment();
   parts.forEach((tile, i) => {
-    if (i) frag.append(document.createTextNode(' '));
+    if (i && !/^[,.;:!?]$/.test(tile)) frag.append(document.createTextNode(' ')); // a comma tile hugs the word before it
     const key = marks.get(i);
     if (!key) { frag.append(document.createTextNode(tile)); return; }
     const at = tile.lastIndexOf(' ') + 1;

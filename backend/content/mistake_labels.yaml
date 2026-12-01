@@ -136,3 +136,18 @@ wrong_meaning_grammar: v2
 zu_infinitive: Thiếu, thừa hoặc sai vị trí zu
 zu_infinitive_en: Missing, extra or misplaced zu
 zu_infinitive_grammar: zu_infinitiv
+
+um_damit: Nhầm um … zu và damit
+um_damit_en: Mixed up um … zu and damit
+zu_introducer: Sai từ mở đầu (um, ohne, statt)
+zu_introducer_en: Wrong opener (um, ohne, statt)
+zu_comma: Thiếu dấu phẩy trước mệnh đề zu
+zu_comma_en: Comma needed before the zu clause
+joining_word: Sai từ nối
+joining_word_en: Wrong joining word
+joining_comma: Sai dấu phẩy khi nối câu
+joining_comma_en: Comma problem when joining
+joining_position: Động từ sau từ nối ở vị trí hai
+joining_position_en: Verb stays second after a joiner
+question_verb_position: Sai vị trí động từ trong câu hỏi
+question_verb_position_en: Wrong verb position in a question

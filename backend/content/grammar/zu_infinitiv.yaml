@@ -1,14 +1,17 @@
 key: zu_infinitiv
-title: {vi: "Động từ nguyên mẫu với zu", en: "zu-infinitives"}
+title: {vi: "Nguyên mẫu với zu: um … zu", en: "zu-infinitives: um … zu"}
 rule:
-  vi: "Động từ nguyên mẫu đứng cuối với zu; động từ tách chèn zu sau tiền tố. Cùng chủ ngữ dùng um … zu, khác chủ ngữ dùng damit. Hai mệnh đề ngăn bằng dấu phẩy."
-  en: "End with zu + infinitive; put zu after a separable prefix. Same subject: um … zu; different subjects: damit. Separate clauses with a comma."
-pattern: "Hauptsatz, um … zu + Infinitiv."
+  vi: "um … zu = để, ohne … zu = mà không, statt … zu = thay vì. zu đứng ngay trước động từ cuối (tách: aufzustehen). Khác chủ ngữ dùng damit."
+  en: "um … zu = in order to, ohne … zu = without, statt … zu = instead of. zu goes right before the last verb (aufzustehen). A different subject needs damit."
+pattern: "Hauptsatz, um + … + zu + Infinitiv."
 examples:
   - de: "Ich gehe zur Bäckerei, um einen Kuchen zu kaufen."
     alt: "Um einen Kuchen zu kaufen, gehe ich zur Bäckerei."
     vi: "Tôi đến tiệm bánh để mua một chiếc bánh ngọt."
     en: "I'm going to the bakery to buy a cake."
+  - de: "Er geht in die Stadt, ohne seinen Pass zu nehmen."
+    vi: "Anh ấy vào thành phố mà không mang hộ chiếu."
+    en: "He goes into town without taking his passport."
   - de: "Wir versuchen, morgen früh aufzustehen."
     vi: "Chúng tôi cố gắng dậy sớm vào ngày mai."
     en: "We're trying to get up early tomorrow."
@@ -18,4 +21,7 @@ mistake:
   note:
     vi: "Aufstehen là động từ tách: chèn zu giữa auf và stehen thành aufzustehen."
     en: "Aufstehen is separable: insert zu between auf and stehen to form aufzustehen."
+compare_vi:
+  vi: "Tiếng Việt chỉ cần 'để + động từ'. Tiếng Đức thêm zu trước động từ cuối: um einen Kuchen zu kaufen."
+  en: "Vietnamese just says 'để + verb'. German adds zu before the last verb: um einen Kuchen zu kaufen."
 related: [nebensaetze, trennbare_verben]

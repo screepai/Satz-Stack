@@ -2,7 +2,7 @@ from copy import deepcopy
 import pytest
 from app import rows as R, hints
 
-LEVELS = [f"d{i}" for i in range(1,11)]
+LEVELS = [f"d{i}" for i in range(1,16)]
 def run(client,lid,rows):
     return client.post(f"/api/rows/levels/{lid}/run",json={"rows":rows})
 def canon(lid):

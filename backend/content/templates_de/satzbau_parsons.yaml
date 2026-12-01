@@ -658,3 +658,182 @@ blocks:
     - {name: '{X.n1}', sentence: '{X.d1}'}
     - {name: '{X.n2}', sentence: '{X.d2}'}
     - {name: '{X.n3}', sentence: '{X.d3}'}
+# Phase D/E/F blocks: zu_infinitiv, konjunktionen, fragen (appended by the content pass)
+  - tier: 2
+    grammar: zu_infinitiv
+    count: 7
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "gehen", "pps": [{"prep": "in", "noun": "Werkstatt"}], "infinitive": {"introducer": "um", "verb": "reparieren", "obj": {"noun": "Fahrrad", "det": "def"}}}, "vi": "Tôi đến xưởng để sửa chiếc xe đạp.", "en": "I'm going to the workshop to repair the bike.", "ex": "um … zu = để; zu đứng ngay trước động từ nguyên mẫu ở cuối mệnh đề.", "ex_en": "um … zu = in order to; zu stands right before the infinitive at the end of the clause.", "q": "ich | gehe | in die Werkstatt | , | um | das Fahrrad | zu | reparieren", "n1": "zu_infinitive", "d1": "Ich gehe in die Werkstatt, um das Fahrrad reparieren.", "n2": "zu_comma", "d2": "Ich gehe in die Werkstatt um das Fahrrad zu reparieren.", "n3": "zu_infinitive", "d3": "Ich gehe in die Werkstatt, um das Fahrrad reparieren zu."}
+      - {"g": {"subj": "wir", "verb": "gehen", "pps": [{"prep": "zu", "noun": "Markt"}], "infinitive": {"introducer": "um", "verb": "kaufen", "obj": {"noun": "Gemüse"}}}, "vi": "Chúng tôi ra chợ để mua rau.", "en": "We go to the market to buy vegetables.", "ex": "zu + nguyên mẫu đứng cuối mệnh đề um: Gemüse zu kaufen.", "ex_en": "zu + infinitive stands at the end of the um clause: Gemüse zu kaufen.", "q": "wir | gehen | zum Markt | , | um | Gemüse | zu | kaufen", "n1": "zu_infinitive", "d1": "Wir gehen zum Markt, um Gemüse kaufen.", "n2": "zu_comma", "d2": "Wir gehen zum Markt um Gemüse zu kaufen.", "n3": "um_damit", "d3": "Wir gehen zum Markt, damit Gemüse zu kaufen."}
+      - {"g": {"subj": "er", "verb": "gehen", "pps": [{"prep": "aus", "noun": "Café"}], "infinitive": {"introducer": "ohne", "verb": "zahlen"}}, "vi": "Anh ấy rời quán cà phê mà không trả tiền.", "en": "He leaves the café without paying.", "ex": "ohne … zu = mà không: ohne zu zahlen.", "ex_en": "ohne … zu = without doing: ohne zu zahlen.", "q": "er | geht | aus dem Café | , | ohne | zu | zahlen", "n1": "zu_infinitive", "d1": "Er geht aus dem Café, ohne zahlen.", "n2": "zu_comma", "d2": "Er geht aus dem Café ohne zu zahlen.", "n3": "zu_infinitive", "d3": "Er geht aus dem Café, ohne zahlen zu."}
+      - {"g": {"subj": "wir", "verb": "anfangen", "infinitive": {"verb": "renovieren", "obj": {"noun": "Zimmer", "det": "def"}}}, "vi": "Chúng tôi bắt đầu sửa sang căn phòng.", "en": "We're starting to renovate the room.", "ex": "Sau anfangen dùng zu + nguyên mẫu, ngăn bằng dấu phẩy: das Zimmer zu renovieren.", "ex_en": "After anfangen use zu + infinitive, set off by a comma: das Zimmer zu renovieren.", "q": "wir | fangen | an | , | das Zimmer | zu | renovieren", "n1": "zu_infinitive", "d1": "Wir fangen an, das Zimmer renovieren.", "n2": "zu_comma", "d2": "Wir fangen an das Zimmer zu renovieren.", "n3": "zu_infinitive", "d3": "Wir fangen an, das Zimmer renovieren zu."}
+      - {"g": {"subj": "wir", "verb": "hoffen", "infinitive": {"verb": "mieten", "obj": {"noun": "Haus", "det": "indef"}, "adverbs": ["bald"]}}, "vi": "Chúng tôi hy vọng sớm thuê được một căn nhà.", "en": "We hope to rent a house soon.", "ex": "hoffen + zu + nguyên mẫu; zu đứng ngay trước động từ cuối mệnh đề.", "ex_en": "hoffen + zu + infinitive; zu goes right before the final verb.", "q": "wir | hoffen | , | bald | ein Haus | zu | mieten", "n1": "zu_infinitive", "d1": "Wir hoffen, bald ein Haus mieten.", "n2": "zu_comma", "d2": "Wir hoffen bald ein Haus zu mieten.", "n3": "zu_infinitive", "d3": "Wir hoffen, bald ein Haus mieten zu."}
+      - {"g": {"subj": "wir", "verb": "haben", "obj": {"noun": "Lust"}, "infinitive": {"verb": "wandern", "pps": [{"prep": "in", "noun": "Wald"}]}}, "vi": "Chúng tôi có hứng đi bộ đường dài trong rừng.", "en": "We feel like hiking in the forest.", "ex": "Lust haben + zu + nguyên mẫu: im Wald zu wandern.", "ex_en": "Lust haben + zu + infinitive: im Wald zu wandern.", "q": "wir | haben | Lust | , | im Wald | zu | wandern", "n1": "zu_infinitive", "d1": "Wir haben Lust, im Wald wandern.", "n2": "zu_comma", "d2": "Wir haben Lust im Wald zu wandern.", "n3": "zu_infinitive", "d3": "Wir haben Lust, im Wald wandern zu."}
+      - {"g": {"subj": "sie", "verb": "haben", "obj": {"noun": "Zeit", "det": "neg"}, "infinitive": {"verb": "schreiben", "obj": {"noun": "Brief", "det": "indef"}}}, "vi": "Cô ấy không có thời gian viết một lá thư.", "en": "She has no time to write a letter.", "ex": "Zeit haben + zu + nguyên mẫu: einen Brief zu schreiben.", "ex_en": "Zeit haben + zu + infinitive: einen Brief zu schreiben.", "q": "sie | hat | keine Zeit | , | einen Brief | zu | schreiben", "n1": "zu_infinitive", "d1": "Sie hat keine Zeit, einen Brief schreiben.", "n2": "zu_comma", "d2": "Sie hat keine Zeit einen Brief zu schreiben.", "n3": "zu_infinitive", "d3": "Sie hat keine Zeit, einen Brief schreiben zu."}
+    goal: '{X.g}'
+    prompt: "Xếp các mảnh thành câu đúng: \"{X.vi}\""
+    prompt_en: "Put the pieces in order: \"{X.en}\""
+    hints:
+    - "Tìm cụm nguyên mẫu ở cuối mệnh đề: zu đứng ngay trước động từ nguyên mẫu (zu kaufen)."
+    - "Động từ tách chèn zu vào giữa (aufzustehen). Cùng chủ ngữ dùng um … zu, ohne … zu, statt … zu; chủ ngữ khác dùng damit. Hai phần luôn ngăn bằng dấu phẩy."
+    - "Một thứ tự đúng: {answer}"
+    hints_en:
+    - "Look at the infinitive clause: zu goes right before the final infinitive (zu kaufen)."
+    - "A separable verb takes zu inside (aufzustehen). Use um … zu, ohne … zu or statt … zu for the same subject; use damit for a different subject. A comma always separates the two parts."
+    - "One right order: {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    chunks: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}
+  - tier: 3
+    grammar: zu_infinitiv
+    count: 7
+    params:
+      X:
+      - {"g": {"subj": "er", "verb": "lernen", "obj": {"noun": "Deutsch"}, "infinitive": {"introducer": "statt", "verb": "schlafen"}}, "vi": "Thay vì ngủ, anh ấy học tiếng Đức.", "en": "Instead of sleeping, he studies German.", "ex": "Mệnh đề statt … zu đứng đầu câu, nên động từ chính đứng trước chủ ngữ: lernt er.", "ex_en": "The statt … zu clause comes first, so the main verb goes before the subject: lernt er.", "q": "statt | zu | schlafen | , | lernt | er | Deutsch", "n1": "clause_first_inversion", "d1": "Statt zu schlafen, er lernt Deutsch.", "n2": "zu_comma", "d2": "Statt zu schlafen lernt er Deutsch.", "n3": "zu_infinitive", "d3": "Statt schlafen, lernt er Deutsch."}
+      - {"g": {"subj": "wir", "verb": "bleiben", "pps": [{"phrase": "zu Hause"}], "infinitive": {"introducer": "statt", "verb": "gehen", "pps": [{"prep": "in", "noun": "Kino"}]}}, "vi": "Chúng tôi ở nhà thay vì đi xem phim.", "en": "We stay at home instead of going to the cinema.", "ex": "statt … zu = thay vì: zu đứng trước động từ gehen ở cuối.", "ex_en": "statt … zu = instead of doing: zu stands before the final verb gehen.", "q": "wir | bleiben | zu Hause | , | statt | ins Kino | zu | gehen", "n1": "zu_infinitive", "d1": "Wir bleiben zu Hause, statt ins Kino gehen.", "n2": "zu_comma", "d2": "Wir bleiben zu Hause statt ins Kino zu gehen.", "n3": "zu_infinitive", "d3": "Wir bleiben zu Hause, statt zu ins Kino gehen."}
+      - {"g": {"subj": "er", "verb": "gehen", "pps": [{"prep": "in", "noun": "Bett"}], "infinitive": {"introducer": "um", "verb": "ausruhen"}}, "vi": "Anh ấy đi nằm để nghỉ ngơi.", "en": "He goes to bed to rest.", "ex": "Động từ phản thân và tách: sich auszuruhen; zu chèn giữa aus và ruhen.", "ex_en": "A reflexive separable verb: sich auszuruhen; zu goes between aus and ruhen.", "q": "er | geht | ins Bett | , | um | sich | auszuruhen", "n1": "zu_infinitive", "d1": "Er geht ins Bett, um sich ausruhen.", "n2": "zu_infinitive", "d2": "Er geht ins Bett, um sich zu ausruhen.", "n3": "zu_comma", "d3": "Er geht ins Bett um sich auszuruhen."}
+      - {"g": {"subj": "ich", "verb": "sprechen", "adverbs": ["langsam"], "subordinate": {"conjunction": "damit", "subj": "du", "verb": "verstehen", "obj": "ich"}}, "vi": "Tôi nói chậm để bạn hiểu tôi.", "en": "I speak slowly so that you understand me.", "ex": "Khác chủ ngữ (ich / du) thì dùng damit, động từ chia đứng cuối: damit du mich verstehst.", "ex_en": "Different subjects (ich / du) need damit, with the finite verb last: damit du mich verstehst.", "q": "ich | spreche | langsam | , | damit | du | mich | verstehst", "n1": "um_damit", "d1": "Ich spreche langsam, um du mich zu verstehen.", "n2": "zu_comma", "d2": "Ich spreche langsam damit du mich verstehst.", "n3": "sub_verb_position", "d3": "Ich spreche langsam, damit du verstehst mich."}
+      - {"g": {"subj": {"noun": "Lehrer", "det": "def"}, "verb": "wiederholen", "obj": {"noun": "Wort", "det": "def"}, "subordinate": {"conjunction": "damit", "subj": {"noun": "Kind", "det": "def"}, "verb": "verstehen", "obj": "es"}}, "vi": "Thầy giáo nhắc lại từ đó để bọn trẻ hiểu.", "en": "The teacher repeats the word so the children understand it.", "ex": "Chủ ngữ khác nhau (Lehrer / Kinder): dùng damit, không dùng um … zu.", "ex_en": "The subjects differ (Lehrer / Kinder): use damit, not um … zu.", "q": "der Lehrer | wiederholt | das Wort | , | damit | die Kinder | es | verstehen", "n1": "um_damit", "d1": "Der Lehrer wiederholt das Wort, um es zu verstehen.", "n2": "zu_comma", "d2": "Der Lehrer wiederholt das Wort damit die Kinder es verstehen.", "n3": "sub_verb_position", "d3": "Der Lehrer wiederholt das Wort, damit die Kinder verstehen es."}
+      - {"g": {"subj": "ich", "verb": "kochen", "pps": [{"phrase": "zu Hause"}], "infinitive": {"introducer": "um", "verb": "sparen", "obj": {"noun": "Geld"}}}, "vi": "Để tiết kiệm tiền, tôi nấu ăn ở nhà.", "en": "To save money, I cook at home.", "ex": "Mệnh đề um … zu đứng đầu câu, nên động từ chính đứng trước chủ ngữ: koche ich.", "ex_en": "The um … zu clause comes first, so the main verb goes before the subject: koche ich.", "q": "um | Geld | zu | sparen | , | koche | ich | zu Hause", "n1": "clause_first_inversion", "d1": "Um Geld zu sparen, ich koche zu Hause.", "n2": "zu_comma", "d2": "Um Geld zu sparen koche ich zu Hause.", "n3": "zu_infinitive", "d3": "Um Geld sparen, koche ich zu Hause."}
+      - {"g": {"subj": "er", "verb": "bleiben", "pps": [{"prep": "in", "noun": "Bett"}], "infinitive": {"introducer": "ohne", "verb": "anrufen", "obj": {"noun": "Arzt", "det": "def"}}}, "vi": "Anh ấy nằm lì trên giường mà không gọi bác sĩ.", "en": "He stays in bed without calling the doctor.", "ex": "anrufen là động từ tách: zu chèn giữa an và rufen: anzurufen.", "ex_en": "anrufen is separable: zu goes between an and rufen: anzurufen.", "q": "er | bleibt | im Bett | , | ohne | den Arzt | anzurufen", "n1": "zu_infinitive", "d1": "Er bleibt im Bett, ohne den Arzt anrufen.", "n2": "zu_comma", "d2": "Er bleibt im Bett ohne den Arzt anzurufen.", "n3": "zu_infinitive", "d3": "Er bleibt im Bett, ohne den Arzt zu anrufen."}
+    goal: '{X.g}'
+    prompt: "Xếp các mảnh thành câu đúng: \"{X.vi}\""
+    prompt_en: "Put the pieces in order: \"{X.en}\""
+    hints:
+    - "Tìm cụm nguyên mẫu ở cuối mệnh đề: zu đứng ngay trước động từ nguyên mẫu (zu kaufen)."
+    - "Động từ tách chèn zu vào giữa (aufzustehen). Cùng chủ ngữ dùng um … zu, ohne … zu, statt … zu; chủ ngữ khác dùng damit. Hai phần luôn ngăn bằng dấu phẩy."
+    - "Một thứ tự đúng: {answer}"
+    hints_en:
+    - "Look at the infinitive clause: zu goes right before the final infinitive (zu kaufen)."
+    - "A separable verb takes zu inside (aufzustehen). Use um … zu, ohne … zu or statt … zu for the same subject; use damit for a different subject. A comma always separates the two parts."
+    - "One right order: {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    chunks: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}
+  - tier: 2
+    grammar: konjunktionen
+    count: 8
+    params:
+      X:
+      - {"g": {"subj": "wir", "verb": "wandern", "pps": [{"prep": "in", "noun": "Wald"}], "joining": {"conjunction": "und", "verb": "schlafen", "pps": [{"prep": "in", "noun": "Zelt"}]}}, "vi": "Chúng tôi đi bộ trong rừng và ngủ trong lều.", "en": "We hike in the forest and sleep in the tent.", "ex": "und nối hai việc; chủ ngữ wir chỉ cần nói một lần.", "ex_en": "und joins two actions; the subject wir only has to appear once.", "q": "wir | wandern | im Wald | und | schlafen | im Zelt", "n1": "wrong_person", "d1": "Wir wandern im Wald und schläft im Zelt.", "n2": "joining_word", "d2": "Wir wandern im Wald denn schlafen im Zelt.", "n3": "joining_position", "d3": "Wir wandern im Wald und schlafen wir im Zelt."}
+      - {"g": {"subj": "er", "verb": "sein", "adjective": "dumm", "joining": {"conjunction": "sondern"}}, "vi": "Anh ấy không ngốc, mà chỉ mệt.", "en": "He isn't stupid, he's tired.", "ex": "nicht … , sondern …: phủ định một ý rồi nêu ý đúng thay thế.", "ex_en": "nicht … , sondern …: deny one thing and give the right one instead.", "q": "er | ist | nicht | dumm | , | sondern | müde", "n1": "joining_comma", "d1": "Er ist nicht dumm sondern müde.", "n2": "joining_word", "d2": "Er ist nicht dumm, denn müde.", "n3": "adjective_predicative", "d3": "Er ist nicht dumm, sondern müder."}
+      - {"g": {"subj": "ich", "verb": "bleiben", "pps": [{"phrase": "zu Hause"}], "joining": {"conjunction": "denn", "subj": "es", "verb": "schneien"}}, "vi": "Tôi ở nhà vì trời đang có tuyết.", "en": "I'm staying at home because it's snowing.", "ex": "denn nêu lý do và cần dấu phẩy; sau denn động từ vẫn ở vị trí hai: denn es schneit.", "ex_en": "denn gives a reason and needs a comma; after denn the verb stays second: denn es schneit.", "q": "ich | bleibe | zu Hause | , | denn | es | schneit", "n1": "joining_position", "d1": "Ich bleibe zu Hause, denn schneit es.", "n2": "joining_comma", "d2": "Ich bleibe zu Hause denn es schneit.", "n3": "joining_word", "d3": "Ich bleibe zu Hause, sondern es schneit."}
+      - {"g": {"subj": "sie", "verb": "lachen", "joining": {"conjunction": "denn", "subj": {"noun": "Film", "det": "def"}, "verb": "sein", "adjective": "lustig"}}, "vi": "Cô ấy cười vì bộ phim rất hài hước.", "en": "She laughs because the film is funny.", "ex": "Sau denn là một mệnh đề đầy đủ với chủ ngữ riêng: der Film ist lustig.", "ex_en": "After denn comes a full clause with its own subject: der Film ist lustig.", "q": "sie | lacht | , | denn | der Film | ist | lustig", "n1": "joining_position", "d1": "Sie lacht, denn ist der Film lustig.", "n2": "joining_comma", "d2": "Sie lacht denn der Film ist lustig.", "n3": "joining_word", "d3": "Sie lacht, denn der Film lustig ist."}
+      - {"g": {"subj": ["Anna", "ich"], "verb": "spielen", "obj": {"noun": "Klavier", "det": "def"}}, "vi": "Anna và tôi chơi đàn piano.", "en": "Anna and I play the piano.", "ex": "Chủ ngữ ghép (Anna und ich) là số nhiều: động từ dạng spielen.", "ex_en": "A joined subject (Anna und ich) is plural: the verb is spielen.", "q": "Anna | und | ich | spielen | das Klavier", "n1": "plural_verb", "d1": "Anna und ich spielt das Klavier.", "n2": "plural_verb", "d2": "Anna und ich spiele das Klavier.", "n3": "joining_comma", "d3": "Anna, und ich spielen das Klavier."}
+      - {"g": {"subj": {"noun": "Hotel", "det": "def"}, "verb": "sein", "adjective": "groß", "joining": {"conjunction": "und"}}, "vi": "Khách sạn này to và hiện đại.", "en": "The hotel is big and modern.", "ex": "Sau sein, hai tính từ nối bằng und và không thêm đuôi: groß und modern.", "ex_en": "After sein two adjectives are joined with und and take no endings: groß und modern.", "q": "das Hotel | ist | groß | und | modern", "n1": "joining_comma", "d1": "Das Hotel ist groß, und modern.", "n2": "adjective_predicative", "d2": "Das Hotel ist große und moderne.", "n3": "adjective_predicative", "d3": "Das Hotel ist groß und moderne."}
+      - {"g": {"subj": "ich", "verb": "kaufen", "obj": {"noun": "Schokolade"}, "joining": {"conjunction": "aber", "subj": "ich", "verb": "haben", "obj": {"noun": "Geld", "det": "neg"}}}, "vi": "Tôi mua sô cô la, nhưng tôi không có tiền.", "en": "I'm buying chocolate, but I have no money.", "ex": "aber ngăn hai mệnh đề đối lập bằng dấu phẩy.", "ex_en": "aber joins two contrasting clauses and takes a comma.", "q": "ich | kaufe | Schokolade | , | aber | ich | habe | kein Geld", "n1": "joining_comma", "d1": "Ich kaufe Schokolade aber ich habe kein Geld.", "n2": "joining_position", "d2": "Ich kaufe Schokolade, aber habe ich kein Geld.", "n3": "joining_word", "d3": "Ich kaufe Schokolade, sondern ich habe kein Geld."}
+      - {"g": {"subj": "er", "verb": "hören", "obj": {"noun": "Radio", "det": "def"}, "joining": {"conjunction": "und", "verb": "lesen", "obj": {"noun": "Zeitschrift", "det": "indef"}}}, "vi": "Anh ấy nghe đài và đọc một tờ tạp chí.", "en": "He listens to the radio and reads a magazine.", "ex": "Chủ ngữ er chỉ nói một lần; động từ thứ hai tự chia theo er: liest.", "ex_en": "The subject er appears once; the second verb agrees with it: liest.", "q": "er | hört | das Radio | und | liest | eine Zeitschrift", "n1": "wrong_person", "d1": "Er hört das Radio und lese eine Zeitschrift.", "n2": "wrong_person", "d2": "Er hört das Radio und lesen eine Zeitschrift.", "n3": "joining_word", "d3": "Er hört das Radio oder liest eine Zeitschrift."}
+    goal: '{X.g}'
+    prompt: "Xếp các mảnh thành câu đúng: \"{X.vi}\""
+    prompt_en: "Put the pieces in order: \"{X.en}\""
+    hints:
+    - "Chọn từ nối theo nghĩa: und = và, oder = hoặc, aber = nhưng, denn = vì, sondern = mà (sau nicht/kein)."
+    - "Từ nối đứng ngoài mệnh đề nên động từ vẫn ở vị trí thứ hai. Trước aber, denn, sondern luôn cần dấu phẩy. Chủ ngữ ghép (Anna und ich) dùng động từ số nhiều."
+    - "Một thứ tự đúng: {answer}"
+    hints_en:
+    - "Choose the joining word by meaning: und = and, oder = or, aber = but, denn = because, sondern = but rather (after nicht/kein)."
+    - "The joining word stands outside the clause, so the verb stays second. A comma is always needed before aber, denn and sondern. A joined subject (Anna und ich) takes a plural verb."
+    - "One right order: {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    chunks: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}
+  - tier: 3
+    grammar: konjunktionen
+    count: 2
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "gehen", "pps": [{"prep": "in", "noun": "Kino"}], "modal": "wollen", "joining": {"conjunction": "aber", "subj": "ich", "verb": "haben", "obj": {"noun": "Zeit", "det": "neg"}}}, "vi": "Tôi muốn đi xem phim, nhưng tôi không có thời gian.", "en": "I want to go to the cinema, but I have no time.", "ex": "aber nêu sự tương phản và cần dấu phẩy; sau aber động từ vẫn ở vị trí hai: aber ich habe.", "ex_en": "aber shows a contrast and needs a comma; after aber the verb stays second: aber ich habe.", "q": "ich | will | ins Kino | gehen | , | aber | ich | habe | keine Zeit", "n1": "joining_comma", "d1": "Ich will ins Kino gehen aber ich habe keine Zeit.", "n2": "joining_position", "d2": "Ich will ins Kino gehen, aber habe ich keine Zeit.", "n3": "joining_word", "d3": "Ich will ins Kino gehen, sondern ich habe keine Zeit."}
+      - {"g": {"subj": "wir", "verb": "sparen", "obj": {"noun": "Geld"}, "joining": {"conjunction": "denn", "subj": "wir", "verb": "planen", "obj": {"noun": "Reise", "det": "indef"}}}, "vi": "Chúng tôi tiết kiệm tiền vì chúng tôi đang lên kế hoạch cho một chuyến đi.", "en": "We're saving money because we're planning a trip.", "ex": "denn nêu lý do; sau denn là chủ ngữ rồi đến động từ: denn wir planen.", "ex_en": "denn gives the reason; after denn come the subject and then the verb: denn wir planen.", "q": "wir | sparen | Geld | , | denn | wir | planen | eine Reise", "n1": "joining_position", "d1": "Wir sparen Geld, denn planen wir eine Reise.", "n2": "joining_comma", "d2": "Wir sparen Geld denn wir planen eine Reise.", "n3": "joining_word", "d3": "Wir sparen Geld, aber wir planen eine Reise."}
+    goal: '{X.g}'
+    prompt: "Xếp các mảnh thành câu đúng: \"{X.vi}\""
+    prompt_en: "Put the pieces in order: \"{X.en}\""
+    hints:
+    - "Chọn từ nối theo nghĩa: und = và, oder = hoặc, aber = nhưng, denn = vì, sondern = mà (sau nicht/kein)."
+    - "Từ nối đứng ngoài mệnh đề nên động từ vẫn ở vị trí thứ hai. Trước aber, denn, sondern luôn cần dấu phẩy. Chủ ngữ ghép (Anna und ich) dùng động từ số nhiều."
+    - "Một thứ tự đúng: {answer}"
+    hints_en:
+    - "Choose the joining word by meaning: und = and, oder = or, aber = but, denn = because, sondern = but rather (after nicht/kein)."
+    - "The joining word stands outside the clause, so the verb stays second. A comma is always needed before aber, denn and sondern. A joined subject (Anna und ich) takes a plural verb."
+    - "One right order: {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    chunks: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}
+  - tier: 2
+    grammar: fragen
+    count: 9
+    params:
+      X:
+      - {"g": {"question": "w", "verb": "wohnen", "subj": {"noun": "Onkel", "det": "poss"}, "adverbs": ["wo"]}, "vi": "Chú của bạn sống ở đâu?", "en": "Where does your uncle live?", "ex": "wohnen chỉ nơi ở: hỏi wo; động từ đứng ngay sau từ hỏi.", "ex_en": "wohnen describes a place: ask wo, with the verb right after it.", "q": "wo | wohnt | dein Onkel", "n1": "question_verb_position", "d1": "Wo dein Onkel wohnt?", "n2": "question_word", "d2": "Wohin wohnt dein Onkel?", "n3": "question_word", "d3": "Woher wohnt dein Onkel?"}
+      - {"g": {"question": "w", "verb": "kommen", "subj": {"noun": "Touristin", "det": "def"}, "adverbs": ["woher"]}, "vi": "Du khách nữ đến từ đâu?", "en": "Where does the tourist come from?", "ex": "kommen + nguồn gốc: hỏi woher; động từ đứng thứ hai.", "ex_en": "kommen + origin: ask woher; the verb is second.", "q": "woher | kommt | die Touristin", "n1": "question_verb_position", "d1": "Woher die Touristin kommt?", "n2": "question_word", "d2": "Wohin kommt die Touristin?", "n3": "question_word", "d3": "Wo kommt die Touristin?"}
+      - {"g": {"question": "w", "verb": "reisen", "subj": {"noun": "Tante", "det": "poss"}, "adverbs": ["wohin"]}, "vi": "Dì của bạn đi du lịch đến đâu?", "en": "Where is your aunt travelling to?", "ex": "reisen chỉ hướng đi: hỏi wohin.", "ex_en": "reisen describes a direction: ask wohin.", "q": "wohin | reist | deine Tante", "n1": "question_verb_position", "d1": "Wohin deine Tante reist?", "n2": "question_word", "d2": "Wo reist deine Tante?", "n3": "question_word", "d3": "Woher reist deine Tante?"}
+      - {"g": {"question": "w", "verb": "lachen", "subj": {"noun": "Baby", "det": "def"}, "adverbs": ["warum"]}, "vi": "Tại sao em bé cười?", "en": "Why is the baby laughing?", "ex": "warum hỏi lý do; động từ lacht đứng ngay sau từ hỏi.", "ex_en": "warum asks for a reason; the verb lacht comes right after it.", "q": "warum | lacht | das Baby", "n1": "question_verb_position", "d1": "Warum das Baby lacht?", "n2": "question_word", "d2": "Wann lacht das Baby?", "n3": "question_word", "d3": "Wo lacht das Baby?"}
+      - {"g": {"question": "w", "verb": "kosten", "subj": {"noun": "Karte", "det": "def"}, "adverbs": ["wie viel"]}, "vi": "Tấm vé giá bao nhiêu?", "en": "How much does the ticket cost?", "ex": "Hỏi giá hoặc số lượng: wie viel; động từ kostet đứng sau.", "ex_en": "To ask a price or an amount use wie viel; the verb kostet follows.", "q": "wie viel | kostet | die Karte", "n1": "question_verb_position", "d1": "Wie viel die Karte kostet?", "n2": "question_word", "d2": "Wie kostet die Karte?", "n3": "question_word", "d3": "Wann kostet die Karte?"}
+      - {"g": {"question": "yesno", "verb": "brauchen", "subj": "du", "obj": {"noun": "Schirm", "det": "indef"}}, "vi": "Bạn có cần một chiếc ô không?", "en": "Do you need an umbrella?", "ex": "Câu hỏi có/không bắt đầu bằng động từ chia: Brauchst du …?", "ex_en": "A yes/no question starts with the finite verb: Brauchst du …?", "q": "brauchst | du | einen Schirm", "n1": "question_verb_position", "d1": "Du brauchst einen Schirm?", "n2": "wrong_person", "d2": "Braucht du einen Schirm?", "n3": "wrong_person", "d3": "Brauche du einen Schirm?"}
+      - {"g": {"question": "yesno", "verb": "kommen", "subj": {"noun": "Onkel", "det": "poss"}, "adverbs": ["heute"]}, "vi": "Hôm nay chú của bạn có đến không?", "en": "Is your uncle coming today?", "ex": "Câu hỏi có/không: động từ đứng đầu, rồi đến chủ ngữ.", "ex_en": "In a yes/no question the verb comes first, then the subject.", "q": "kommt | dein Onkel | heute", "n1": "question_verb_position", "d1": "Dein Onkel kommt heute?", "n2": "wrong_person", "d2": "Kommen dein Onkel heute?", "n3": "wrong_person", "d3": "Kommst dein Onkel heute?"}
+      - {"g": {"subj": "ich", "verb": "brauchen", "obj": {"noun": "Schirm", "det": "indef"}}, "vi": "Vâng, tôi cần một chiếc ô.", "en": "Yes, I need an umbrella.", "ex": "Sau Ja hoặc Nein luôn có dấu phẩy.", "ex_en": "A comma always follows Ja or Nein.", "q": "ja | , | ich | brauche | einen Schirm", "n1": "missing_comma", "d1": "Ja ich brauche einen Schirm.", "n2": "wrong_person", "d2": "Ja, ich brauchst einen Schirm.", "n3": "nom_for_akk", "d3": "Ja, ich brauche ein Schirm."}
+      - {"g": {"subj": "ich", "verb": "brauchen", "obj": {"noun": "Schirm", "det": "neg"}}, "vi": "Không, tôi không cần ô.", "en": "No, I don't need an umbrella.", "ex": "Nein, + dấu phẩy + câu; keinen là Akkusativ giống đực.", "ex_en": "Nein, + comma + sentence; keinen is masculine accusative.", "q": "nein | , | ich | brauche | keinen Schirm", "n1": "missing_comma", "d1": "Nein ich brauche keinen Schirm.", "n2": "nom_for_akk", "d2": "Nein, ich brauche kein Schirm.", "n3": "wrong_gender", "d3": "Nein, ich brauche keine Schirm."}
+    goal: '{X.g}'
+    prompt: "Xếp các mảnh thành câu đúng: \"{X.vi}\""
+    prompt_en: "Put the pieces in order: \"{X.en}\""
+    hints:
+    - "Câu hỏi W: từ hỏi đứng đầu, động từ chia đứng ngay sau. Câu hỏi có/không: động từ đứng đầu câu."
+    - "wo = ở đâu, wohin = đi đâu, woher = từ đâu; wen = Akkusativ, wem = Dativ. Câu hỏi gián tiếp (sau wissen, fragen, verstehen) đưa động từ chia xuống cuối và có dấu phẩy."
+    - "Một thứ tự đúng: {answer}"
+    hints_en:
+    - "W-question: the question word comes first, the finite verb right after it. Yes/no question: the verb comes first."
+    - "wo = where, wohin = where to, woher = where from; wen = accusative, wem = dative. An indirect question (after wissen, fragen, verstehen) sends the finite verb to the end, after a comma."
+    - "One right order: {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    chunks: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}
+  - tier: 3
+    grammar: fragen
+    count: 7
+    params:
+      X:
+      - {"g": {"question": "w", "verb": "helfen", "subj": {"noun": "Kellner", "det": "def"}, "obj": "wer"}, "vi": "Người phục vụ giúp ai?", "en": "Whom does the waiter help?", "ex": "helfen đi với Dativ: hỏi wem.", "ex_en": "helfen takes the dative: ask wem.", "q": "wem | hilft | der Kellner", "n1": "pronoun_case", "d1": "Wen hilft der Kellner?", "n2": "pronoun_case", "d2": "Wer hilft der Kellner?", "n3": "question_verb_position", "d3": "Wem der Kellner hilft?"}
+      - {"g": {"question": "w", "verb": "reparieren", "subj": "wer", "obj": {"noun": "Fahrrad", "det": "def"}}, "vi": "Ai sửa chiếc xe đạp?", "en": "Who is repairing the bike?", "ex": "Ai làm việc đó là chủ ngữ: dùng wer (Nominativ).", "ex_en": "Who does it is the subject: use wer (nominative).", "q": "wer | repariert | das Fahrrad", "n1": "pronoun_case", "d1": "Wen repariert das Fahrrad?", "n2": "pronoun_case", "d2": "Wem repariert das Fahrrad?", "n3": "question_verb_position", "d3": "Wer das Fahrrad repariert?"}
+      - {"g": {"question": "w", "verb": "nehmen", "subj": "du", "obj": {"noun": "Rucksack"}}, "vi": "Bạn lấy chiếc ba lô nào?", "en": "Which backpack are you taking?", "ex": "Rucksack là der; tân ngữ Akkusativ: welchen Rucksack.", "ex_en": "Rucksack is der; as an accusative object: welchen Rucksack.", "q": "welchen | Rucksack | nimmst | du", "n1": "nom_for_akk", "d1": "Welcher Rucksack nimmst du?", "n2": "wrong_gender", "d2": "Welches Rucksack nimmst du?", "n3": "question_verb_position", "d3": "Welchen Rucksack du nimmst?"}
+      - {"g": {"subj": "ich", "verb": "fragen", "subordinate": {"conjunction": "wann", "subj": {"noun": "Café", "det": "def"}, "verb": "öffnen"}}, "vi": "Tôi hỏi khi nào quán cà phê mở cửa.", "en": "I'm asking when the café opens.", "ex": "Câu hỏi gián tiếp: động từ chia đứng cuối, sau dấu phẩy: wann das Café öffnet.", "ex_en": "An indirect question puts the finite verb last, after a comma: wann das Café öffnet.", "q": "ich | frage | , | wann | das Café | öffnet", "n1": "sub_verb_position", "d1": "Ich frage, wann öffnet das Café.", "n2": "missing_comma", "d2": "Ich frage wann das Café öffnet.", "n3": "question_word", "d3": "Ich frage, wo das Café öffnet."}
+      - {"g": {"subj": "sie", "verb": "wissen", "adverbs": ["nicht"], "subordinate": {"conjunction": "wo", "subj": {"noun": "Bahnsteig", "det": "def"}, "verb": "sein"}}, "vi": "Cô ấy không biết sân ga ở đâu.", "en": "She doesn't know where the platform is.", "ex": "Sau nicht wissen, wo mở đầu câu hỏi gián tiếp: động từ ist đứng cuối.", "ex_en": "After nicht wissen, wo opens an indirect question: the verb ist goes last.", "q": "sie | weiß | nicht | , | wo | der Bahnsteig | ist", "n1": "sub_verb_position", "d1": "Sie weiß nicht, wo ist der Bahnsteig.", "n2": "missing_comma", "d2": "Sie weiß nicht wo der Bahnsteig ist.", "n3": "question_word", "d3": "Sie weiß nicht, wohin der Bahnsteig ist."}
+      - {"g": {"subj": "ich", "verb": "verstehen", "subordinate": {"conjunction": "warum", "subj": "er", "verb": "lachen"}}, "vi": "Tôi hiểu tại sao anh ấy cười.", "en": "I understand why he is laughing.", "ex": "Sau verstehen, warum mở đầu câu hỏi gián tiếp: er lacht, động từ cuối.", "ex_en": "After verstehen, warum opens an indirect question: er lacht, with the verb last.", "q": "ich | verstehe | , | warum | er | lacht", "n1": "sub_verb_position", "d1": "Ich verstehe, warum lacht er.", "n2": "missing_comma", "d2": "Ich verstehe warum er lacht.", "n3": "question_word", "d3": "Ich verstehe, wann er lacht."}
+      - {"g": {"subj": "ich", "verb": "wissen", "adverbs": ["nicht"], "subordinate": {"conjunction": "wie", "subj": "er", "verb": "heißen"}}, "vi": "Tôi không biết anh ấy tên là gì.", "en": "I don't know what he's called.", "ex": "Câu hỏi gián tiếp với wie: er heißt, động từ cuối.", "ex_en": "An indirect question with wie: er heißt, with the verb last.", "q": "ich | weiß | nicht | , | wie | er | heißt", "n1": "sub_verb_position", "d1": "Ich weiß nicht, wie heißt er.", "n2": "missing_comma", "d2": "Ich weiß nicht wie er heißt.", "n3": "question_word", "d3": "Ich weiß nicht, wo er heißt."}
+    goal: '{X.g}'
+    prompt: "Xếp các mảnh thành câu đúng: \"{X.vi}\""
+    prompt_en: "Put the pieces in order: \"{X.en}\""
+    hints:
+    - "Câu hỏi W: từ hỏi đứng đầu, động từ chia đứng ngay sau. Câu hỏi có/không: động từ đứng đầu câu."
+    - "wo = ở đâu, wohin = đi đâu, woher = từ đâu; wen = Akkusativ, wem = Dativ. Câu hỏi gián tiếp (sau wissen, fragen, verstehen) đưa động từ chia xuống cuối và có dấu phẩy."
+    - "Một thứ tự đúng: {answer}"
+    hints_en:
+    - "W-question: the question word comes first, the finite verb right after it. Yes/no question: the verb comes first."
+    - "wo = where, wohin = where to, woher = where from; wen = accusative, wem = dative. An indirect question (after wissen, fragen, verstehen) sends the finite verb to the end, after a comma."
+    - "One right order: {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    chunks: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}

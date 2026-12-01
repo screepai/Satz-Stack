@@ -6,7 +6,7 @@ from app import hints, rows as R
 from app.checker import MESSAGES, RULE_MESSAGES, check_sentence, sentence_text
 
 
-LEVELS = [f"d{i}" for i in range(1, 11)]
+LEVELS = [f"d{i}" for i in range(1, 16)]
 
 
 def board(lv, replacement=None):
@@ -39,8 +39,9 @@ def test_canonical_and_prediction(client, lid):
     assert result["unused_distractors"] == 3
     assert result["actual_output"] is result["expected_output"] is None
     assert result["prediction"] == {"correct": None}
-    assert result["code"] == "\n".join(sentence_text([lv["_tokens"][t]["text"] for t in row["tokens"]])
-                                           for row in lv["solution"])
+    assert result["code"] == "\n".join(sentence_text([lv["_tokens"][t]["text"] for t in row["tokens"]],
+                                                     lv["sentences"][i]["check"])
+                                           for i, row in enumerate(lv["solution"]))
 
 
 SWAPS = [(lid, i, tid, distractor["id"])

@@ -1,0 +1,98 @@
+# German sentence scene. Schema: see d1.yaml.
+# Getting to know someone: a woher question, a Nein, answer and an indirect question.
+# The game adds the question mark itself. A comma always follows Ja/Nein, and in an indirect question the verb goes last:
+# Ich weiß nicht, wie er heißt (not wie heißt er).
+# Distractors: Wo, Wohin and wann (a question word that does not match what the row asks).
+id: d15
+kind: satz
+order: 15
+title: "Làm quen"
+title_en: "Getting to know you"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức khi làm quen. Sau Ja hoặc Nein có dấu phẩy. Trong câu hỏi gián tiếp, động từ chia đứng cuối. Trò chơi tự thêm dấu hỏi ở câu hỏi."
+goal_en: "Build one German sentence on each row while getting to know someone. A comma follows Ja or Nein. In an indirect question the finite verb goes last. The game adds the question mark to the question."
+practice: {replace: t1, with: t17}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Bạn của bạn đến từ đâu?"
+    goal_en: "Where does your friend come from?"
+    target: "Woher kommt dein Freund?"
+    verb: t2
+    check: {"question": "w", "subj": {"noun": "Freund", "det": "poss"}, "verb": "kommen", "adverbs": ["woher"]}
+  - goal: "Không, tôi sống ở đây."
+    goal_en: "No, I live here."
+    target: "Nein, ich wohne hier."
+    verb: t8
+    check: {"subj": "ich", "verb": "wohnen", "adverbs": ["hier"]}
+  - goal: "Tôi không biết anh ấy tên là gì."
+    goal_en: "I don't know what he's called."
+    target: "Ich weiß nicht, wie er heißt."
+    verb: t11
+    check: {"subj": "ich", "verb": "wissen", "adverbs": ["nicht"], "subordinate": {"conjunction": "wie", "subj": "er", "verb": "heißen"}}
+tokens:
+  - {id: t1, text: "Woher", w: 2, topic: syntax, is_distractor: false}
+  - {id: t2, text: "kommt", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "dein", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Freund", w: 2, topic: variables, is_distractor: false}
+  - {id: t5, text: "Nein", w: 2, topic: syntax, is_distractor: false}
+  - {id: t6, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t7, text: "ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "wohne", w: 2, topic: loops, is_distractor: false}
+  - {id: t9, text: "hier", w: 2, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t11, text: "weiß", w: 2, topic: loops, is_distractor: false}
+  - {id: t12, text: "nicht", w: 2, topic: syntax, is_distractor: false}
+  - {id: t13, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t14, text: "wie", w: 1, topic: syntax, is_distractor: false}
+  - {id: t15, text: "er", w: 1, topic: variables, is_distractor: false}
+  - {id: t16, text: "heißt", w: 2, topic: loops, is_distractor: false}
+  - {id: t17, text: "Wo", w: 2, topic: syntax, is_distractor: true}
+  - {id: t18, text: "Wohin", w: 2, topic: syntax, is_distractor: true}
+  - {id: t19, text: "wann", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4]}
+  - {indent: 0, tokens: [t5, t6, t7, t8, t9]}
+  - {indent: 0, tokens: [t10, t11, t12, t13, t14, t15, t16]}
+hints:
+  - "Màn này có một câu hỏi với woher, một câu trả lời bắt đầu bằng Nein và một câu hỏi gián tiếp. Trò chơi tự thêm dấu hỏi nên không có mảnh dấu hỏi."
+  - "Sau Ja hoặc Nein luôn có dấu phẩy (Nein, ich wohne hier). Trong câu hỏi gián tiếp sau wissen, dấu phẩy đứng trước từ hỏi và động từ chia đứng cuối (wie er heißt, không phải wie heißt er)."
+  - "woher hỏi nguồn gốc (kommen đi với woher). Hàng 2 trả lời không: Nein + dấu phẩy. Hàng 3: nicht wissen + wie + chủ ngữ + động từ ở cuối."
+hints_en:
+  - "This level has a question with woher, an answer that starts with Nein and an indirect question. The game adds the question mark itself, so there is no ? tile."
+  - "A comma always follows Ja or Nein (Nein, ich wohne hier). In an indirect question after wissen the comma goes before the question word and the finite verb goes last (wie er heißt, not wie heißt er)."
+  - "woher asks about an origin (kommen takes woher). Row 2 answers no: Nein + comma. Row 3: nicht wissen + wie + subject + the verb at the end."
+group_hints:
+  question_word:
+    - "Từ hỏi được tô đỏ không hợp với nghĩa của hàng này."
+    - "wo hỏi nơi chốn, wohin hỏi hướng đi, woher hỏi nguồn gốc; wann hỏi thời gian; wie hỏi cách thức hoặc tên."
+    - "Hàng 1 hỏi một người đến từ đâu: dùng woher. Hàng 3 hỏi tên: dùng wie."
+  missing_comma:
+    - "Thiếu một dấu phẩy."
+    - "Sau Ja hoặc Nein luôn có dấu phẩy. Trước từ hỏi của câu hỏi gián tiếp cũng cần dấu phẩy."
+    - "Nein, ich wohne hier và Ich weiß nicht, wie er heißt: đặt mảnh dấu phẩy vào đúng chỗ."
+  sub_verb_position:
+    - "Động từ của câu hỏi gián tiếp chưa đúng chỗ."
+    - "Trong câu hỏi gián tiếp, động từ chia đứng cuối: wie er heißt."
+    - "Chủ ngữ er đứng ngay sau wie, động từ heißt đứng cuối câu."
+  verb_position:
+    - "Động từ chưa đúng chỗ."
+    - "Câu hỏi W: động từ ngay sau từ hỏi. Câu trả lời sau Nein: chủ ngữ rồi động từ ở vị trí thứ hai."
+    - "Woher kommt dein Freund? / Nein, ich wohne hier."
+group_hints_en:
+  question_word:
+    - "The red question word doesn't fit the meaning of this row."
+    - "wo asks about a place, wohin a direction, woher an origin; wann asks when; wie asks how or a name."
+    - "Row 1 asks where a person comes from: use woher. Row 3 asks a name: use wie."
+  missing_comma:
+    - "A comma is missing."
+    - "A comma always follows Ja or Nein. An indirect question also needs a comma before its question word."
+    - "Nein, ich wohne hier and Ich weiß nicht, wie er heißt: put the comma tile in the right place."
+  sub_verb_position:
+    - "The verb of the indirect question isn't in the right place."
+    - "In an indirect question the finite verb goes last: wie er heißt."
+    - "The subject er comes right after wie and the verb heißt goes at the end."
+  verb_position:
+    - "The verb isn't in the right place."
+    - "W-question: the verb right after the question word. Answer after Nein: the subject, then the verb in second place."
+    - "Woher kommt dein Freund? / Nein, ich wohne hier."

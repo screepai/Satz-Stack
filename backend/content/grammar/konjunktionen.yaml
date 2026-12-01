@@ -1,20 +1,26 @@
 key: konjunktionen
-title: {vi: "Nối câu", en: "Joining clauses"}
+title: {vi: "Nối câu: und, aber, oder, denn", en: "Joining: und, aber, oder, denn"}
 rule:
-  vi: "und, aber, oder, denn, sondern đứng ngoài mệnh đề. Động từ vẫn ở vị trí hai. Trước aber/denn/sondern cần dấu phẩy; sondern cần phủ định."
-  en: "Join clauses with und, aber, oder, denn or sondern. Keep the verb second. Comma before aber/denn/sondern; sondern follows negation."
-pattern: "Hauptsatz, aber Hauptsatz."
+  vi: "und, aber, oder, denn, sondern đứng ngoài mệnh đề nên động từ vẫn ở vị trí hai. Cần dấu phẩy trước aber, denn, sondern; sondern đi sau nicht/kein."
+  en: "und, aber, oder, denn, sondern stand outside the clause, so the verb stays second. A comma comes before aber, denn, sondern; sondern follows nicht/kein."
+pattern: "Satz 1, aber/denn/sondern + Subjekt + Verb"
 examples:
-  - de: "Die Frau singt, aber der Mann kocht."
-    vi: "Người phụ nữ hát, nhưng người đàn ông nấu ăn."
-    en: "The woman sings, but the man cooks."
-  - de: "Ich trinke keinen Kaffee, sondern ich trinke Wasser."
-    vi: "Tôi không uống cà phê, mà uống nước."
-    en: "I drink water rather than coffee."
+  - de: "Ich bleibe zu Hause, denn ich bin krank."
+    vi: "Tôi ở nhà vì tôi bị ốm."
+    en: "I'm staying at home because I'm ill."
+  - de: "Sie trinkt keinen Kaffee, sondern Tee."
+    vi: "Cô ấy không uống cà phê mà uống trà."
+    en: "She isn't drinking coffee but tea."
+  - de: "Er steht auf und frühstückt."
+    vi: "Anh ấy dậy và ăn sáng."
+    en: "He gets up and has breakfast."
 mistake:
-  wrong: "Er kommt, denn ist er müde."
-  right: "Er kommt, denn er ist müde."
+  wrong: "Er kommt nicht, denn er müde ist."
+  right: "Er kommt nicht, denn er ist müde."
   note:
-    vi: "denn đứng ngoài mệnh đề; er chiếm vị trí một, ist chiếm vị trí hai."
-    en: "denn stands outside the clause; er is first and ist is second."
-related: [v2, nebensaetze]
+    vi: "denn không đẩy động từ xuống cuối như weil: er ist, động từ vẫn ở vị trí hai."
+    en: "denn doesn't send the verb to the end like weil: er ist, the verb stays second."
+compare_vi:
+  vi: "Tiếng Việt giữ trật tự câu: 'vì anh ấy mệt'. Tiếng Đức cũng giữ trật tự với denn, chỉ cần thêm dấu phẩy phía trước."
+  en: "Vietnamese keeps the order: 'vì anh ấy mệt'. German also keeps the order after denn; it just needs a comma before it."
+related: [v2, nebensaetze, weil_dass]

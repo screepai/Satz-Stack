@@ -318,6 +318,149 @@ const CARDS = [
       "v2",
       "relativsaetze"
     ]
+  },
+  {
+    "key": "zu_infinitiv",
+    "title": {
+      "vi": "Nguyên mẫu với zu: um … zu",
+      "en": "zu-infinitives: um … zu"
+    },
+    "rule": {
+      "vi": "um … zu = để, ohne … zu = mà không, statt … zu = thay vì. zu đứng ngay trước động từ cuối (tách: aufzustehen). Khác chủ ngữ dùng damit.",
+      "en": "um … zu = in order to, ohne … zu = without, statt … zu = instead of. zu goes right before the last verb (aufzustehen). A different subject needs damit."
+    },
+    "pattern": "Hauptsatz, um + … + zu + Infinitiv.",
+    "examples": [
+      {
+        "de": "Ich gehe zur Bäckerei, um einen Kuchen zu kaufen.",
+        "alt": "Um einen Kuchen zu kaufen, gehe ich zur Bäckerei.",
+        "vi": "Tôi đến tiệm bánh để mua một chiếc bánh ngọt.",
+        "en": "I'm going to the bakery to buy a cake."
+      },
+      {
+        "de": "Er geht in die Stadt, ohne seinen Pass zu nehmen.",
+        "vi": "Anh ấy vào thành phố mà không mang hộ chiếu.",
+        "en": "He goes into town without taking his passport."
+      },
+      {
+        "de": "Wir versuchen, morgen früh aufzustehen.",
+        "vi": "Chúng tôi cố gắng dậy sớm vào ngày mai.",
+        "en": "We're trying to get up early tomorrow."
+      }
+    ],
+    "mistake": {
+      "wrong": "Wir versuchen, morgen früh zu aufstehen.",
+      "right": "Wir versuchen, morgen früh aufzustehen.",
+      "note": {
+        "vi": "Aufstehen là động từ tách: chèn zu giữa auf và stehen thành aufzustehen.",
+        "en": "Aufstehen is separable: insert zu between auf and stehen to form aufzustehen."
+      }
+    },
+    "compare_vi": {
+      "vi": "Tiếng Việt chỉ cần 'để + động từ'. Tiếng Đức thêm zu trước động từ cuối: um einen Kuchen zu kaufen.",
+      "en": "Vietnamese just says 'để + verb'. German adds zu before the last verb: um einen Kuchen zu kaufen."
+    },
+    "related": [
+      "nebensaetze",
+      "trennbare_verben"
+    ]
+  },
+  {
+    "key": "konjunktionen",
+    "title": {
+      "vi": "Nối câu: und, aber, oder, denn",
+      "en": "Joining: und, aber, oder, denn"
+    },
+    "rule": {
+      "vi": "und, aber, oder, denn, sondern đứng ngoài mệnh đề nên động từ vẫn ở vị trí hai. Cần dấu phẩy trước aber, denn, sondern; sondern đi sau nicht/kein.",
+      "en": "und, aber, oder, denn, sondern stand outside the clause, so the verb stays second. A comma comes before aber, denn, sondern; sondern follows nicht/kein."
+    },
+    "pattern": "Satz 1, aber/denn/sondern + Subjekt + Verb",
+    "examples": [
+      {
+        "de": "Ich bleibe zu Hause, denn ich bin krank.",
+        "vi": "Tôi ở nhà vì tôi bị ốm.",
+        "en": "I'm staying at home because I'm ill."
+      },
+      {
+        "de": "Sie trinkt keinen Kaffee, sondern Tee.",
+        "vi": "Cô ấy không uống cà phê mà uống trà.",
+        "en": "She isn't drinking coffee but tea."
+      },
+      {
+        "de": "Er steht auf und frühstückt.",
+        "vi": "Anh ấy dậy và ăn sáng.",
+        "en": "He gets up and has breakfast."
+      }
+    ],
+    "mistake": {
+      "wrong": "Er kommt nicht, denn er müde ist.",
+      "right": "Er kommt nicht, denn er ist müde.",
+      "note": {
+        "vi": "denn không đẩy động từ xuống cuối như weil: er ist, động từ vẫn ở vị trí hai.",
+        "en": "denn doesn't send the verb to the end like weil: er ist, the verb stays second."
+      }
+    },
+    "compare_vi": {
+      "vi": "Tiếng Việt giữ trật tự câu: 'vì anh ấy mệt'. Tiếng Đức cũng giữ trật tự với denn, chỉ cần thêm dấu phẩy phía trước.",
+      "en": "Vietnamese keeps the order: 'vì anh ấy mệt'. German also keeps the order after denn; it just needs a comma before it."
+    },
+    "related": [
+      "v2",
+      "nebensaetze",
+      "weil_dass"
+    ]
+  },
+  {
+    "key": "fragen",
+    "title": {
+      "vi": "Câu hỏi: từ hỏi và có/không",
+      "en": "Questions: W-words and yes/no"
+    },
+    "rule": {
+      "vi": "Câu hỏi W: từ hỏi, rồi động từ, rồi chủ ngữ. Câu hỏi có/không: động từ đứng đầu. Câu hỏi gián tiếp: động từ chia đứng cuối, sau dấu phẩy.",
+      "en": "W-question: question word, then verb, then subject. Yes/no question: the verb comes first. Indirect question: the finite verb goes last, after a comma."
+    },
+    "pattern": "Wo + Verb + Subjekt? / Verb + Subjekt + …?",
+    "examples": [
+      {
+        "de": "Wo wohnt deine Oma?",
+        "vi": "Bà của bạn sống ở đâu?",
+        "en": "Where does your grandmother live?"
+      },
+      {
+        "de": "Wohin fährst du?",
+        "vi": "Bạn đi đâu?",
+        "en": "Where are you going?"
+      },
+      {
+        "de": "Lernst du Deutsch?",
+        "vi": "Bạn có học tiếng Đức không?",
+        "en": "Are you learning German?"
+      },
+      {
+        "de": "Ich weiß nicht, wo du wohnst.",
+        "vi": "Tôi không biết bạn sống ở đâu.",
+        "en": "I don't know where you live."
+      }
+    ],
+    "mistake": {
+      "wrong": "Wo du wohnst?",
+      "right": "Wo wohnst du?",
+      "note": {
+        "vi": "Trong câu hỏi W, động từ đứng ngay sau từ hỏi, trước chủ ngữ.",
+        "en": "In a W-question the verb comes right after the question word, before the subject."
+      }
+    },
+    "compare_vi": {
+      "vi": "Tiếng Việt giữ trật tự câu kể: 'Bạn sống ở đâu?'. Tiếng Đức đảo động từ lên trước chủ ngữ: Wo wohnst du?",
+      "en": "Vietnamese keeps statement order: 'Bạn sống ở đâu?'. German moves the verb before the subject: Wo wohnst du?"
+    },
+    "related": [
+      "v2",
+      "pronomen",
+      "nebensaetze"
+    ]
   }
 ];
 

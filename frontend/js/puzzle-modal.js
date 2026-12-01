@@ -18,6 +18,8 @@ import { grammarLink } from './grammar-card.js';
 // Plain-text sentences. The checker may accept several orders, so nothing here assumes one.
 const cap1 = (t) => (t ? t[0].toLocaleUpperCase('de') + t.slice(1) : t);
 const joinWords = (ws) => ws.join(' ').replace(/\s+([.,!?;:])/g, '$1');
+// The game adds the final punctuation itself: "?" for a question puzzle (puzzle.question), "." otherwise. No tile for it.
+const withEnd = (text, question) => (text && !/[.?!]$/.test(text) ? text + (question ? '?' : '.') : text);
 const deNorm = (t) => String(t).toLocaleLowerCase('de').replace(/\s+([.,!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
 /** Sentence block for a German puzzle. slot: { text } turns `___` into the inline blank. */
 function sentence(text, { slot = null, label = 'Câu tiếng Đức' } = {}) {
@@ -259,7 +261,7 @@ export function openPuzzle(opts) {
         smallKey('arrow-left', `Đưa từ ${act} sang trái`, () => { move(ai, -1); focusActiveChunk(); }, ai <= 0),
         smallKey('arrow-right', `Đưa từ ${act} sang phải`, () => { move(ai, 1); focusActiveChunk(); }, ai < 0 || ai === st.order.length - 1));
       const preview = el('div', { class: 'pv' }, label('Câu của bạn', 'pv-label'),
-        sentence(joinWords(st.order.map(chunkText)), { label: 'Câu của bạn' }));
+        sentence(withEnd(joinWords(st.order.map(chunkText)), puzzle.question), { label: 'Câu của bạn' }));
       return el('div', { class: 'parsons parsons-de' }, list, dis ? null : ctl, preview);
     }
     function startChunkDrag(e, li, chip) {
@@ -581,8 +583,8 @@ export function openPuzzle(opts) {
       const chosen = puzzle.options?.find((o) => o.id === st.option);
       if (puzzle.type === 'fill_blank') return puzzle.code.replace('___', chosen ? chosen.text : '___');
       if (puzzle.type === 'predict_output') return chosen ? chosen.text : '';
-      if (puzzle.type === 'parsons') return joinWords(st.order.map(chunkText));
-      return joinWords(puzzle.lines.map((l) => (chosen && l.id === optLine(chosen) ? chosen.text : l.text)));
+      if (puzzle.type === 'parsons') return withEnd(joinWords(st.order.map(chunkText)), puzzle.question);
+      return withEnd(joinWords(puzzle.lines.map((l) => (chosen && l.id === optLine(chosen) ? chosen.text : l.text))), puzzle.question);
     }
 
     function explainControl() {
