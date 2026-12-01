@@ -1,6 +1,8 @@
 """Sentence-based custom German puzzles, stored separately with a 30-day TTL."""
 from __future__ import annotations
 
+from . import client_limits
+
 import base64
 import hashlib
 import json
@@ -53,7 +55,8 @@ _hits: dict[str, list[float]] = {}
 
 
 def client_key(client: Optional[str]) -> str:
-    return hashlib.sha256(("syntax-stack-custom:" + (client or "unknown")).encode()).hexdigest()[:16]
+    keys = client_limits.keys(client)
+    return keys if len(keys) > 1 else keys[0]
 
 
 def reset_rate_limits() -> None:
@@ -65,18 +68,11 @@ def _take_slot(key: str) -> None:
     """Record one creation for ``key`` or raise 429 when it already made ``RATE_LIMIT`` in the window."""
     now = _now()
     with _rate_lock:
-        if len(_hits) > MAX_TRACKED_CLIENTS:
-            for k in [k for k, v in _hits.items() if not v or v[-1] < now - RATE_WINDOW_S]:
-                del _hits[k]
-        recent = [t for t in _hits.get(key, []) if t > now - RATE_WINDOW_S]
-        if len(recent) >= RATE_LIMIT:
-            _hits[key] = recent
+        if not client_limits.take(_hits, client_limits.buckets(key, RATE_LIMIT), now, RATE_WINDOW_S):
             raise CustomError(
                 tr(f"Bạn đã tạo {RATE_LIMIT} bộ câu đố trong một giờ qua, đó là mức tối đa. Hãy thử lại sau.",
                    f"You made {RATE_LIMIT} puzzle sets in the last hour, which is the maximum. Please try again later."),
                 429)
-        recent.append(now)
-        _hits[key] = recent
 
 
 # --------------------------------------------------------------------------- storage

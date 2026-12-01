@@ -110,9 +110,11 @@ def test_create_run_validation(client):
 
 
 def test_run_rate_limit_is_30_per_hour_per_client(client):
+    dev = device()
     for _ in range(ranked.RUN_RATE_LIMIT):
-        start(client)
-    assert start(client, expect=429)
+        start(client, dev=dev)
+    assert start(client, dev=dev, expect=429)
+    start(client)
     r = client.post("/api/runs", json={"kind": "ranked", "level": "beginner", "nickname": GEN,
                                        "device_id": device()}, headers={"CF-Connecting-IP": "9.9.9.9"})
     assert r.status_code == 200   # another client is not affected
@@ -409,9 +411,10 @@ def test_race_validation_and_rate_limit(client):
     assert client.post("/api/races", json={"nickname": GEN, "device_id": device()}).status_code == 422
     assert client.get("/api/races/ZZZZZ").status_code == 404
     assert client.get("/api/races/bad").status_code == 404
+    dev = device()
     for _ in range(ranked.RACE_RATE_LIMIT):
-        make_race(client)
-    r = client.post("/api/races", json={"level": "beginner", "nickname": GEN, "device_id": device()})
+        make_race(client, dev=dev)
+    r = client.post("/api/races", json={"level": "beginner", "nickname": GEN, "device_id": dev})
     assert r.status_code == 429
 
 

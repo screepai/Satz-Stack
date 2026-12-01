@@ -1,6 +1,8 @@
 """Opaque browser progress, addressed only by a hashed bearer code."""
 from __future__ import annotations
 
+from . import client_limits
+
 import json
 import os
 import re
@@ -51,19 +53,12 @@ def reset_rate_limits() -> None:
 
 def _take_slot(action: str, client: str, *, record: bool = True) -> None:
     now = _now()
-    key = (action, rooms.client_key(client))
+    buckets = [((action, key), cap) for key, cap in client_limits.buckets(client_limits.keys(client), LIMITS[action])]
     with _rate_lock:
-        if len(_hits) > MAX_TRACKED_CLIENTS:
-            for old in [k for k, v in _hits.items() if not v or v[-1] <= now - RATE_WINDOW_S]:
-                del _hits[old]
-        recent = [t for t in _hits.get(key, []) if t > now - RATE_WINDOW_S]
-        if len(recent) >= LIMITS[action]:
+        if not client_limits.take(_hits, buckets, now, RATE_WINDOW_S, record):
             raise SyncError(tr("Bạn đã đạt giới hạn đồng bộ trong một giờ. Hãy thử lại sau.",
                                "You reached the hourly sync limit. Please try again later."), 429)
-        if record:
-            recent.append(now)
-        if recent:
-            _hits[key] = recent
+
 
 
 def _db_path() -> Path:
@@ -175,7 +170,7 @@ def access(code: str, client: str, *, method: str = "GET", data=None, base_versi
 
 
 def _client(request: Request) -> str:
-    return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "unknown")
+    return client_limits.request_client(request)
 
 
 async def _payload(request: Request, *, update: bool = False) -> dict:

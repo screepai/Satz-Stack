@@ -537,6 +537,11 @@ def _respect_rows_unlocks(reply: dict, completed: Optional[list[str]]) -> dict:
             "action": {"type": "rows", "level_id": levels[playable]["id"]}}
 
 
+def _redact_chat(text: str) -> str:
+    text = re.sub(r"[\w.+-]+@[\w.-]+\.[^\W\d_]{2,}", "[đã ẩn]", text)
+    return re.sub(r"(?<!\w)\+?\d(?:(?:[ ()\-]|\.(?=\d))*\d){7,}(?!\w)", "[đã ẩn]", text)
+
+
 def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *,
          voice_language: Optional[str] = None, rehearsal: bool = False) -> dict:
     """``{"text", "source", "mood", "action"}``. The safety check runs first and never calls the tutor."""
@@ -568,7 +573,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
     previous_action = None
     if len(messages) > 1 and messages[-2]["role"] == "misaki":
         previous_action = validate_action(context.get("previous_action"))
-    ai_context = _ai_context(messages, context, review)
+    ai_context = _ai_context([{**m, "text": _redact_chat(m["text"]) if m["role"] == "user" else m["text"]} for m in messages], context, review)
     if voice_language:
         ai_context["voice_language"] = voice_language
     if previous_action:

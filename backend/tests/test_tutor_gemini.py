@@ -83,7 +83,7 @@ def test_request_shape_header_key_and_no_key_in_url(gemini):
     assert call["url"] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
     assert KEY not in call["url"] and "key=" not in call["url"]
     assert call["headers"]["x-goog-api-key"] == KEY
-    assert call["trust_env"] is False and call["timeout"] == 38
+    assert call["trust_env"] is False and call["timeout"] == 20
     body = call["json"]
     assert KEY not in json.dumps(body)
     assert body["systemInstruction"]["parts"][0]["text"] == tutor_prompts.MISAKI_CHAT + tutor_prompts.LANG_EN
@@ -284,3 +284,27 @@ def test_speech_translation_prompt_matches_the_n8n_flow():
     assert "const voiceTranslation = " + json.dumps(prompt,ensure_ascii=False)+";" in js
     request=tutor_prompts.build_request({**body,"task":tutor_prompts.VOICE_TRANSLATION_TASK},tutor_prompts.DEFAULT_MODEL)
     assert request["systemInstruction"]["parts"][0]["text"].endswith(prompt)
+
+
+@pytest.mark.parametrize("reply", [
+    {"promptFeedback": {"blockReason": "SAFETY"}}, candidate("ignored", finish="SAFETY"), candidate(""),
+])
+def test_blocked_is_counted_consumes_quota_and_cached(gemini, reply, caplog):
+    gemini.reply = reply
+    with caplog.at_level("INFO"):
+        for _ in range(2):
+            assert tutor.feedback("coach", {}, "authored")["text"] == "authored"
+    assert tutor.stats()["blocked_today"] == 2
+    assert tutor.stats()["calls_today"] == 1
+    assert len(gemini.calls) == 1
+    assert "canned:blocked" in caplog.text
+    assert gemini.calls[0]["json"]["safetySettings"] == tutor.SAFETY_SETTINGS
+
+
+@pytest.mark.parametrize("reply", [{"blocked": True}, {"finish_reason": "SAFETY"}, {"text": ""}])
+def test_n8n_block_envelope(monkeypatch, reply):
+    monkeypatch.setenv("SYNTAX_STACK_TUTOR_URL", "http://test")
+    monkeypatch.setenv("SYNTAX_STACK_TUTOR_TOKEN", "test")
+    monkeypatch.setattr(tutor, "request_tutor", lambda *a, **kw: reply)
+    assert tutor.feedback("coach", {}, "authored")["text"] == "authored"
+    assert tutor.stats()["blocked_today"] == 1

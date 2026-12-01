@@ -7,15 +7,18 @@ built in ``tutor_prompts.py`` exactly as the n8n flow builds it), else nothing (
 
 Every tutor attempt ends in exactly one outcome: ``ai`` (fresh reply), ``cached`` (reply served from
 the in-process cache, no outbound call) or ``canned:<reason>`` with reason ``not_configured``,
-``busy``, ``limit``, ``client_limit`` or ``error``. One INFO line is logged per attempt (task,
+``busy``, ``limit``, ``client_limit``, ``leak``, ``blocked`` or ``error``. One INFO line is logged per attempt (task,
 outcome, latency in ms); the context, the reply text and the client are never logged.
 
-Two daily quotas count real outbound calls (cache hits are free): a global one
+Daily quotas count real outbound calls (cache hits are free): a global one
 (``SYNTAX_STACK_TUTOR_DAILY_LIMIT``, protects cost) and a per-client one
-(``SYNTAX_STACK_TUTOR_CLIENT_LIMIT``, stops one visitor from using up the global quota for everyone).
-Clients are identified by a hash of their IP that is kept in memory only and forgotten at midnight.
+(``SYNTAX_STACK_TUTOR_CLIENT_LIMIT``, stops one visitor from using up the global quota for everyone),
+plus a 250-call IP ceiling when a device id is present. Both providers time out after 20 seconds.
+Clients are identified by hashes of their device and IP that are kept in memory only and forgotten at midnight.
 """
 from __future__ import annotations
+
+from . import client_limits
 
 import base64
 import copy
@@ -23,6 +26,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import time
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -45,8 +49,31 @@ MAX_TRACKED_CLIENTS = 20_000  # memory bound; beyond it new clients are treated 
 _lock = Lock()
 _cache: "OrderedDict[tuple[str, str, str], Any]" = OrderedDict()
 _day: date = date.today()
-_calls = _ai = _fallback = 0
+_calls = _ai = _fallback = _leaks = _blocked = 0
 _per_client: dict[str, int] = {}
+
+
+SAFETY_SETTINGS = [{"category": "HARM_CATEGORY_" + category, "threshold": "BLOCK_LOW_AND_ABOVE"}
+                   for category in ("HARASSMENT", "HATE_SPEECH", "SEXUALLY_EXPLICIT", "DANGEROUS_CONTENT")]
+
+
+class ProviderBlocked(ValueError):
+    pass
+
+
+def _is_blocked(data):
+    if not isinstance(data, dict):
+        raise ValueError("Invalid provider response")
+    return bool(data.get("blocked") or data.get("promptFeedback", {}).get("blockReason")
+                or data.get("finish_reason") == "SAFETY"
+                or any(c.get("finishReason") == "SAFETY" for c in data.get("candidates", [])))
+
+
+def _check_usable(data):
+    if _is_blocked(data) or not any(
+            value.strip() if isinstance(value, str) else value
+            for value in (data.get(k) for k in ("text", "function_calls", "sentences", "audio"))):
+        raise ProviderBlocked()
 
 
 def request_tutor(url: str, payload: str, *, timeout: float) -> dict:
@@ -79,9 +106,12 @@ def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
     The key travels only in the ``x-goog-api-key`` header (never in the URL, never logged)."""
     body = json.loads(payload)
     voice = body.get("task") == tutor_prompts.VOICE_TASK
+    request = tutor_prompts.build_voice_request(body) if voice else tutor_prompts.build_request(body, model)
+    if not voice:
+        request["safetySettings"] = SAFETY_SETTINGS
     response = httpx.post(
         tutor_prompts.VOICE_ENDPOINT if voice else GEMINI_ENDPOINT.format(model=model),
-        json=tutor_prompts.build_voice_request(body) if voice else tutor_prompts.build_request(body, model),
+        json=request,
         headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
         timeout=timeout, trust_env=False,
     )
@@ -90,13 +120,21 @@ def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
     response.raise_for_status()
     if voice:
         return tutor_prompts.parse_voice_response(response.json())
-    return tutor_prompts.parse_response(response.json(), body.get("task"))
+    data = response.json()
+    if _is_blocked(data):
+        raise ProviderBlocked()
+    result = tutor_prompts.parse_response(data, body.get("task"))
+    _check_usable(result)
+    return result
 
 
 def _call(url: str, payload: str) -> dict:
     if url.startswith(GEMINI_PREFIX):
-        return request_gemini(url[len(GEMINI_PREFIX):], payload, timeout=38)
-    return request_tutor(url, payload, timeout=38)
+        return request_gemini(url[len(GEMINI_PREFIX):], payload, timeout=20)
+    result = request_tutor(url, payload, timeout=20)
+    if json.loads(payload).get("task") in {"coach", "explain", "debrief", "rematch", "misaki_chat", "misaki_puzzle", tutor_prompts.VOICE_TRANSLATION_TASK} or _is_blocked(result):
+        _check_usable(result)
+    return result
 
 
 def _ask(url: str, payload: str) -> str:
@@ -128,7 +166,9 @@ def client_key(ip: Optional[str]) -> Optional[str]:
     """Opaque per-day key for a client IP (never stored or logged in clear)."""
     if not ip:
         return None
-    return hashlib.sha256(f"{date.today().isoformat()}|{ip}".encode()).hexdigest()[:20]
+    keys = client_limits.keys(ip)
+    return keys if len(keys) > 1 else keys[0]
+
 
 
 def provider() -> Optional[str]:
@@ -146,37 +186,43 @@ def configured() -> bool:
 
 def _roll_day() -> None:
     """Reset the counters at local midnight. Caller holds ``_lock``."""
-    global _day, _calls, _ai, _fallback
+    global _day, _calls, _ai, _fallback, _leaks, _blocked
     today = date.today()
     if today != _day:
         _day, _calls, _ai, _fallback = today, 0, 0, 0
         _per_client.clear()
+        _leaks = _blocked = 0
 
 
 def stats() -> dict:
     with _lock:
         _roll_day()
         return {"configured": configured(), "provider": provider(), "calls_today": _calls, "ai_today": _ai,
-                "fallback_today": _fallback, "limit": daily_limit(),
+                "fallback_today": _fallback, "leak_today": _leaks, "blocked_today": _blocked, "limit": daily_limit(),
                 "client_limit": client_limit()}
 
 
 def reset() -> None:
     """Clear cache and counters (used by tests)."""
-    global _day, _calls, _ai, _fallback
+    global _day, _calls, _ai, _fallback, _leaks, _blocked
     with _lock:
         _cache.clear()
         _per_client.clear()
+        _leaks = _blocked = 0
         _day, _calls, _ai, _fallback = date.today(), 0, 0, 0
 
 
 def _finish(task: str, started: float, outcome: str, value: Any, fallback: Any) -> tuple[Any, str]:
-    global _ai, _fallback
+    global _ai, _fallback, _leaks, _blocked
     ms = round((time.monotonic() - started) * 1000)
     if outcome.startswith("canned"):
         with _lock:
             _roll_day()
             _fallback += 1
+            if outcome == "canned:blocked":
+                _blocked += 1
+            if outcome == "canned:leak":
+                _leaks += 1
         value, source = fallback, "canned"
     else:
         source = "ai"
@@ -198,19 +244,80 @@ def _call_slot(client: Optional[str]):
         limit, per_client = daily_limit(), client_limit()
         with _lock:
             _roll_day()
-            used = _per_client.get(who, 0) if who else 0
+            buckets = client_limits.buckets(who, per_client, 250) if who else []
             if _calls >= limit:
                 over = "canned:limit"
-            elif who and (used >= per_client
-                          or (who not in _per_client and len(_per_client) >= MAX_TRACKED_CLIENTS)):
+            elif any(_per_client.get(k, 0) >= cap or (k not in _per_client and len(_per_client) >= MAX_TRACKED_CLIENTS) for k, cap in buckets):
                 over = "canned:client_limit"
             else:
                 over, _calls = "", _calls + 1
-                if who:
-                    _per_client[who] = used + 1
+                for k, _ in buckets:
+                    _per_client[k] = _per_client.get(k, 0) + 1
         yield over
     finally:
         _slots.release()
+
+
+def _provider_context(value: Any, guards: list[dict]) -> Any:
+    if isinstance(value, list):
+        return [_provider_context(item, guards) for item in value]
+    if not isinstance(value, dict):
+        return value
+    guard = value.get("_tutor_guard")
+    if guard:
+        guards.append(guard)
+    result = {key: _provider_context(item, guards) for key, item in value.items()
+              if key != "_tutor_guard"}
+    if guard and "goal" in result:
+        goal = guard["goal"]
+        result["goal"] = {key: goal[key] for key in ("subj", "verb") if key in goal}
+        result["goal"].update({key: ([{} for _ in item] if isinstance(item, list) else {})
+                               for key, item in goal.items() if key in ("obj", "obj2", "pps")})
+    return result
+
+
+def _leaks_answer(reply: Any, guards: list[dict]) -> bool:
+    from .checker import check_sentence, sentence_tokens
+    from .lexicon import LexiconError, load_lexicon
+
+    def texts(value):
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for item in value.values():
+                yield from texts(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from texts(item)
+
+    def words(text):
+        return re.findall(r"[^\W\d_]+", text.casefold())
+
+    try:
+        nouns = {word.casefold(): word for word in load_lexicon().noun_forms}
+        for text in texts(reply):
+            normalized = " " + " ".join(words(text)) + " "
+            for guard in guards:
+                if any(" " + " ".join(words(phrase)) + " " in normalized for phrase in guard["phrases"]):
+                    return True
+            # Sentence boundaries and quotation marks also isolate German examples in prose.
+            quoted = re.findall(r"'([^'\n]+)'", text)
+            for span in quoted + re.split(r'[.!?;:\n"\u201c\u201d\u201e\u00ab\u00bb`\u2018\u2019]', text):
+                span = span.strip(" -'()[]")
+                if not span:
+                    continue
+                tokens = sentence_tokens(span)
+                tokens = [nouns.get(token.casefold(), token.lower()) for token in tokens]
+                for guard in guards:
+                    try:
+                        if check_sentence(tokens, guard["goal"]).ok:
+                            return True
+                    except LexiconError:
+                        continue
+        return False
+    except Exception as exc:
+        logger.warning("Tutor leak check failed (%s)", type(exc).__name__)
+        return True
 
 
 def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: Optional[str],
@@ -228,6 +335,8 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
     limit = daily_limit()
     if limit == 0:
         return _finish(task, started, "canned:limit", None, fallback)
+    guards: list[dict] = []
+    context = _provider_context(context, guards)
     try:
         from . import bank
         payload = json.dumps({"task": task, "lang": lang, "context": context,
@@ -240,22 +349,31 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
         if hit is not None:
             _cache.move_to_end(key)
     if hit is not None:
-        return _finish(task, started, "cached", copy.deepcopy(hit), fallback)
+        value, outcome = hit
+        # Different private goals can share the trimmed provider cache key.
+        if outcome == "ai" and guards and _leaks_answer(value, guards):
+            return _finish(task, started, "canned:leak", None, fallback)
+        return _finish(task, started, "cached" if outcome == "ai" else outcome, copy.deepcopy(value), fallback)
     with _call_slot(client) as over:
         if over:
             return _finish(task, started, over, None, fallback)
         try:
             reply = ask(url, payload)
+            outcome = "canned:leak" if guards and _leaks_answer(reply, guards) else "ai"
+        except ProviderBlocked:
+            reply, outcome = fallback, "canned:blocked"
         except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError) as exc:
             logger.warning("Tutor unavailable (%s)", type(exc).__name__)
             return _finish(task, started, "canned:error", None, fallback)
+        if outcome == "canned:leak":
+            reply = fallback
         if cache:
             with _lock:
-                _cache[key] = copy.deepcopy(reply)
+                _cache[key] = (copy.deepcopy(reply), outcome)
                 _cache.move_to_end(key)
                 while len(_cache) > CACHE_SIZE:
                     _cache.popitem(last=False)
-        return _finish(task, started, "ai", reply, fallback)
+        return _finish(task, started, outcome, reply, fallback)
 
 
 async def stream_voice(speech: dict, client: Optional[str], *, max_bytes: int):

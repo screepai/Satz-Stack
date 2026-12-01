@@ -1,4 +1,6 @@
 """Signed listening audio, with a bounded persistent Piper cache."""
+from . import client_limits
+
 import base64
 import hashlib
 import hmac
@@ -71,14 +73,10 @@ def read_token(token):
 
 def _take_slot(client):
     now = time.time()
-    key = hashlib.sha256((client or 'unknown').encode()).hexdigest()
     with _rate_lock:
-        for old in [k for k, v in _hits.items() if not v or v[-1] <= now - 3600]:
-            del _hits[old]
-        recent = [t for t in _hits.get(key, []) if t > now - 3600]
-        if len(recent) >= RATE_LIMIT:
+        if not client_limits.take(_hits, client_limits.buckets(client_limits.keys(client), RATE_LIMIT), now, 3600):
             raise HTTPException(429, 'Listening synthesis limit reached')
-        _hits[key] = recent + [now]
+
 
 
 def _synthesize(text, path):

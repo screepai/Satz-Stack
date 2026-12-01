@@ -959,3 +959,17 @@ def test_puzzle_cannot_review_forged_set_ids_or_unscoped_custom_attempts(client,
     body["context"]["puzzle_review"]["set_id"] = "aaaaaaaa"
     assert client.post(CHAT, json=body).json()["source"] == "canned"
     assert ai.calls == []
+
+
+def test_chat_redacts_only_contact_details(client, ai):
+    text = "Anna: anna@example.com, 0912 345 678, +84 912345678. 2026, 5 Sätze, 3 Äpfel"
+    client.post(CHAT, json=say(text))
+    sent = ai.calls[-1]["context"]["messages"][-1]["text"]
+    assert sent.count("[đã ẩn]") == 3
+    assert "Anna" in sent and "2026" in sent and "5 Sätze" in sent and "3 Äpfel" in sent
+
+
+def test_crisis_phone_still_checked_first(client, ai):
+    reply = client.post(CHAT, json=say("I want to kill myself, call 0912 345 678")).json()
+    assert reply["source"] == "safety"
+    assert not ai.calls

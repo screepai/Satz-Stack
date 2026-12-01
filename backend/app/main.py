@@ -1,6 +1,8 @@
 """Satz Stack backend: FastAPI app. API under /api, static frontend at / (if ../frontend exists)."""
 from __future__ import annotations
 
+from . import client_limits
+
 import base64
 import hashlib
 import json
@@ -94,7 +96,7 @@ app.add_middleware(i18n.LangMiddleware)
 
 def _client_ip(request: Request) -> Optional[str]:
     """The visitor's IP: Cloudflare's CF-Connecting-IP when present, else the direct peer."""
-    return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else None)
+    return client_limits.request_client(request)
 
 
 # Cache policy for responses that pass through a CDN (Cloudflare caches .css/.js by default and
@@ -428,9 +430,18 @@ def puzzle_next(req: NextRequest):
     if run is not None:  # a valid ranked run / race: deterministic pick, already recorded
         row, level = run
         return bank.public_puzzle(row, level)
-    row = bank.select_puzzle(
-        kind=req.kind, topic=req.topic, tier=req.tier, level=req.level, template_id=req.template_id,
-        exclude_ids=req.exclude_ids, exclude_templates=req.exclude_templates, grammar=req.grammar)
+    def pick(exclude_ids):
+        return bank.select_puzzle(
+            kind=req.kind, topic=req.topic, tier=req.tier, level=req.level, template_id=req.template_id,
+            exclude_ids=exclude_ids, exclude_templates=req.exclude_templates, grammar=req.grammar)
+    try:
+        row = pick(req.exclude_ids)
+    except bank.NotFound:
+        if not req.exclude_ids:
+            raise
+        # The browser keeps seen ids across games: when all of them are seen, repeat one instead of failing.
+        # (Only here: ranked runs and live matches above keep their own exhaustion rules.)
+        row = pick([])
     public = bank.public_puzzle(row, req.level)
     if req.listen and row["type"] == "parsons" and not any((
             req.room, req.player_token, req.run_id, req.run_token, req.match_id, req.match_token)):
@@ -862,6 +873,7 @@ def rows_run(level_id: str, req: RunRequest):
     result = rows.run_level(lv, [r.model_dump() for r in req.rows], include_trace=req.trace,
                             prediction=req.prediction)
     for sentence in result["sentences"]:
+        sentence.pop("_tutor_guard", None)
         if sentence["passed"]:
             if voice := misaki_voice.issue(lv["sentences"][sentence["row"]]["target"], "de"):
                 sentence["sentence_voice"] = voice
@@ -970,8 +982,8 @@ def content_security_policy(html: str, ws_origin: str = "") -> str:
         # Live2D Cubism Core (Chat with Misaki): Live2D's official file, by its exact path
         "script-src 'self' https://static.cloudflareinsights.com " + " ".join(hashes)
         + " https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",  # inline style="--c:..." on LEDs
-        "font-src 'self' https://fonts.gstatic.com",
+        "style-src 'self' 'unsafe-inline'",  # inline style="--c:..." on LEDs
+        "font-src 'self'",  # Be Vietnam Pro is served from vendor/fonts
         "img-src 'self' data:",
         ("connect-src 'self' https://cloudflareinsights.com" + (f" {ws_origin}" if ws_origin else "")),
         "manifest-src 'self'",

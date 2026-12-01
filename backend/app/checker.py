@@ -244,13 +244,45 @@ def gender_marks(sentence: str, goal: dict) -> list[dict[str, str]]:
 
 def tutor_evidence(tokens: list[str], goal: dict, checked: CheckResult, *,
                    lang: str = "vi", reveal: bool = False) -> dict:
-    """Only checker evidence, without expected forms hidden by a rule-only message."""
+    """Checker evidence plus private guard data, removed at the provider boundary."""
     verb = load_lexicon().verbs.get(goal.get("verb"), {})
     return {"sentence": sentence_text(tokens) if tokens else "", "goal": goal,
+            "_tutor_guard": None if reveal or checked.ok else {
+                "goal": goal, "phrases": _corrected_phrases(tokens, checked, verb)},
             "passed": checked.ok, "error_group": checked.error_group,
             "message": checked.message(lang, reveal),
             "phrases": [asdict(phrase) for phrase in checked.phrases],
             "verb_frame": verb.get("frames", [])}
+
+
+def _corrected_phrases(tokens: list[str], checked: CheckResult, verb: dict) -> list[str]:
+    phrases = []
+    for issue in checked.issues:
+        if not issue.expected:
+            continue
+        expected = issue.expected
+        if issue._values.get("noun"):
+            phrases.append(f"{expected} {issue._values['noun']}")
+        if len(expected.split()) > 1:
+            phrases.append(expected)
+        for phrase in checked.phrases:
+            if issue.tile is not None and phrase.start <= issue.tile < phrase.end:
+                words = tokens[phrase.start:phrase.end]
+                words[issue.tile - phrase.start] = expected
+                if len(" ".join(words).split()) > 1:
+                    phrases.append(" ".join(words))
+                    if phrase.lemma in load_lexicon().nouns:
+                        phrases.append(f"{expected} {words[-1]}")
+        if issue.group == "wrong_auxiliary" and verb.get("participle"):
+            # The issue stores the auxiliary lemma; the reply uses its inflected form.
+            aux = load_lexicon().verbs.get(expected, {})
+            phrases.extend(f"{form} {verb['participle']}" for form in aux.get("present", []))
+        elif issue.group == "participle_form":
+            phrases.extend(f"{token} {expected}" for token in tokens
+                           if token.casefold() in load_lexicon().verb_forms)
+        elif issue.group == "split_particle_in_sub":
+            phrases.append(expected)
+    return phrases
 
 
 def _issue(group, tile=None, expected=None, template=None, **values):

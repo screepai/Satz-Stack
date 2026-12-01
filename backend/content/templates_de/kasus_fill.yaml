@@ -15,7 +15,7 @@ explanation_en: "The answer is {answer}. {N.lemma} is {gname_en(N)}."
 blocks:
   - tier: 1
     grammar: dativ
-    count: 5
+    count: 4
     nouns: [N]
     params:
       N: [Bus, Zug, Auto, Fahrrad]

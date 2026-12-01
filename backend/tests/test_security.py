@@ -85,7 +85,8 @@ def test_page_csp_allows_only_own_scripts_and_the_exact_import_map(client):
     assert "connect-src 'self' https://cloudflareinsights.com" in csp
     assert "'unsafe-inline'" not in script_src and "'unsafe-eval'" not in script_src
     assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp
-    assert "https://fonts.gstatic.com" in csp
+    # fonts are self-hosted: no third-party font or style hosts
+    assert "font-src 'self';" in csp + ";" and "fonts.g" not in csp
 
 
 # ---------------------------------------------------------------- per-visitor tutor quota

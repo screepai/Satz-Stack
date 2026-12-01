@@ -246,16 +246,21 @@ def test_group_labels_and_parsons_use_error_group(client, all_rows):
 
 
 def test_label_rules():
-    assert rooms.mistake_label("output_mismatch") == "Sai nghĩa câu"
-    assert rooms.mistake_label("wrong_order") == "Sai thứ tự"
-    assert rooms.mistake_label("bad_indent") == "Sai vị trí từ"
-    assert rooms.mistake_label("syntax") == "Lỗi cú pháp"
+    assert rooms.mistake_label("wrong_meaning") == "Sai nghĩa"
+    assert rooms.mistake_label("verb_position") == "Sai vị trí động từ"
+    assert rooms.mistake_label("wrong_case") == "Sai cách"
     assert rooms.mistake_label("wrong_fix") == "Sửa sai từ"
     assert rooms.mistake_label("wrong_line") == "Sửa nhầm từ"
-    assert rooms.mistake_label("runtime") == "Câu chưa đúng"
+    # Python-era groups are gone and fall back like any unknown key
+    assert rooms.mistake_label("output_mismatch") == "Lỗi khác"
     assert rooms.mistake_label("other") == "Lỗi khác"
     assert rooms.mistake_label("never_heard_of_it") == "Lỗi khác"
     assert rooms.mistake_label(None) == "Lỗi khác"
+
+
+def test_every_checker_group_has_a_dashboard_label():
+    from app.checker import PRIORITY
+    assert set(PRIORITY) <= set(rooms.GROUP_LABELS)
     # hand-written short labels win over notes
     assert rooms.mistake_label("wrong_gender") == "Sai giống của danh từ"
     assert rooms.mistake_label("dat_for_akk") == "Cần Akkusativ"

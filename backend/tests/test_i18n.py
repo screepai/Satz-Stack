@@ -415,7 +415,7 @@ def test_room_and_classroom_messages_follow_the_header(client, tmp_path, monkeyp
     # dashboard labels
     assert rooms.mistake_label("off_by_one_high") == rooms.GROUP_LABELS["other"]
     assert rooms.mistake_label("off_by_one_high", "en") == rooms.GROUP_LABELS_EN["other"]
-    assert rooms.mistake_label("output_mismatch", "en") == "Wrong meaning"
+    assert rooms.mistake_label("wrong_meaning", "en") == "Wrong meaning"
     assert rooms.mistake_label("never_heard_of_it", "en") == "Other mistake"
     rooms.reset_rate_limits()
 

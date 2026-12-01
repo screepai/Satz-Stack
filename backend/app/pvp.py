@@ -1164,7 +1164,7 @@ def _alive(p: Player, t: float) -> bool:
 
 def _new_player(level: str, nickname: str, device_id: str, client: Optional[str], kind: str) -> Player:
     nickname, device_hash = ranked._clean_identity(nickname, device_id)
-    ranked.take_pvp_slot(client)
+    ranked.take_pvp_slot(ranked.client_limits.identity(client, device_id))
     p = Player(level, nickname, device_hash, kind)
     p.rating = ranked.pvp_rating(device_hash)
     return p
@@ -1261,7 +1261,7 @@ def private_join(code: str, nickname: str, device_id: str, client: Optional[str]
         raise PvpError(tr("Không tìm thấy phòng này.",
                       "This room was not found."), 404)
     nickname, device_hash = ranked._clean_identity(nickname, device_id)
-    ranked.take_pvp_slot(client)
+    ranked.take_pvp_slot(ranked.client_limits.identity(client, device_id))
     with _lock:
         m = _private.get(code)
         if m is None:

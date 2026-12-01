@@ -11,6 +11,8 @@ SQLite files on the Docker volume.
 """
 from __future__ import annotations
 
+from . import client_limits
+
 import hmac
 import os
 import random
@@ -88,15 +90,9 @@ class _Limiter:
         key = rooms.client_key(client)
         now = _now()
         with self._lock:
-            if len(self._hits) > MAX_TRACKED_CLIENTS:
-                for k in [k for k, v in self._hits.items() if not v or v[-1] < now - self.window_s]:
-                    del self._hits[k]
-            recent = [t for t in self._hits.get(key, []) if t > now - self.window_s]
-            if len(recent) >= self.limit:
-                self._hits[key] = recent
+            if not client_limits.take(self._hits, client_limits.buckets(key, self.limit), now, self.window_s):
                 raise RankedError(tr(*self.message), 429)
-            recent.append(now)
-            self._hits[key] = recent
+
 
 
 _run_limiter = _Limiter(RUN_RATE_LIMIT, (
@@ -243,7 +239,7 @@ def _load_race(con: sqlite3.Connection, code: str) -> sqlite3.Row:
 
 def create_race(level: str, nickname: str, device_id: str, client: Optional[str]) -> dict:
     nickname, _ = _clean_identity(nickname, device_id)
-    _race_limiter.take(client)
+    _race_limiter.take(client_limits.identity(client, device_id))
     now = _now()
     seed = secrets.randbits(32)  # kept on the server: the seed is only handed out when a run starts
     with closing(_connect()) as con, _db_lock:
@@ -325,7 +321,7 @@ def create_run(kind: str, level: Optional[str], nickname: str, device_id: str, r
         if level not in LEVELS:
             raise RankedError(tr("Thiếu cấp độ.",
                       "The level is missing."), 422)
-    _run_limiter.take(client)
+    _run_limiter.take(client_limits.identity(client, device_id))
     run_id, token = secrets.token_hex(8), secrets.token_hex(16)
     now = _now()
     with closing(_connect()) as con, _db_lock:

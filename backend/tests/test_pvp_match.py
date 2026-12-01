@@ -831,9 +831,10 @@ def test_queue_validation_and_limits(tc):
     post(tc, "/api/pvp/queue", expect=422, level="beginner", nickname="Hacker", device_id=dev())
     post(tc, "/api/pvp/queue", expect=422, level="beginner", nickname=nick(1), device_id="nope")
     post(tc, "/api/pvp/queue", expect=422, level="wizard", nickname=nick(1), device_id=dev())
+    device = dev()
     for _ in range(ranked.PVP_RATE_LIMIT):
-        post(tc, "/api/pvp/bot", level="beginner", nickname=nick(1), device_id=dev())
-    post(tc, "/api/pvp/queue", expect=429, level="beginner", nickname=nick(1), device_id=dev())
+        post(tc, "/api/pvp/bot", level="beginner", nickname=nick(1), device_id=device)
+    post(tc, "/api/pvp/queue", expect=429, level="beginner", nickname=nick(1), device_id=device)
 
 
 def test_private_duel_codes(tc, monkeypatch):

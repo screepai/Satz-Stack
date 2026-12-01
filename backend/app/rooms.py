@@ -17,6 +17,8 @@ last student activity (create, join, answer, progress); expired rooms are purged
 """
 from __future__ import annotations
 
+from . import client_limits
+
 import hashlib
 import hmac
 import json
@@ -59,15 +61,26 @@ STATUSES = ("playing", "crash", "nofit")
 _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "predict_output",
                 "parsons": "parsons", "bug": "find_bug"}
 
+# Dashboard labels for the checker's error groups (checker.PRIORITY) and the two Wort Rescue groups.
 GROUP_LABELS = {
-    "output_mismatch": "Sai nghĩa câu", "wrong_order": "Sai thứ tự", "bad_indent": "Sai vị trí từ",
-    "syntax": "Lỗi cú pháp", "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ",
-    "runtime": "Câu chưa đúng", "wrong_choice": "Chọn sai đáp án", "other": "Lỗi khác",
+    "empty": "Chưa có từ", "missing_comma": "Thiếu dấu phẩy", "dass_needs_verb": "Động từ không đi với dass",
+    "split_particle_in_sub": "Động từ tách phải viết liền", "sub_verb_position": "Động từ chưa đứng cuối mệnh đề phụ",
+    "missing_element": "Thiếu thành phần", "verb_position": "Sai vị trí động từ",
+    "wrong_auxiliary": "Sai trợ động từ", "participle_position": "Phân từ II chưa đứng cuối",
+    "participle_form": "Sai dạng phân từ II", "extra_word": "Thừa từ", "wrong_preposition": "Sai giới từ",
+    "wrong_case": "Sai cách", "pronoun_case": "Sai cách của đại từ", "pronoun_order": "Sai thứ tự đại từ",
+    "wrong_article": "Sai mạo từ", "wrong_conjugation": "Sai chia động từ", "wrong_meaning": "Sai nghĩa",
+    "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ", "other": "Lỗi khác",
 }
 GROUP_LABELS_EN = {
-    "output_mismatch": "Wrong meaning", "wrong_order": "Wrong order", "bad_indent": "Wrong word position",
-    "syntax": "Syntax error", "wrong_fix": "Wrong fix", "wrong_line": "Fixed the wrong word",
-    "runtime": "Incorrect sentence", "wrong_choice": "Wrong choice", "other": "Other mistake",
+    "empty": "No words placed", "missing_comma": "Missing comma", "dass_needs_verb": "Verb can't take dass",
+    "split_particle_in_sub": "Separable verb must be joined", "sub_verb_position": "Verb not last in the clause",
+    "missing_element": "Missing part", "verb_position": "Wrong verb position",
+    "wrong_auxiliary": "Wrong auxiliary", "participle_position": "Participle not last",
+    "participle_form": "Wrong participle form", "extra_word": "Extra word", "wrong_preposition": "Wrong preposition",
+    "wrong_case": "Wrong case", "pronoun_case": "Wrong pronoun case", "pronoun_order": "Wrong pronoun order",
+    "wrong_article": "Wrong article", "wrong_conjugation": "Wrong conjugation", "wrong_meaning": "Wrong meaning",
+    "wrong_fix": "Wrong fix", "wrong_line": "Fixed the wrong word", "other": "Other mistake",
 }
 MISTAKES_FILE = Path(__file__).resolve().parents[1] / "content" / "mistakes_de.yaml"
 LABEL_MAX = 60
@@ -166,7 +179,8 @@ _hits: dict[str, list[float]] = {}
 
 
 def client_key(client: Optional[str]) -> str:
-    return hashlib.sha256(("syntax-stack-rooms:" + (client or "unknown")).encode()).hexdigest()[:16]
+    keys = client_limits.keys(client)
+    return keys if len(keys) > 1 else keys[0]
 
 
 def reset_rate_limits() -> None:
@@ -177,18 +191,11 @@ def reset_rate_limits() -> None:
 def _take_slot(key: str) -> None:
     now = _now()
     with _rate_lock:
-        if len(_hits) > MAX_TRACKED_CLIENTS:
-            for k in [k for k, v in _hits.items() if not v or v[-1] < now - RATE_WINDOW_S]:
-                del _hits[k]
-        recent = [t for t in _hits.get(key, []) if t > now - RATE_WINDOW_S]
-        if len(recent) >= RATE_LIMIT:
-            _hits[key] = recent
+        if not client_limits.take(_hits, client_limits.buckets(key, RATE_LIMIT), now, RATE_WINDOW_S):
             raise RoomError(
                 tr(f"Bạn đã mở {RATE_LIMIT} phòng học trong một giờ qua, đó là mức tối đa. Hãy thử lại sau.",
                    f"You opened {RATE_LIMIT} classrooms in the last hour, which is the maximum. Please try again later."),
                 429)
-        recent.append(now)
-        _hits[key] = recent
 
 
 # --------------------------------------------------------------------------- storage

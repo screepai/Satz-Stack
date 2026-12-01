@@ -94,10 +94,15 @@ def test_exclusions(client):
     assert r.status_code == 200
 
 
-def test_exclude_all_ids_gives_404(client, all_rows):
+def test_exclude_all_ids_repeats_a_seen_puzzle(client, all_rows):
+    # Seen ids persist across games, so running out of unseen puzzles must not end the game.
     ids = [r["id"] for r in all_rows if r["topic"] == "loops" and r["tier"] == 1 and not r["debug_only"]]
     r = nxt(client, exclude_ids=ids)
-    assert r.status_code == 404 and "detail" in r.json()
+    assert r.status_code == 200 and r.json()["id"] in ids
+    bug = next(r for r in all_rows if r["type"] == "find_bug" and r["template_id"].endswith("_bug"))
+    variants = [r["id"] for r in all_rows if r["template_id"] == bug["template_id"]]
+    j = nxt(client, kind="debug", template_id=bug["template_id"], exclude_ids=variants, topic=None, tier=None)
+    assert j.status_code == 200 and j.json()["id"] in variants
 
 
 def test_next_validation(client):
@@ -268,8 +273,7 @@ def test_debug_puzzle_is_answerable(client, all_rows):
 
 def test_debug_errors(client, all_rows):
     assert nxt(client, kind="debug", template_id="no_such_template").status_code == 404
-    ids = [r["id"] for r in all_rows if r["template_id"] == "verben_bug"]
-    assert nxt(client, kind="debug", template_id="verben_bug", exclude_ids=ids).status_code == 404
+    # an exhausted template repeats a variant instead: see test_exclude_all_ids_repeats_a_seen_puzzle
 
 
 def test_last_commit_defaults_to_tier_3(client):
