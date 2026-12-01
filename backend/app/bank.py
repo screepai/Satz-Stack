@@ -132,6 +132,8 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
         out["lines"] = [{"id": l["id"], "text": l["text"], "indent": l["indent"]} for l in data["lines"]]
         out["options"] = [{"id": o["id"], "line_id": o["line_id"], "text": o["text"]}
                           for o in _view_options(data["options"], row["id"], level)]
+    if data.get("goal", {}).get("question"):
+        out["question"] = data["goal"]["question"]
     return out
 
 
@@ -261,13 +263,13 @@ def check_answer(row: dict, *, option_id: Optional[str] = None, order: Optional[
 
 
 def german_edit_sentence(lines: list[dict], line_id: str, replacement: str,
-                         bug_line: str, bug_span: int = 1) -> str:
+                         bug_line: str, bug_span: int = 1, goal: dict | None = None) -> str:
     """Apply a word edit; authored multiword bug fragments occupy a contiguous span."""
     index = next(i for i, line in enumerate(lines) if line["id"] == line_id)
     span = bug_span if line_id == bug_line else 1
     words = [replacement if i == index else line["text"] for i, line in enumerate(lines)
              if not index < i < index + span]
-    return sentence_text(words)
+    return sentence_text(words, goal)
 
 
 def german_answer_sentence(row: dict, *, option_id: Optional[str] = None,
@@ -276,14 +278,14 @@ def german_answer_sentence(row: dict, *, option_id: Optional[str] = None,
     data = row["data"]
     if row["type"] == "parsons":
         texts = {line["id"]: line["text"] for line in data["lines"]}
-        return sentence_text([texts[o["line_id"]] for o in order or []])
+        return sentence_text([texts[o["line_id"]] for o in order or []], data["goal"])
     opt = _find_option(data, option_id)
     if row["type"] == "fill_blank":
-        return sentence_text(sentence_tokens(row["code"].replace("___", opt["text"])))
+        return sentence_text(sentence_tokens(row["code"].replace("___", opt["text"])), data["goal"])
     if row["type"] == "predict_output":
-        return sentence_text(sentence_tokens(opt["text"]))
+        return sentence_text(sentence_tokens(opt["text"]), data["goal"])
     return german_edit_sentence(data["lines"], opt["line_id"], opt["text"],
-                                data["bug_line"], data.get("bug_span", 1))
+                                data["bug_line"], data.get("bug_span", 1), data["goal"])
 
 
 def german_context(row: dict, sentence: str, *, reveal: bool = False) -> dict:

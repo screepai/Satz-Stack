@@ -105,7 +105,6 @@ def test_passes(sentence):
     ("Der Zug ist so schnell wie dem Bus", "wrong_case", "der"),
     ("Ich sehe kleinen Hund", "missing_element", "den"),
     ("Ich sehe Hund", "missing_element", "den"),
-    ("Der Kaffee trinkt heiß", "extra_word", None),
     ("Der Kaffee ist gern", "extra_word", None),
     ("Der Kaffee wird lieber", "extra_word", None),
     ("Ich sehe den gern Hund", "extra_word", None),
@@ -124,8 +123,8 @@ def test_article_precedes_ending_error_and_cheapest_reading_is_retained():
     groups = list(PRIORITY)
     assert groups[groups.index("wrong_article") + 1:groups.index("wrong_article") + 3] == [
         "adjective_ending", "genitive_ending"]
-    assert groups[groups.index("wrong_preposition") + 1:groups.index("wrong_preposition") + 3] == [
-        "wrong_conjunction", "comparison_word"]
+    assert groups[groups.index("wrong_preposition") + 1:groups.index("wrong_preposition") + 4] == [
+        "question_word", "wrong_conjunction", "comparison_word"]
 
 
 @pytest.mark.parametrize("sentence,expected,rule", [

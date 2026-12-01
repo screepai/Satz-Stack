@@ -49,8 +49,11 @@ def test_next_reaches_all_four_types_and_never_leaks(client):
                     p = r.json()
                     seen.add(p["type"])
                     assert p["topic"] == topic and p["tier"] == tier
+                    question = bank.get_puzzle(p["id"])["data"]["goal"].get("question")
                     assert set(p) == {"id", "template_id", "topic", "type", "tier", "prompt", "code",
-                                      "expected_output", "lines", "options", "lang", "grammar"}
+                                      "expected_output", "lines", "options", "lang", "grammar"} | (
+                                          {"question"} if question else set())
+                    assert p.get("question") == question
                     assert p["lang"] == "de"
                     text = r.text
                     for word in ("solution", "correct", "explanation", "bug_line", "hints"):

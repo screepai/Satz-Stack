@@ -1071,3 +1071,59 @@ blocks:
     - {name: '{X.n1}', rep: '{X.d1}'}
     - {name: '{X.n2}', rep: '{X.d2}'}
     - {name: '{X.n3}', rep: '{X.d3}'}
+  - tier: 2
+    grammar: konjunktionen
+    count: 3
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "lernen", "obj": {"noun": "Deutsch"}, "joining": {"conjunction": "und", "subj": "sie", "verb": "lernen", "obj": {"noun": "Englisch"}}}, "q": "Ich lerne Deutsch [oder] sie lernt Englisch.", "r": "und", "vi": "Tôi học tiếng Đức và cô ấy học tiếng Anh.", "en": "I learn German and she learns English.", "ex": "und đứng ngoài mệnh đề; động từ vẫn ở vị trí hai.", "ex_en": "und stands outside the clause; the verb stays second.", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "oder", "n2": "wrong_conjunction", "d2": "denn", "n3": "wrong_conjunction", "d3": "weil"}
+      - {"g": {"subj": "er", "verb": "kochen", "joining": {"conjunction": "aber", "subj": "ich", "verb": "essen"}}, "q": "Er kocht, [und] ich esse.", "r": "aber", "vi": "Anh ấy nấu ăn, nhưng tôi ăn.", "en": "He cooks, but I eat.", "ex": "aber cần dấu phẩy và giữ động từ ở vị trí hai.", "ex_en": "aber needs a comma and keeps the verb second.", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "und", "n2": "wrong_conjunction", "d2": "denn", "n3": "wrong_conjunction", "d3": "sondern"}
+      - {"g": {"subj": "ich", "verb": "kommen", "joining": {"conjunction": "denn", "subj": "du", "verb": "warten"}}, "q": "Ich komme, [aber] du wartest.", "r": "denn", "vi": "Tôi đến vì bạn đang đợi.", "en": "I come because you are waiting.", "ex": "denn cần chủ ngữ riêng; động từ đứng thứ hai.", "ex_en": "denn requires its own subject; the verb stays second.", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "aber", "n2": "wrong_conjunction", "d2": "und", "n3": "wrong_conjunction", "d3": "weil"}
+    goal: '{X.g}'
+    prompt: '{X.vi}'
+    prompt_en: '{X.en}'
+    hints:
+    - "Xem từ nối hoặc từ hỏi của câu."
+    - "Xem vị trí động từ và cách của đại từ."
+    - "Đáp án: {answer}"
+    hints_en:
+    - "Check the joining word or question phrase."
+    - "Check verb position and pronoun case."
+    - "The answer is {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    fix: '{X.r}'
+    mistake: '{X.m}'
+    distractors:
+    - {name: '{X.n1}', rep: '{X.d1}'}
+    - {name: '{X.n2}', rep: '{X.d2}'}
+    - {name: '{X.n3}', rep: '{X.d3}'}
+  - tier: 2
+    grammar: fragen
+    count: 3
+    params:
+      X:
+      - {"g": {"question": "w", "verb": "wohnen", "subj": {"noun": "Frau"}, "adverbs": ["wo"]}, "q": "[Wohin] wohnt die Frau?", "r": "Wo", "vi": "Người phụ nữ sống ở đâu?", "en": "Where does the woman live?", "ex": "wohnen chỉ nơi ở: hỏi wo; động từ sau từ hỏi.", "ex_en": "wohnen describes a place: ask wo, followed by the verb.", "m": "question_word", "n1": "question_word", "d1": "Wohin", "n2": "question_word", "d2": "Woher", "n3": "question_word", "d3": "Wann"}
+      - {"g": {"question": "w", "verb": "sehen", "subj": {"noun": "Mann"}, "obj": "wer"}, "q": "[Wem] sieht der Mann?", "r": "Wen", "vi": "Người đàn ông nhìn thấy ai?", "en": "Whom does the man see?", "ex": "sehen cần tân ngữ Akkusativ: wen.", "ex_en": "sehen takes an accusative object: wen.", "m": "pronoun_case", "n1": "pronoun_case", "d1": "Wem", "n2": "pronoun_case", "d2": "Wer", "n3": "pronoun_case", "d3": "Was"}
+      - {"g": {"question": "yesno", "verb": "kommen", "subj": {"noun": "Kind"}, "adverbs": ["heute"]}, "q": "[Kommen] das Kind heute?", "r": "Kommt", "vi": "Hôm nay đứa trẻ có đến không?", "en": "Is the child coming today?", "ex": "Câu hỏi có/không bắt đầu bằng động từ chia.", "ex_en": "A yes/no question begins with the finite verb.", "m": "wrong_conjugation", "n1": "wrong_conjugation", "d1": "Kommen", "n2": "wrong_conjugation", "d2": "Kommst", "n3": "wrong_conjugation", "d3": "Komme"}
+    goal: '{X.g}'
+    prompt: '{X.vi}'
+    prompt_en: '{X.en}'
+    hints:
+    - "Xem từ nối hoặc từ hỏi của câu."
+    - "Xem vị trí động từ và cách của đại từ."
+    - "Đáp án: {answer}"
+    hints_en:
+    - "Check the joining word or question phrase."
+    - "Check verb position and pronoun case."
+    - "The answer is {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    fix: '{X.r}'
+    mistake: '{X.m}'
+    distractors:
+    - {name: '{X.n1}', rep: '{X.d1}'}
+    - {name: '{X.n2}', rep: '{X.d2}'}
+    - {name: '{X.n3}', rep: '{X.d3}'}

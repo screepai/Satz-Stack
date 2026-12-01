@@ -32,6 +32,9 @@ class HintProvider(Protocol):
 
 # Generic Satz Rows fallbacks, used when a level file has no hints for an error group.
 GENERIC_ROWS_HINTS = {
+    "question_word": ["Xem từ hỏi: nơi chốn, hướng đi hay nguồn gốc?",
+                      "wo hỏi nơi chốn, wohin hỏi hướng đi, woher hỏi nguồn gốc.",
+                      "Đọc động từ và xem nó đi với cụm nơi chốn, hướng đi hay nguồn gốc."],
     "missing_element": [
         "Câu còn thiếu một phần: ai, làm gì, với ai hay ở đâu?",
         "Đọc lại yêu cầu của hàng này và kiểm tra từng ý đã có mảnh nào thể hiện chưa.",
@@ -77,6 +80,9 @@ GENERIC_ROWS_HINTS = {
 
 # The same fallbacks in English (same groups, same three levels).
 GENERIC_ROWS_HINTS_EN = {
+    "question_word": ["Check the question word: a place, a destination or an origin?",
+                         "wo asks about a place, wohin a destination, woher an origin.",
+                         "Read the verb and check whether its frame takes a place, destination or origin."],
     "missing_element": [
         "Part of the sentence is missing: who, does what, with whom or where?",
         "Read this row's goal again and check that every idea has a tile on the row.",

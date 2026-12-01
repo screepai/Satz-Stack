@@ -18,7 +18,7 @@ def check(sentence, goal=None):
 
 def test_every_verb_has_authored_perfekt_metadata_in_order():
     lex = load_lexicon()
-    assert len(lex.verbs) == 274
+    assert len(lex.verbs) == 276
     for lemma, verb in lex.verbs.items():
         keys = list(verb)
         present = keys.index("present")

@@ -291,7 +291,8 @@ def test_puzzle_result_sentence_for_diffs():
 
 def test_phase_c_priority():
     groups = list(PRIORITY)
-    assert groups[groups.index("wrong_preposition") + 1] == "wrong_conjunction"
+    assert groups[groups.index("wrong_preposition") + 1] == "question_word"
+    assert groups[groups.index("question_word") + 1] == "wrong_conjunction"
     assert groups[groups.index("pronoun_case") + 1] == "relative_pronoun"
     assert "clause_needs_verb" in groups and "dass_needs_verb" not in groups
 

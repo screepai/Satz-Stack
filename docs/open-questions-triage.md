@@ -252,6 +252,28 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
       `verben_*`, at least 25 puzzles, a grammar card. Scene d18 "Ở quán cà phê / At the café".
   - H, I and J each add their own words (e.g. *gestern*, *leise*, *gern*, the modal past forms); the plain
     vocabulary step skips them.
+  - **K. New puzzle types** (decided 2026-12-01):
+    - Three new bank types, in `templates_de/<topic>_<type>.yaml` like the existing four, sharing the queue,
+      scoring, streaks, hints, mistakes review, grammar cards and Misaki. Answers are tiles only, with 2–3
+      distractors; no typing.
+    - **Transform:** the learner rebuilds a shown sentence according to an instruction. At launch: make it a question,
+      put it in the Perfekt, join it with *weil*/*dass*, negate it with *nicht*/*kein*, swap a noun for a pronoun.
+      H, I and J add "tell your friend", "yesterday" and "say it politely". Graded by the target goal; rebuilding
+      the source unchanged gets its own message. Distractors are the source's own forms or near misses.
+    - **Listen and build:** play and slow buttons with unlimited replays; no text or gloss before the answer, then
+      the text, gloss and audio together. Uses the existing TTS. If there is no sound (or the learner taps "I can't
+      listen now"), another type is swapped in with no penalty and no lost streak, and Listen stays off for the
+      session. Generated automatically from the parsons sentences. Hints and Misaki never show the text before the
+      answer (replay slowly → word count → first word → verb); the leak guard covers the hidden text.
+    - **Reply:** a German bubble with tap-to-translate and optional audio; the learner builds a reply graded by a
+      meaning goal (an off-topic but grammatical reply is `wrong_meaning`). Bank puzzle only; scenes stay as they
+      are (turning scenes into dialogues is a later idea).
+    - Ranked: Transform and Reply count; Listen does not.
+    - Mix: about 20% Transform, 15% Listen, 15% Reply; a type only appears for grammar already met.
+    - Volume at launch: at least 40 Transform and 30 Reply, written by hand across the four topics.
+    - Misaki shows a one-line tip the first time each type appears; seen tips are kept in localStorage.
+    - Later: Sort, Match halves, Odd one out.
+    - Built after F and before H, I and J.
   - **G. Grammar cards** (decided 2026-12-01, from a learner's request for a grammar section):
     - One short card per grammar point, in `backend/content/grammar/<key>.yaml`; all of them readable from the
       start, nothing locked behind scenes.
@@ -274,7 +296,7 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
     - Claude drafts the cards; the teacher and the learner who asked review them in a "Grammar cards" tab of
       the review sheet.
   - **Order** (decided 2026-12-01, revised the same day): finish A, speed up the test suite, B, C, grammar cards
-    (G), plain vocabulary, D, E, F, H, I, J. The teacher review (E1) blocks no phase: a teacher may take a while
+    (G), plain vocabulary, D, E, F, new puzzle types (K), H, I, J. The teacher review (E1) blocks no phase: a teacher may take a while
     to find, so work continues, and the teacher reviews whatever exists when they are available (the review
     sheet is regenerated first); anything added later gets a second pass.
   - **Who:**

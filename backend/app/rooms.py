@@ -63,6 +63,7 @@ _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "p
 
 # Dashboard labels for the checker's error groups (checker.PRIORITY) and the two Wort Rescue groups.
 GROUP_LABELS = {
+    "question_word": "Sai từ hỏi",
     "genitive_ending": "Đuôi sở hữu cách",
     "adjective_ending": "Sai đuôi tính từ", "comparative_form": "Sai dạng so sánh",
     "comparison_word": "Nhầm als và wie",
@@ -78,6 +79,7 @@ GROUP_LABELS = {
     "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ", "other": "Lỗi khác",
 }
 GROUP_LABELS_EN = {
+    "question_word": "Wrong question word",
     "genitive_ending": "Genitive ending",
     "adjective_ending": "Wrong adjective ending", "comparative_form": "Wrong comparison form",
     "comparison_word": "als and wie mixed up",

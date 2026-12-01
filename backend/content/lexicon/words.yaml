@@ -46,6 +46,9 @@ prepositions:
   - {lemma: neben, case: wechsel, vi: "bên cạnh", en: "next to"}
   - {lemma: zwischen, case: wechsel, vi: "giữa", en: "between"}
 
+  - {lemma: außer, case: dat, vi: "ngoài, trừ", en: "except, apart from"}
+  - {lemma: außerhalb, case: gen, vi: "bên ngoài", en: "outside of"}
+
 # Which prepositions can fill a {role: place} or {role: direction} frame slot.
 # place:     wo?    two-way prepositions with the dative, plus bei
 # direction: wohin? two-way prepositions with the accusative, plus zu and nach (both dative)
@@ -87,3 +90,79 @@ adverbs:
   - {lemma: dort, vi: "ở đó", en: "there"}
   - {lemma: morgens, vi: "vào buổi sáng", en: "in the morning"}
   - {lemma: abends, vi: "vào buổi tối", en: "in the evening"}
+  # Goethe A1/A2 gap fill (2026-12-01)
+  - {lemma: allein, vi: "một mình", en: "alone"}
+  - {lemma: also, vi: "vậy thì, nên", en: "so, therefore"}
+  - {lemma: bar, vi: "bằng tiền mặt", en: "in cash"}
+  - {lemma: bisschen, vi: "một chút", en: "a little (ein bisschen)"}
+  - {lemma: circa, vi: "khoảng", en: "about, approximately"}
+  - {lemma: da, vi: "ở đó, lúc đó", en: "there, then"}
+  - {lemma: daneben, vi: "ở bên cạnh", en: "next to it"}
+  - {lemma: draußen, vi: "ở ngoài", en: "outside"}
+  - {lemma: einmal, vi: "một lần", en: "once"}
+  - {lemma: gerade, vi: "vừa mới, đang", en: "just now, right now"}
+  - {lemma: geradeaus, vi: "đi thẳng", en: "straight ahead"}
+  - {lemma: gleich, vi: "ngay, lát nữa", en: "in a moment, right away"}
+  - {lemma: hinten, vi: "ở phía sau", en: "at the back"}
+  - {lemma: leider, vi: "tiếc là", en: "unfortunately"}
+  - {lemma: links, vi: "bên trái", en: "on the left"}
+  - {lemma: noch, vi: "còn, vẫn", en: "still, yet"}
+  - {lemma: nur, vi: "chỉ", en: "only"}
+  - {lemma: oben, vi: "ở trên", en: "above, upstairs"}
+  - {lemma: rechts, vi: "bên phải", en: "on the right"}
+  - {lemma: schon, vi: "đã", en: "already"}
+  - {lemma: sehr, vi: "rất", en: "very"}
+  - {lemma: sofort, vi: "ngay lập tức", en: "immediately"}
+  - {lemma: unten, vi: "ở dưới", en: "below, downstairs"}
+  - {lemma: vielleicht, vi: "có lẽ", en: "maybe"}
+  - {lemma: weiter, vi: "tiếp, xa hơn", en: "further, on"}
+  - {lemma: zurzeit, vi: "hiện nay", en: "at the moment"}
+  - {lemma: zurück, vi: "trở lại", en: "back"}
+  - {lemma: zusammen, vi: "cùng nhau", en: "together"}
+  - {lemma: anders, vi: "khác, theo cách khác", en: "differently"}
+  - {lemma: außerdem, vi: "ngoài ra", en: "besides, also"}
+  - {lemma: dabei, vi: "kèm theo, trong lúc đó", en: "with it, while doing so"}
+  - {lemma: damals, vi: "hồi đó", en: "back then"}
+  - {lemma: deshalb, vi: "vì thế", en: "that is why"}
+  - {lemma: drinnen, vi: "ở trong", en: "inside"}
+  - {lemma: drüben, vi: "ở bên kia", en: "over there"}
+  - {lemma: egal, vi: "sao cũng được", en: "doesn't matter"}
+  - {lemma: eigentlich, vi: "thật ra", en: "actually"}
+  - {lemma: einverstanden, vi: "đồng ý", en: "agreed"}
+  - {lemma: endlich, vi: "cuối cùng, rốt cuộc", en: "finally"}
+  - {lemma: erst, vi: "mới, trước hết", en: "only, first"}
+  - {lemma: fast, vi: "gần như", en: "almost"}
+  - {lemma: genug, vi: "đủ", en: "enough"}
+  - {lemma: hoffentlich, vi: "hy vọng là", en: "hopefully"}
+  - {lemma: manchmal, vi: "thỉnh thoảng", en: "sometimes"}
+  - {lemma: meistens, vi: "thường là", en: "mostly"}
+  - {lemma: mindestens, vi: "ít nhất", en: "at least"}
+  - {lemma: natürlich, vi: "tất nhiên", en: "of course"}
+  - {lemma: nebenan, vi: "ở bên cạnh", en: "next door"}
+  - {lemma: plötzlich, vi: "đột nhiên", en: "suddenly"}
+  - {lemma: nirgends, vi: "không ở đâu cả", en: "nowhere"}
+  - {lemma: online, vi: "trực tuyến", en: "online"}
+  - {lemma: schade, vi: "tiếc quá", en: "a pity"}
+  - {lemma: selbst, vi: "tự mình, chính", en: "oneself, even"}
+  - {lemma: sogar, vi: "thậm chí", en: "even"}
+  - {lemma: sonst, vi: "nếu không thì, ngoài ra", en: "otherwise, else"}
+  - {lemma: super, vi: "tuyệt", en: "great"}
+  - {lemma: total, vi: "hoàn toàn", en: "totally"}
+  - {lemma: unbedingt, vi: "nhất định", en: "absolutely, definitely"}
+  - {lemma: unterwegs, vi: "đang trên đường", en: "on the way"}
+  - {lemma: vorbei, vi: "qua rồi, đi ngang qua", en: "past, over"}
+  - {lemma: vorgestern, vi: "hôm kia", en: "the day before yesterday"}
+  - {lemma: vorher, vi: "trước đó", en: "before that"}
+  - {lemma: vorn, vi: "ở phía trước", en: "in front"}
+  - {lemma: vorwärts, vi: "về phía trước", en: "forwards"}
+  - {lemma: weg, vi: "đi rồi, xa", en: "away, gone"}
+  - {lemma: wenigstens, vi: "ít ra", en: "at least"}
+  - {lemma: wieder, vi: "lại", en: "again"}
+  - {lemma: wirklich, vi: "thật sự", en: "really"}
+  - {lemma: zuerst, vi: "trước hết", en: "first"}
+  - {lemma: zuletzt, vi: "cuối cùng", en: "last, finally"}
+  - {lemma: überall, vi: "khắp nơi", en: "everywhere"}
+  - {lemma: übermorgen, vi: "ngày kia", en: "the day after tomorrow"}
+  - {lemma: ziemlich, vi: "khá", en: "quite"}
+  - {lemma: so, vi: "như vậy", en: "so"}
+  - {lemma: ganz, vi: "rất, hoàn toàn", en: "quite, entirely"}

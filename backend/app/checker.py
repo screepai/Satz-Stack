@@ -7,11 +7,17 @@ from .i18n import resolve, tr
 from .lexicon import Lexicon, LexiconError, Noun, load_lexicon
 
 
+class SentenceTokens(list):
+    """Punctuation metadata without introducing a question-mark tile."""
+    question = False
+
+
 def sentence_tokens(sentence: str) -> list[str]:
     """Split bank sentences, preserving authored lexicon phrases as single tiles."""
-    words = sentence.strip().removesuffix(".").replace(",", " , ").split()
+    words = sentence.strip().rstrip(".?").replace(",", " , ").split()
     phrases = sorted(load_lexicon().phrases, key=lambda p: len(p.split()), reverse=True)
-    tokens = []
+    tokens = SentenceTokens()
+    tokens.question = sentence.strip().endswith("?")
     i = 0
     while i < len(words):
         for phrase in phrases:
@@ -26,11 +32,15 @@ def sentence_tokens(sentence: str) -> list[str]:
     return tokens
 
 
-def sentence_text(chunks: list[str]) -> str:
+def sentence_text(chunks: list[str], goal: dict | None = None) -> str:
     """Render tiles as a sentence: first word capitalised; nouns and the polite Sie/Ihnen keep their capital
     as typed; every other word is lower-case (Hause stays capital in zu/nach Hause)."""
     lex = load_lexicon()
-    words = " ".join(chunks).replace(",", " , ").strip().removesuffix(".").split()
+    source = " ".join(chunks).strip()
+    words = source.rstrip(".?").replace(",", " , ").split()
+    question = bool((goal or {}).get("question")) or source.endswith("?") or bool(
+        words and (words[0].casefold() in QUESTION_WORDS or
+                   words[0].casefold().startswith("welch")))
     capitalised = {w.casefold(): w for entry in lex.phrases.values() for w in entry["form"].split()
                    if w[:1].isupper()}
     words = [word if word in ("Sie", "Ihnen") or word in lex.noun_forms
@@ -38,7 +48,7 @@ def sentence_text(chunks: list[str]) -> str:
     text = " ".join(words).replace(" ,", ",")
     if not text:
         return ""
-    return text[:1].upper() + text[1:] + "."
+    return text[:1].upper() + text[1:] + ("?" if question else ".")
 
 
 CASES = {
@@ -56,7 +66,7 @@ GENDERS = {
 PRIORITY = {group: i for i, group in enumerate((
     "empty", "missing_comma", "clause_needs_verb", "split_particle_in_sub", "sub_verb_position",
     "zu_infinitive", "missing_element", "verb_position", "wrong_auxiliary", "participle_position",
-    "participle_form", "extra_word", "wrong_preposition", "wrong_conjunction", "comparison_word", "wrong_case",
+    "participle_form", "extra_word", "wrong_preposition", "question_word", "wrong_conjunction", "comparison_word", "wrong_case",
     "pronoun_case", "relative_pronoun", "pronoun_order", "wrong_article", "adjective_ending", "genitive_ending", "comparative_form",
     "wrong_conjugation", "wrong_meaning",
 ), 1)}
@@ -102,7 +112,24 @@ REFLEXIVES = {"akk": ("mich", "dich", "sich", "uns", "euch", "sich"),
               "dat": ("mir", "dir", "sich", "uns", "euch", "sich")}
 PAST = {"sein": ("war", "warst", "war", "waren", "wart", "waren"),
         "haben": ("hatte", "hattest", "hatte", "hatten", "hattet", "hatten")}
+JOINERS = {"und", "aber", "oder", "denn", "sondern"}
+QUESTION_WORDS = {"wer", "wen", "wem", "was", "wo", "wohin", "woher", "wann", "warum", "wie", "wie viel"}
+INTENSIFIERS = {"sehr", "ziemlich", "zu", "so", "ganz", "wirklich"}
+for _gender, _endings in {"m": ("er", "en", "em", "es"), "f": ("e", "e", "er", "er"),
+                         "n": ("es", "es", "em", "es"), "pl": ("e", "e", "en", "er")}.items():
+    for _case, _ending in zip(CASES, _endings):
+        DETERMINERS.setdefault("welch" + _ending, []).append(("question", "welch", _gender, _case))
 MESSAGES = {
+    "question_word": ("Động từ '{verb}' hỏi về {role_vi}: dùng '{expected}', không phải '{got}'.",
+                      "The verb '{verb}' asks about {role_en}: use '{expected}', not '{got}'."),
+    "question_position": ("Câu hỏi có/không bắt đầu bằng động từ; câu hỏi W đặt động từ ngay sau cụm từ hỏi.",
+                          "A yes/no question starts with the verb; a W-question puts the verb immediately after the question phrase."),
+    "joining_position": ("Từ nối '{join}' đứng ngoài mệnh đề: động từ chia vẫn ở vị trí thứ hai.",
+                         "The joining word '{join}' stands outside the clause: the finite verb stays second."),
+    "joining_comma": ("Cần dấu phẩy trước aber, denn, sondern và sau Ja/Nein; danh sách có dấu phẩy giữa các mục đầu.",
+                      "Use a comma before aber, denn, sondern and after Ja/Nein; separate the first list items with a comma."),
+    "joining_conjunction": ("Xem từ nối '{got}': ở đây dùng '{expected}'. Sondern cần nicht/kein ở phần trước.",
+                            "Check the joining word '{got}': here use '{expected}'. Sondern requires nicht/kein in the preceding part."),
     "zu_infinitive": ("Xem có cần zu không và vị trí của zu: ngay trước động từ nguyên mẫu hoặc sau tiền tố tách. Dùng '{expected}'.",
                       "Check whether zu is needed and where it belongs: before the infinitive or after a separable prefix. Use '{expected}'."),
     "wrong_conjunction_purpose": ("Cùng chủ ngữ dùng um … zu; khác chủ ngữ dùng damit. Ở đây cần '{expected}'.",
@@ -179,6 +206,10 @@ MESSAGES = {
 
 
 RULE_MESSAGES = {
+    "question_word": ("Xem từ hỏi '{got}': nơi chốn, hướng đi hay nguồn gốc?",
+                      "Check '{got}': a place, a destination or an origin?"),
+    "joining_conjunction": ("Xem từ nối '{got}': nguyên nhân, tương phản hay sửa lại ý đã phủ định?",
+                            "Check '{got}': a reason, a contrast or a correction after negation?"),
     "zu_infinitive": ("Xem có cần zu không: động từ khuyết thiếu không dùng zu; nếu cần, zu đứng trước động từ nguyên mẫu hoặc sau tiền tố tách.",
                       "Check whether zu is needed: modals take no zu; otherwise put it before the infinitive or after a separable prefix."),
     "wrong_conjunction_purpose": ("Xem chủ ngữ của hai mệnh đề: cùng hay khác người thực hiện?",
@@ -319,7 +350,7 @@ def tutor_evidence(tokens: list[str], goal: dict, checked: CheckResult, *,
                    lang: str = "vi", reveal: bool = False) -> dict:
     """Checker evidence plus private guard data, removed at the provider boundary."""
     verb = load_lexicon().verbs.get(goal.get("verb"), {})
-    return {"sentence": sentence_text(tokens) if tokens else "", "goal": goal,
+    return {"sentence": sentence_text(tokens, goal) if tokens else "", "goal": goal,
             "_tutor_guard": None if reveal or checked.ok else {
                 "goal": goal, "phrases": _corrected_phrases(tokens, checked, verb)},
             "passed": checked.ok, "error_group": checked.error_group,
@@ -360,7 +391,7 @@ def _corrected_phrases(tokens: list[str], checked: CheckResult, verb: dict) -> l
             phrases.append(expected)
         elif issue.group == "comparison_word" and issue.tile is not None and issue.tile > 0:
             phrases.append(f"{tokens[issue.tile - 1]} {expected}")
-        elif issue.group in ("wrong_conjunction", "relative_pronoun") and issue.tile is not None:
+        elif issue.group in ("wrong_conjunction", "relative_pronoun", "question_word") and issue.tile is not None:
             end = next((i for i in range(issue.tile + 1, len(tokens)) if tokens[i] == ","), len(tokens))
             phrases.append(" ".join([expected, *tokens[issue.tile + 1:end]]))
         elif issue.group in ("adjective_ending", "comparative_form") and issue.tile is not None:
@@ -412,6 +443,8 @@ class _Node:
     marker: str | None = None
     comparison: _Node | None = None
     gen: _Node | None = None
+    joined: tuple[_Node, ...] = ()
+    join_issues: tuple[Issue, ...] = ()
 
 
 @dataclass
@@ -422,9 +455,18 @@ class _Choice:
     det_kind: str | None = None
     adjectives: tuple[str, ...] = ()
     gen: _Choice | None = None
+    joined: tuple[_Choice, ...] = ()
 
 
 def _pronouns(surface):
+    if surface.casefold().startswith("welch") and surface.casefold() in DETERMINERS:
+        return tuple(_Reading("welcher", gender if gender != "pl" else None,
+                              "pl" if gender == "pl" else "sg", 5 if gender == "pl" else 2,
+                              forms=tuple(_det_form("welch", "question", gender, case) for case in ("nom", "akk", "dat")))
+                     for gender in DEFINITE)
+    if surface.casefold() in ("wer", "wen", "wem", "was"):
+        return (_Reading("was" if surface.casefold() == "was" else "wer", None, "sg", 2,
+                         forms=("was",) * 3 if surface.casefold() == "was" else ("wer", "wen", "wem")),)
     if surface.casefold() in ("das", "dies"):
         return tuple(_Reading(surface.casefold(), "n", number, person,
                               forms=(surface.casefold(),) * 3)
@@ -442,11 +484,39 @@ def _readings(surface, lex):
                  for n, num in lex.noun_forms.get(surface, ())) + _pronouns(surface)
 
 
+def _list_issues(tokens, separators, count, kind):
+    issues = []
+    words = [tokens[i].casefold() for i in separators]
+    if count == 3 and len(separators) == 1:
+        issues.append(_issue("missing_comma", separators[0], ",", "joining_comma"))
+    if count > (2 if kind == "pp" else 3) or words[-1] not in JOINERS or any(w != "," for w in words[:-1]):
+        issues.append(_issue("extra_word", separators[0], got=tokens[separators[0]]))
+    for i in separators:
+        word = tokens[i].casefold()
+        if word == "denn":
+            issues.append(_issue("extra_word", i, got=tokens[i]))
+        elif word == "sondern" and not any(t.casefold() == "nicht" or t.casefold().startswith("kein") for t in tokens[:i]):
+            issues.append(_issue("wrong_conjunction", i, "aber", "joining_conjunction", got=word))
+        if word in ("aber", "sondern") and (i == 0 or tokens[i - 1] != ","):
+            issues.append(_issue("missing_comma", i, ",", "joining_comma"))
+    return issues
+
+
 def _adjective_head(tokens, index, removed, lex, *, after_determiner=False):
     """Look ahead within one contiguous noun phrase, never across a verb tile."""
     while index < len(tokens) and index not in removed:
         if tokens[index] in lex.noun_forms:
             return index
+        word = tokens[index].casefold()
+        if (word in INTENSIFIERS and index + 1 < len(tokens)
+                and tokens[index + 1].casefold() in lex.adjective_forms):
+            index += 1
+            continue
+        if (word in ("und", "oder", "aber", "sondern", ",") and index > 0
+                and tokens[index - 1].casefold() in lex.adjective_forms
+                and index + 1 < len(tokens) and tokens[index + 1].casefold() in lex.adjective_forms):
+            index += 1
+            continue
         if tokens[index].casefold() not in lex.adjective_forms:
             break
         if not after_determiner and all(a.adverb_only for a, _ in lex.adjective_forms[tokens[index].casefold()]):
@@ -464,6 +534,31 @@ def _parse(tokens, removed, lex, relative=None):
             i += 1
             continue
         start, word = i, tokens[i].casefold()
+        if word in QUESTION_WORDS - {"wer", "wen", "wem", "was"}:
+            if word == "wie" and i + 1 < len(tokens) and tokens[i + 1].casefold() == "viel":
+                head = _adjective_head(tokens, i + 1, removed, lex)
+                if head is not None:
+                    nodes.append(_Node(i, head + 1, "np", _readings(tokens[head], lex),
+                                       head_tile=head, adjective_tiles=(i + 1,)))
+                    i = head + 1
+                    continue
+                nodes.append(_Node(i, i + 2, "adverb", lemma="wie viel"))
+                i += 2
+                continue
+            if word == "wie" and i + 1 < len(tokens) and tokens[i + 1].casefold() in lex.adjective_forms:
+                nodes.append(_Node(i, i + 2, "adjective", adjective_tiles=(i + 1,), marker="wie"))
+                i += 2
+                continue
+            # wie after an adjective is the existing comparison connector.
+            if word != "wie" or not any(n.kind == "adjective" for n in nodes):
+                nodes.append(_Node(i, i + 1, "adverb", lemma=word))
+                i += 1
+                continue
+        if (word in INTENSIFIERS and i + 1 < len(tokens) and i + 1 not in removed
+                and (tokens[i + 1].casefold() in lex.adjective_forms or tokens[i + 1].casefold() in lex.adverbs)
+                and (word != "so" or tokens[i + 1].casefold() not in lex.adjective_forms)):
+            i += 1
+            word = tokens[i].casefold()
         if relative and i == 0:
             tile, reading = relative
             nodes.append(_Node(0, tile + 1, "pp" if tile else "np", (reading,),
@@ -480,12 +575,12 @@ def _parse(tokens, removed, lex, relative=None):
         if (adjective_index < len(tokens) and adjective_index not in removed
                 and tokens[adjective_index].casefold() in lex.adjective_forms
                 and _adjective_head(tokens, adjective_index, removed, lex) is None):
-            nodes.append(_Node(i, adjective_index + 1, "adjective",
+            nodes.append(_Node(start, adjective_index + 1, "adjective",
                                adjective_tiles=(adjective_index,), marker=marker))
             i = adjective_index + 1
             continue
         if word in lex.adverbs and _adjective_head(tokens, i, removed, lex) is None:
-            nodes.append(_Node(i, i + 1, "adverb", lemma=word))
+            nodes.append(_Node(start, i + 1, "adverb", lemma=word))
             i += 1
             continue
         comparison = word in ("als", "wie")
@@ -498,7 +593,7 @@ def _parse(tokens, removed, lex, relative=None):
             prep, det, contraction, det_tile = row["prep"], row["article"], word, i
             i += 1
         elif word in lex.prepositions:
-            prep = word
+            prep = lex.prepositions[word]["lemma"]
             i += 1
         # An article that cannot attach (after a contraction, or before a second article) is one tile too
         # many: strand it alone so the phrase around it still parses. Pronoun readings ("ihr") stay.
@@ -518,7 +613,9 @@ def _parse(tokens, removed, lex, relative=None):
         head = _adjective_head(tokens, i, removed, lex, after_determiner=det is not None)
         if head is not None:
             i = head
-        adjective_tiles = tuple(range(adjective_start, i))
+        adjective_tiles = tuple(j for j in range(adjective_start, i)
+                                if tokens[j].casefold() in lex.adjective_forms
+                                and tokens[j].casefold() not in INTENSIFIERS)
         if i < len(tokens) and i not in removed:
             readings = _readings(tokens[i], lex)
             if readings:
@@ -536,6 +633,39 @@ def _parse(tokens, removed, lex, relative=None):
         end = max(start + 1, i)
         nodes.append(_Node(start, end, "stranded", lemma=tokens[start]))
         i = end
+    # Coordination occupies one slot; each child keeps its own case and adjective checks.
+    index = 0
+    while index < len(nodes):
+        first = nodes[index]
+        children, separators = [first], []
+        end = index
+        while end + 2 < len(nodes):
+            separator, child = nodes[end + 1:end + 3]
+            comma = separator.lemma == "," and child.lemma.casefold() in JOINERS
+            if comma and end + 3 < len(nodes):
+                separator, child = child, nodes[end + 3]
+            word = separator.lemma.casefold()
+            if (separator.kind != "stranded" or word not in JOINERS | {","}
+                    or child.kind != first.kind or first.kind not in ("np", "pp", "adjective")
+                    or nodes[end].end != separator.start - int(comma) or separator.end != child.start):
+                break
+            separators.append(separator.start)
+            children.append(child)
+            end += 2 + int(comma)
+        if separators and any(tokens[j].casefold() in JOINERS for j in separators):
+            errors = _list_issues(tokens, separators, len(children), first.kind)
+            for j in separators:
+                if tokens[j].casefold() in ("und", "oder") and j > 0 and tokens[j - 1] == ",":
+                    errors.append(_issue("extra_word", j - 1, got=","))
+            if index and nodes[index - 1].kind == first.kind and nodes[index - 1].end == first.start and len(children) == 2:
+                previous = nodes[index - 1]
+                children.insert(0, previous)
+                errors.append(_issue("missing_comma", first.start, ",", "joining_comma"))
+                index -= 1
+                first = previous
+            nodes[index:end + 1] = [replace(first, end=children[-1].end,
+                                           joined=tuple(children), join_issues=tuple(errors))]
+        index += 1
     # A comparison plus its adjective is one constituent, including before the finite verb.
     for index in range(len(nodes) - 1, 0, -1):
         previous, node = nodes[index - 1:index + 1]
@@ -556,6 +686,9 @@ def _det_form(stem, kind, gender, case):
     index = tuple(CASES).index(case)
     if kind == "def":
         return DEFINITE[gender][index]
+    if kind == "question":
+        return next(form for form, readings in DETERMINERS.items()
+                    if (kind, stem, gender, case) in readings)
     ending = EIN_ENDINGS[gender][index]
     return ("eur" if stem == "euer" and ending else stem) + ending
 
@@ -585,9 +718,10 @@ def _genitive_parses(nodes, tokens):
 
 def _attributive_issues(node, noun, number, kind, case, tokens, lex):
     gender = "pl" if number == "pl" else noun.gender
-    declension = "weak" if kind == "def" else "mixed" if kind else "strong"
+    declension = "weak" if kind in ("def", "question") else "mixed" if kind else "strong"
     ending = ADJECTIVE_ENDINGS[declension][gender][tuple(CASES).index(case)]
-    issues = []
+    separators = [i for i in range(node.start, node.head_tile) if tokens[i].casefold() in JOINERS | {","}]
+    issues = _list_issues(tokens, separators, len(node.adjective_tiles), "adjective") if separators else []
     for tile in node.adjective_tiles:
         got = tokens[tile].casefold()
         alternatives = []
@@ -617,6 +751,13 @@ def _attributive_issues(node, noun, number, kind, case, tokens, lex):
 
 
 def _predicate_choice(node, subject, tokens, lex, *, adverb=False):
+    if node.joined:
+        children = tuple(_predicate_choice(child, subject, tokens, lex, adverb=adverb) for child in node.joined)
+        if any(child is None for child in children):
+            return None
+        return _Choice(replace(children[0].phrase, end=node.end),
+                       list(node.join_issues) + [i for c in children for i in c.issues],
+                       adjectives=tuple(a for c in children for a in c.adjectives), joined=children)
     tile = node.adjective_tiles[0]
     got = tokens[tile].casefold()
     comparison = node.comparison
@@ -629,7 +770,7 @@ def _predicate_choice(node, subject, tokens, lex, *, adverb=False):
     error_got = " ".join(tokens[node.start:tile + 1]) if error_tile != tile else tokens[tile]
     alternatives = []
     for adjective, reading_degree in lex.adjective_forms[got]:
-        if adjective.adverb_only != adverb or reading_degree != degree:
+        if (adjective.adverb_only and not adverb) or reading_degree != degree:
             continue
         expected = adjective.form(degree, "en" if degree == "superlative" else "")
         issues = []
@@ -644,7 +785,7 @@ def _predicate_choice(node, subject, tokens, lex, *, adverb=False):
     if not alternatives:
         # The context determines the degree: bare predicates are positive, am marks a superlative.
         for adjective, reading_degree in lex.adjective_forms[got]:
-            if adjective.adverb_only == adverb:
+            if adverb or not adjective.adverb_only:
                 expected = adjective.form(degree, "en" if degree == "superlative" else "")
                 if not node.marker and not comparison and reading_degree == "superlative":
                     expected = "am " + adjective.form("superlative", "en")
@@ -666,6 +807,16 @@ def _predicate_choice(node, subject, tokens, lex, *, adverb=False):
 
 
 def _np_choices(node, case, role, verb, tokens, lex, context=None):
+    if node.joined:
+        groups = [_np_choices(child, case, role, verb, tokens, lex, context) for child in node.joined]
+        if any(not group for group in groups):
+            return []
+        children = tuple(min(group, key=lambda c: _score(c.issues)) for group in groups)
+        person = 3 if any(c.person == 0 for c in children) else 4 if any(c.person == 1 for c in children) else 5
+        return [_Choice(Phrase(node.start, node.end, role, " + ".join(c.phrase.lemma for c in children),
+                               case, number="pl", prep=node.prep),
+                        list(node.join_issues) + [i for c in children for i in c.issues], person,
+                        adjectives=tuple(a for c in children for a in c.adjectives), joined=children)]
     context = dict(context or {})
     template = context.pop("template", "subject_case" if role == "subject" else "object_case")
     choices = []
@@ -731,18 +882,31 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
 
 
 def _pp_compatible(node, slot, lex):
+    if node.joined:
+        return all(_pp_compatible(child, slot, lex) for child in node.joined)
     if node.fixed_role:
         return slot.get("role") == node.fixed_role
     if "prep" in slot:
         return node.prep == slot["prep"]
     role = lex.roles[slot["role"]]
-    return lex.prepositions[node.prep]["case"] == "wechsel" or node.prep in role["also"]
+    return lex.prepositions[node.prep.casefold()]["case"] == "wechsel" or node.prep in role["also"]
 
 
 def _pp_choice(node, slot, verb, tokens, lex):
+    if node.joined:
+        children = tuple(_pp_choice(child, slot, verb, tokens, lex) for child in node.joined)
+        roles = [{role for role in lex.roles if _pp_compatible(child, {"role": role}, lex)
+                  and (child.prep is None or lex.prepositions[child.prep.casefold()]["case"] != "wechsel"
+                       or choice.phrase.case == lex.roles[role]["wechsel"])}
+                 for child, choice in zip(node.joined, children)]
+        roles = [r or {"prep:" + (child.prep or child.fixed_role or "")} for r, child in zip(roles, node.joined)]
+        errors = list(node.join_issues) + [i for c in children for i in c.issues]
+        if not slot and not set.intersection(*roles):
+            errors.append(_issue("extra_word", node.joined[1].start, got=tokens[node.joined[1].start]))
+        return _Choice(replace(children[0].phrase, end=node.end), errors, joined=children)
     if node.fixed_role:
         return _Choice(Phrase(node.start, node.end, "pp", node.lemma, "dat", number="sg"), [])
-    prep_case = lex.prepositions[node.prep]["case"]
+    prep_case = lex.prepositions[node.prep.casefold()]["case"]
     fixed = slot is not None and "prep" in slot
     case = (slot["case"] if fixed else
             lex.roles[slot["role"]]["wechsel"] if slot and prep_case == "wechsel" else
@@ -854,6 +1018,8 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal):
 
 
 def _hint(spec, case, lex):
+    if isinstance(spec, list):
+        return " und ".join(_hint(item, case, lex) for item in spec)
     if isinstance(spec, dict) and "pronoun" in spec:
         return spec["pronoun"]
     if isinstance(spec, str):
@@ -863,12 +1029,16 @@ def _hint(spec, case, lex):
     noun = lex.nouns[spec["noun"]]
     kind = spec.get("det", "def")
     stem = {"indef": "ein", "neg": "kein", "poss": "mein"}.get(kind, "der")
-    article = _det_form(stem, "def" if stem == "der" else kind, noun.gender, case)
+    article = _det_form(stem, "def" if stem == "der" else kind, "pl" if noun.plural_only else noun.gender, case)
     hint = f"{article} {noun.form(case)}"
     return hint + " " + _hint(spec["gen"], "gen", lex) if "gen" in spec else hint
 
 
 def _matches(choice, spec):
+    if isinstance(spec, list):
+        return len(choice.joined) == len(spec) and all(_matches(c, s) for c, s in zip(choice.joined, spec))
+    if choice.joined:
+        return any(_matches(c, spec) for c in choice.joined)
     if isinstance(spec, dict) and "pronoun" in spec:
         return _matches(choice, spec["pronoun"])
     if isinstance(spec, str):
@@ -929,7 +1099,7 @@ def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense):
             pps.remove(same_role)
         else:
             prep = spec.get("prep")
-            case = lex.prepositions[prep]["case"] if prep else "dat"
+            case = lex.prepositions[prep.casefold()]["case"] if prep else "dat"
             if case == "wechsel":
                 fixed = next((pp for pp in frame.get("pps", []) if pp.get("prep") == prep), None)
                 role = next((pp["role"] for pp in frame.get("pps", []) if "role" in pp), "place")
@@ -953,7 +1123,7 @@ def _goal_frames(verb, goal):
     return fixed or frames
 
 
-def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None):
+def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None, question=None):
     participles = {}
     for lemma, verb in lex.verbs.items():
         if verb["participle"]:
@@ -1030,8 +1200,14 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                             before_finite += 1
                         if subordinate and finite_index != len(tokens) - 1:
                             common.append(_issue("sub_verb_position", finite_index, got=surface))
-                        elif not subordinate and (finite_index != 0 if fronted else before_finite != 1):
-                            common.append(_issue("verb_position", finite_index, None, "v2", got=surface))
+                        elif not subordinate:
+                            wrong_position = (finite_index != 0 if fronted or question == "yesno" else before_finite != 1)
+                            if question == "w":
+                                wrong_position |= not any(n.start == 0 and n.end == finite_index and
+                                    (tokens[0].casefold() in QUESTION_WORDS or tokens[0].casefold().startswith("welch")) for n in nodes)
+                            if wrong_position:
+                                common.append(_issue("verb_position", finite_index, None,
+                                                     "question_position" if question else "v2", got=surface))
                         if subordinate and particle:
                             common.append(_issue("split_particle_in_sub", finite_index,
                                                  particle + surface.casefold()))
@@ -1092,11 +1268,22 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                         5 if predicate.number == "pl" else 2]
                                     position.append(_issue("wrong_conjugation", finite_index, expected,
                                                            subj=tokens[subject.phrase.start], got=surface))
-                                if subordinate and not relative and subject_index >= 0 and subject.phrase.start != 0:
+                                if subordinate and not relative and not question and subject_index >= 0 and subject.phrase.start != 0:
                                     position.append(_issue("verb_position", subject.phrase.start,
                                                            "subject", "goal"))
                                 errors = common + position + subject.issues + agreement + errors
-                                phrases = [p for c in choices for p in ([c.phrase, c.gen.phrase] if c.gen else [c.phrase])]
+                                for n in nodes:
+                                    if n.lemma in ("wo", "wohin", "woher"):
+                                        roles = {p.get("role") for f in main["frames"] for p in f.get("pps", [])}
+                                        roles |= {"origin"} if any(p.get("prep") in ("aus", "von") for f in main["frames"] for p in f.get("pps", [])) else set()
+                                        wanted = {"wo": "place", "wohin": "direction", "woher": "origin"}[n.lemma]
+                                        if wanted not in roles:
+                                            role = next((r for r in ("place", "direction", "origin") if r in roles), "place")
+                                            expected = {"place": "wo", "direction": "wohin", "origin": "woher"}[role]
+                                            errors += [_issue("question_word", n.start, expected, verb=main_lemma, got=tokens[n.start],
+                                                role_vi={"place": "nơi chốn", "direction": "hướng đi", "origin": "nguồn gốc"}[role],
+                                                role_en={"place": "a place", "direction": "a destination", "origin": "an origin"}[role])]
+                                phrases = [p for c in choices for p in _choice_phrases(c)]
                                 phrases.append(Phrase(finite_index, finite_index + 1, "verb", finite_lemma))
                                 if infinitive_index is not None:
                                     phrases.append(Phrase(infinitive_index, infinitive_index + 1,
@@ -1261,9 +1448,144 @@ def _infinitive_clause(tokens, lex, goal, commas):
     return min(candidates, key=lambda c: _score(c.issues)) if candidates else None
 
 
-def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
+def _joining_clause(tokens, lex, goal, question=None, cache=None):
+    joins = [i for i, t in enumerate(tokens) if t.casefold() in JOINERS]
+    required = (goal or {}).get("joining")
+    if not joins:
+        return None
+    cache = {} if cache is None else cache
+
+    def check_part(words, part_goal):
+        # Several boundaries share the same clause; cache only for this row's analysis.
+        key = (tuple(words), repr(part_goal))
+        if key not in cache:
+            cache[key] = check_sentence(words, part_goal, _join_cache=cache)
+        return cache[key]
+
+    candidates = []
+    # The phrase parser owns joins within one slot.
+    if not any(t.casefold() in lex.conjunctions for t in tokens):
+        candidates.append(_check_clause(tokens, lex, goal, question=question))
+    for index in joins:
+        word = tokens[index].casefold()
+        left_indices = list(range(index - int(index > 0 and tokens[index - 1] == ",")))
+        right_indices = list(range(index + 1, len(tokens)))
+        if not left_indices or not right_indices:
+            continue
+        left_tokens = [tokens[i] for i in left_indices]
+        right_tokens = [tokens[i] for i in right_indices]
+        if not any(t.casefold() in lex.verb_forms for t in left_tokens):
+            continue
+        left_goal = {k: v for k, v in (goal or {}).items() if k != "joining"}
+        confused = word == "denn" and left_goal.get("subordinate", {}).get("conjunction") == "weil"
+        if confused:
+            left_goal.pop("subordinate")
+        left = check_part(left_tokens, left_goal)
+        main_start, main_end = 0, len(left_tokens)
+        sub_start = next((i for i, t in enumerate(left_tokens) if t.casefold() in lex.conjunctions), None)
+        if sub_start == 0:
+            main_start = next((i + 1 for i, t in enumerate(left_tokens) if t == ","), 0)
+        elif sub_start is not None:
+            main_end = sub_start
+        finite = next((p for p in left.phrases if p.role == "verb" and main_start <= p.start < main_end), None)
+        subjects = [p for p in left.phrases if p.role == "subject" and main_start <= p.start < main_end]
+        if finite is None or not subjects:
+            continue
+        shared_form = not any(t.casefold() in lex.verb_forms for t in right_tokens[:-1]) and any(
+            p.role in ("participle", "infinitive") and main_start <= p.start < main_end for p in left.phrases) and (
+            right_tokens[-1].casefold() in lex.verbs or any(
+                right_tokens[-1].casefold() == v["participle"] for v in lex.verbs.values()))
+        has_finite = any(t.casefold() in lex.verb_forms or t.casefold() in {f for fs in PAST.values() for f in fs} for t in right_tokens)
+        if not has_finite and not shared_form:
+            continue
+        subject_indices = list(range(min(p.start for p in subjects), max(p.end for p in subjects)))
+        right_goal = {k: v for k, v in (required or {}).items() if k != "conjunction"}
+        variants = [(right_tokens, right_indices)]
+        if shared_form:
+            prefix = subject_indices + [finite.start]
+            variants = [([tokens[i] for i in prefix] + right_tokens, prefix + right_indices)]
+        elif word in ("und", "oder", "aber"):
+            # Elision is licensed only when no overt subject is present in the second clause.
+            sub_start = next((i for i, t in enumerate(right_tokens) if t.casefold() in lex.conjunctions), len(right_tokens))
+            main_words = right_tokens[:sub_start]
+            parsed = _parse(main_words, {i for i, t in enumerate(main_words) if t.casefold() in lex.verb_forms}, lex)
+            overt = any(n.kind == "np" and any(r.forms and main_words[n.head_tile].casefold() == r.forms[0].casefold()
+                                               for r in n.readings) for n in parsed)
+            if not overt:
+                variants.append(([tokens[i] for i in subject_indices] + right_tokens, subject_indices + right_indices))
+        left = _remap(left, left_indices)
+        for right_words, mapping in variants:
+            right = _remap(check_part(right_words, right_goal or None), mapping)
+            issues = left.issues + right.issues
+            if word == "denn" and right.phrases and any(
+                    p.role == "verb" and p.end == len(tokens) for p in right.phrases) and any(
+                    i.group == "verb_position" for i in right.issues):
+                issues = left.issues + [i for i in right.issues if i.group != "verb_position"]
+                issues += [_issue("wrong_conjunction", index, "weil", "joining_conjunction", got=word)]
+            issues = [replace(i, _template="joining_position", _values={"join": word})
+                      if i.group == "verb_position" else i for i in issues]
+            if word in ("aber", "denn", "sondern") and tokens[index - 1] != ",":
+                issues += [_issue("missing_comma", index, ",", "joining_comma")]
+            if shared_form and word in ("und", "oder") and tokens[index - 1] == ",":
+                issues += [_issue("extra_word", index - 1, got=",")]
+            if word == "sondern" and not any(t.casefold() == "nicht" or t.casefold().startswith("kein") for t in left_tokens):
+                issues += [_issue("wrong_conjunction", index, "aber", "joining_conjunction", got=word)]
+            if required and required.get("conjunction", word) != word:
+                issues += [_issue("wrong_conjunction", index, required["conjunction"], "joining_conjunction", got=word)]
+            if confused:
+                issues += [_issue("wrong_conjunction", index, "weil", "joining_conjunction", got=word)]
+            candidates.append(_result(issues, left.phrases + right.phrases + [Phrase(index, index + 1, "conjunction", word)]))
+    if not candidates:
+        return _result([_issue("extra_word", joins[0], got=tokens[joins[0]])], [])
+    result = min(candidates, key=lambda c: _score(c.issues))
+    sub_count = sum(p.role == "conjunction" and p.lemma in set(lex.conjunctions) | QUESTION_WORDS
+                    for p in result.phrases)
+    finite_count = len({p.start for p in result.phrases if p.role == "verb"})
+    forms_count = len({p.start for p in result.phrases if p.role in ("participle", "infinitive")})
+    if sub_count > 1 or finite_count - sub_count > 2 or finite_count == 1 and forms_count > 2:
+        result = _result(result.issues + [_issue("extra_word", joins[-1], got=tokens[joins[-1]])], result.phrases)
+    if required and required.get("conjunction", tokens[joins[0]].casefold()) != tokens[joins[0]].casefold() and not any(i.group == "wrong_conjunction" for i in result.issues):
+        result = _result(result.issues + [_issue("wrong_conjunction", joins[0], required["conjunction"], "joining_conjunction", got=tokens[joins[0]])], result.phrases)
+    return result
+
+
+def _questions(tokens, lex, goal, marked):
+    first = tokens[0].casefold()
+    w = first in QUESTION_WORDS or first.startswith("welch")
+    # Indirect W-questions share the verb-final analysis, including case checks.
+    starts = [i for i in range(1, len(tokens)) if tokens[i].casefold() in QUESTION_WORDS - {"wie"}
+              or tokens[i].casefold().startswith("welch")
+              or tokens[i].casefold() == "wie" and (tokens[i - 1] == "," or
+                  tokens[i - 1].casefold() not in lex.adjective_forms and any(
+                      verb in ("wissen", "fragen", "sagen", "verstehen")
+                      for t in tokens[:i] for verb in lex.verb_forms.get(t.casefold(), ())))]
+    if not w and not any(t.casefold() in lex.conjunctions for t in tokens):
+        for index in starts:
+            split = index - int(tokens[index - 1] == ",")
+            main = _check_clause(tokens[:split], lex, goal)
+            if main.main_verb is None:
+                continue
+            sub = _check_clause(tokens[index:], lex, (goal or {}).get("subordinate"), subordinate=True, question="w")
+            sub = _remap(sub, list(range(index, len(tokens))))
+            issues = main.issues + sub.issues
+            if main.main_verb not in ("wissen", "fragen", "sagen", "verstehen"):
+                issues += [_issue("clause_needs_verb", index, verb=main.main_verb, conjunction=tokens[index])]
+            if split == index:
+                issues += [_issue("missing_comma", index, ",")]
+            required = (goal or {}).get("subordinate", {}).get("conjunction")
+            if required and required != tokens[index].casefold():
+                issues += [_issue("wrong_conjunction", index, required, "wrong_conjunction_question", got=tokens[index])]
+            return _result(issues, main.phrases + sub.phrases + [Phrase(index, index + 1, "conjunction", tokens[index].casefold())])
+    question = (goal or {}).get("question") or ("w" if w else "yesno" if marked else None)
+    if question:
+        return _check_clause(tokens, lex, goal, question=question)
+    return None
+
+
+def check_sentence(tokens: list[str], goal: dict | None = None, *, _join_cache=None) -> CheckResult:
     """Choose the least-corrected grammatical reading, then check the requested meaning."""
     lex = load_lexicon()
+    marked = getattr(tokens, "question", False)
     tokens = list(tokens)
     if tokens and tokens[-1] == ".":
         tokens.pop()
@@ -1271,7 +1593,7 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
         issue = _issue("empty")
         return CheckResult(False, issue.group, None, None, [issue], [])
     known = (set(DETERMINERS) | {f.casefold() for row in PRONOUNS for f in row[4]}
-             | {"sich", ",", "als", "wie", "so", "das", "dies", "denen"}
+             | {"sich", ",", "als", "wie", "so", "das", "dies", "denen", "ja", "nein"} | JOINERS | QUESTION_WORDS
              | {f for forms in PAST.values() for f in forms} | set(lex.adjective_forms)
              | set(lex.conjunctions) | set(lex.verb_forms) | set(lex.prepositions) | set(lex.contractions)
              | {form.casefold() for form in lex.phrases} | set(lex.adverbs)
@@ -1282,6 +1604,19 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
     for index, token in enumerate(tokens):
         if not isinstance(token, str) or (token not in lex.noun_forms and token.casefold() not in known):
             raise LexiconError(f"Unknown tile {index}: {token!r}")
+    if tokens[0].casefold() in ("ja", "nein"):
+        start = 2 if len(tokens) > 1 and tokens[1] == "," else 1
+        checked = _remap(check_sentence(tokens[start:], goal), list(range(start, len(tokens))))
+        issues = checked.issues + ([] if start == 2 else [_issue("missing_comma", 1, ",", "joining_comma")])
+        return _result(issues, checked.phrases + [Phrase(0, start, "adverb", tokens[0].casefold())])
+    question = (goal or {}).get("question") or ("w" if tokens[0].casefold() in QUESTION_WORDS or
+                tokens[0].casefold().startswith("welch") else "yesno" if marked else None)
+    joining = _joining_clause(tokens, lex, goal, question, _join_cache)
+    if joining is not None:
+        return joining
+    questions = _questions(tokens, lex, goal, marked)
+    if questions is not None:
+        return questions
     conjunctions = [i for i, t in enumerate(tokens) if t.casefold() in lex.conjunctions
                     and t.casefold() not in INFINITIVE_INTRODUCERS
                     and not (t.casefold() == "als" and i > 0 and (
@@ -1327,6 +1662,10 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
                 issues.append(_issue("missing_comma", split, ","))
             conjunction = tokens[index].casefold()
             issues += _conjunction_issues(conjunction, index, main, sub, tokens, main_indices, lex)
+            joining_goal = (goal or {}).get("joining")
+            if joining_goal:
+                issues.append(_issue("wrong_conjunction", index, joining_goal.get("conjunction", "und"),
+                                     "joining_conjunction", got=conjunction))
             if (goal or {}).get("infinitive") is not None and not any(
                     i._template == "wrong_conjunction_purpose" for i in issues):
                 issues.append(_issue("missing_element", None, "zu + Infinitiv", "goal"))
@@ -1348,7 +1687,7 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
     checked = _check_clause(tokens, lex, goal)
     if commas:
         return _result(checked.issues + [_issue("extra_word", commas[0], got=",")], checked.phrases)
-    required = subgoal or (goal or {}).get("infinitive") or next((s["relative"] for s in _noun_specs(goal) if "relative" in s), None)
+    required = subgoal or (goal or {}).get("infinitive") or (goal or {}).get("joining") or next((s["relative"] for s in _noun_specs(goal) if "relative" in s), None)
     if required is not None:
         return _result(checked.issues + [_issue("missing_element", None,
                                               required.get("conjunction", "relative clause"), "goal")], checked.phrases)
@@ -1477,10 +1816,16 @@ def _relative_clause(tokens, lex, goal, commas):
     return min(candidates, key=lambda c: _score(c.issues)) if candidates else None
 
 
-def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=None):
+def _choice_phrases(choice):
+    if choice.joined:
+        return [p for child in choice.joined for p in _choice_phrases(child)]
+    return [choice.phrase] + (_choice_phrases(choice.gen) if choice.gen else [])
+
+
+def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=None, question=None):
     """Share agreement, valency and meaning checks across the two clause orders."""
     best = None
-    analyses = _analyses(tokens, lex, goal, subordinate, fronted, relative)
+    analyses = _analyses(tokens, lex, goal, subordinate, fronted, relative, question)
     if goal and "subj" in goal:
         analyses = list(analyses)
         # Bind the subject across tokenisations, retaining ambiguous readings at that position.
@@ -1491,7 +1836,7 @@ def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=
     for analysis in analyses:
         errors, phrases, choices, main, modal, finite_index, frame, tense = analysis
         objects = sorted((p for p in phrases if p.role in ("object", "object2")), key=lambda p: p.start)
-        if len(objects) == 2 and objects[0].start > finite_index:
+        if len(objects) == 2 and objects[0].role != objects[1].role and objects[0].start > finite_index:
             a, b = objects
             ap, bp = a.lemma not in lex.nouns, b.lemma not in lex.nouns
             wrong = (not ap and bp) or (ap == bp and a.case != ("akk" if ap else "dat"))
@@ -1523,4 +1868,4 @@ def _result(issues, phrases):
     issues = _ordered(issues)
     primary = issues[0] if issues else None
     return CheckResult(not issues, primary.group if primary else None, primary.tile if primary else None,
-                       primary.expected if primary else None, issues, sorted(phrases, key=lambda p: p.start))
+                       primary.expected if primary else None, issues, sorted(dict.fromkeys(phrases), key=lambda p: p.start))

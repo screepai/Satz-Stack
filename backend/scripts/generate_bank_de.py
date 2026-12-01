@@ -120,6 +120,8 @@ def verb(lemma):
 
 
 def art(kind, n, case, num="sg"):
+    if n.plural_only:
+        num = "pl"
     gender = "pl" if num == "pl" else n.gender
     index = list(CASES).index(case)
     if kind == "def":
@@ -142,7 +144,8 @@ HELPERS = dict(
     aux=lambda v, p: verb(v.aux).present[p],
     PRON=PRON, PRON_VI=PRON_VI, PRON_EN=PRON_EN, refl=lambda p: REFLEXIVES["akk"][p],
     cap=lambda s: s[:1].upper() + s[1:],
-    gname=lambda n: GENDERS[n.gender][0], gname_en=lambda n: GENDERS[n.gender][1],
+    gname=lambda n: GENDERS["pl" if n.plural_only else n.gender][0],
+    gname_en=lambda n: GENDERS["pl" if n.plural_only else n.gender][1],
 )
 
 
@@ -314,8 +317,8 @@ def make_variant(tpl, block, ctx, mistakes, rng):
         field = "frag"
     elif typ == "parsons":
         chunks = [s.strip() for s in render(block["chunks"], ctx).split(" | ")]
-        answer = solution = sentence_text(chunks)
-        complete = lambda text: sentence_text([text])
+        answer = solution = sentence_text(chunks, goal)
+        complete = lambda text: sentence_text([text], goal)
         field = "sentence"
     elif typ == "find_bug":
         answer = str(render(block["fix"], ctx))

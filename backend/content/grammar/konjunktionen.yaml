@@ -1,0 +1,20 @@
+key: konjunktionen
+title: {vi: "Nối câu", en: "Joining clauses"}
+rule:
+  vi: "und, aber, oder, denn, sondern đứng ngoài mệnh đề. Động từ vẫn ở vị trí hai. Trước aber/denn/sondern cần dấu phẩy; sondern cần phủ định."
+  en: "Join clauses with und, aber, oder, denn or sondern. Keep the verb second. Comma before aber/denn/sondern; sondern follows negation."
+pattern: "Hauptsatz, aber Hauptsatz."
+examples:
+  - de: "Die Frau singt, aber der Mann kocht."
+    vi: "Người phụ nữ hát, nhưng người đàn ông nấu ăn."
+    en: "The woman sings, but the man cooks."
+  - de: "Ich trinke keinen Kaffee, sondern ich trinke Wasser."
+    vi: "Tôi không uống cà phê, mà uống nước."
+    en: "I drink water rather than coffee."
+mistake:
+  wrong: "Er kommt, denn ist er müde."
+  right: "Er kommt, denn er ist müde."
+  note:
+    vi: "denn đứng ngoài mệnh đề; er chiếm vị trí một, ist chiếm vị trí hai."
+    en: "denn stands outside the clause; er is first and ist is second."
+related: [v2, nebensaetze]

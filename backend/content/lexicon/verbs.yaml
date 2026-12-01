@@ -2627,3 +2627,21 @@ verbs:
     frames:
       - {obj: dat, obj2: akk}
       - {obj: akk}
+  - lemma: kennenlernen
+    vi: "làm quen, quen biết"
+    en: "to get to know, to meet"
+    present: [lerne, lernst, lernt, lernen, lernt, lernen]
+    participle: kennengelernt
+    aux: haben
+    particle: kennen
+    frames:
+      - {obj: akk}
+  - lemma: austauschen
+    vi: "trao đổi"
+    en: "to exchange"
+    present: [tausche, tauschst, tauscht, tauschen, tauscht, tauschen]
+    participle: ausgetauscht
+    aux: haben
+    particle: aus
+    frames:
+      - {obj: akk}

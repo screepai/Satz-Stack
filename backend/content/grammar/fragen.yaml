@@ -1,0 +1,20 @@
+key: fragen
+title: {vi: "Câu hỏi", en: "Questions"}
+rule:
+  vi: "Câu hỏi W: từ hỏi rồi động từ. Câu hỏi có/không: động từ đầu câu. Câu hỏi gián tiếp: động từ cuối. wo/nơi, wohin/hướng, woher/nguồn."
+  en: "W-question: question phrase then verb. Yes/no: verb first. Indirect question: verb last. wo/place, wohin/destination, woher/origin."
+pattern: "W-Wort + Verb + Subjekt? / Verb + Subjekt?"
+examples:
+  - de: "Wann kommt der Lehrer?"
+    vi: "Khi nào thầy giáo đến?"
+    en: "When is the teacher coming?"
+  - de: "Lernt die Frau Englisch?"
+    vi: "Người phụ nữ có học tiếng Anh không?"
+    en: "Is the woman learning English?"
+mistake:
+  wrong: "Wohin wohnt das Kind?"
+  right: "Wo wohnt das Kind?"
+  note:
+    vi: "wohnen chỉ nơi ở, không chỉ hướng đi: hỏi wo."
+    en: "wohnen describes a place of residence: ask wo."
+related: [v2, pronomen, nebensaetze]

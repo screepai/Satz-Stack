@@ -26,7 +26,8 @@ authored goal, and returns a `CheckResult`: `ok`, the first `error_group`, the t
 form, every issue found, and the phrase breakdown (`Phrase`: tile range, role, lemma, case, gender,
 number, preposition).
 
-Scope: German A1 to A2 main clauses with at most one subordinate, relative or infinitive clause. It knows
+Scope: German A1 to A2, up to two joined main clauses with at most one subordinate clause;
+the existing relative and infinitive clause forms are also supported. It knows
 der / ein / kein / possessive articles in the nominative, accusative, dative and genitive, personal pronouns by case
 (*ich / mich / mir*) and their order with two objects, present-tense conjugation, the Perfekt (*haben* or *sein*
 and a Partizip II at the end), separable verbs (the particle goes last; in a subordinate clause it is
@@ -75,7 +76,35 @@ the infinitive verb is its lemma, including separable prefixes. The schema is al
 `content/levels/d1.yaml`. Corrected *zu* phrases, including joined forms, enter `_corrected_phrases` so the
 tutor leak guard blocks them before reveal. Rule-only messages give the rule without the correction.
 
+Phase E joins clauses with *und, aber, oder, denn, sondern*. A repeated subject can be omitted after
+*und/oder/aber*; *denn* requires a subject and *sondern* requires preceding *nicht/kein*. The joining word
+stands outside V2. Commas are required before *aber/denn/sondern*, optional between *und/oder* clauses,
+and rejected between two joined words. Same-kind noun, pronoun, adjective and PP joins share one slot;
+noun/adjective lists allow three items, clauses and shared auxiliary/modal verb forms allow two.
+Each attributive adjective retains its own ending. A joined subject takes plural agreement, with
+*ich* selecting *wir* and *du* selecting *ihr* agreement. Goal `joining` contains
+`{conjunction: und|aber|oder|denn|sondern, ...second_clause_goal}`; joined noun goals use a list of specs.
+
+Phase F uses goal `question: w|yesno`. W-questions place the verb after the question phrase;
+yes/no questions start with the verb. `sentence_tokens` retains terminal-question metadata without
+a `?` tile; rendering and bank/Rows evidence use the goal to append `?`, including on wrong attempts.
+Public question puzzles expose only `question: w|yesno`; Rows exposes `sentence_questions` when needed,
+so the frontend can render punctuation before checking without receiving the private goal.
+*wer/wen/wem* use `pronoun_case`; *welcher* declines like a definite determiner.
+*wo/wohin/woher* follow the verb's place/direction/origin frames (`question_word`). An origin is an
+*aus/von* frame. *Ja/Nein* precede a statement with a required comma. Indirect W-questions after
+*wissen, fragen, sagen, verstehen* reuse verb-final subordinate analysis and the `subordinate` goal.
+Corrected question phrases and joining words enter `_corrected_phrases`; private goals stay in the
+server-side tutor guard and are removed at the provider boundary.
+
+Vocabulary now distinguishes `plural_only` nouns: no singular readings or article drill samples,
+and gender marks report plural. Word lookups casefold lexicon keys as well as tokens, including *ß*.
+Intensifiers attach to adjectives/adverbs; uninflected adjectives can act as adverbs. Bare language
+nouns use the existing mass-noun reading. *Anna* uses that article-free reading and is excluded from
+level-based article drills. The review draft was applied verbatim to the four lexicon YAML files.
+
 Out of scope: more than one subordinate/relative/infinitive clause, *dessen/deren*, relative *was/wo*,
+statement-order questions (*Du kommst?*), *was für ein*, *doch*,
 and unrestricted free text.
 
 How a sentence is checked:
@@ -146,6 +175,8 @@ Phase A added `comparison_word`, `adjective_ending` and `comparative_form`, phas
 `wrong_conjunction` (right after `wrong_preposition`) and `relative_pronoun` (right after `pronoun_case`);
 `clause_needs_verb` covers both *dass* and *ob*. The table above is the order in
 `PRIORITY`. Phase D adds `zu_infinitive` immediately after `sub_verb_position`.
+Phase F inserts `question_word` immediately after `wrong_preposition`, before `wrong_conjunction`.
+Phase E reuses `wrong_conjunction`, `missing_comma` and `verb_position` with bilingual joining templates.
 
 The Vietnamese and English messages of the new groups are in `MESSAGES` and `RULE_MESSAGES` in `checker.py`.
 Every checker group has a Vietnamese and an English label for the classroom dashboard in `rooms.GROUP_LABELS`
@@ -326,6 +357,7 @@ refreshed; files without a number were not counted.
 | --- | --- | --- |
 | `tests/test_checker.py` | 466 | every lexicon frame, every error group, the tie rules, word-order variants, messages in both languages |
 | `tests/test_lexicon.py` | 23 | lexicon loading and validation |
+| `tests/test_vocab_support.py`, `test_joining.py`, `test_questions.py` | | plural-only nouns, draft parity, modifiers, joining/order/limits, question case and frames, question punctuation, API cards/hints and tutor privacy |
 | `tests/test_satz.py` | 285 | scene validation, canonical solutions pass, every distractor swap fails on its row, practice boards, public views without answers, trace, rule-only messages, removed features have no routes |
 | `tests/test_bank_de.py`, `test_bank_integrity.py` | 35 + 5 | bank shape and coverage, every answer passes and every distractor fails the checker, no leaks |
 | `tests/test_custom_puzzles.py` | 37 | custom sets end to end: every generated answer passes and every wrong option fails, unknown words and sentence errors, limits, the 30-day expiry, the rate limit, shared links hide the sentences, `c-` puzzles and scenes are never recorded for rooms, ranked or 1v1 |

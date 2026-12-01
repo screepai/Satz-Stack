@@ -102,6 +102,8 @@ def public_level(lv: dict, lang: Optional[str] = None) -> dict:
         "title": i18n.pick(lv, "title", lang), "concept": lv["concept"],
         "goal": i18n.pick(lv, "goal", lang),
         "sentence_goals": [i18n.pick(s, "goal", lang) for s in lv["sentences"]],
+        **({"sentence_questions": [s["check"].get("question") for s in lv["sentences"]]}
+           if any(s["check"].get("question") for s in lv["sentences"]) else {}),
         "expected_output": None, "twist_output": None, "predictions": [],
         "rows": lv["rows"], "cols": lv["cols"], "indent_cols": lv["cols"],
         "tokens": [{**{key: t[key] for key in ("id", "text", "w", "topic")},
@@ -179,7 +181,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
               prediction: Optional[str], lang: str) -> dict:
     by_row = {line.row: line for line in lines}
     result = {"passed": True, "grammar": None, "rows_passed": [], "error_group": None, "row": None, "tile": None,
-              "message": "", "code": "\n".join(sentence_text(by_row[i].texts) if i in by_row else "" for i in range(lv["rows"])),
+              "message": "", "code": "\n".join(sentence_text(by_row[i].texts, lv["sentences"][i]["check"]) if i in by_row else "" for i in range(lv["rows"])),
               "actual_output": None, "expected_output": None, "unused_distractors": None, "sentences": []}
     if prediction is not None:
         result["prediction"] = {"correct": None}

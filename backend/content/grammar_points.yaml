@@ -2,6 +2,14 @@
   topic: variables
   vi: Giống danh từ
   en: Noun gender
+- key: konjunktionen
+  topic: functions
+  vi: "Nối câu: und, aber, oder, denn, sondern"
+  en: Joining clauses
+- key: fragen
+  topic: functions
+  vi: Câu hỏi
+  en: Questions
 - key: plural
   topic: variables
   vi: Số nhiều

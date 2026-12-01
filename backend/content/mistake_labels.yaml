@@ -34,6 +34,8 @@ wrong_particle: Sai phần tách của động từ
 wrong_particle_en: Wrong separable prefix
 wrong_person: Động từ không khớp chủ ngữ
 wrong_person_en: Verb does not match subject
+wrong_conjugation: Sai chia động từ
+wrong_conjugation_en: Wrong conjugation
 wrong_auxiliary: Sai trợ động từ Perfekt
 wrong_auxiliary_en: Wrong Perfekt auxiliary
 participle_position: Partizip II phải đứng cuối
@@ -115,6 +117,9 @@ participle_position_grammar: perfekt
 participle_form_grammar: perfekt
 extra_word_grammar: v2
 wrong_preposition_grammar: verb_praeposition
+question_word: Sai từ hỏi
+question_word_en: Wrong question word
+question_word_grammar: fragen
 wrong_conjunction_grammar: nebensaetze
 comparison_word_grammar: komparation
 wrong_case_grammar: akkusativ

@@ -628,3 +628,55 @@ blocks:
     - {name: '{X.n2}', sentence: '{X.d2}'}
     - {name: '{X.n3}', sentence: '{X.d3}'}
     - {name: '{X.n4}', sentence: '{X.d4}'}
+  - tier: 2
+    grammar: konjunktionen
+    count: 3
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "lernen", "obj": {"noun": "Deutsch"}, "joining": {"conjunction": "und", "subj": "sie", "verb": "lernen", "obj": {"noun": "Englisch"}}}, "q": "Ich lerne Deutsch und sie lernt Englisch.", "r": "und", "vi": "Tôi học tiếng Đức và cô ấy học tiếng Anh.", "en": "I learn German and she learns English.", "ex": "und đứng ngoài mệnh đề; động từ vẫn ở vị trí hai.", "ex_en": "und stands outside the clause; the verb stays second.", "n1": "wrong_conjunction", "d1": "Ich lerne Deutsch oder sie lernt Englisch.", "n2": "wrong_conjunction", "d2": "Ich lerne Deutsch denn sie lernt Englisch.", "n3": "wrong_conjunction", "d3": "Ich lerne Deutsch weil sie lernt Englisch."}
+      - {"g": {"subj": "er", "verb": "kochen", "joining": {"conjunction": "aber", "subj": "ich", "verb": "essen"}}, "q": "Er kocht, aber ich esse.", "r": "aber", "vi": "Anh ấy nấu ăn, nhưng tôi ăn.", "en": "He cooks, but I eat.", "ex": "aber cần dấu phẩy và giữ động từ ở vị trí hai.", "ex_en": "aber needs a comma and keeps the verb second.", "n1": "wrong_conjunction", "d1": "Er kocht, und ich esse.", "n2": "wrong_conjunction", "d2": "Er kocht, denn ich esse.", "n3": "wrong_conjunction", "d3": "Er kocht, sondern ich esse."}
+      - {"g": {"subj": "ich", "verb": "kommen", "joining": {"conjunction": "denn", "subj": "du", "verb": "warten"}}, "q": "Ich komme, denn du wartest.", "r": "denn", "vi": "Tôi đến vì bạn đang đợi.", "en": "I come because you are waiting.", "ex": "denn cần chủ ngữ riêng; động từ đứng thứ hai.", "ex_en": "denn requires its own subject; the verb stays second.", "n1": "wrong_conjunction", "d1": "Ich komme, aber du wartest.", "n2": "wrong_conjunction", "d2": "Ich komme, und du wartest.", "n3": "wrong_conjunction", "d3": "Ich komme, weil du wartest."}
+    goal: '{X.g}'
+    prompt: '{X.vi}'
+    prompt_en: '{X.en}'
+    hints:
+    - "Xem từ nối hoặc từ hỏi của câu."
+    - "Xem vị trí động từ và cách của đại từ."
+    - "Đáp án: {answer}"
+    hints_en:
+    - "Check the joining word or question phrase."
+    - "Check verb position and pronoun case."
+    - "The answer is {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}
+  - tier: 2
+    grammar: fragen
+    count: 3
+    params:
+      X:
+      - {"g": {"question": "w", "verb": "wohnen", "subj": {"noun": "Frau"}, "adverbs": ["wo"]}, "q": "Wo wohnt die Frau?", "r": "Wo", "vi": "Người phụ nữ sống ở đâu?", "en": "Where does the woman live?", "ex": "wohnen chỉ nơi ở: hỏi wo; động từ sau từ hỏi.", "ex_en": "wohnen describes a place: ask wo, followed by the verb.", "n1": "question_word", "d1": "Wohin wohnt die Frau?", "n2": "question_word", "d2": "Woher wohnt die Frau?", "n3": "question_word", "d3": "Wann wohnt die Frau?"}
+      - {"g": {"question": "w", "verb": "sehen", "subj": {"noun": "Mann"}, "obj": "wer"}, "q": "Wen sieht der Mann?", "r": "Wen", "vi": "Người đàn ông nhìn thấy ai?", "en": "Whom does the man see?", "ex": "sehen cần tân ngữ Akkusativ: wen.", "ex_en": "sehen takes an accusative object: wen.", "n1": "pronoun_case", "d1": "Wem sieht der Mann?", "n2": "pronoun_case", "d2": "Wer sieht der Mann?", "n3": "pronoun_case", "d3": "Was sieht der Mann?"}
+      - {"g": {"question": "yesno", "verb": "kommen", "subj": {"noun": "Kind"}, "adverbs": ["heute"]}, "q": "Kommt das Kind heute?", "r": "Kommt", "vi": "Hôm nay đứa trẻ có đến không?", "en": "Is the child coming today?", "ex": "Câu hỏi có/không bắt đầu bằng động từ chia.", "ex_en": "A yes/no question begins with the finite verb.", "n1": "wrong_conjugation", "d1": "Kommen das Kind heute?", "n2": "wrong_conjugation", "d2": "Kommst das Kind heute?", "n3": "wrong_conjugation", "d3": "Komme das Kind heute?"}
+    goal: '{X.g}'
+    prompt: '{X.vi}'
+    prompt_en: '{X.en}'
+    hints:
+    - "Xem từ nối hoặc từ hỏi của câu."
+    - "Xem vị trí động từ và cách của đại từ."
+    - "Đáp án: {answer}"
+    hints_en:
+    - "Check the joining word or question phrase."
+    - "Check verb position and pronoun case."
+    - "The answer is {answer}"
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    distractors:
+    - {name: '{X.n1}', sentence: '{X.d1}'}
+    - {name: '{X.n2}', sentence: '{X.d2}'}
+    - {name: '{X.n3}', sentence: '{X.d3}'}

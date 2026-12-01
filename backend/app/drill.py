@@ -18,7 +18,7 @@ def articles(level: str, n: int) -> dict:
     levels = _noun_levels(lexicon.DEFAULT_PATH)
     allowed = {"A1"} if level == "beginner" else {"A1", "A2"}
     nouns = [noun for noun in lexicon.load_lexicon().nouns.values()
-             if levels.get(noun.lemma) in allowed and noun.vi and noun.vi.strip() and noun.en and noun.en.strip()]
+             if not noun.plural_only and levels.get(noun.lemma) in allowed and noun.vi and noun.vi.strip() and noun.en and noun.en.strip()]
     return {"nouns": [{"lemma": noun.lemma, "gender": noun.gender, "plural": noun.plural,
                        "vi": noun.vi, "en": noun.en}
                       for noun in random.sample(nouns, min(n, len(nouns)))]}

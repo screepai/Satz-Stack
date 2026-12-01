@@ -22,6 +22,7 @@ class Noun:
     vi: str = ""
     en: str = ""
     genitive: tuple[str, ...] = ()
+    plural_only: bool = False
 
     @property
     def dative_plural(self) -> str | None:
@@ -30,6 +31,8 @@ class Noun:
         return self.plural if self.plural.endswith(("n", "s")) else self.plural + "n"
 
     def form(self, case: str, number: str = "sg") -> str:
+        if self.plural_only:
+            number = "pl"
         if number == "pl":
             return self.dative_plural if case == "dat" else self.plural
         if case == "gen" and self.genitive:
@@ -169,9 +172,13 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                          f"{field} must be a capitalised string")
         _require("oblique" not in row or _text(row["oblique"]), loc, "oblique must be a string")
         _require("mass" not in row or type(row["mass"]) is bool, loc, "mass must be boolean")
+        _require("plural_only" not in row or type(row["plural_only"]) is bool, loc,
+                 "plural_only must be boolean")
+        _require(not row.get("plural_only") or row["plural"] == lemma, loc,
+                 "plural-only noun must use its lemma as plural")
         _require(row["gender"] == "f" or lemma in genitives or row.get("mass"), loc,
                  "missing genitive singular")
-        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""), genitives.get(lemma, ()))
+        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""), genitives.get(lemma, ()), row.get("plural_only", False))
 
     for lemma, row in preps.items():
         _require(row.get("case") in ("akk", "dat", "gen", "wechsel"), f"words.yaml: {lemma}",
@@ -247,6 +254,8 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     noun_forms = {}
     for noun in nouns.values():
         for number in ("sg", "pl"):
+            if number == "sg" and noun.plural_only:
+                continue
             if number == "pl" and noun.plural is None:
                 continue
             forms = [noun.form(case, number) for case in ("nom", "akk", "dat", "gen")]
@@ -283,8 +292,9 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                     bucket = adjective_forms.setdefault(form.casefold(), [])
                     if reading not in bucket:
                         bucket.append(reading)
-    return Lexicon(nouns, verbs, preps, roles, contractions,
-                   {form.casefold(): row for form, row in phrases.items()}, adverbs, conjunctions,
+    return Lexicon(nouns, verbs, {k.casefold(): v for k, v in preps.items()}, roles, contractions,
+                   {form.casefold(): row for form, row in phrases.items()},
+                   {k.casefold(): v for k, v in adverbs.items()}, conjunctions,
                    {k: tuple(v) for k, v in noun_forms.items()},
                    {k: tuple(v) for k, v in verb_forms.items()}, adjectives,
                    {k: tuple(v) for k, v in adjective_forms.items()})

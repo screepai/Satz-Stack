@@ -54,7 +54,8 @@ def test_public_views_never_leak(all_rows):
             pub = bank.public_puzzle(r, level)
             assert not (banned & set(keys(pub))), r["id"]
             assert set(pub) == {"id", "template_id", "topic", "type", "tier", "prompt", "code",
-                                "expected_output", "lines", "options", "lang", "grammar"}
+                                "expected_output", "lines", "options", "lang", "grammar"} | (
+                                    {"question"} if r["data"]["goal"].get("question") else set())
             assert pub["lang"] == "de"
             if r["type"] == "predict_output":
                 assert pub["expected_output"] is None
