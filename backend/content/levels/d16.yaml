@@ -1,0 +1,91 @@
+# German sentence scene. Schema: see d1.yaml.
+# Mum's notes: three commands, one for du (a separable verb), one for ihr and one for Sie.
+# The game adds the "!" itself; there is no "!" tile. A du/ihr command has no subject word; a Sie command keeps Sie after the verb.
+# Distractors: zu (a wrong particle: Mach das Fenster zu! is a different verb), Nimm (a du form) and Macht (an ihr form): each is the wrong form for the person.
+id: d16
+kind: satz
+order: 16
+title: "Lời dặn của mẹ"
+title_en: "Mum's notes"
+concept: loops
+goal: "Ghép mỗi hàng thành một lời dặn của mẹ. Câu mệnh lệnh bắt đầu bằng động từ; với du và ihr không có chủ ngữ, với Sie thì có Sie sau động từ. Trò chơi tự thêm dấu chấm than."
+goal_en: "Build one of Mum's notes on each row. A command starts with the verb; du and ihr take no subject word, Sie stays after the verb. The game adds the exclamation mark."
+practice: {replace: t4, with: t13}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Con mở cửa sổ ra nhé! (nói với con, du)"
+    goal_en: "Open the window! (to the child, du)"
+    target: "Mach das Fenster auf!"
+    verb: t1
+    check: {"mood": "imperative", "person": "du", "exclamation": true, "verb": "aufmachen", "obj": {"noun": "Fenster", "det": "def"}}
+  - goal: "Các con hãy im lặng nhé! (nói với các con, ihr)"
+    goal_en: "Please be quiet! (to the children, ihr)"
+    target: "Seid leise!"
+    verb: t5
+    check: {"mood": "imperative", "person": "ihr", "exclamation": true, "verb": "sein", "adjective": "leise"}
+  - goal: "Xin cô cầm chìa khóa nhé! (nói với cô trông trẻ, Sie)"
+    goal_en: "Please take the key! (to the babysitter, Sie)"
+    target: "Nehmen Sie den Schlüssel!"
+    verb: t7
+    check: {"mood": "imperative", "person": "Sie", "exclamation": true, "verb": "nehmen", "obj": {"noun": "Schlüssel", "det": "def"}}
+tokens:
+  - {id: t1, text: "Mach", w: 2, topic: loops, is_distractor: false}
+  - {id: t2, text: "das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t3, text: "Fenster", w: 3, topic: variables, is_distractor: false}
+  - {id: t4, text: "auf", w: 1, topic: syntax, is_distractor: false}
+  - {id: t5, text: "Seid", w: 2, topic: loops, is_distractor: false}
+  - {id: t6, text: "leise", w: 2, topic: syntax, is_distractor: false}
+  - {id: t7, text: "Nehmen", w: 3, topic: loops, is_distractor: false}
+  - {id: t8, text: "Sie", w: 1, topic: variables, is_distractor: false}
+  - {id: t9, text: "den", w: 1, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Schlüssel", w: 3, topic: variables, is_distractor: false}
+  - {id: t11, text: "Nimm", w: 2, topic: loops, is_distractor: true}
+  - {id: t12, text: "Macht", w: 2, topic: loops, is_distractor: true}
+  - {id: t13, text: "zu", w: 1, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4]}
+  - {indent: 0, tokens: [t5, t6]}
+  - {indent: 0, tokens: [t7, t8, t9, t10]}
+hints:
+  - "Màn này có ba lời dặn: một cho du, một cho ihr, một cho Sie. Trò chơi tự thêm dấu chấm than nên không có mảnh dấu chấm than."
+  - "Câu mệnh lệnh bắt đầu bằng động từ. du và ihr không có chủ ngữ (Mach das Fenster auf!, Seid leise!). Với Sie, Sie đứng ngay sau động từ (Nehmen Sie den Schlüssel!). Động từ tách để phần đầu ở cuối câu."
+  - "Hàng 1: du, aufmachen tách thành Mach ... auf. Hàng 2: ihr, sein thành Seid. Hàng 3: Sie, Nehmen Sie. Chọn dạng động từ đúng với người nghe: Nimm chỉ dùng với du, Macht chỉ dùng với ihr."
+hints_en:
+  - "This level has three notes: one for du, one for ihr and one for Sie. The game adds the exclamation mark itself, so there is no ! tile."
+  - "A command starts with the verb. du and ihr take no subject word (Mach das Fenster auf!, Seid leise!). With Sie, Sie comes right after the verb (Nehmen Sie den Schlüssel!). A separable verb sends its prefix to the end."
+  - "Row 1: du, aufmachen splits into Mach ... auf. Row 2: ihr, sein becomes Seid. Row 3: Sie, Nehmen Sie. Choose the verb form for the person: Nimm is only for du, Macht only for ihr."
+group_hints:
+  imperative_form:
+    - "Dạng mệnh lệnh hoặc chủ ngữ ở hàng này chưa đúng."
+    - "du và ihr không có chủ ngữ: Mach das Fenster auf!, Seid leise! Với Sie, Sie đứng sau động từ: Nehmen Sie den Schlüssel!"
+    - "Hàng 1 dùng Mach (du), hàng 2 dùng Seid (ihr), hàng 3 dùng Nehmen Sie. Đừng dùng dạng của người khác."
+  verb_position:
+    - "Động từ hoặc phần tách chưa đúng chỗ."
+    - "Câu mệnh lệnh bắt đầu bằng động từ. Với động từ tách, phần đầu (auf) đứng cuối câu."
+    - "Mach das Fenster auf!: Mach đứng đầu, auf đứng cuối."
+  missing_element:
+    - "Câu mệnh lệnh còn thiếu một phần."
+    - "Đọc lại câu tiếng Việt: hàng này cần những gì? Với Sie phải có Sie sau động từ."
+    - "Nehmen Sie den Schlüssel!: Nehmen, Sie, rồi mạo từ và danh từ."
+  wrong_meaning:
+    - "Câu đúng ngữ pháp nhưng không đúng ý lời dặn."
+    - "Mach das Fenster zu! là một động từ khác (zumachen: đóng cửa sổ). Chọn phần tách đúng với nghĩa."
+    - "Hàng 1 là mở cửa sổ: Mach das Fenster auf!"
+group_hints_en:
+  imperative_form:
+    - "The command form or subject on this row isn't right."
+    - "du and ihr take no subject word: Mach das Fenster auf!, Seid leise! With Sie, Sie follows the verb: Nehmen Sie den Schlüssel!"
+    - "Row 1 uses Mach (du), row 2 uses Seid (ihr), row 3 uses Nehmen Sie. Don't use another person's form."
+  verb_position:
+    - "The verb or the separable prefix isn't in the right place."
+    - "A command starts with the verb. With a separable verb the prefix (auf) goes at the end."
+    - "Mach das Fenster auf!: Mach comes first, auf comes last."
+  missing_element:
+    - "The command is missing a part."
+    - "Read the English sentence again: what does this row need? A Sie command must have Sie after the verb."
+    - "Nehmen Sie den Schlüssel!: Nehmen, Sie, then the article and the noun."
+  wrong_meaning:
+    - "The sentence is grammatical but it isn't the note Mum meant."
+    - "Mach das Fenster zu! is a different verb (zumachen: close the window). Choose the prefix that matches the meaning."
+    - "Row 1 is about opening the window: Mach das Fenster auf!"

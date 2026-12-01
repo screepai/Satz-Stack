@@ -20,7 +20,7 @@ blocks:
     params:
       N: [Hund, Katze, Buch, Tisch, Kind, Auto, Fahrrad, Tasche, Computer, Handy, Bus, Zug]
     prompt: "Xếp các mảnh thành câu: \"{N.vi} ở đây.\""
-    prompt_en: "Put the pieces in order: \"The {N.lemma} is here.\""
+    prompt_en: "Put the pieces in order: \"The {N.en.split(',')[0]} is here.\""
     chunks: "{art('def', N, 'nom')} | {N.lemma} | ist | hier"
     goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
     distractors:
@@ -32,14 +32,14 @@ blocks:
     nouns: [N]
     params:
       N: [Apfel, Buch, Ball, Computer, Handy, Fahrrad, Tasche, Zeitung, Fahrkarte, Geschenk]
-      A: [heute, morgen, jetzt]
-    prompt: "Xếp các mảnh thành câu: \"{A} tôi mua một {N.vi}.\""
-    prompt_en: "Put the pieces in order: \"I'm buying a {N.lemma} ({A}).\""
-    chunks: "{A} | kaufe | ich | {art('indef', N, 'akk')} | {N.lemma}"
-    goal: {subj: ich, verb: kaufen, adverbs: ["{A}"], obj: {noun: "{N.lemma}", det: indef}}
+      A: [{d: heute, vi: "Hôm nay", en: today}, {d: morgen, vi: "Ngày mai", en: tomorrow}, {d: jetzt, vi: "Bây giờ", en: "right now"}]
+    prompt: "Xếp các mảnh thành câu: \"{A.vi} tôi mua một {N.vi}.\""
+    prompt_en: "Put the pieces in order: \"I'm buying {'an' if N.en[0] in 'aeiou' else 'a'} {N.en.split(',')[0]} {A.en}.\""
+    chunks: "{A.d} | kaufe | ich | {art('indef', N, 'akk')} | {N.lemma}"
+    goal: {subj: ich, verb: kaufen, adverbs: ["{A.d}"], obj: {noun: "{N.lemma}", det: indef}}
     distractors:
-      - {name: verb_not_second, sentence: "{A} ich kaufe {art('indef', N, 'akk')} {N.lemma}"}
-      - {name: article_after_noun, sentence: "{A} kaufe ich {N.lemma} {art('indef', N, 'akk')}"}
+      - {name: verb_not_second, sentence: "{A.d} ich kaufe {art('indef', N, 'akk')} {N.lemma}"}
+      - {name: article_after_noun, sentence: "{A.d} kaufe ich {N.lemma} {art('indef', N, 'akk')}"}
   - tier: 3
     grammar: plural
     count: 8
@@ -48,7 +48,7 @@ blocks:
       R: [Kind, Mutter, Vater, Bruder, Schwester, Freund, Freundin, Nachbar]
       T: [Ball, Buch, Apfel, Geschenk, Handy, Brief]
     prompt: "Xếp các mảnh thành câu: \"Tôi đưa cho {R.vi} một {T.vi}.\""
-    prompt_en: "Put the pieces in order: \"I give the {R.lemma} a {T.lemma}.\""
+    prompt_en: "Put the pieces in order: \"I give the {R.en.split(',')[0]} {'an' if T.en[0] in 'aeiou' else 'a'} {T.en.split(',')[0]}.\""
     chunks: "ich | gebe | {art('def', R, 'dat')} | {nf(R, 'dat')} | {art('indef', T, 'akk')} | {T.lemma}"
     goal: {subj: ich, verb: geben, obj: {noun: "{R.lemma}", det: def}, obj2: {noun: "{T.lemma}", det: indef}}
     explanation: "Người nhận ở Dativ ({art('def', R, 'dat')} {nf(R, 'dat')}), vật được đưa ở Akkusativ ({art('indef', T, 'akk')} {T.lemma})."
@@ -105,19 +105,19 @@ blocks:
     params:
       N: *things
       A: *colors
-      ADV: [heute, morgen, jetzt]
-    prompt: "Xếp các mảnh thành câu: \"{ADV} tôi nhìn thấy {N.vi} {A.vi}.\""
-    prompt_en: "Put the pieces in order: \"I see the {A.en} {N.en} ({ADV}).\""
-    chunks: "{ADV} | sehe | ich | {art('def', N, 'akk')} | {A.s}{E} | {N.lemma}"
-    goal: {subj: ich, verb: sehen, adverbs: ["{ADV}"], obj: {noun: "{N.lemma}", det: def}}
+      ADV: [{d: heute, vi: "Hôm nay", en: today}, {d: morgen, vi: "Ngày mai", en: tomorrow}, {d: jetzt, vi: "Bây giờ", en: "right now"}]
+    prompt: "Xếp các mảnh thành câu: \"{ADV.vi} tôi nhìn thấy {N.vi} {A.vi}.\""
+    prompt_en: "Put the pieces in order: \"I see the {A.en} {N.en} ({ADV.en}).\""
+    chunks: "{ADV.d} | sehe | ich | {art('def', N, 'akk')} | {A.s}{E} | {N.lemma}"
+    goal: {subj: ich, verb: sehen, adverbs: ["{ADV.d}"], obj: {noun: "{N.lemma}", det: def}}
     hints: *adj_hints
     hints_en: *adj_hints_en
     explanation: "Câu đúng: {answer} Sau {art('def', N, 'akk')} ở Akkusativ, tính từ có đuôi -{E}."
     explanation_en: "Right sentence: {answer} After {art('def', N, 'akk')} in the accusative the adjective ends in -{E}."
     distractors:
-      - {name: adjective_position, sentence: "{ADV} sehe ich {art('def', N, 'akk')} {N.lemma} {A.s}{E}"}
-      - {name: verb_not_second, sentence: "{ADV} ich sehe {art('def', N, 'akk')} {A.s}{E} {N.lemma}"}
-      - {name: article_after_noun, sentence: "{ADV} sehe ich {A.s}{E} {N.lemma} {art('def', N, 'akk')}"}
+      - {name: adjective_position, sentence: "{ADV.d} sehe ich {art('def', N, 'akk')} {N.lemma} {A.s}{E}"}
+      - {name: verb_not_second, sentence: "{ADV.d} ich sehe {art('def', N, 'akk')} {A.s}{E} {N.lemma}"}
+      - {name: article_after_noun, sentence: "{ADV.d} sehe ich {A.s}{E} {N.lemma} {art('def', N, 'akk')}"}
   - tier: 3
     grammar: adjektivendungen
     count: 2

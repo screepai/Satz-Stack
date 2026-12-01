@@ -1,13 +1,14 @@
 // Grammar card: one short card per grammar point (GET /api/grammar), opened from anywhere with openGrammarCard(key).
 // Phone: bottom sheet. Desktop: centred modal. Entry points: grammarLink() under wrong-answer feedback and Satz Rows hints,
 // the Skills rows (skills.js), and Misaki's open_grammar_card action (misaki-chat.js).
-// Audio reuses speech.js (the same German voice the listening puzzles use); there is no new audio path.
+// Example audio: the server voice (GET /api/grammar/{key}/audio/{index} -> { speech_audio }) played through speech.js, the same player the
+// listening puzzles use. The browser's own German voice reads the example only when that request or the clip fails.
 import * as api from './api.js';
 import * as store from './storage.js';
 import { lang, t } from './i18n.js';
 import { el, anim, EASE, reducedMotion, toast } from './ui.js';
 import { icon } from './icons.js';
-import { speak, speechSupported, stopSpeaking } from './speech.js';
+import { speak, stopSpeaking, releaseAudio } from './speech.js';
 import { isMuted } from './sound.js';
 
 // ---- data: fetched once per session, kept in memory ----
@@ -44,12 +45,14 @@ export function isGrammarNew(key) {
 }
 
 // ---- small pieces ----
-function speakButton(text) {
-  if (!speechSupported) return null; // no browser voice at all: no button that can never work
+// src: { key, index, alt } names the example on the server (alt: the second correct order).
+function speakButton(text, src) {
   let playing = false;
+  let gen = 0; // a tap while the clip is loading or playing stops it
   const b = el('button', { class: 'gc-say', type: 'button', title: t('Nghe'), 'aria-label': `${t('Nghe')}: ${text}`, 'aria-pressed': 'false' }, icon('volume', { size: 18 }));
   b.addEventListener('click', async () => {
     if (playing) {
+      gen++;
       stopSpeaking(); // the pending speak() settles below
       return;
     }
@@ -57,30 +60,38 @@ function speakButton(text) {
       toast(t('Âm thanh đang tắt'));
       return;
     }
+    const mine = ++gen;
     playing = true;
     b.setAttribute('aria-pressed', 'true');
     b.classList.add('is-on');
-    const ok = await speak(text);
+    let url = null;
+    try {
+      url = (await api.grammarExampleAudio(src.key, src.index, src.alt ? 1 : 0))?.speech_audio || null;
+    } catch {
+      /* 404 / 503 / offline: the browser voice reads it below */
+    }
+    const ok = mine === gen ? await speak(text, { audio: url }) : true; // true: stopped on purpose while loading
+    if (url) releaseAudio(url);
     playing = false;
     b.setAttribute('aria-pressed', 'false');
     b.classList.remove('is-on');
-    if (!ok) toast(t('Máy này chưa có giọng đọc tiếng Đức.'));
+    if (!ok && mine === gen) toast(t('Máy này chưa có giọng đọc tiếng Đức.'));
   });
   return b;
 }
 
-const order = (text, extra = null, alt = false) => el('div', { class: 'gc-order' + (alt ? ' gc-order-alt' : '') },
-  extra, el('div', { class: 'gc-line' }, el('p', { class: 'gc-de', lang: 'de', translate: 'no', text }), speakButton(text)));
+const order = (text, src, extra = null, alt = false) => el('div', { class: 'gc-order' + (alt ? ' gc-order-alt' : '') },
+  extra, el('div', { class: 'gc-line' }, el('p', { class: 'gc-de', lang: 'de', translate: 'no', text }), speakButton(text, src)));
 
-function example(ex) {
+function example(ex, key, index) {
   const li = el('li', { class: 'gc-ex' + (ex.alt ? ' has-alt' : '') });
   if (ex.alt) {
     li.append(el('div', { class: 'gc-orders' },
-      order(ex.de, el('span', { class: 'gc-alt-l gc-alt-spacer', 'aria-hidden': 'true', text: ' ' })),
+      order(ex.de, { key, index, alt: false }, el('span', { class: 'gc-alt-l gc-alt-spacer', 'aria-hidden': 'true', text: ' ' })),
       el('div', { class: 'gc-or' }, el('span', { text: 'hoặc — cũng đúng' })), // phone: one divider carries the label; desktop shows the label above the second order
-      order(ex.alt, el('span', { class: 'gc-alt-l', text: 'Cách khác cũng đúng' }), true)));
+      order(ex.alt, { key, index, alt: true }, el('span', { class: 'gc-alt-l', text: 'Cách khác cũng đúng' }), true)));
   } else {
-    li.append(order(ex.de));
+    li.append(order(ex.de, { key, index, alt: false }));
   }
   li.append(el('p', { class: 'gc-gloss', text: tx(ex) }));
   return li;
@@ -153,21 +164,21 @@ function mount(startKey, map, from) {
     if (!c) return;
     store.markGrammarSeen(key);
     const related = (c.related || []).map((k) => map.get(k)).filter(Boolean);
-    body.replaceChildren(
+    body.replaceChildren(...[
       el('div', { class: 'gc-head' },
         el('div', { class: 'gc-head-t' }, el('span', { class: 'lbl gc-eyebrow', text: 'Ngữ pháp' }),
           el('h2', { id: titleId, class: 'gc-title', tabindex: '-1', text: tx(c.title) })),
         closeInline),
       el('p', { class: 'gc-rule', text: tx(c.rule) }),
       el('p', { class: 'gc-pattern', lang: 'de', translate: 'no', text: c.pattern }),
-      el('ul', { class: 'gc-examples' }, ...c.examples.map(example)),
+      el('ul', { class: 'gc-examples' }, ...c.examples.map((ex, i) => example(ex, c.key, i))),
       mistake(c.mistake),
       c.compare_vi ? el('p', { class: 'gc-compare' }, el('b', { text: 'So với tiếng Việt' }), ': ', tx(c.compare_vi)) : null,
       related.length
         ? el('nav', { class: 'gc-related', 'aria-labelledby': 'gc-related-h' },
             el('h3', { id: 'gc-related-h', class: 'lbl gc-h', text: 'Liên quan' }),
             el('div', { class: 'gc-chips' }, ...related.map((r) => el('button', { class: 'gc-chip', type: 'button', onclick: () => show(r.key), text: tx(r.title) }))))
-        : null);
+        : null].filter(Boolean)); // an absent block must not become the text "null"
     body.scrollTop = 0;
     stopSpeaking();
     if (focusTitle) body.querySelector('.gc-title').focus({ preventScroll: true });

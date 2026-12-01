@@ -1,26 +1,29 @@
 key: hoeflichkeit
-title:
-  vi: 'Nói lịch sự: hätte gern, würde, könnte'
-  en: Polite forms
+title: {vi: "Nói lịch sự: hätte gern, würde, könnte", en: "Polite forms"}
 rule:
-  vi: Dùng hätte gern, würde gern với nguyên mẫu, könnte trong câu hỏi và wäre trong
-    cụm cố định.
-  en: Use hätte gern, würde gern + infinitive, könnte in questions, and wäre in fixed
-    phrases.
-pattern: Ich hätte gern … / Könnten Sie …?
+  vi: "Gọi món với hätte gern, nói điều muốn làm với würde gern + nguyên mẫu ở cuối, nhờ giúp với Könnten Sie …?"
+  en: "Order with hätte gern, say a wish with würde gern + the infinitive last, and ask politely with Könnten Sie …?"
+pattern: "Ich hätte gern … / Könnten Sie …?"
 examples:
-- de: Ich hätte gern einen Saft.
-  vi: Tôi muốn một cốc nước ép.
-  en: I would like a juice.
-- de: Könnten Sie mir das Salz geben?
-  vi: Ông/bà có thể đưa muối cho tôi không?
-  en: Could you pass me the salt?
+  - de: "Ich hätte gern eine Pizza."
+    vi: "Cho tôi một chiếc pizza ạ."
+    en: "I'd like a pizza."
+  - de: "Wir würden gern Pizza essen."
+    vi: "Chúng tôi muốn ăn pizza."
+    en: "We'd like to eat pizza."
+  - de: "Könnten Sie mir bitte helfen?"
+    vi: "Ông/bà làm ơn giúp tôi được không ạ?"
+    en: "Could you please help me?"
+  - de: "Das wäre nett."
+    vi: "Thế thì tử tế quá."
+    en: "That would be nice."
 mistake:
-  wrong: Ich hättest gern einen Saft.
-  right: Ich hätte gern einen Saft.
+  wrong: "Ich hättest gern einen Saft."
+  right: "Ich hätte gern einen Saft."
   note:
-    vi: Chia hätte theo chủ ngữ ich.
-    en: Match hätte to the subject ich.
-related:
-- fragen
-- modalverben
+    vi: "ich và er dùng hätte; chỉ du mới là hättest."
+    en: "ich and er take hätte; only du takes hättest."
+compare_vi:
+  vi: "Tiếng Việt thêm 'ạ', 'làm ơn'. Tiếng Đức đổi sang dạng lịch sự: hätte, würde, könnte."
+  en: "Vietnamese adds 'ạ' or 'làm ơn'. German switches to the polite forms: hätte, würde, könnte."
+related: [fragen, modalverben]

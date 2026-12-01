@@ -1,24 +1,26 @@
 key: imperativ
-title:
-  vi: Câu mệnh lệnh
-  en: Imperative
+title: {vi: "Câu mệnh lệnh", en: "Imperative"}
 rule:
-  vi: Động từ đứng đầu; du/ihr không có chủ ngữ, Sie cần Sie; phần tách đứng cuối.
-  en: Put the verb first; omit du/ihr, keep Sie, and put a separable particle last.
-pattern: Verb + (Sie) + … + particle!
+  vi: "Động từ đứng đầu: du dùng gốc động từ, ihr thêm -t, Sie giữ Sie sau động từ. Không nói du hay ihr. Phần tách đứng cuối."
+  en: "The verb comes first: du takes the stem, ihr adds -t, Sie keeps Sie after the verb. Never say du or ihr. A separable prefix goes last."
+pattern: "Verb (+ Sie) + … (+ Vorsilbe)!"
 examples:
-- de: Öffne bitte das Fenster!
-  vi: Làm ơn mở cửa sổ!
-  en: Please open the window!
-- de: Seid bitte vorsichtig!
-  vi: Hãy cẩn thận nhé!
-  en: Please be careful!
+  - de: "Sieh das Bild!"
+    vi: "Hãy nhìn bức tranh này! (du, sehen đổi e → ie)"
+    en: "Look at the picture! (du, sehen changes e → ie)"
+  - de: "Lernt bitte Deutsch!"
+    vi: "Các bạn làm ơn học tiếng Đức nhé! (ihr)"
+    en: "Please learn German, all of you! (ihr)"
+  - de: "Stehen Sie bitte auf!"
+    vi: "Xin mời ông/bà đứng dậy! (Sie, động từ tách)"
+    en: "Please stand up! (Sie, separable verb)"
 mistake:
-  wrong: Du öffne das Fenster!
-  right: Öffne das Fenster!
+  wrong: "Nehm den Apfel!"
+  right: "Nimm den Apfel!"
   note:
-    vi: Không thêm du vào câu mệnh lệnh.
-    en: Do not add du to an imperative.
-related:
-- konjugation
-- trennbare_verben
+    vi: "nehmen, essen, geben, helfen đổi e → i ở du: Nimm, Iss, Gib, Hilf."
+    en: "nehmen, essen, geben, helfen change e → i for du: Nimm, Iss, Gib, Hilf."
+compare_vi:
+  vi: "Tiếng Việt chỉ thêm 'đi', 'nhé'. Tiếng Đức đổi dạng động từ theo người nghe: du, ihr hay Sie."
+  en: "Vietnamese just adds 'đi' or 'nhé'. German changes the verb form for who you speak to: du, ihr or Sie."
+related: [konjugation, trennbare_verben]

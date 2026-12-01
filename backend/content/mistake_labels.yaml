@@ -158,3 +158,25 @@ unchanged_transform_grammar: v2
 imperative_form: Dạng mệnh lệnh
 imperative_form_en: Imperative form
 imperative_form_grammar: imperativ
+
+# Phases H, I, J: dashboard labels for the new named mistakes.
+imperative_person: "Dạng mệnh lệnh sai người nghe"
+imperative_person_en: "Form doesn't match listener"
+imperative_subject: "Thừa du/ihr trong mệnh lệnh"
+imperative_subject_en: "No du/ihr in a command"
+imperative_stem: "Thiếu đổi e → i ở dạng du"
+imperative_stem_en: "Missing e → i change"
+imperative_sie: "Mệnh lệnh với Sie cần Sie"
+imperative_sie_en: "A Sie command needs Sie"
+past_tense: "Cần thì quá khứ"
+past_tense_en: "Needs the past tense"
+past_person: "Quá khứ không khớp chủ ngữ"
+past_person_en: "Past form doesn't match subject"
+past_umlaut: "Quá khứ không có Umlaut"
+past_umlaut_en: "The past has no umlaut"
+es_gab_case: "es gab cần Akkusativ"
+es_gab_case_en: "es gab needs accusative"
+polite_form: "Cần dạng lịch sự"
+polite_form_en: "Needs the polite form"
+polite_person: "Dạng lịch sự sai chủ ngữ"
+polite_person_en: "Polite form: wrong subject"

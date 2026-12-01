@@ -19,9 +19,9 @@ blocks:
     nouns: [N]
     params:
       N: [Mutter, Vater, Bruder, Schwester, Oma, Opa, Freund, Freundin, Lehrerin, Nachbar, Kollege, Kind]
-      X: [{p: mit, c: dat, vi: "cùng với"}, {p: für, c: akk, vi: "cho"}]
+      X: [{p: mit, c: dat, vi: "cùng với", en: with}, {p: für, c: akk, vi: "cho", en: for}]
     prompt: "Chọn câu đúng cho nghĩa: \"Tôi mua quà {X.vi} {N.vi} của tôi.\""
-    prompt_en: "Pick the right sentence for: \"I buy a present {X.p} my {N.lemma}.\""
+    prompt_en: "Pick the right sentence for: \"I buy a present {X.en} my {N.en.split(',')[0]}.\""
     sentence: "Ich kaufe ein Geschenk {X.p} {art('mein', N, X.c)} {nf(N, X.c)}."
     goal: {subj: ich, verb: kaufen, obj: {noun: Geschenk, det: indef}, pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
     explanation: "{X.p} đi với {'Dativ' if X.c == 'dat' else 'Akkusativ'}: {X.p} {art('mein', N, X.c)} {nf(N, X.c)}."
@@ -37,7 +37,7 @@ blocks:
     params:
       N: [Schule, Stadt, Park, Kino, Supermarkt, Restaurant, Bank, Krankenhaus, Büro, Zimmer]
     prompt: "Chọn câu đúng cho nghĩa: \"Tôi đang ở {N.vi}.\" (wo?)"
-    prompt_en: "Pick the right sentence for: \"I'm at the {N.lemma}.\" (wo?)"
+    prompt_en: "Pick the right sentence for: \"I'm at the {N.en.split(',')[0]}.\" (wo?)"
     sentence: "Ich bin {contr('in', art('def', N, 'dat'))} {N.lemma}."
     goal: {subj: ich, verb: sein, pps: [{prep: in, noun: "{N.lemma}"}]}
     explanation: "wo? → Dativ: {contr('in', art('def', N, 'dat'))} {N.lemma}."
@@ -52,7 +52,7 @@ blocks:
     params:
       N: [Schule, Stadt, Park, Kino, Supermarkt, Restaurant, Bank, Krankenhaus, Büro, Zimmer]
     prompt: "Chọn câu đúng cho nghĩa: \"Tôi đi vào {N.vi}.\" (wohin?)"
-    prompt_en: "Pick the right sentence for: \"I'm going to the {N.lemma}.\" (wohin?)"
+    prompt_en: "Pick the right sentence for: \"I'm going to the {N.en.split(',')[0]}.\" (wohin?)"
     sentence: "Ich gehe {contr('in', art('def', N, 'akk'))} {N.lemma}."
     goal: {subj: ich, verb: gehen, pps: [{prep: in, noun: "{N.lemma}"}]}
     explanation: "wohin? → Akkusativ: {contr('in', art('def', N, 'akk'))} {N.lemma}."
@@ -68,7 +68,7 @@ blocks:
       N: [Buch, Heft, Handy, Brief, Zeitung, Ticket, Fahrkarte, Tasche]
       S: [Tisch, Stuhl, Bett]
     prompt: "Chọn câu đúng cho nghĩa: \"{N.vi} nằm trên {S.vi}.\""
-    prompt_en: "Pick the right sentence for: \"The {N.lemma} is lying on the {S.lemma}.\""
+    prompt_en: "Pick the right sentence for: \"The {N.en.split(',')[0]} is lying on the {S.en.split(',')[0]}.\""
     sentence: "{cap(art('def', N, 'nom'))} {N.lemma} liegt auf {art('def', S, 'dat')} {S.lemma}."
     goal: {subj: {noun: "{N.lemma}", det: def}, verb: liegen, pps: [{prep: auf, noun: "{S.lemma}"}]}
     explanation: "liegen nói vị trí (wo?), nên auf + Dativ: auf {art('def', S, 'dat')} {S.lemma}."
@@ -84,7 +84,7 @@ blocks:
       N: [Buch, Heft, Handy, Brief, Zeitung, Ticket, Fahrkarte, Tasche]
       S: [Tisch, Stuhl, Bett]
     prompt: "Chọn câu đúng cho nghĩa: \"Tôi đặt {N.vi} lên {S.vi}.\""
-    prompt_en: "Pick the right sentence for: \"I put the {N.lemma} on the {S.lemma}.\""
+    prompt_en: "Pick the right sentence for: \"I put the {N.en.split(',')[0]} on the {S.en.split(',')[0]}.\""
     sentence: "Ich lege {art('def', N, 'akk')} {N.lemma} auf {art('def', S, 'akk')} {S.lemma}."
     goal: {subj: ich, verb: legen, obj: {noun: "{N.lemma}", det: def}, pps: [{prep: auf, noun: "{S.lemma}"}]}
     explanation: "legen nói hướng đặt (wohin?), nên auf + Akkusativ: auf {art('def', S, 'akk')} {S.lemma}."

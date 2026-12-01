@@ -299,3 +299,50 @@ export function loadListen() {
 export function saveListen(on) {
   try { localStorage.setItem(LISTEN_KEY, on ? '1' : '0'); } catch { /* keep the choice in memory */ }
 }
+
+// ---- Grammar points the learner has met (keys only, oldest first, at most 80): sent as `met_grammar` with next-puzzle requests ----
+const GRAMMAR_MET_KEY = 'syntaxstack.grammar.met';
+export const GRAMMAR_MET_MAX = 80; // the server caps the list at 80
+const keyOk = (k) => typeof k === 'string' && /^[a-z0-9_]{1,80}$/.test(k);
+
+export function loadMetGrammar() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GRAMMAR_MET_KEY));
+    return Array.isArray(v) ? v.filter(keyOk).slice(-GRAMMAR_MET_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordMetGrammar(key) {
+  if (!keyOk(key)) return;
+  try {
+    const met = loadMetGrammar();
+    if (met.includes(key)) return;
+    localStorage.setItem(GRAMMAR_MET_KEY, JSON.stringify([...met, key].slice(-GRAMMAR_MET_MAX)));
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---- First-time tips (Misaki's one-line hint the first time a puzzle type appears): the types already shown ----
+const TIPS_KEY = 'syntaxstack.tips.seen';
+
+export function loadTipsSeen() {
+  try {
+    const v = JSON.parse(localStorage.getItem(TIPS_KEY));
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markTipSeen(type) {
+  if (typeof type !== 'string' || !type) return;
+  try {
+    const seen = loadTipsSeen();
+    if (!seen.includes(type)) localStorage.setItem(TIPS_KEY, JSON.stringify([...seen, type]));
+  } catch {
+    /* storage blocked: the tip may show again next time */
+  }
+}

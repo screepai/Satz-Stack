@@ -2,6 +2,7 @@
 // When the URL has ?mock=1 every call is routed to mock-api.js instead.
 import { lang } from './i18n.js';
 import { getDeviceId } from './identity.js'; // circular with identity.js, but only called at request time
+import { loadMetGrammar, recordSeenPuzzle } from './storage.js';
 
 export const isMock = new URLSearchParams(location.search).get('mock') === '1';
 
@@ -77,8 +78,28 @@ export async function nextPuzzle(params) {
     const { listen, ...rest } = params;
     params = rest;
   }
+  if (!(runCtx || matchCtx || roomCtx)) {
+    // Plain practice only: the grammar the learner has met (the server weights new puzzle types by it), and "no Listen puzzles" once the learner opted out
+    const met = loadMetGrammar();
+    if (met.length) params = { ...params, met_grammar: met };
+    if (listenOff) params = { ...params, listen_disabled: true };
+    lastNext = params; // the "current filters" the cant-listen swap sends back
+  }
   if (isMock) return (await mock()).nextPuzzle(params);
   return request('POST', '/api/puzzle/next', params);
+}
+
+// Listen puzzles: "I can't listen now" or an audio error turns them off for this page session (POST /api/puzzle/{id}/cant-listen).
+let listenOff = false;
+let lastNext = null;
+
+/** Replaces a Listen puzzle with another type, no penalty. -> { puzzle, listen_disabled: true, no_penalty: true }. Later next-puzzle calls carry listen_disabled. */
+export async function cantListen(id) {
+  listenOff = true; // even when this call fails: the learner cannot listen
+  const body = { kind: 'rescue', ...(lastNext || {}), listen_disabled: true };
+  const res = isMock ? await (await mock()).cantListen(id, body) : await request('POST', '/api/puzzle/' + encodeURIComponent(id) + '/cant-listen', body);
+  if (res?.puzzle?.id) recordSeenPuzzle(res.puzzle.id);
+  return res;
 }
 
 /** True while a ranked run, a live match or a classroom is active (those puzzles never enter the review schedule). */
@@ -126,6 +147,12 @@ export async function rematch(id, level) {
 export async function grammarPoints() {
   if (isMock) return (await mock()).grammarPoints();
   return request('GET', '/api/grammar-points');
+}
+
+/** The server voice for one grammar-card example -> { speech_audio: '/api/listen/<token>.wav' }. alt 1 = the example's `alt` sentence. 404 unknown, 503 no voice. */
+export async function grammarExampleAudio(key, index, alt = 0) {
+  if (isMock) return (await mock()).grammarExampleAudio(key, index, alt);
+  return request('GET', '/api/grammar/' + encodeURIComponent(key) + '/audio/' + Number(index) + '?alt=' + (alt ? 1 : 0), null, { timeout: 12000 });
 }
 
 /** -> [{ key, title{vi,en}, rule{vi,en}, pattern, examples[{ de, alt?, vi, en }], mistake{ wrong, right, note{vi,en} }, compare_vi?{vi,en}, related[keys] }]. All cards, both languages. */

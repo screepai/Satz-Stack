@@ -78,8 +78,8 @@ export function lines(s) {
   return out;
 }
 
-/** The game adds the final punctuation itself: "?" on a question row (level.sentence_questions[row]), "." otherwise. */
-export const sentenceEnd = (level, row) => (level.sentence_questions?.[row] ? '?' : '.');
+/** The game adds the final punctuation itself: "?" on a question row (level.sentence_questions[row]), "!" on an imperative row (level.sentence_exclamations[row]), "." otherwise. */
+export const sentenceEnd = (level, row) => (level.sentence_questions?.[row] ? '?' : level.sentence_exclamations?.[row] ? '!' : '.');
 
 /** Preview sentences for every board row (empty rows stay blank so they line up with the board). */
 export function previewLines(s) {
@@ -152,7 +152,9 @@ export const GROUP_LABEL = {
   wrong_case: 'Sai cách',
   wrong_article: 'Sai mạo từ',
   wrong_conjugation: 'Sai chia động từ',
+  imperative_form: 'Sai dạng mệnh lệnh',
   wrong_meaning: 'Sai nghĩa',
+  unchanged_transform: 'Chưa thay đổi câu',
   adjective_ending: 'Đuôi tính từ',
   genitive_ending: 'Đuôi sở hữu cách',
   comparative_form: 'Dạng so sánh',

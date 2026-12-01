@@ -17,13 +17,13 @@ blocks:
     grammar: v2
     count: 9
     params:
-      A: [{de: Heute, vi: "Hôm nay"}, {de: Morgen, vi: "Ngày mai"}, {de: Dann, vi: "Sau đó"}, {de: Jetzt, vi: "Bây giờ"}]
-      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "nach Hause", vi: "đi về nhà", g: {pps: [{phrase: "nach Hause"}]}}, {v: gehen, r: "in die Schule", vi: "đi học", g: {pps: [{prep: in, noun: Schule}]}}, {v: fahren, r: "mit dem Bus", vi: "đi bằng xe buýt", g: {pps: [{prep: mit, noun: Bus}]}}]
+      A: [{de: Heute, vi: "Hôm nay", en: "Today"}, {de: Morgen, vi: "Ngày mai", en: "Tomorrow"}, {de: Dann, vi: "Sau đó", en: "Then"}, {de: Jetzt, vi: "Bây giờ", en: "Now"}]
+      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", en: "go to the cinema", en3: "goes to the cinema", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "nach Hause", vi: "đi về nhà", en: "go home", en3: "goes home", g: {pps: [{phrase: "nach Hause"}]}}, {v: gehen, r: "in die Schule", vi: "đi học", en: "go to school", en3: "goes to school", g: {pps: [{prep: in, noun: Schule}]}}, {v: fahren, r: "mit dem Bus", vi: "đi bằng xe buýt", en: "go by bus", en3: "goes by bus", g: {pps: [{prep: mit, noun: Bus}]}}]
       P: [0, 2, 3]
     derived:
       V: "verb(X.v)"
     prompt: "Chọn câu đúng: \"{A.vi} {PRON_VI[P]} {X.vi}.\""
-    prompt_en: "Pick the right sentence ({A.de} ... {V.lemma})."
+    prompt_en: "Pick the right sentence: \"{A.en} {PRON_EN[P]} {X.en3 if P == 2 else X.en}.\""
     sentence: "{A.de} {pres(V, P)} {PRON[P]} {X.r}."
     goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A.de}"]}
     goal_extra: "{X.g}"
@@ -37,7 +37,7 @@ blocks:
     count: 9
     params:
       X:
-        - {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", g: {obj: {noun: Arzt, det: def}}}
+        - {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", en: "call the doctor", en3: "calls the doctor", g: {obj: {noun: Arzt, det: def}}}
         - {v: anrufen, r: "die Oma", vi: "gọi điện cho bà", g: {obj: {noun: Oma, det: def}}}
         - {v: einkaufen, r: "heute", vi: "hôm nay đi mua sắm", g: {adverbs: [heute]}}
         - {v: aufstehen, r: "morgens", vi: "dậy vào buổi sáng", g: {adverbs: [morgens]}}
@@ -60,18 +60,18 @@ blocks:
     count: 9
     params:
       X:
-        - {v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}
-        - {v: fahren, r: "nach Hause", vi: "về nhà", g: {pps: [{phrase: "nach Hause"}]}}
-        - {v: trinken, r: "einen Kaffee", vi: "uống một cốc cà phê", g: {obj: {noun: Kaffee, det: indef}}}
-        - {v: kaufen, r: "ein Fahrrad", vi: "mua một chiếc xe đạp", g: {obj: {noun: Fahrrad, det: indef}}}
-        - {v: lernen, r: "heute", vi: "học hôm nay", g: {adverbs: [heute]}}
-      Q: [{m: möchten, vi: "muốn"}, {m: müssen, vi: "phải"}, {m: können, vi: "có thể"}]
+        - {v: gehen, r: "ins Kino", vi: "đi xem phim", en: "go to the cinema", en3: "goes to the cinema", g: {pps: [{prep: in, noun: Kino}]}}
+        - {v: fahren, r: "nach Hause", vi: "về nhà", en: "go home", en3: "goes home", g: {pps: [{phrase: "nach Hause"}]}}
+        - {v: trinken, r: "einen Kaffee", vi: "uống một cốc cà phê", en: "drink a coffee", en3: "drinks a coffee", g: {obj: {noun: Kaffee, det: indef}}}
+        - {v: kaufen, r: "ein Fahrrad", vi: "mua một chiếc xe đạp", en: "buy a bike", en3: "buys a bike", g: {obj: {noun: Fahrrad, det: indef}}}
+        - {v: lernen, r: "heute", vi: "học hôm nay", en: "study today", en3: "studies today", g: {adverbs: [heute]}}
+      Q: [{m: möchten, vi: "muốn", en: "would like to", en3: "would like to"}, {m: müssen, vi: "phải", en: "have to", en3: "has to"}, {m: können, vi: "có thể", en: "can", en3: "can"}]
       P: [0, 2, 3]
     derived:
       M: "verb(Q.m)"
       V: "verb(X.v)"
     prompt: "Chọn câu đúng: \"{cap(PRON_VI[P])} {Q.vi} {X.vi}.\""
-    prompt_en: "Pick the right sentence with {Q.m} + {X.v}."
+    prompt_en: "Pick the right sentence: \"{cap(PRON_EN[P])} {Q.en3 if P == 2 else Q.en} {X.en}.\""
     sentence: "{cap(PRON[P])} {pres(M, P)} {X.r} {X.v}."
     goal: {subj: "{PRON[P]}", verb: "{X.v}", modal: "{Q.m}"}
     goal_extra: "{X.g}"

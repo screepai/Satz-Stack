@@ -214,6 +214,15 @@ def options(correct, distractors, rng):
     return [dict(opt, id=chr(97 + i), actual_output=None) for i, opt in enumerate(opts)]
 
 
+def _quoted_meaning(prompt):
+    """The quoted meaning inside a Parsons prompt ('Xếp câu: "Tôi đi."' -> 'Tôi đi.'), or None."""
+    found = re.search(r'["“](.+?)["”]', prompt or "")
+    if not found:
+        return None
+    text = found.group(1).strip()
+    return text[:1].upper() + text[1:]
+
+
 def decoy_replacements(word, next_word=""):
     lex = load_lexicon()
     lower = word.casefold()
@@ -475,7 +484,8 @@ def build(seed=DEFAULT_SEED):
         row.update(id=source["id"].replace("_parsons__", "_listen__"),
                    template_id=source["template_id"].replace("_parsons", "_listen"), type="listen",
                    prompt="Nghe và xếp câu.", prompt_en="Listen and build the sentence.")
-        row["data"].update(gloss=source["prompt"], gloss_en=source["prompt_en"])
+        # The gloss is only the quoted meaning, never the Parsons instruction; no quote means no gloss.
+        row["data"].update(gloss=_quoted_meaning(source["prompt"]), gloss_en=_quoted_meaning(source["prompt_en"]))
         # Keep tile play consistent across all three new types.
         texts = {line["id"]: line["text"] for line in row["data"]["lines"]}
         chunks = [texts[item["line_id"]] for item in row["data"]["solution"]]

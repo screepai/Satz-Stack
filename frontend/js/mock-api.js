@@ -31,6 +31,34 @@ const DE_BANK = [
       options: [{ id: 'a', line_id: 'l3', text: 'ein' }, { id: 'b', line_id: 'l2', text: 'kaufe' }, { id: 'c', line_id: 'l2', text: 'kaufst' }, { id: 'd', line_id: 'l2', text: 'kauft' }] }),
     priv: { gender_marks: [{ word: 'Apfel', gender: 'm' }], answer: 'b', lineId: 'l2', group: 'wrong_conjugation', solution: 'Ich kaufe einen Apfel.', explain: 'Với chủ ngữ "ich", động từ kết thúc bằng -e: ich kaufe.',
       hints: ['Lỗi nằm ở động từ.', 'Chủ ngữ là "ich".', 'ich kaufe.'] } },
+  // The newer types: transform (question + imperative with "!"), reply (a chat bubble) and listen (audio only, no text before the answer). Tiles: the answer may use a subset.
+  { pub: dePub({ id: 'de_ask_transform__001', template_id: 'de_ask_transform', topic: 'functions', type: 'transform', tier: 2, grammar: 'fragen', question: true,
+      prompt: { vi: 'Bạn đến hôm nay không?', en: 'Are you coming today?' }, source: 'Du kommst heute.',
+      instruction: { vi: 'Đổi thành câu hỏi có/không.', en: 'Make it a yes/no question.' },
+      lines: [{ id: 'l1', text: 'heute' }, { id: 'l2', text: 'kommst' }, { id: 'l3', text: 'du' }, { id: 'l4', text: 'kommt' }, { id: 'l5', text: 'ihr' }] }),
+    priv: { gender_marks: [], accept: ['kommst du heute'], unchanged: 'du kommst heute', group: 'verb_position', message: 'Câu hỏi có/không: động từ chia đứng đầu câu.',
+      solution: 'Kommst du heute?', explain: 'Câu hỏi có/không bắt đầu bằng động từ chia: Kommst du heute? Trò chơi tự thêm dấu hỏi.',
+      hints: ['Câu hỏi có/không bắt đầu bằng động từ.', 'Dùng kommst với du.', 'Kommst du heute?'] } },
+  { pub: dePub({ id: 'de_imp_transform__001', template_id: 'de_imp_transform', topic: 'loops', type: 'transform', tier: 2, grammar: 'imperativ', exclamation: true,
+      prompt: { vi: 'Bảo bạn của bạn đến hôm nay.', en: 'Tell your friend to come today.' }, source: 'Du kommst bitte heute.',
+      instruction: { vi: 'Bảo bạn của bạn làm việc đó (dạng mệnh lệnh).', en: 'Tell your friend to do it (imperative).' },
+      lines: [{ id: 'l1', text: 'kommst' }, { id: 'l2', text: 'heute' }, { id: 'l3', text: 'du' }, { id: 'l4', text: 'komm' }, { id: 'l5', text: 'bitte' }] }),
+    priv: { gender_marks: [], accept: ['komm bitte heute', 'komm heute bitte'], unchanged: 'du kommst bitte heute', group: 'imperative_form', message: 'Câu mệnh lệnh du: bỏ du và dùng gốc động từ (komm).',
+      solution: 'Komm bitte heute!', explain: 'Mệnh lệnh với du: động từ đứng đầu, không có du. Trò chơi tự thêm dấu chấm than.',
+      hints: ['Bỏ du.', 'Dùng komm, không phải kommst.', 'Komm bitte heute!'] } },
+  { pub: dePub({ id: 'de_buy_reply__001', template_id: 'de_buy_reply', topic: 'conditions', type: 'reply', tier: 1, grammar: 'akkusativ',
+      prompt: { vi: 'Tôi mua một quả táo.', en: 'I am buying an apple.' }, bubble: 'Was kaufst du?', bubble_translation: { vi: 'Bạn mua gì?', en: 'What are you buying?' },
+      lines: [{ id: 'l1', text: 'ein Buch' }, { id: 'l2', text: 'kaufe' }, { id: 'l3', text: 'einen Apfel' }, { id: 'l4', text: 'ich' }, { id: 'l5', text: 'kauft' }] }),
+    priv: { gender_marks: [{ word: 'Apfel', gender: 'm' }], accept: ['ich kaufe einen apfel'], group: 'wrong_meaning', message: 'Câu đúng ngữ pháp nhưng chưa trả lời đúng ý.',
+      solution: 'Ich kaufe einen Apfel.', explain: 'Trả lời: chủ ngữ ich, động từ kaufe, tân ngữ einen Apfel ở Akkusativ.',
+      hints: ['Bắt đầu bằng ich.', 'ich kaufe …', 'Ich kaufe einen Apfel.'] } },
+  { pub: dePub({ id: 'de_bike_listen__001', template_id: 'de_bike_listen', topic: 'variables', type: 'listen', tier: 1, grammar: 'genus',
+      prompt: { vi: 'Nghe và xếp câu.', en: 'Listen and build the sentence.' },
+      lines: [{ id: 'l6', text: 'den' }, { id: 'l5', text: 'der' }, { id: 'l2', text: 'hier' }, { id: 'l3', text: 'Fahrrad' }, { id: 'l4', text: 'das' }, { id: 'l1', text: 'ist' }] }),
+    priv: { gender_marks: [{ word: 'Fahrrad', gender: 'n' }], accept: ['das fahrrad ist hier'], group: 'wrong_article', message: 'Fahrrad là giống trung: das Fahrrad.',
+      solution: 'Das Fahrrad ist hier.', gloss: { vi: 'Xếp các mảnh thành câu: "xe đạp ở đây."', en: 'Put the pieces in order: "The bike is here."' },
+      explain: 'Fahrrad là giống trung nên dùng das. Động từ đứng thứ hai.',
+      hints: ['Nghe lại chậm hơn.', 'Số từ: 4.', 'Từ đầu tiên: Das.', 'Động từ: ist.'] } },
   // The three entries below serve only a grammar point (questions, joining, zu-infinitives); topic and demo pools skip them.
   { grammarOnly: true,
     pub: dePub({ id: 'de_ask_parsons__001', template_id: 'de_ask_parsons', topic: 'functions', type: 'parsons', tier: 2, grammar: 'fragen', question: 'w',
@@ -56,6 +84,9 @@ const DE_BANK = [
       hints: ['Sau versuchen cần zu.', 'Động từ tách chèn zu vào giữa.', 'aufzustehen.'] } },
 ];
 const GENERAL_BANK = DE_BANK.filter((b) => !b.grammarOnly);
+const DE_ALL = DE_BANK; // nextPuzzleBase shadows the two banks with the listen_disabled view
+const GENERAL_ALL = GENERAL_BANK;
+const CLASSIC = GENERAL_BANK.filter((b) => ['fill_blank', 'predict_output', 'parsons', 'find_bug'].includes(b.pub.type)); // custom sets and the review demo keep the original four types
 const deVoice = (transcript) => ({ ticket: 'mock-ticket', expires: Math.floor(Date.now() / 1000) + 14400, transcript, lang: 'de' });
 // custom-set puzzles are served as c-<set>-<n>; n picks the bank entry they were copied from
 const byId = (id) => {
@@ -76,6 +107,8 @@ const GRAMMAR = [
   ['v2', 'functions', 'Động từ vị trí thứ hai', 'Verb second', 22], ['weil_dass', 'functions', 'Mệnh đề weil và dass', 'Weil and dass clauses', 0],
   ['nebensaetze', 'functions', 'Mệnh đề phụ: wenn, ob, als, obwohl, damit, bevor', 'Subordinate clauses', 14], ['relativsaetze', 'functions', 'Mệnh đề quan hệ', 'Relative clauses', 12],
   ['zu_infinitiv', 'functions', 'Động từ nguyên mẫu với zu: um … zu', 'zu-infinitives', 12], ['konjunktionen', 'functions', 'Nối câu: und, aber, oder, denn, sondern', 'Joining clauses', 10], ['fragen', 'functions', 'Câu hỏi', 'Questions', 15],
+  ['imperativ', 'loops', 'Câu mệnh lệnh', 'Imperative', 7], ['praeteritum', 'loops', 'Quá khứ: war, hatte, musste, es gab', 'Past: war, hatte, modals, es gab', 7],
+  ['hoeflichkeit', 'loops', 'Nói lịch sự: hätte gern, würde, könnte', 'Polite forms', 9],
 ];
 
 export async function grammarPoints() {
@@ -110,6 +143,7 @@ function mockClip() {
 function publicCopy(entry, level) {
   const p = JSON.parse(JSON.stringify(entry.pub));
   if (p.options && level === 'beginner') p.options = p.options.slice(0, 3);
+  for (const k of ['prompt', 'instruction', 'bubble_translation']) if (p[k] && typeof p[k] === 'object') p[k] = p[k][lang()] || p[k].vi; // text the server localizes by X-Lang
   return p;
 }
 
@@ -121,6 +155,10 @@ export async function nextPuzzle(req) {
     const audio = mockClip();
     if (audio) puzzle.speech_audio = audio;
   }
+  if (puzzle.type === 'listen') { // the real server sends only the ticket: no sentence, no gloss
+    const audio = mockClip();
+    if (audio) puzzle.speech_audio = audio; // ?audio=none: no clip -> the panel swaps the puzzle on its own
+  }
   if (req.grammar) puzzle.grammar = req.grammar; // a puzzle served for a grammar point carries that point
   if (req.match_id) pvpServed(req, puzzle);
   return puzzle;
@@ -129,6 +167,9 @@ export async function nextPuzzle(req) {
 async function nextPuzzleBase(req) {
   await sleep(150);
   const ex = new Set(req.exclude_ids || []);
+  const off = (b) => !(req.listen_disabled && b.pub.type === 'listen'); // "I can't listen now": no Listen puzzles for the session
+  const DE_BANK = DE_ALL.filter(off);
+  const GENERAL_BANK = GENERAL_ALL.filter(off);
   let pool;
 
   const demo = new URLSearchParams(location.search).get('demo') || '';
@@ -158,8 +199,9 @@ async function nextPuzzleBase(req) {
 
 function checkDe(entry, body) {
   const { pub, priv } = entry;
-  if (pub.type === 'parsons') {
+  if (pub.type === 'parsons' || pub.type === 'transform' || pub.type === 'reply' || pub.type === 'listen') {
     const text = (body.order || []).map((g) => pub.lines.find((l) => l.id === g.line_id)?.text ?? '').join(' ').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (priv.unchanged && text === priv.unchanged) return { ok: false, group: 'unchanged_transform', message: 'Bạn chưa thay đổi câu. Hãy làm theo yêu cầu ở trên.' };
     return priv.accept.includes(text) ? { ok: true } : { ok: false, group: priv.group, message: priv.message || 'Thứ tự các từ chưa đúng. Động từ chia phải đứng ở vị trí thứ hai.' };
   }
   if (body.option_id === priv.answer) return { ok: true };
@@ -183,15 +225,19 @@ async function submitAnswerBase(id, body) {
   const entry = byId(id);
   if (!entry) throw new Error('Không tìm thấy câu đố');
   const r = checkDe(entry, body);
+  const listen = entry.pub.type === 'listen'
+    ? { listened_text: entry.priv.solution, gloss: entry.priv.gloss[lang()] || entry.priv.gloss.vi, speech_audio: mockClip() } // after any answer, like the real server
+    : {};
   const voice = entry.pub.lang === 'de' ? deVoice(entry.priv.solution) : null; // fake ticket: playback fails in the mock, the error text is expected
   if (r.ok) {
     return { correct: true, error_group: null, message: 'Chính xác!', actual_output: null, solution_code: null, explanation: null,
-      gender_marks: entry.priv.gender_marks,
+      gender_marks: entry.priv.gender_marks, ...listen,
       ...(voice ? { sentence_voice: voice } : {}) };
   }
   return {
     ...(body.reveal ? { gender_marks: entry.priv.gender_marks } : {}),
     ...(voice && body.reveal ? { sentence_voice: voice } : {}),
+    ...listen,
     correct: false,
     error_group: r.group,
     grammar: entry.pub.grammar || null, // the real server sends the card of the mistake group; the mock uses the puzzle's own point
@@ -201,6 +247,21 @@ async function submitAnswerBase(id, body) {
     solution_code: body.reveal ? entry.priv.solution : null,
     explanation: body.reveal ? entry.priv.explain : null,
   };
+}
+
+/** POST /api/puzzle/{id}/cant-listen: another puzzle of the same topic, never a Listen one. */
+export async function cantListen(id, body) {
+  await sleep(150);
+  const entry = byId(id);
+  if (!entry || entry.pub.type !== 'listen') throw mockFail(422, 'Chỉ đổi được câu đố nghe chưa chấm điểm.');
+  const puzzle = await nextPuzzle({ ...body, topic: entry.pub.topic, tier: entry.pub.tier, kind: 'rescue', template_id: null, listen_disabled: true, exclude_ids: [...(body.exclude_ids || []), id] });
+  return { puzzle, listen_disabled: true, no_penalty: true };
+}
+
+/** GET /api/grammar/{key}/audio/{index}: the mock has no voice, so the caller falls back to the browser's. */
+export async function grammarExampleAudio() {
+  await sleep(60);
+  throw mockFail(503, 'Listening audio unavailable');
 }
 
 export async function coachChoice(id, body, level) {
@@ -221,7 +282,7 @@ export async function getHint(id, level, match = null) {
 }
 
 /** ?reviews=demo: puzzles the demo review items are made from (5 items from the 4-puzzle bank). */
-export const demoReviewPuzzles = () => [...GENERAL_BANK.map((b) => b.pub), { ...DE_BANK[0].pub, id: 'de_acc_fill__002' }];
+export const demoReviewPuzzles = () => [...CLASSIC.map((b) => b.pub), { ...DE_BANK[0].pub, id: 'de_acc_fill__002' }];
 
 export async function rematch(id, level) {
   const entry = byId(id);
@@ -354,7 +415,7 @@ function splitSentences(text) {
 }
 
 function mockSet(id, sentences, level) {
-  const puzzles = sentences.flatMap((_, s) => GENERAL_BANK.map((b, i) => ({ ...publicCopy(b, level), id: `c-${id}-s${s + 1}-${i + 1}`, sentence: s + 1, topic: MOCK_TOPICS[(s + i) % 4] })));
+  const puzzles = sentences.flatMap((_, s) => CLASSIC.map((b, i) => ({ ...publicCopy(b, level), id: `c-${id}-s${s + 1}-${i + 1}`, sentence: s + 1, topic: MOCK_TOPICS[(s + i) % 4] })));
   return { id, topic: 'variables', sentences, text: sentences.join('\n'), puzzles, rows_level: `c-${id}~${sentences.length}`, skipped: [] };
 }
 

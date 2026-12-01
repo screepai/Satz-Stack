@@ -1,0 +1,96 @@
+# German sentence scene. Schema: see d1.yaml.
+# At the café: hätte gern (ordering), würde gern + infinitive (a wish) and a polite question with könnten.
+# The game adds the question mark itself; there is no ? tile. Könnten Sie ...? is a yes/no question, so the verb comes first.
+# Distractors: Können (the plain, less polite form), werden and habe (not the polite forms hätte and würden).
+id: d18
+kind: satz
+order: 18
+title: "Ở quán cà phê"
+title_en: "At the cafe"
+concept: loops
+goal: "Ghép mỗi hàng thành một câu lịch sự ở quán cà phê. Gọi món với hätte gern, nói điều muốn làm với würde gern + nguyên mẫu ở cuối, nhờ giúp bằng Könnten Sie …? Trò chơi tự thêm dấu hỏi."
+goal_en: "Build one polite sentence on each row at the cafe. Order with hätte gern, say a wish with würde gern + the infinitive at the end, and ask politely with Könnten Sie …? The game adds the question mark."
+practice: {replace: t11, with: t17}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Cho tôi một cốc trà ạ. (lịch sự)"
+    goal_en: "I'd like a tea. (politely)"
+    target: "Ich hätte gern einen Tee."
+    verb: t2
+    check: {"subj": "ich", "verb": "haben", "polite": true, "adverbs": ["gern"], "obj": {"noun": "Tee", "det": "indef"}}
+  - goal: "Chúng tôi muốn ăn bánh. (lịch sự)"
+    goal_en: "We'd like to eat cake. (politely)"
+    target: "Wir würden gern Kuchen essen."
+    verb: t10
+    check: {"subj": "wir", "verb": "essen", "modal": "werden", "polite": true, "adverbs": ["gern"], "obj": {"noun": "Kuchen"}}
+  - goal: "Ông/bà có thể mang hóa đơn đến không ạ? (lịch sự)"
+    goal_en: "Could you bring the bill? (politely)"
+    target: "Könnten Sie die Rechnung bringen?"
+    verb: t15
+    check: {"question": "yesno", "subj": "Sie", "verb": "bringen", "modal": "können", "polite": true, "obj": {"noun": "Rechnung", "det": "def"}}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "hätte", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "gern", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "einen", w: 2, topic: syntax, is_distractor: false}
+  - {id: t5, text: "Tee", w: 1, topic: variables, is_distractor: false}
+  - {id: t6, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t7, text: "würden", w: 2, topic: loops, is_distractor: false}
+  - {id: t8, text: "gern", w: 2, topic: syntax, is_distractor: false}
+  - {id: t9, text: "Kuchen", w: 2, topic: variables, is_distractor: false}
+  - {id: t10, text: "essen", w: 2, topic: loops, is_distractor: false}
+  - {id: t11, text: "Könnten", w: 2, topic: loops, is_distractor: false}
+  - {id: t12, text: "Sie", w: 1, topic: variables, is_distractor: false}
+  - {id: t13, text: "die", w: 1, topic: syntax, is_distractor: false}
+  - {id: t14, text: "Rechnung", w: 3, topic: variables, is_distractor: false}
+  - {id: t15, text: "bringen", w: 2, topic: loops, is_distractor: false}
+  - {id: t16, text: "werden", w: 2, topic: loops, is_distractor: true}
+  - {id: t17, text: "Können", w: 2, topic: loops, is_distractor: true}
+  - {id: t18, text: "habe", w: 1, topic: loops, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5]}
+  - {indent: 0, tokens: [t6, t7, t8, t9, t10]}
+  - {indent: 0, tokens: [t11, t12, t13, t14, t15]}
+hints:
+  - "Màn này có ba câu lịch sự: một câu gọi món với hätte gern, một câu nói điều muốn làm với würde gern, và một câu hỏi nhờ giúp với Könnten Sie. Trò chơi tự thêm dấu hỏi."
+  - "Ich hätte gern + vật (einen Tee). Wir würden gern + vật + nguyên mẫu ở cuối (Kuchen essen). Câu hỏi có/không bắt đầu bằng động từ: Könnten Sie die Rechnung bringen? Dạng thường (habe, werden, Können) kém lịch sự hơn."
+  - "Hàng 1: hätte đứng thứ hai, gern đứng sau. Hàng 2: würden gern, essen ở cuối. Hàng 3: Könnten đứng đầu, bringen ở cuối."
+hints_en:
+  - "This level has three polite sentences: an order with hätte gern, a wish with würde gern, and a polite request with Könnten Sie. The game adds the question mark."
+  - "Ich hätte gern + thing (einen Tee). Wir würden gern + thing + the infinitive at the end (Kuchen essen). A yes/no question starts with the verb: Könnten Sie die Rechnung bringen? The plain forms (habe, werden, Können) are less polite."
+  - "Row 1: hätte in second place, gern after it. Row 2: würden gern, essen at the end. Row 3: Könnten first, bringen last."
+group_hints:
+  wrong_meaning:
+    - "Câu đúng ngữ pháp nhưng chưa lịch sự như yêu cầu."
+    - "Dùng dạng lịch sự: hätte gern thay cho habe, würden gern thay cho werden, Könnten Sie thay cho Können Sie."
+    - "Hàng 1: Ich hätte gern … Hàng 2: Wir würden gern … Hàng 3: Könnten Sie …?"
+  verb_position:
+    - "Động từ chưa đúng chỗ."
+    - "Hàng 2: würden ở vị trí thứ hai, essen nguyên mẫu ở cuối. Hàng 3: câu hỏi có/không bắt đầu bằng Könnten, bringen ở cuối."
+    - "Wir würden gern Kuchen essen. / Könnten Sie die Rechnung bringen?"
+  missing_element:
+    - "Câu còn thiếu một phần."
+    - "Đọc lại câu tiếng Việt: câu lịch sự cần gern, chủ ngữ và đủ các phần còn lại."
+    - "Hätte gern, würden gern: gern luôn có mặt. Könnten Sie cần Sie."
+  wrong_conjugation:
+    - "Dạng động từ chưa khớp với chủ ngữ."
+    - "ich hätte, wir würden, Sie könnten: chia theo chủ ngữ."
+    - "Hàng 1 là ich, hàng 2 là wir, hàng 3 là Sie."
+group_hints_en:
+  wrong_meaning:
+    - "The sentence is grammatical, but it isn't as polite as asked."
+    - "Use the polite form: hätte gern instead of habe, würden gern instead of werden, Könnten Sie instead of Können Sie."
+    - "Row 1: Ich hätte gern … Row 2: Wir würden gern … Row 3: Könnten Sie …?"
+  verb_position:
+    - "The verb isn't in the right place."
+    - "Row 2: würden in second place, essen in the infinitive at the end. Row 3: a yes/no question starts with Könnten, bringen goes last."
+    - "Wir würden gern Kuchen essen. / Könnten Sie die Rechnung bringen?"
+  missing_element:
+    - "The sentence is missing a part."
+    - "Read the English sentence again: a polite sentence needs gern, a subject and all the other parts."
+    - "Hätte gern, würden gern: gern is always there. Könnten Sie needs Sie."
+  wrong_conjugation:
+    - "The verb form doesn't match the subject."
+    - "ich hätte, wir würden, Sie könnten: match the verb to the subject."
+    - "Row 1 is ich, row 2 is wir, row 3 is Sie."

@@ -250,3 +250,40 @@
 .ls-play { --cap: var(--blue); --legend: var(--on-blue); }
 .ls-note { color: var(--muted); font: 400 13px/1.4 var(--f-ui); }
 @media (max-width: 380px) { .ls-row { gap: 8px; } .ls .key-btn .cap-top { padding: 0 10px; } }
+
+/* ---------- spare-tile puzzles (transform, reply, listen): the answer row on top, the tray below ---------- */
+.ptray .cap-top { min-height: 44px; padding: 8px 16px; align-items: center; }
+.tray-w { gap: 12px; }
+.ans-zone { display: flex; align-items: center; min-height: 68px; padding: 10px; border: 2px dashed var(--muted); border-radius: var(--r-ctl); background: var(--case-hi); }
+.ans-zone:not(.is-empty) { border-style: solid; border-color: var(--ink); background: var(--case); }
+.ans-zone .pl { width: 100%; }
+.pl-empty { margin: 0; color: var(--muted); font: 400 14px/1.4 var(--f-ui); }
+.pc-drop { margin-left: auto; color: var(--red-text); }
+.pc-drop .ico { color: currentColor; }
+
+/* transform: the sentence to change, and the instruction as a chip under it */
+.tf { display: flex; flex-direction: column; gap: 8px; }
+.tf .sent { background: var(--plate); }
+.tf-chip { display: flex; align-items: flex-start; gap: 8px; align-self: flex-start; max-width: 100%; margin: 0; padding: 8px 12px; border: var(--bw) solid var(--ink); border-radius: var(--r-ctl); background: var(--yellow); color: var(--on-yellow); box-shadow: var(--shadow-block); font: 800 15px/1.4 var(--f-ui); overflow-wrap: anywhere; }
+.tf-chip .ico { flex: none; margin-top: 2px; color: var(--on-yellow); }
+
+/* reply: a chat message from someone else (neutral plate, tail bottom-left); tap it for the meaning */
+.rp { display: flex; align-items: flex-end; gap: 8px; }
+.rp-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: var(--bw) solid var(--ink); border-radius: 50%; background: var(--plate); color: var(--text); font: 800 11px/1 var(--f-mono); }
+.rp-bubble { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; max-width: min(100%, 340px); min-height: 44px; padding: 10px 14px; border: var(--bw) solid var(--ink); border-radius: 16px 16px 16px 3px; background: var(--case-hi); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.rp-bubble:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .rp-bubble:hover { background: var(--plate); } }
+.rp-de { font: 600 18px/1.4 var(--f-ui); overflow-wrap: anywhere; }
+.rp-hint { color: var(--muted); font: 400 12px/1.3 var(--f-ui); }
+.rp-tr { width: 100%; padding-top: 6px; border-top: 1px dashed var(--muted); color: var(--text); font: 400 14px/1.45 var(--f-ui); overflow-wrap: anywhere; }
+.rp-label { margin-bottom: -8px; }
+
+/* listen: the way out, and the sentence shown after the answer */
+.ls-cant { align-self: flex-start; padding-left: 0; color: var(--muted); }
+.ln-res { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--plate); }
+.ln-text { margin: 0; color: var(--text); font: 400 19px/1.5 var(--f-ui); overflow-wrap: anywhere; }
+.ln-gloss { margin: 0; color: var(--muted); font: 400 14px/1.5 var(--f-ui); }
+.ln-res .sv-btn { align-self: flex-start; padding-left: 0; }
+
+/* Misaki's first-time tip: the close button sits at the end of her header line */
+.tip-x { width: 36px; height: 36px; margin: -6px -6px -6px auto; }

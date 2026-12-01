@@ -20,7 +20,7 @@ blocks:
     params:
       N: [Bus, Zug, Auto, Fahrrad]
     prompt: "\"Tôi đi bằng {N.vi} vào thành phố.\" Điền giới từ và mạo từ."
-    prompt_en: "\"I go into town by {N.lemma}.\" Fill in the preposition and article."
+    prompt_en: "\"I go into town by {N.en.split(',')[0]}.\" Fill in the preposition and article."
     sentence: "Ich fahre ___ {N.lemma} in die Stadt."
     answer: "mit {art('def', N, 'dat')}"
     goal: {subj: ich, verb: fahren, pps: [{prep: mit, noun: "{N.lemma}"}, {prep: in, noun: Stadt}]}
@@ -38,7 +38,7 @@ blocks:
     params:
       N: [Mutter, Vater, Bruder, Schwester, Oma, Opa, Freund, Freundin, Nachbar, Kind]
     prompt: "\"Tôi mua một món quà cho {N.vi} của tôi.\" Điền giới từ và mein-."
-    prompt_en: "\"I'm buying a present for my {N.lemma}.\" Fill in the preposition and mein-."
+    prompt_en: "\"I'm buying a present for my {N.en.split(',')[0]}.\" Fill in the preposition and mein-."
     sentence: "Ich kaufe ein Geschenk ___ {nf(N, 'akk')}."
     answer: "für {art('mein', N, 'akk')}"
     goal: {subj: ich, verb: kaufen, obj: {noun: Geschenk, det: indef}, pps: [{prep: für, noun: "{N.lemma}"}]}
@@ -56,7 +56,7 @@ blocks:
     params:
       N: [Schule, Stadt, Park, Kino, Supermarkt, Bäckerei, Restaurant, Bank, Post, Krankenhaus, Apotheke, Büro, Küche, Zimmer]
     prompt: "wo? — \"Tôi đang ở {N.vi}.\" Điền in + mạo từ (có thể viết gọn)."
-    prompt_en: "wo? — \"I'm at the {N.lemma}.\" Fill in in + article (it may be shortened)."
+    prompt_en: "wo? — \"I'm at the {N.en.split(',')[0]}.\" Fill in in + article (it may be shortened)."
     sentence: "Ich bin ___ {N.lemma}."
     answer: "{contr('in', art('def', N, 'dat'))}"
     goal: {subj: ich, verb: sein, pps: [{prep: in, noun: "{N.lemma}"}]}
@@ -74,7 +74,7 @@ blocks:
     params:
       N: [Schule, Stadt, Park, Kino, Supermarkt, Bäckerei, Restaurant, Bank, Post, Krankenhaus, Apotheke, Büro, Küche, Zimmer]
     prompt: "wohin? — \"Tôi đi vào {N.vi}.\" Điền in + mạo từ (có thể viết gọn)."
-    prompt_en: "wohin? — \"I'm going to the {N.lemma}.\" Fill in in + article (it may be shortened)."
+    prompt_en: "wohin? — \"I'm going to the {N.en.split(',')[0]}.\" Fill in in + article (it may be shortened)."
     sentence: "Ich gehe ___ {N.lemma}."
     answer: "{contr('in', art('def', N, 'akk'))}"
     goal: {subj: ich, verb: gehen, pps: [{prep: in, noun: "{N.lemma}"}]}
@@ -92,7 +92,7 @@ blocks:
     params:
       N: [Bahnhof, Haltestelle, Flughafen, Arzt, Ärztin, Post, Bank, Supermarkt, Bäckerei, Apotheke, Party, Arbeit]
     prompt: "\"Tôi đi đến {N.vi}.\" zu luôn đi với Dativ; zu + dem = zum, zu + der = zur."
-    prompt_en: "\"I'm going to the {N.lemma}.\" zu always takes the dative; zu + dem = zum, zu + der = zur."
+    prompt_en: "\"I'm going to the {N.en.split(',')[0]}.\" zu always takes the dative; zu + dem = zum, zu + der = zur."
     sentence: "Ich gehe ___ {N.lemma}."
     answer: "{contr('zu', art('def', N, 'dat'))}"
     goal: {subj: ich, verb: gehen, pps: [{prep: zu, noun: "{N.lemma}"}]}

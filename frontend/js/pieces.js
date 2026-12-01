@@ -66,6 +66,7 @@ export function makePiece(rng = Math.random, weights = null) {
 
 // Puzzle types: stable order = column order of the skill map.
 export const PUZZLE_TYPES = ['fill_blank', 'predict_output', 'parsons', 'find_bug'];
-export const TYPE_NAMES = { fill_blank: 'Điền chỗ trống', predict_output: 'Chọn câu đúng', parsons: 'Sắp xếp câu', find_bug: 'Sửa lỗi' };
+export const TYPE_NAMES = { fill_blank: 'Điền chỗ trống', predict_output: 'Chọn câu đúng', parsons: 'Sắp xếp câu', find_bug: 'Sửa lỗi',
+  transform: 'Đổi câu', listen: 'Nghe và xếp câu', reply: 'Trả lời' }; // the newer types are not in PUZZLE_TYPES (no skill-map column yet)
 export const typeName = (type) => TYPE_NAMES[type] || type;
 export const TYPE_SHORT = { fill_blank: 'Điền', predict_output: 'Đoán', parsons: 'Xếp', find_bug: 'Sửa' };

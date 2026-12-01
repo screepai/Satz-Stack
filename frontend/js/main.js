@@ -492,7 +492,7 @@ async function runLock() {
       free,
       coachLevel: G.level,
       listenToggle: listenAllowed(),
-      onAttempt: (answer, result) => recordCorrect(puzzle, 'rescue', answer, result),
+      onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'rescue', answer, result),
       onResult: (r) => { if (!r.correct && G.mode === 'rescue' && G.mistakes >= 1) setStatus('crash'); },
       awardText: (h) => {
         if (i < parts - 1) return 'Đúng câu 1/2. Còn một câu nữa.';
@@ -501,8 +501,9 @@ async function runLock() {
       },
     });
     maxHint = Math.max(maxHint, res.maxHint);
+    if (res.puzzle && res.puzzle !== puzzle) Game.noteSeen(G, res.puzzle); // a Listen puzzle was swapped for this one (no penalty)
     if (!res.correct) {
-      failed = { puzzle, response: res.response, answer: res.answer };
+      failed = { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer };
       break;
     }
   }
@@ -556,7 +557,7 @@ async function onBugTap(bugId) {
     maxAttempts: attemptsFor(),
     penalties: false,
     coachLevel: G.level,
-    onAttempt: (answer, result) => recordCorrect(puzzle, 'debug', answer, result),
+    onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'debug', answer, result),
     onResult: (r) => { if (!r.correct && G.mode === 'rescue') setStatus('crash'); },
     awardText: () => `+${Game.BUG_FIX_POINTS} điểm Redemption`,
   });
@@ -570,7 +571,7 @@ async function onBugTap(bugId) {
     for (const it of fx.newItems) toast(`Nhận vật phẩm: ${it}`, 3200);
     await afterResolution();
   } else {
-    const w = Game.applyDebugWrong(G, { puzzle, response: res.response, answer: res.answer });
+    const w = Game.applyDebugWrong(G, { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer });
     if (w.result === 'crash') await finish('crash');
     else toast('Chưa sửa được hàng lỗi.');
   }
@@ -623,12 +624,12 @@ async function afterResolution() {
       maxAttempts: 1,
       penalties: false,
       coachLevel: G.level,
-      onAttempt: (answer, result) => recordCorrect(puzzle, 'last_commit', answer, result),
+      onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'last_commit', answer, result),
       awardText: () => 'Dọn 3 hàng đầy nhất!',
     });
     RunLog.lastCommit(puzzle.id);
     if (!res.correct) {
-      Game.failLastCommit(G, { puzzle, response: res.response, answer: res.answer });
+      Game.failLastCommit(G, { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer });
       await finish('nofit', true);
       return;
     }

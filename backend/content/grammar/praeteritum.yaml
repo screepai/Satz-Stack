@@ -1,24 +1,29 @@
 key: praeteritum
-title:
-  vi: 'Quá khứ: war, hatte, musste, es gab'
-  en: 'Past: war, hatte, modals, es gab'
+title: {vi: "Quá khứ: war, hatte, musste, es gab", en: "Past: war, hatte, modals, es gab"}
 rule:
-  vi: war, hatte và động từ khuyết thiếu có dạng quá khứ; es gab đi với Akkusativ.
-  en: Use past forms of sein, haben and modals; es gab takes an accusative object.
-pattern: Subject + past modal + … + infinitive
+  vi: "Dùng war, hatte và quá khứ của động từ khuyết thiếu (musste, konnte); động từ chính nguyên mẫu đứng cuối. es gab đi với Akkusativ."
+  en: "Use war, hatte and the past of the modals (musste, konnte) with the main verb last. es gab takes the accusative."
+pattern: "Subjekt + musste/konnte/… + … + Infinitiv"
 examples:
-- de: Wir sollten die Zeitung lesen.
-  vi: Chúng tôi đã phải đọc báo.
-  en: We were supposed to read the newspaper.
-- de: Es gab einen Unfall.
-  vi: Đã có một tai nạn.
-  en: There was an accident.
+  - de: "Er war gestern müde."
+    vi: "Hôm qua anh ấy mệt."
+    en: "He was tired yesterday."
+  - de: "Gestern hatte ich keine Zeit."
+    vi: "Hôm qua tôi không có thời gian."
+    en: "I had no time yesterday."
+  - de: "Ihr wolltet gestern ins Kino gehen."
+    vi: "Hôm qua các bạn đã muốn đi xem phim."
+    en: "You wanted to go to the cinema yesterday."
+  - de: "Es gab einen Test."
+    vi: "Đã có một bài kiểm tra."
+    en: "There was a test."
 mistake:
-  wrong: Es gab ein Unfall.
-  right: Es gab einen Unfall.
+  wrong: "Es gab ein Test."
+  right: "Es gab einen Test."
   note:
-    vi: es gab cần Akkusativ.
-    en: es gab takes the accusative.
-related:
-- perfekt
-- modalverben
+    vi: "es gab đi với Akkusativ: einen Test, không phải ein Test."
+    en: "es gab takes the accusative: einen Test, not ein Test."
+compare_vi:
+  vi: "Tiếng Việt dùng 'đã' hay 'hôm qua' và giữ nguyên động từ. Tiếng Đức đổi dạng: muss → musste."
+  en: "Vietnamese uses 'đã' or 'hôm qua' and keeps the verb. German changes the form: muss → musste."
+related: [perfekt, modalverben]

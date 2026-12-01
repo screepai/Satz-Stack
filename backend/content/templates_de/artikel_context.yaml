@@ -22,7 +22,7 @@ blocks:
     where:
       - "N.plural is not None and N.plural != N.lemma"
     prompt: "Chọn câu đúng cho nghĩa: \"Những {N.vi} ở đây.\" (số nhiều)"
-    prompt_en: "Pick the right sentence for: \"The {N.lemma} (plural) are here.\""
+    prompt_en: "Pick the right sentence for: \"The {N.en.split(',')[0]} (plural) are here.\""
     sentence: "Die {N.plural} sind hier."
     goal: {subj: {noun: "{N.lemma}", det: def}, verb: sein, adverbs: [hier]}
     explanation: "Số nhiều của {N.lemma} là {N.plural}. Số nhiều dùng die và động từ sind."
@@ -38,7 +38,7 @@ blocks:
     params:
       N: [Apfel, Buch, Tasche, Fahrkarte, Ticket, Computer, Stift, Heft, Zeitung, Ball, Handy, Geschenk]
     prompt: "Chọn câu đúng cho nghĩa: \"Tôi mua một {N.vi}.\""
-    prompt_en: "Pick the right sentence for: \"I'm buying a {N.lemma}.\""
+    prompt_en: "Pick the right sentence for: \"I'm buying {'an' if N.en[0] in 'aeiou' else 'a'} {N.en.split(',')[0]}.\""
     sentence: "Ich kaufe {art('indef', N, 'akk')} {N.lemma}."
     goal: {subj: ich, verb: kaufen, obj: {noun: "{N.lemma}", det: indef}}
     distractors:
@@ -54,7 +54,7 @@ blocks:
       N: [Bus, Zug, Auto, Fahrrad]
       S: [Schule, Stadt, Arbeit, Bäckerei, Bank, Post]
     prompt: "Chọn câu đúng cho nghĩa: \"Tôi đi bằng {N.vi} đến {S.vi}.\""
-    prompt_en: "Pick the right sentence for: \"I go to the {S.lemma} by {N.lemma}.\""
+    prompt_en: "Pick the right sentence for: \"I go to the {S.en.split(',')[0]} by {N.en.split(',')[0]}.\""
     sentence: "Ich fahre mit {art('def', N, 'dat')} {N.lemma} {contr('zu', art('def', S, 'dat'))} {S.lemma}."
     goal: {subj: ich, verb: fahren, pps: [{prep: mit, noun: "{N.lemma}"}, {prep: zu, noun: "{S.lemma}"}]}
     explanation: "mit luôn đi với Dativ: mit {art('def', N, 'dat')} {N.lemma}. zu cũng đi với Dativ: {contr('zu', art('def', S, 'dat'))} {S.lemma}."

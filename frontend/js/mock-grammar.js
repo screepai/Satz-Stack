@@ -461,6 +461,114 @@ const CARDS = [
       "pronomen",
       "nebensaetze"
     ]
+  },
+  {
+    "key": "hoeflichkeit",
+    "title": {
+      "vi": "Nói lịch sự: hätte gern, würde, könnte",
+      "en": "Polite forms"
+    },
+    "rule": {
+      "vi": "Dùng hätte gern, würde gern với nguyên mẫu, könnte trong câu hỏi và wäre trong cụm cố định.",
+      "en": "Use hätte gern, würde gern + infinitive, könnte in questions, and wäre in fixed phrases."
+    },
+    "pattern": "Ich hätte gern … / Könnten Sie …?",
+    "examples": [
+      {
+        "vi": "Tôi muốn một cốc nước ép.",
+        "en": "I would like a juice.",
+        "de": "Ich hätte gern einen Saft."
+      },
+      {
+        "vi": "Ông/bà có thể đưa muối cho tôi không?",
+        "en": "Could you pass me the salt?",
+        "de": "Könnten Sie mir das Salz geben?"
+      }
+    ],
+    "mistake": {
+      "wrong": "Ich hättest gern einen Saft.",
+      "right": "Ich hätte gern einen Saft.",
+      "note": {
+        "vi": "Chia hätte theo chủ ngữ ich.",
+        "en": "Match hätte to the subject ich."
+      }
+    },
+    "related": [
+      "fragen",
+      "modalverben"
+    ]
+  },
+  {
+    "key": "imperativ",
+    "title": {
+      "vi": "Câu mệnh lệnh",
+      "en": "Imperative"
+    },
+    "rule": {
+      "vi": "Động từ đứng đầu; du/ihr không có chủ ngữ, Sie cần Sie; phần tách đứng cuối.",
+      "en": "Put the verb first; omit du/ihr, keep Sie, and put a separable particle last."
+    },
+    "pattern": "Verb + (Sie) + … + particle!",
+    "examples": [
+      {
+        "vi": "Làm ơn mở cửa sổ!",
+        "en": "Please open the window!",
+        "de": "Öffne bitte das Fenster!"
+      },
+      {
+        "vi": "Hãy cẩn thận nhé!",
+        "en": "Please be careful!",
+        "de": "Seid bitte vorsichtig!"
+      }
+    ],
+    "mistake": {
+      "wrong": "Du öffne das Fenster!",
+      "right": "Öffne das Fenster!",
+      "note": {
+        "vi": "Không thêm du vào câu mệnh lệnh.",
+        "en": "Do not add du to an imperative."
+      }
+    },
+    "related": [
+      "konjugation",
+      "trennbare_verben"
+    ]
+  },
+  {
+    "key": "praeteritum",
+    "title": {
+      "vi": "Quá khứ: war, hatte, musste, es gab",
+      "en": "Past: war, hatte, modals, es gab"
+    },
+    "rule": {
+      "vi": "war, hatte và động từ khuyết thiếu có dạng quá khứ; es gab đi với Akkusativ.",
+      "en": "Use past forms of sein, haben and modals; es gab takes an accusative object."
+    },
+    "pattern": "Subject + past modal + … + infinitive",
+    "examples": [
+      {
+        "vi": "Chúng tôi đã phải đọc báo.",
+        "en": "We were supposed to read the newspaper.",
+        "de": "Wir sollten die Zeitung lesen."
+      },
+      {
+        "vi": "Đã có một tai nạn.",
+        "en": "There was an accident.",
+        "de": "Es gab einen Unfall."
+      }
+    ],
+    "mistake": {
+      "wrong": "Es gab ein Unfall.",
+      "right": "Es gab einen Unfall.",
+      "note": {
+        "vi": "es gab cần Akkusativ.",
+        "en": "es gab takes the accusative."
+      }
+    },
+    "related": [
+      "perfekt",
+      "modalverben"
+    ]
   }
 ];
 

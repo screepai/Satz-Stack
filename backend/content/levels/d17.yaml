@@ -1,0 +1,95 @@
+# German sentence scene. Schema: see d1.yaml.
+# Yesterday: past modals (musste, konnten) with the infinitive last, and es gab + accusative.
+# Only sein, haben and the modals have a simple past here; every other verb stays in the Perfekt, so the rows use modals and es gab.
+# Distractors: heute (the wrong time), ein (es gab needs the accusative einen) and wollte (the wrong modal for the meaning).
+id: d17
+kind: satz
+order: 17
+title: "Hôm qua"
+title_en: "Yesterday"
+concept: loops
+goal: "Ghép mỗi hàng thành một câu về ngày hôm qua. Động từ khuyết thiếu ở quá khứ (musste, konnten) và động từ chính nguyên mẫu đứng cuối. es gab đi với Akkusativ."
+goal_en: "Build one German sentence about yesterday on each row. Use the past of the modal (musste, konnten) with the main verb in the infinitive at the end. es gab takes the accusative."
+practice: {replace: t13, with: t16}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Hôm qua tôi phải làm việc."
+    goal_en: "Yesterday I had to work."
+    target: "Ich musste gestern arbeiten."
+    verb: t2
+    check: {"subj": "ich", "verb": "arbeiten", "modal": "müssen", "tense": "past", "adverbs": ["gestern"]}
+  - goal: "Hôm qua chúng tôi đã có thể chơi bóng đá."
+    goal_en: "Yesterday we could play football."
+    target: "Wir konnten gestern Fußball spielen."
+    verb: t6
+    check: {"subj": "wir", "verb": "spielen", "modal": "können", "tense": "past", "adverbs": ["gestern"], "obj": {"noun": "Fußball"}}
+  - goal: "Hôm qua đã có một tai nạn."
+    goal_en: "There was an accident yesterday."
+    target: "Es gab gestern einen Unfall."
+    verb: t11
+    check: {"subj": "es", "verb": "geben", "tense": "past", "adverbs": ["gestern"], "obj": {"noun": "Unfall", "det": "indef"}}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "musste", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "gestern", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "arbeiten", w: 2, topic: loops, is_distractor: false}
+  - {id: t5, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t6, text: "konnten", w: 2, topic: loops, is_distractor: false}
+  - {id: t7, text: "gestern", w: 2, topic: syntax, is_distractor: false}
+  - {id: t8, text: "Fußball", w: 2, topic: variables, is_distractor: false}
+  - {id: t9, text: "spielen", w: 2, topic: loops, is_distractor: false}
+  - {id: t10, text: "Es", w: 1, topic: variables, is_distractor: false}
+  - {id: t11, text: "gab", w: 1, topic: loops, is_distractor: false}
+  - {id: t12, text: "gestern", w: 2, topic: syntax, is_distractor: false}
+  - {id: t13, text: "einen", w: 2, topic: syntax, is_distractor: false}
+  - {id: t14, text: "Unfall", w: 2, topic: variables, is_distractor: false}
+  - {id: t15, text: "heute", w: 2, topic: syntax, is_distractor: true}
+  - {id: t16, text: "ein", w: 1, topic: syntax, is_distractor: true}
+  - {id: t17, text: "wollte", w: 2, topic: loops, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4]}
+  - {indent: 0, tokens: [t5, t6, t7, t8, t9]}
+  - {indent: 0, tokens: [t10, t11, t12, t13, t14]}
+hints:
+  - "Màn này có ba câu về ngày hôm qua: hai câu với động từ khuyết thiếu ở quá khứ và một câu với es gab."
+  - "Quá khứ của động từ khuyết thiếu khớp với chủ ngữ (ich musste, wir konnten), không có Umlaut. Động từ chính ở nguyên mẫu đứng cuối. es gab đi với Akkusativ: einen Unfall."
+  - "Hàng 1: musste + arbeiten. Hàng 2: konnten + spielen. Hàng 3: es gab + einen Unfall. gestern là hôm qua, heute là hôm nay."
+hints_en:
+  - "This level has three sentences about yesterday: two with a modal in the past and one with es gab."
+  - "The past of a modal matches the subject (ich musste, wir konnten), with no umlaut. The main verb stays in the infinitive at the end. es gab takes the accusative: einen Unfall."
+  - "Row 1: musste + arbeiten. Row 2: konnten + spielen. Row 3: es gab + einen Unfall. gestern is yesterday, heute is today."
+group_hints:
+  wrong_case:
+    - "Cách của danh từ hoặc mạo từ ở hàng này chưa đúng."
+    - "es gab đi với Akkusativ, không phải Nominativ: Es gab einen Unfall."
+    - "Unfall là giống đực. Akkusativ giống đực: einen, không phải ein."
+  wrong_meaning:
+    - "Câu đúng ngữ pháp nhưng không khớp với nghĩa hoặc thời gian của hàng này."
+    - "Hàng này nói về hôm qua: dùng gestern và dạng quá khứ. heute là hôm nay."
+    - "Mỗi hàng cần đúng động từ khuyết thiếu: musste (phải) ở hàng 1, konnten (có thể) ở hàng 2."
+  wrong_conjugation:
+    - "Dạng quá khứ của động từ chưa khớp với chủ ngữ."
+    - "ich musste, wir konnten: quá khứ khớp chủ ngữ, không thêm đuôi của du hay ihr."
+    - "Hàng 1 là ich, hàng 2 là wir."
+  verb_position:
+    - "Động từ chưa đúng chỗ."
+    - "Động từ khuyết thiếu ở vị trí thứ hai, động từ chính nguyên mẫu ở cuối câu."
+    - "Ich musste gestern arbeiten: musste thứ hai, arbeiten cuối."
+group_hints_en:
+  wrong_case:
+    - "The case of the noun or article on this row isn't right."
+    - "es gab takes the accusative, not the nominative: Es gab einen Unfall."
+    - "Unfall is masculine. The masculine accusative is einen, not ein."
+  wrong_meaning:
+    - "The sentence is grammatical, but it doesn't match the meaning or the time of this row."
+    - "This row is about yesterday: use gestern and the past form. heute means today."
+    - "Each row needs the right modal: musste (had to) on row 1, konnten (could) on row 2."
+  wrong_conjugation:
+    - "The past form of the verb doesn't match the subject."
+    - "ich musste, wir konnten: the past matches the subject, with no du or ihr ending."
+    - "Row 1 is ich, row 2 is wir."
+  verb_position:
+    - "The verb isn't in the right place."
+    - "The modal is in second place and the main verb goes last, in the infinitive."
+    - "Ich musste gestern arbeiten: musste second, arbeiten last."

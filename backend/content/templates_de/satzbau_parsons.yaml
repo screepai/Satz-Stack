@@ -17,13 +17,13 @@ blocks:
     grammar: v2
     count: 9
     params:
-      A: [{de: heute, vi: "Hôm nay"}, {de: morgen, vi: "Ngày mai"}, {de: dann, vi: "Sau đó"}]
-      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}, {v: gehen, r: "in den Park", vi: "đi công viên", g: {pps: [{prep: in, noun: Park}]}}, {v: fahren, r: "nach Hause", vi: "về nhà", g: {pps: [{phrase: "nach Hause"}]}}, {v: fahren, r: "in die Stadt", vi: "vào thành phố", g: {pps: [{prep: in, noun: Stadt}]}}]
+      A: [{de: heute, vi: "Hôm nay", en: "Today"}, {de: morgen, vi: "Ngày mai", en: "Tomorrow"}, {de: dann, vi: "Sau đó", en: "Then"}]
+      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", en: "go to the cinema", en3: "goes to the cinema", g: {pps: [{prep: in, noun: Kino}]}}, {v: gehen, r: "in den Park", vi: "đi công viên", en: "go to the park", en3: "goes to the park", g: {pps: [{prep: in, noun: Park}]}}, {v: fahren, r: "nach Hause", vi: "về nhà", en: "go home", en3: "goes home", g: {pps: [{phrase: "nach Hause"}]}}, {v: fahren, r: "in die Stadt", vi: "vào thành phố", en: "go into town", en3: "goes into town", g: {pps: [{prep: in, noun: Stadt}]}}]
       P: [0, 2, 3]
     derived:
       V: "verb(X.v)"
     prompt: "Xếp các mảnh thành câu: \"{A.vi} {PRON_VI[P]} {X.vi}.\""
-    prompt_en: "Put the pieces in order: \"{A.de} ... {V.lemma} ...\""
+    prompt_en: "Put the pieces in order: \"{A.en} {PRON_EN[P]} {X.en3 if P == 2 else X.en}.\""
     chunks: "{A.de} | {pres(V, P)} | {PRON[P]} | {X.r}"
     goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A.de}"]}
     goal_extra: "{X.g}"
@@ -53,14 +53,14 @@ blocks:
     grammar: v2
     count: 9
     params:
-      A: [{de: morgen, vi: "Ngày mai"}, {de: heute, vi: "Hôm nay"}]
-      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "nach Hause", vi: "về nhà", g: {pps: [{phrase: "nach Hause"}]}}, {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", g: {obj: {noun: Arzt, det: def}}}, {v: einkaufen, r: "im Supermarkt", vi: "đi mua sắm ở siêu thị", g: {pps: [{prep: in, noun: Supermarkt}]}}]
-      Q: [{m: möchten, vi: "muốn"}, {m: müssen, vi: "phải"}]
+      A: [{de: morgen, vi: "Ngày mai", en: "Tomorrow"}, {de: heute, vi: "Hôm nay", en: "Today"}]
+      X: [{v: gehen, r: "ins Kino", vi: "đi xem phim", en: "go to the cinema", en3: "goes to the cinema", g: {pps: [{prep: in, noun: Kino}]}}, {v: fahren, r: "nach Hause", vi: "về nhà", en: "go home", en3: "goes home", g: {pps: [{phrase: "nach Hause"}]}}, {v: anrufen, r: "den Arzt", vi: "gọi điện cho bác sĩ", en: "call the doctor", en3: "calls the doctor", g: {obj: {noun: Arzt, det: def}}}, {v: einkaufen, r: "im Supermarkt", vi: "đi mua sắm ở siêu thị", en: "go shopping at the supermarket", en3: "goes shopping at the supermarket", g: {pps: [{prep: in, noun: Supermarkt}]}}]
+      Q: [{m: möchten, vi: "muốn", en: "would like to", en3: "would like to"}, {m: müssen, vi: "phải", en: "have to", en3: "has to"}]
       P: [0, 3]
     derived:
       M: "verb(Q.m)"
     prompt: "Xếp các mảnh thành câu: \"{A.vi} {PRON_VI[P]} {Q.vi} {X.vi}.\""
-    prompt_en: "Put the pieces in order: {A.de} + {Q.m} + {X.v}."
+    prompt_en: "Put the pieces in order: \"{A.en} {PRON_EN[P]} {Q.en3 if P == 2 else Q.en} {X.en}.\""
     chunks: "{A.de} | {pres(M, P)} | {PRON[P]} | {X.r} | {X.v}"
     goal: {subj: "{PRON[P]}", verb: "{X.v}", modal: "{Q.m}", adverbs: ["{A.de}"]}
     goal_extra: "{X.g}"
