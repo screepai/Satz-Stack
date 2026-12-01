@@ -152,10 +152,10 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     conjunctions = _entries(words, "conjunctions", "words.yaml")
     for lemma, row in conjunctions.items():
         loc = f"words.yaml.conjunctions: {lemma}"
-        _require(lemma in ("weil", "dass"), loc, "unsupported subordinating conjunction")
+        _require(lemma in ("weil", "dass", "wenn", "ob", "als", "obwohl", "damit", "bevor"), loc, "unsupported subordinating conjunction")
         for gloss in ("vi", "en"):
             _require(_text(row.get(gloss)), loc, f"{gloss} must be a non-empty string")
-    _require(set(conjunctions) == {"weil", "dass"}, "words.yaml", "conjunctions must contain weil and dass")
+    _require(set(conjunctions) == {"weil", "dass", "wenn", "ob", "als", "obwohl", "damit", "bevor"}, "words.yaml", "conjunctions must contain weil, dass, wenn, ob, als, obwohl, damit and bevor")
     nouns = {}
     for lemma, row in raw_nouns.items():
         loc = f"nouns.yaml: {lemma}"

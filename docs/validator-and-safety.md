@@ -26,13 +26,12 @@ authored goal, and returns a `CheckResult`: `ok`, the first `error_group`, the t
 form, every issue found, and the phrase breakdown (`Phrase`: tile range, role, lemma, case, gender,
 number, preposition).
 
-Scope: German A1 to A2 main clauses, each optionally followed by one *weil* or *dass* clause. It knows
-der / ein / kein / possessive articles in the nominative, accusative and dative, personal pronouns by case
+Scope: German A1 to A2 main clauses with at most one subordinate or relative clause. It knows
+der / ein / kein / possessive articles in the nominative, accusative, dative and genitive, personal pronouns by case
 (*ich / mich / mir*) and their order with two objects, present-tense conjugation, the Perfekt (*haben* or *sein*
-and a Partizip II at the end), separable verbs (the particle goes last; in a *weil* / *dass* clause it is
+and a Partizip II at the end), separable verbs (the particle goes last; in a subordinate clause it is
 joined to the verb), modal verbs with an infinitive (last), verbs with a fixed preposition, two-way
-prepositions (*wo?* dative, *wohin?* accusative), and verb-second order. In a *weil* / *dass* clause the
-finite verb goes last and a comma comes before the clause. Adjectives (phase A, built 2026-12-01):
+prepositions (*wo?* dative, *wohin?* accusative), and verb-second order. Adjectives (phase A, built 2026-12-01):
 
 - **Attributive endings.** Weak after *der*-words (*der, die, das, den, dem*), mixed after *ein*, *kein* and the
   possessives, strong with no article (bare plurals and mass nouns). The checker picks the declension from the
@@ -47,8 +46,22 @@ finite verb goes last and a comma comes before the clause. Adjectives (phase A, 
   (*viel* itself is uninflected before a mass noun: *viel Zeit*). An attributive superlative needs a definite
   determiner. Irregular and umlaut forms (*gut, besser, best-*; *groß, größer*) come from `adjectives.yaml`.
 
-Out of scope: the genitive (phase B), other subordinate clauses (phase C), infinitive clauses with *zu* (phase D)
-and free text.
+Genitive attributes (phase B) follow their noun, with one attribute level; *wegen, trotz, während, statt*
+also take the genitive. Masculine/neuter nouns need their listed *-s/-es* form; weak nouns use the oblique form.
+
+Clauses (phase C) share the main clause's agreement, case and valency readings:
+
+- *weil, dass, wenn, ob, als, obwohl, damit, bevor* introduce a verb-final clause before or after the main clause.
+  A fronted clause fills first position, so the main clause starts with its finite verb. A comma separates them.
+- *als* is for a single past event (*war/hatte* or Perfekt), *wenn* for repetition or present/future events.
+  *dass* needs a statement-taking verb; *ob* follows *fragen* or negated *wissen*.
+- Relative clauses use *der, die, das, den, dem, denen*, optionally with a preposition. The noun supplies gender
+  and number; the pronoun's role inside the relative clause supplies case. A final relative may follow a closing
+  verb/particle; an embedded relative needs two commas. Its tiles are mapped back to the original sentence for
+  evidence and corrections. Goal keys are documented in the header of `content/levels/d1.yaml`.
+
+Out of scope: more than one subordinate/relative clause, *dessen/deren*, relative *was/wo*, infinitive clauses
+with *zu* (phase D), and unrestricted free text.
 
 How a sentence is checked:
 
@@ -68,7 +81,7 @@ How a sentence is checked:
    auf den Bus* both pass.
 
 The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`, `adjectives.yaml`) has 613 nouns, 274 verbs with
-frames (and Partizip II and auxiliary), 50 adjectives, 22 prepositions, 15 adverbs, 2 conjunctions (*weil*, *dass*),
+frames (and Partizip II and auxiliary), 50 adjectives, 22 prepositions, 15 adverbs, 8 conjunctions (*weil, dass, wenn, ob, als, obwohl, damit, bevor*),
 8 contractions and 2 fixed phrases (*nach Hause*, *zu Hause*). Every noun and verb has Vietnamese (`vi`) and
 English (`en`) glosses; the English ones appear in the English UI. The A1 to A2 entries added later take their
 grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0; see the README credits). The tables for
@@ -89,31 +102,34 @@ problems, the one that comes first in the table is the `error_group` the learner
 | Order | Group | Example of the mistake | Vietnamese label in the UI |
 | --- | --- | --- | --- |
 | 1 | `empty` | nothing placed on the row | Chưa có từ |
-| 2 | `missing_comma` | no comma before a *weil* / *dass* clause | Thiếu dấu phẩy |
-| 3 | `dass_needs_verb` | the main verb cannot take a *dass* clause (it follows *wissen, sagen, glauben, denken, hoffen, meinen, finden*) | Động từ không đi với dass |
-| 4 | `split_particle_in_sub` | a separable verb split inside a *weil* / *dass* clause (it must be joined) | Động từ tách phải viết liền |
-| 5 | `sub_verb_position` | the finite verb is not last in the *weil* / *dass* clause | Động từ chưa đứng cuối mệnh đề phụ |
+| 2 | `missing_comma` | no comma between the main clause and a subordinate or relative clause (*weil, dass, wenn, ob, als, obwohl, damit, bevor*, *der/die/das*...) | Thiếu dấu phẩy |
+| 3 | `clause_needs_verb` | the main verb cannot take a *dass* or *ob* clause (*dass* follows *wissen, sagen, glauben, denken, hoffen, meinen, finden*; *ob* follows *fragen* and negated *wissen*) | Động từ không đi với mệnh đề này |
+| 4 | `split_particle_in_sub` | a separable verb split inside a subordinate clause (it must be joined) | Động từ tách phải viết liền |
+| 5 | `sub_verb_position` | the finite verb is not last in the subordinate or relative clause | Động từ chưa đứng cuối mệnh đề phụ |
 | 6 | `missing_element` | *Ich warte den Bus.* (the verb needs *auf*; also missing subject, article, reflexive pronoun, separable part, or a goal element) | Thiếu thành phần |
-| 7 | `verb_position` | *Ich auf den Bus warte.* (the finite verb is not second; a separable part or infinitive is not last) | Sai vị trí động từ |
+| 7 | `verb_position` | *Ich auf den Bus warte.* (the finite verb is not second; a separable part or infinitive is not last); *Weil ich Zeit habe, ich lerne.* (a clause in first place makes the main clause start with its finite verb) | Sai vị trí động từ |
 | 8 | `wrong_auxiliary` | the Perfekt with the wrong auxiliary (*haben* instead of *sein* or the reverse) | Sai trợ động từ |
 | 9 | `participle_position` | the Partizip II is not at the end of the Perfekt sentence | Phân từ II chưa đứng cuối |
 | 10 | `participle_form` | the wrong Partizip II form | Sai dạng phân từ II |
 | 11 | `extra_word` | a tile with no place in the sentence | Thừa từ |
 | 12 | `wrong_preposition` | *Ich warte an den Bus.* | Sai giới từ |
-| 13 | `comparison_word` | *Er ist größer wie ich.* (*als* after a comparative, *wie* after *so ... *) | Nhầm als và wie |
-| 14 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here) | Sai cách |
-| 15 | `pronoun_case` | a personal pronoun in the wrong case | Sai cách của đại từ |
-| 16 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | Sai thứ tự đại từ |
-| 17 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
-| 18 | `adjective_ending` | *Ich sehe den große Hund.* (weak ending *-en* after *den*); *Der Hund ist große.* (no ending after *sein*) | Sai đuôi tính từ |
-| 19 | `comparative_form` | *Er ist am größte.* (*am größten*); *Er ist so größer wie ich.* (*so groß wie*); a superlative without *am* or a definite article | Sai dạng so sánh |
-| 20 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
-| 21 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
+| 13 | `wrong_conjunction` | *als* for a repeated or present event (*wenn*) or *wenn* for one past event (*als*); *dass* after *fragen* (*ob*) or *ob* after *glauben* (*dass*) | Sai liên từ |
+| 14 | `comparison_word` | *Er ist größer wie ich.* (*als* after a comparative, *wie* after *so ... *) | Nhầm als và wie |
+| 15 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here); *Ich sehe das Auto meinem Vater.* (a genitive attribute, *meines Vaters*) | Sai cách |
+| 16 | `pronoun_case` | a personal pronoun in the wrong case | Sai cách của đại từ |
+| 17 | `relative_pronoun` | *der Mann, die arbeitet* (gender from the noun, case from its role in the relative clause: *den, dem, mit dem*) | Đại từ quan hệ |
+| 18 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | Sai thứ tự đại từ |
+| 19 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
+| 20 | `adjective_ending` | *Ich sehe den große Hund.* (weak ending *-en* after *den*); *Der Hund ist große.* (no ending after *sein*) | Sai đuôi tính từ |
+| 21 | `genitive_ending` | *das Auto des Vater* (the genitive of a masculine or neuter noun needs *-s* / *-es*) | Đuôi sở hữu cách |
+| 22 | `comparative_form` | *Er ist am größte.* (*am größten*); *Er ist so größer wie ich.* (*so groß wie*); a superlative without *am* or a definite article | Sai dạng so sánh |
+| 23 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
+| 24 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
 
-Phase A added `comparison_word`, `adjective_ending` and `comparative_form` (the table above is the order in
-`PRIORITY`: the three new groups sit after `wrong_preposition` and after `wrong_article`). Phases B to D
-plan more groups (`genitive_ending`, `wrong_conjunction`, `relative_pronoun`, `zu_infinitive`); see
-[open-questions-triage.md](open-questions-triage.md).
+Phase A added `comparison_word`, `adjective_ending` and `comparative_form`, phase B `genitive_ending`, and phase C
+`wrong_conjunction` (right after `wrong_preposition`) and `relative_pronoun` (right after `pronoun_case`);
+`clause_needs_verb` covers both *dass* and *ob*. The table above is the order in
+`PRIORITY`. Phase D plans `zu_infinitive`; see [open-questions-triage.md](open-questions-triage.md).
 
 The Vietnamese and English messages of the new groups are in `MESSAGES` and `RULE_MESSAGES` in `checker.py`.
 Every checker group has a Vietnamese and an English label for the classroom dashboard in `rooms.GROUP_LABELS`

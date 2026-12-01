@@ -18,7 +18,7 @@ Files:
 | `backend/content/templates_de/README.md` | Author guide: block fields, expressions, distractor rules |
 | `backend/content/mistakes_de.yaml` | Short notes for named common mistakes (Vietnamese, `_en` siblings) |
 | `backend/content/mistake_labels.yaml` | Short labels for the same mistakes (classroom dashboard) |
-| `backend/content/grammar_points.yaml` | The 14 grammar points (key, topic, `vi`, `en`); every template block must name one |
+| `backend/content/grammar_points.yaml` | The 17 grammar points (key, topic, `vi`, `en`); every template block must name one |
 | `backend/content/lexicon/*.yaml` | The words the checker knows |
 | `backend/scripts/generate_bank_de.py` | Offline generator and verifier |
 | `backend/data/puzzles_de.sqlite` | Generated output (rebuilt by the Docker build) |
@@ -26,8 +26,8 @@ Files:
 | `backend/app/bank.py` | Selection, public view, answer checking at play time |
 | `backend/app/grammar.py` | Loads `grammar_points.yaml` (`POINTS`, `KEYS`) |
 
-Current bank (seed `20260516`): **1,736 rows = 1,360 playable puzzles + 376 debug-only `find_bug` forms**.
-`GET /api/health` reports 1,360, because `count_puzzles()` counts only `debug_only = 0`. The table has a
+Current bank (seed `20260516`): **1,876 rows = 1,465 playable puzzles + 411 debug-only `find_bug` forms**.
+`GET /api/health` reports 1,465, because `count_puzzles()` counts only `debug_only = 0`. The table has a
 `grammar` column (the grammar point key) on every row. `data/generator-de-report.txt` may lag behind the
 committed `puzzles_de.sqlite`: regenerate it with the bank.
 
@@ -61,21 +61,26 @@ The `type` keys are the old names; `predict_output` and `parsons` are kept for c
 Tier is the difficulty: 1, 2 or 3, matching the number of rows cleared in the game (1, 2, 3 or more).
 Each block in a template has a tier.
 
-Playable variants per template (all tiers; fill, context, parsons, bug): `artikel` 32, 27, 24, 28;
-`kasus` 109, 107, 105, 104; `verben` 92, 57, 57, 90; `satzbau` 143, 113, 113, 159. Per topic: Mạo từ 111,
-Cách & giới từ 425, Động từ 296, Trật tự câu 528. Every topic and tier cell has 36 to 204 variants. Debug-only
-forms exist for the four `*_fill` templates only (32 + 109 + 92 + 143 = 376).
+Playable variants per template (all tiers; fill, context, parsons, bug): `artikel` 58, 43, 36, 43;
+`kasus` 118, 116, 114, 113; `verben` 92, 57, 57, 90; `satzbau` 143, 113, 113, 159. Per topic: Mạo từ 180,
+Cách & giới từ 461, Động từ 296, Trật tự câu 528. Every topic and tier cell has 50 to 204 variants. Debug-only
+forms exist for the four `*_fill` templates only (58 + 118 + 92 + 143 = 411).
+
+The current generation drops eight variants whose distractors have valid plural readings (*meinen Kollegen*,
+*meinen Nachbarn*, *meine Nachbarn*, *die Zimmer*, *den Jungen*, *den Nachbarn*), plus two duplicate visible
+variants. These are valid alternative readings, not checker failures. Every block still meets its target;
+the full contexts and reasons are in `data/generator-de-report.txt`.
 
 ### 1.1 Grammar points
 
 Every template block carries a required `grammar` key from `content/grammar_points.yaml` (the generator stops
 with an error for a missing or unknown key), and it is stored on the visible and the debug-only rows. The
-catalogue has 14 points. Playable puzzles per point, with the catalogue topic:
+catalogue has 17 points. Playable puzzles per point, with the catalogue topic:
 
 | Topic | Grammar points (key: playable puzzles) |
 | --- | --- |
-| Mạo từ | `genus` 55, `plural` 50, `possessiv` 6 |
-| Cách & giới từ | `akkusativ` 23, `dativ` 31, `wechselpraepositionen` 147, `pronomen` 224 |
+| Mạo từ | `genus` 55, `plural` 50, `possessiv` 6, `adjektivendungen` 36, `komparation` 33 |
+| Cách & giới từ | `akkusativ` 23, `dativ` 31, `wechselpraepositionen` 147, `pronomen` 224, `genitiv` 36 |
 | Động từ | `konjugation` 47, `trennbare_verben` 15, `modalverben` 25, `perfekt` 360, `verb_praeposition` 29 |
 | Trật tự câu | `v2` 108, `weil_dass` 240 |
 
@@ -84,10 +89,14 @@ lists the point under Động từ. `GET /api/grammar-points` returns the catalo
 only), and the skill map shows a "Luyện" row for each point with at least one puzzle.
 
 The Perfekt blocks use `haben` or `sein` with a Partizip II in last position; the weil/dass blocks put the
-finite verb last, with a comma before the clause. `pronomen` covers personal pronouns by case and the order of
+finite verb last. Their puzzles accept either clause order: *Er geht zur Bank, weil er Geld wechseln will.*
+and *Weil er Geld wechseln will, geht er zur Bank.* The comma is required in both orders; a fronted clause
+makes the main clause start with its finite verb. The checker also supports *wenn, ob, als, obwohl, damit,
+bevor* and final or embedded relative clauses, with one subordinate/relative clause per sentence.
+`pronomen` covers personal pronouns by case and the order of
 two objects (two nouns: Dativ before Akkusativ; two pronouns: Akkusativ before Dativ; a pronoun before a noun).
 Their wrong options map to the checker's `wrong_auxiliary`, `participle_form`, `participle_position`,
-`sub_verb_position`, `missing_comma`, `split_particle_in_sub`, `dass_needs_verb`, `pronoun_case` and
+`sub_verb_position`, `missing_comma`, `split_particle_in_sub`, `clause_needs_verb`, `pronoun_case` and
 `pronoun_order` groups ([validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)).
 
 Each `kasus_*` template ends with a Position group of six blocks (tiers 1 to 3, with 4, 4 and 3 variants

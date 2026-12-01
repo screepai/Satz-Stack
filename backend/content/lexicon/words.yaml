@@ -6,6 +6,13 @@ conjunctions:
   - {lemma: weil, vi: "bởi vì", en: "because"}
   - {lemma: dass, vi: "rằng", en: "that"}
 
+  - {lemma: wenn, vi: "nếu, khi", en: "if, when"}
+  - {lemma: ob, vi: "liệu có", en: "whether, if"}
+  - {lemma: als, vi: "khi (một lần trong quá khứ)", en: "when (one past event)"}
+  - {lemma: obwohl, vi: "mặc dù", en: "although"}
+  - {lemma: damit, vi: "để, nhằm", en: "so that"}
+  - {lemma: bevor, vi: "trước khi", en: "before"}
+
 prepositions:
   - {lemma: wegen, case: gen, vi: "vì", en: "because of"}
   - {lemma: trotz, case: gen, vi: "mặc dù", en: "despite"}

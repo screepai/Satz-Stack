@@ -107,7 +107,7 @@ Outside `docs/`:
 | **1u / 2u / 3u** | Width of a Satz Rows tile in grid columns, by word length. Field `w` in the scene YAML. |
 | **Socket** | An empty board cell, drawn as an empty key well. |
 | **Pinned verb** | The verb tile of a Satz Rows row: it starts on its row and cannot leave it. |
-| **Error group** | The category of a failure, in priority order: `empty`, `missing_comma`, `dass_needs_verb`, `split_particle_in_sub`, `sub_verb_position`, `missing_element`, `verb_position`, `wrong_auxiliary`, `participle_position`, `participle_form`, `extra_word`, `wrong_preposition`, `wrong_case`, `pronoun_case`, `pronoun_order`, `wrong_article`, `wrong_conjugation`, `wrong_meaning`; puzzles add `wrong_line` and `wrong_fix`. |
+| **Error group** | The category of a failure, in priority order: `empty`, `missing_comma`, `clause_needs_verb`, `split_particle_in_sub`, `sub_verb_position`, `missing_element`, `verb_position`, `wrong_auxiliary`, `participle_position`, `participle_form`, `extra_word`, `wrong_preposition`, `wrong_conjunction`, `comparison_word`, `wrong_case`, `pronoun_case`, `relative_pronoun`, `pronoun_order`, `wrong_article`, `adjective_ending`, `genitive_ending`, `comparative_form`, `wrong_conjugation`, `wrong_meaning`; puzzles add `wrong_line` and `wrong_fix`. |
 | **Reveal** | Request flag on the answer endpoint; `true` on the final attempt so the server returns the solution and explanation of a wrong answer and names the right form in the message. |
 | **Rule-only message** | A checker message that names the rule and the tile to look at but not the right word. Used in Satz Rows and before a reveal. |
 | **Sentence breakdown** (trace) | Per-phrase record of a Satz Rows check: row, phrase text, role, case, gender and number. |

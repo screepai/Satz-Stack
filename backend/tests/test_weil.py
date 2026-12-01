@@ -64,7 +64,6 @@ def test_subordinate_errors(sentence, code):
 
 
 @pytest.mark.parametrize('sentence', [
-    'Weil ich arbeite, lerne ich.',
     'Ich lerne, weil ich arbeite, dass er lernt.',
     'Ich lerne, weil heute ich arbeite.',
     'Ich lerne, weil arbeite ich.',
@@ -210,8 +209,8 @@ def test_only_the_marked_verbs_take_a_dass_clause():
 ])
 def test_dass_after_an_unlicensed_verb_is_rejected(sentence):
     checked = check(sentence)
-    assert not checked.ok and checked.error_group == 'dass_needs_verb', checked.to_dict('en')
-    issue = next(i for i in checked.issues if i.group == 'dass_needs_verb')
+    assert not checked.ok and checked.error_group == 'clause_needs_verb', checked.to_dict('en')
+    issue = next(i for i in checked.issues if i.group == 'clause_needs_verb')
     assert sentence_tokens(sentence)[issue.tile].casefold() == 'dass'
     for lang in ('vi', 'en'):
         assert issue.message(lang) and issue.message(lang, reveal=False)

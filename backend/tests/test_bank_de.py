@@ -179,8 +179,9 @@ def test_answer_results_and_reveal(de_rows, german_bank, typ, lang):
     row = next(row for row in de_rows if row["type"] == typ)
     good = bank.check_answer(row, **answer_body(row, True), lang=lang)
     assert set(good) == {"correct", "error_group", "message", "actual_output", "solution_code", "explanation",
-                         "gender_marks"}
+                         "gender_marks", "sentence"}
     assert good["correct"] and good["solution_code"] == row["solution_code"]
+    assert good["sentence"] == row["solution_code"]
     assert good["actual_output"] is good["error_group"] is None
     assert good["message"] == ("Correct! The sentence is right." if lang == "en" else "Chính xác! Câu này đúng.")
     wrong = ({"order": [{"line_id": l["id"], "indent": 0} for l in row["data"]["lines"]]}

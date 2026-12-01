@@ -60,7 +60,7 @@ Topic keys are the original internal keys; only their names changed. They also n
 - `tier`: `1 | 2 | 3` (1 row cleared → 1, 2 rows → 2, 3+ rows → 3; a 4+ "Boss" clear = the client requests two tier-3 puzzles)
 - `level`: `"beginner" | "intermediate" | "advanced"`. The game offers two choices, **Dễ** (`beginner`: 3 options, the first hint free) and **Chuẩn** (`intermediate`: 4 options). The API still accepts `advanced` (old clients and stored data; it behaves like `intermediate` for options) and the browser shows it as Chuẩn. Ranked boards merge `advanced` runs into the Chuẩn board.
 - `kind`: `"rescue" | "debug" | "last_commit"`. `debug` is the "Sửa lỗi" puzzle for a ✕ error row; `last_commit` is "Cơ hội cuối" (Last Chance). The names are kept for compatibility.
-- `error_group` of a checked sentence: `"empty" | "missing_comma" | "dass_needs_verb" | "split_particle_in_sub" | "sub_verb_position" | "missing_element" | "verb_position" | "wrong_auxiliary" | "participle_position" | "participle_form" | "extra_word" | "wrong_preposition" | "comparison_word" | "wrong_case" | "pronoun_case" | "pronoun_order" | "wrong_article" | "adjective_ending" | "comparative_form" | "wrong_conjugation" | "wrong_meaning"`, in priority order (see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)). Fix-the-mistake puzzles also use `"wrong_line"` (a word that was not the wrong one) and `"wrong_fix"` (right word, wrong replacement).
+- `error_group` of a checked sentence: `"empty" | "missing_comma" | "clause_needs_verb" | "split_particle_in_sub" | "sub_verb_position" | "missing_element" | "verb_position" | "wrong_auxiliary" | "participle_position" | "participle_form" | "extra_word" | "wrong_preposition" | "wrong_conjunction" | "comparison_word" | "wrong_case" | "pronoun_case" | "relative_pronoun" | "pronoun_order" | "wrong_article" | "adjective_ending" | "genitive_ending" | "comparative_form" | "wrong_conjugation" | "wrong_meaning"`, in priority order (see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)). Fix-the-mistake puzzles also use `"wrong_line"` (a word that was not the wrong one) and `"wrong_fix"` (right word, wrong replacement).
 
 ## GET /api/health
 ```json
@@ -137,10 +137,16 @@ Response:
   "solution_code": "Er kauft heute ein.",
   "explanation": "Sai phần đầu của động từ tách. ... einkaufen tách thành kauft ... ein.",
   "gender_marks": [],
+  "sentence": "Er kauft heute ein.",
   "sentence_voice": { "ticket": "<signed string>", "expires": 1796000000, "transcript": "Er kauft heute ein.", "lang": "de" }
 }
 ```
 - `solution_code` is the correct German sentence and `actual_output` is always `null` (old field names kept).
+- `sentence` is the learner's answer rendered with correct capitals: first word capitalised; nouns keep their
+  capitals; other words are lower-case elsewhere; polite *Sie/Ihnen* stay as typed; *zu Hause* / *nach Hause*
+  keep *Hause* capitalised. It is the same sentence the checker saw, so the UI uses it for the diff against
+  `solution_code`. `checker.sentence_text` renders it, generated Parsons `solution_code`, Satz Rows run
+  `code` and `sentences[].sentence`, and tutor-context `choice`.
 - `gender_marks` is present when the solution is returned (correct or revealed). Each entry is `{ "word": "Hund", "gender": "m" | "f" | "n" | "pl" }`, one per noun in the solution, in order. The UI may colour the gender only here, after the answer, because a gender colour on the board would give the answer away.
 - `sentence_voice` is present only when the solution is returned and voice is configured and the tutor daily limit is above zero. Its transcript comes from the server's solution sentence. Issuing it does not call TTS or spend quota; playing it does (see [Chat with Misaki](misaki-chat.md#listening-to-a-reply)).
 - If the request carries `room`, `run_id` or `match_id` fields with valid tokens, the checked result is also recorded (rooms, ranked runs, 1v1 matches; see below).
@@ -315,7 +321,7 @@ Response (shortened):
   "row": 1,
   "tile": "t16",
   "message": "'Prüfung' là giống cái (die): hãy xem lại 'dem'.",
-  "code": "Ich warte auf den Bus\nEr denkt an dem Prüfung\n",
+  "code": "Ich warte auf den Bus.\nEr denkt an dem Prüfung.\n",
   "actual_output": null, "expected_output": null, "unused_distractors": null,
   "sentences": [
     { "row": 0, "sentence": "Ich warte auf den Bus.", "passed": true, "error_group": null,

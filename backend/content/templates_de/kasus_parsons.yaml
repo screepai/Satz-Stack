@@ -514,6 +514,156 @@ blocks:
       art('def', noun(X.n), 'akk', X.num))} {nf(noun(X.n), 'akk', X.num)}
 
   - tier: 1
+    grammar: genitiv
+    count: 2
+    nouns: [P]
+    derived:
+      XN: "noun(X.n)"
+    params:
+      P: &gen_things [Auto, Fahrrad, Handy, Buch, Haus, Tasche, Jacke, Katze, Computer, Schlüssel, Garten]
+      X: &gen_owners
+        - {n: Vater, vi: bố, en: father}
+        - {n: Lehrer, vi: thầy giáo, en: teacher}
+        - {n: Bruder, vi: anh trai, en: brother}
+        - {n: Kind, vi: đứa trẻ, en: child}
+        - {n: Chef, vi: sếp, en: boss}
+        - {n: Mutter, vi: mẹ, en: mother}
+        - {n: Lehrerin, vi: cô giáo, en: teacher}
+        - {n: Freundin, vi: người bạn gái, en: girlfriend}
+        - {n: Schwester, vi: chị gái, en: sister}
+        - {n: Oma, vi: bà, en: grandma}
+        - {n: Tante, vi: dì, en: aunt}
+    prompt: "Xếp các mảnh thành câu: \"Tôi thấy {P.vi} của {X.vi}.\""
+    prompt_en: "Put the pieces in order: \"I see the {X.en}'s {P.en}.\""
+    chunks: "ich | sehe | {art('def', P, 'akk')} {P.lemma} | {art('def', XN, 'gen')} {nf(XN, 'gen')}"
+    goal: {subj: ich, verb: sehen, obj: {noun: "{P.lemma}", det: def, gen: {noun: "{XN.lemma}", det: def}}}
+    hints: &gen_hints
+      - "Genitiv trả lời câu hỏi \"của ai?\". Cụm Genitiv đứng sau danh từ nó bổ nghĩa: das Auto des Vaters."
+      - "Giống đực/trung: des + danh từ thêm -s/-es. Giống cái và số nhiều: der, danh từ không đổi. Danh từ yếu thêm -n/-en. wegen, trotz, während, statt cũng đi với Genitiv."
+      - "Một thứ tự đúng: {answer}"
+    hints_en: &gen_hints_en
+      - "The genitive answers \"whose?\". The genitive phrase comes after the noun it belongs to: das Auto des Vaters."
+      - "Masculine/neuter: des + noun with -s/-es. Feminine and plural: der, noun unchanged. Weak nouns add -n/-en. wegen, trotz, während and statt also take the genitive."
+      - "One right order: {answer}"
+    explanation: "Câu đúng: {answer}. Cụm Genitiv đứng sau danh từ nó bổ nghĩa."
+    explanation_en: "Right sentence: {answer}. The genitive phrase comes after the noun it belongs to."
+    distractors:
+      - {name: genitive_position, sentence: "ich sehe {art('def', XN, 'gen')} {nf(XN, 'gen')} {art('def', P, 'akk')} {P.lemma}"}
+  - tier: 2
+    grammar: genitiv
+    count: 2
+    nouns: [P]
+    derived:
+      XN: "noun(X.n)"
+    params:
+      P: *gen_things
+      X: *gen_owners
+      K:
+        - {k: mein, vi: tôi, en: my}
+        - {k: dein, vi: bạn, en: your}
+        - {k: sein, vi: "anh ấy", en: his}
+        - {k: unser, vi: "chúng tôi", en: our}
+    prompt: "Xếp các mảnh thành câu: \"Tôi thấy {P.vi} của {X.vi} {K.vi}.\""
+    prompt_en: "Put the pieces in order: \"I see {K.en} {X.en}'s {P.en}.\""
+    chunks: "ich | sehe | {art('def', P, 'akk')} {P.lemma} | {art(K.k, XN, 'gen')} {nf(XN, 'gen')}"
+    goal: {subj: ich, verb: sehen, obj: {noun: "{P.lemma}", det: def, gen: {noun: "{XN.lemma}", det: poss}}}
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "Câu đúng: {answer}. Từ sở hữu cũng ở Genitiv và đứng sau danh từ nó bổ nghĩa."
+    explanation_en: "Right sentence: {answer}. The possessive is in the genitive too and follows the noun it belongs to."
+    distractors:
+      - {name: genitive_position, sentence: "ich sehe {art(K.k, XN, 'gen')} {nf(XN, 'gen')} {art('def', P, 'akk')} {P.lemma}"}
+  - tier: 2
+    grammar: genitiv
+    count: 1
+    nouns: [P]
+    derived:
+      WN: "noun(W.n)"
+    params:
+      P: *gen_things
+      W: &gen_weak
+        - {n: Student, vi: sinh viên, en: student}
+        - {n: Kollege, vi: đồng nghiệp, en: colleague}
+        - {n: Junge, vi: cậu bé, en: boy}
+        - {n: Polizist, vi: cảnh sát, en: police officer}
+        - {n: Kunde, vi: khách hàng, en: customer}
+        - {n: Nachbar, vi: hàng xóm, en: neighbour}
+    prompt: "Xếp các mảnh thành câu: \"Chúng tôi tìm {P.vi} của {W.vi}.\""
+    prompt_en: "Put the pieces in order: \"We're looking for the {W.en}'s {P.en}.\""
+    chunks: "wir | suchen | {art('def', P, 'akk')} {P.lemma} | des {nf(WN, 'gen')}"
+    goal: {subj: wir, verb: suchen, obj: {noun: "{P.lemma}", det: def, gen: {noun: "{WN.lemma}", det: def}}}
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "Câu đúng: {answer}. {WN.lemma} là danh từ yếu: Genitiv thêm -n/-en."
+    explanation_en: "Right sentence: {answer}. {WN.lemma} is a weak noun: the genitive adds -n/-en."
+    distractors:
+      - {name: genitive_position, sentence: "wir suchen des {nf(WN, 'gen')} {art('def', P, 'akk')} {P.lemma}"}
+  - tier: 3
+    grammar: genitiv
+    count: 2
+    nouns: [N]
+    params:
+      Q:
+        - {p: wegen, vi: vì, en: because of}
+        - {p: trotz, vi: "mặc dù", en: despite}
+      N: [Wetter, Regen, Problem, Konzert, Prüfung]
+    where:
+      - "Q.p == 'wegen' or N.lemma in ['Wetter', 'Regen', 'Problem']"
+    prompt: "Xếp các mảnh thành câu: \"Chúng tôi ở nhà {Q.vi} {N.vi}.\""
+    prompt_en: "Put the pieces in order: \"We stay at home {Q.en} the {N.en}.\""
+    chunks: "wir | bleiben | {Q.p} {art('def', N, 'gen')} {nf(N, 'gen')} | zu Hause"
+    goal: {subj: wir, verb: bleiben, pps: [{prep: "{Q.p}", noun: "{N.lemma}", det: def}, {phrase: "zu Hause"}]}
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "Câu đúng: {answer}. {Q.p} đi với Genitiv; động từ chia đứng thứ hai."
+    explanation_en: "Right sentence: {answer}. {Q.p} takes the genitive; the conjugated verb is second."
+    distractors:
+      - {name: verb_not_second, sentence: "wir {Q.p} {art('def', N, 'gen')} {nf(N, 'gen')} bleiben zu Hause"}
+  - tier: 3
+    grammar: genitiv
+    count: 1
+    nouns: [N]
+    params:
+      N: [Pause, Wochenende, Woche, Konzert]
+    prompt: "Xếp các mảnh thành câu: \"Trong {N.vi}, tôi đọc một cuốn sách.\""
+    prompt_en: "Put the pieces in order: \"During the {N.en}, I read a book.\""
+    chunks: "während {art('def', N, 'gen')} {nf(N, 'gen')} | lese | ich | ein Buch"
+    goal: {subj: ich, verb: lesen, obj: {noun: Buch, det: indef}, pps: [{prep: während, noun: "{N.lemma}", det: def}]}
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "Câu đúng: {answer}. Cụm während + Genitiv đứng đầu câu, nên động từ chia đứng thứ hai, rồi mới đến chủ ngữ."
+    explanation_en: "Right sentence: {answer}. The während + genitive phrase opens the sentence, so the conjugated verb comes second, then the subject."
+    distractors:
+      - {name: verb_not_second, sentence: "während {art('def', N, 'gen')} {nf(N, 'gen')} ich lese ein Buch"}
+  - tier: 3
+    grammar: genitiv
+    count: 1
+    derived:
+      N: "noun(Z.n)"
+      A: "Z.A"
+    params:
+      Q:
+        - {p: wegen, vi: vì, en: because of}
+        - {p: trotz, vi: "mặc dù", en: despite}
+      Z: &gen_pairs
+        - {n: Wetter, A: {l: schlecht, s: schlecht, vi: xấu, en: bad}}
+        - {n: Wetter, A: {l: kalt, s: kalt, vi: lạnh, en: cold}}
+        - {n: Wetter, A: {l: heiß, s: heiß, vi: nóng, en: hot}}
+        - {n: Problem, A: {l: groß, s: groß, vi: lớn, en: big}}
+        - {n: Problem, A: {l: schwer, s: schwer, vi: khó, en: difficult}}
+        - {n: Prüfung, A: {l: schwer, s: schwer, vi: khó, en: difficult}}
+        - {n: Prüfung, A: {l: wichtig, s: wichtig, vi: "quan trọng", en: important}}
+    prompt: "Xếp các mảnh thành câu: \"Chúng tôi ở nhà {Q.vi} {noun(Z.n).vi} {A.vi}.\""
+    prompt_en: "Put the pieces in order: \"We stay at home {Q.en} the {A.en} {noun(Z.n).en}.\""
+    chunks: "wir | bleiben | {Q.p} {art('def', N, 'gen')} {A.s}en {nf(N, 'gen')} | zu Hause"
+    goal: {subj: wir, verb: bleiben, pps: [{prep: "{Q.p}", noun: "{N.lemma}", det: def, adjective: "{A.l}"}, {phrase: "zu Hause"}]}
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "Câu đúng: {answer}. Sau des/der ở Genitiv, tính từ luôn có đuôi -en."
+    explanation_en: "Right sentence: {answer}. After des/der in the genitive the adjective always ends in -en."
+    distractors:
+      - {name: verb_not_second, sentence: "wir {Q.p} {art('def', N, 'gen')} {A.s}en {nf(N, 'gen')} bleiben zu Hause"}
+  - tier: 1
     grammar: pronomen
     count: 14
     params:

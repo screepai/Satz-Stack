@@ -8,10 +8,12 @@ Play it at **https://satz.screepai.moe**.
   puzzle (fill the gap, pick the right sentence, put the words in order, fix the mistake) on one of four topics:
   Mạo từ (articles), Cách & giới từ (cases and prepositions), Động từ (verbs) and Trật tự câu (word order).
   One wrong answer leaves an error row of ✕ tiles; the second ends the run with a study plan. The bank covers
-  14 **grammar points**, including personal pronouns by case, the Perfekt and weil/dass clauses. The level switch
+  17 **grammar points**, including adjectives, the genitive, personal pronouns by case, the Perfekt and
+  weil/dass clauses. The checker accepts subordinate clauses in either order and final or embedded relative
+  clauses; `clause_needs_verb`, `wrong_conjunction` and `relative_pronoun` explain clause errors. The level switch
   has two choices: **Dễ** (3 answer options, first hint free) and **Chuẩn** (4 options).
 - **Satz Rows**: each board row is one German sentence. The verb is given; the learner adds the preposition,
-  article and noun. Five scenes (at the bus stop, where are you, where to, birthday presents, the weekend).
+  article and noun. Eight scenes cover travel, presents, the weekend, shopping, descriptions and possession.
   A row only clears when the grammar checker accepts the sentence.
 - **Misaki**: the Live2D German tutor. She explains what the checker found, suggests what to play, chats about
   German, writes **custom puzzle sets** on request (or from your recent mistakes; the checker verifies every

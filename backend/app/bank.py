@@ -277,9 +277,9 @@ def german_answer_sentence(row: dict, *, option_id: Optional[str] = None,
         return sentence_text([texts[o["line_id"]] for o in order or []])
     opt = _find_option(data, option_id)
     if row["type"] == "fill_blank":
-        return row["code"].replace("___", opt["text"])
+        return sentence_text(sentence_tokens(row["code"].replace("___", opt["text"])))
     if row["type"] == "predict_output":
-        return opt["text"]
+        return sentence_text(sentence_tokens(opt["text"]))
     return german_edit_sentence(data["lines"], opt["line_id"], opt["text"],
                                 data["bug_line"], data.get("bug_span", 1))
 
@@ -322,6 +322,7 @@ def _check_german(row, option_id, order, reveal, lang):
     if not diag.ok and group == "wrong_line":
         message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
     result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang)
+    result["sentence"] = sentence
     if result["solution_code"] is not None:
         result["gender_marks"] = gender_marks(result["solution_code"], data["goal"])
     return result

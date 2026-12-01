@@ -489,6 +489,175 @@ blocks:
     distractors: []
 
   - tier: 1
+    grammar: genitiv
+    count: 2
+    nouns: [P]
+    derived:
+      XN: "noun(X.n)"
+    params:
+      P: &gen_things [Auto, Fahrrad, Handy, Buch, Haus, Tasche, Jacke, Katze, Computer, Schlüssel, Garten]
+      X: &gen_owners_mn
+        - {n: Vater, vi: bố, en: father}
+        - {n: Lehrer, vi: thầy giáo, en: teacher}
+        - {n: Bruder, vi: anh trai, en: brother}
+        - {n: Freund, vi: người bạn, en: friend}
+        - {n: Kind, vi: đứa trẻ, en: child}
+        - {n: Chef, vi: sếp, en: boss}
+        - {n: Arzt, vi: bác sĩ, en: doctor}
+        - {n: Opa, vi: ông, en: grandpa}
+    prompt: "Sở hữu cách: danh từ giống đực/trung thêm -s/-es. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "Genitive: masculine and neuter nouns add -s/-es. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich sehe {art('def', P, 'akk')} {P.lemma} des [{XN.lemma}]."
+    fix: "{nf(XN, 'gen')}"
+    goal: {subj: ich, verb: sehen, obj: {noun: "{P.lemma}", det: def, gen: {noun: "{XN.lemma}", det: def}}}
+    mistake: genitive_ending
+    hints: &gen_hints
+      - "Genitiv trả lời câu hỏi \"của ai?\". Cụm Genitiv đứng sau danh từ nó bổ nghĩa: das Auto des Vaters."
+      - "Giống đực/trung: des + danh từ thêm -s/-es. Giống cái và số nhiều: der, danh từ không đổi. Danh từ yếu thêm -n/-en. wegen, trotz, während, statt cũng đi với Genitiv."
+      - "Từ sai cần đổi thành {answer}."
+    hints_en: &gen_hints_en
+      - "The genitive answers \"whose?\". The genitive phrase comes after the noun it belongs to: das Auto des Vaters."
+      - "Masculine/neuter: des + noun with -s/-es. Feminine and plural: der, noun unchanged. Weak nouns add -n/-en. wegen, trotz, während and statt also take the genitive."
+      - "The wrong word should be {answer}."
+    explanation: "{XN.lemma} là {gname(XN)}. Ở Genitiv, danh từ giống đực/trung thêm -s/-es: des {answer}."
+    explanation_en: "{XN.lemma} is {gname_en(XN)}. In the genitive a masculine/neuter noun adds -s/-es: des {answer}."
+    distractors:
+      - {name: genitive_ending, rep: "{XN.plural}"}
+      - {name: genitive_ending, rep: "{nf(XN, 'dat', 'pl')}"}
+  - tier: 1
+    grammar: genitiv
+    count: 1
+    nouns: [P]
+    derived:
+      XN: "noun(X.n)"
+    params:
+      P: *gen_things
+      X: *gen_owners_mn
+    where:
+      - "XN.plural != nf(XN, 'gen')"
+    prompt: "Sở hữu cách: danh từ chỉ người sở hữu đứng sau danh từ kia. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "Genitive: the owner noun comes after the other noun. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich sehe {art('def', P, 'akk')} {P.lemma} [dem] {nf(XN, 'gen')}."
+    fix: "des"
+    goal: {subj: ich, verb: sehen, obj: {noun: "{P.lemma}", det: def, gen: {noun: "{XN.lemma}", det: def}}}
+    mistake: genitive_case
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "{XN.lemma} là {gname(XN)}. Mạo từ ở Genitiv là des, không phải dem."
+    explanation_en: "{XN.lemma} is {gname_en(XN)}. The genitive article is des, not dem."
+    distractors:
+      - {name: genitive_case, rep: "der"}
+      - {name: genitive_case, rep: "den"}
+  - tier: 2
+    grammar: genitiv
+    count: 1
+    nouns: [P]
+    derived:
+      XN: "noun(X.n)"
+    params:
+      P: *gen_things
+      X: *gen_owners_mn
+      K:
+        - {k: mein, vi: tôi, en: my}
+        - {k: dein, vi: bạn, en: your}
+        - {k: sein, vi: "anh ấy", en: his}
+        - {k: unser, vi: "chúng tôi", en: our}
+    where:
+      - "XN.plural != nf(XN, 'gen')"
+    prompt: "Từ sở hữu cũng đổi sang Genitiv: giống đực/trung -es. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "A possessive also changes in the genitive: masculine/neuter -es. One word in the sentence is wrong; find it and fix it."
+    sentence: "Ich sehe {art('def', P, 'akk')} {P.lemma} [{art(K.k, XN, 'dat')}] {nf(XN, 'gen')}."
+    fix: "{art(K.k, XN, 'gen')}"
+    goal: {subj: ich, verb: sehen, obj: {noun: "{P.lemma}", det: def, gen: {noun: "{XN.lemma}", det: poss}}}
+    mistake: genitive_case
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "{XN.lemma} là {gname(XN)}. Từ sở hữu ở Genitiv: {answer} {nf(XN, 'gen')}."
+    explanation_en: "{XN.lemma} is {gname_en(XN)}. The possessive in the genitive: {answer} {nf(XN, 'gen')}."
+    distractors:
+      - {name: genitive_case, rep: "{art(K.k, XN, 'akk')}"}
+      - {name: wrong_gender, rep: "{K.k}er"}
+  - tier: 2
+    grammar: genitiv
+    count: 2
+    nouns: [P]
+    derived:
+      WN: "noun(W.n)"
+    params:
+      P: *gen_things
+      W: &gen_weak
+        - {n: Student, vi: sinh viên, en: student}
+        - {n: Polizist, vi: cảnh sát, en: police officer}
+    prompt: "{W.n} là danh từ yếu: ở Genitiv nó thêm -n/-en, không thêm -s. Một cụm trong câu sai; tìm và sửa nó."
+    prompt_en: "{W.n} is a weak noun: in the genitive it adds -n/-en, not -s. One phrase in the sentence is wrong; find it and fix it."
+    sentence: "Ich suche {art('def', P, 'akk')} {P.lemma} [des {WN.lemma}]."
+    fix: "des {nf(WN, 'gen')}"
+    goal: {subj: ich, verb: suchen, obj: {noun: "{P.lemma}", det: def, gen: {noun: "{WN.lemma}", det: def}}}
+    mistake: genitive_weak
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "{WN.lemma} là danh từ yếu: ngoài Nominativ số ít, nó thêm -n/-en. Genitiv: {answer}."
+    explanation_en: "{WN.lemma} is a weak noun: outside the nominative singular it adds -n/-en. Genitive: {answer}."
+    distractors:
+      - {name: genitive_case, rep: "dem {nf(WN, 'dat')}"}
+      - {name: genitive_case, rep: "den {nf(WN, 'akk')}"}
+  - tier: 3
+    grammar: genitiv
+    count: 2
+    nouns: [N]
+    params:
+      Q:
+        - {p: wegen, vi: vì, en: because of}
+        - {p: trotz, vi: "mặc dù", en: despite}
+      N: [Wetter, Regen, Problem, Konzert]
+    where:
+      - "Q.p == 'wegen' or N.lemma in ['Wetter', 'Regen', 'Problem']"
+    prompt: "wegen và trotz đi với Genitiv. Một cụm trong câu sai; tìm và sửa nó."
+    prompt_en: "wegen and trotz take the genitive. One phrase in the sentence is wrong; find it and fix it."
+    sentence: "Wir bleiben {Q.p} [dem {N.lemma}] zu Hause."
+    fix: "des {nf(N, 'gen')}"
+    goal: {subj: wir, verb: bleiben, pps: [{prep: "{Q.p}", noun: "{N.lemma}", det: def}, {phrase: "zu Hause"}]}
+    mistake: genitive_prep_dative
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "{Q.p} đi với Genitiv. {N.lemma} là {gname(N)}: {Q.p} {answer}. Dativ (dem) hay gặp trong văn nói nhưng không phải chuẩn viết."
+    explanation_en: "{Q.p} takes the genitive. {N.lemma} is {gname_en(N)}: {Q.p} {answer}. The dative (dem) is common in speech but not the written standard."
+    distractors:
+      - {name: genitive_ending, rep: "des {N.lemma}"}
+      - {name: genitive_case, rep: "{art('def', N, 'akk')} {N.lemma}"}
+  - tier: 3
+    grammar: genitiv
+    count: 1
+    derived:
+      N: "noun(Z.n)"
+      A: "Z.A"
+    params:
+      Q:
+        - {p: wegen, vi: vì, en: because of}
+        - {p: trotz, vi: "mặc dù", en: despite}
+      Z: &gen_pairs
+        - {n: Wetter, A: {l: schlecht, s: schlecht, vi: xấu, en: bad}}
+        - {n: Wetter, A: {l: kalt, s: kalt, vi: lạnh, en: cold}}
+        - {n: Wetter, A: {l: heiß, s: heiß, vi: nóng, en: hot}}
+        - {n: Problem, A: {l: groß, s: groß, vi: lớn, en: big}}
+        - {n: Problem, A: {l: schwer, s: schwer, vi: khó, en: difficult}}
+        - {n: Prüfung, A: {l: schwer, s: schwer, vi: khó, en: difficult}}
+        - {n: Prüfung, A: {l: wichtig, s: wichtig, vi: "quan trọng", en: important}}
+    prompt: "Sau des/der ở Genitiv, tính từ luôn có đuôi -en. Một từ trong câu sai; tìm và sửa nó."
+    prompt_en: "After des/der in the genitive the adjective always ends in -en. One word in the sentence is wrong; find it and fix it."
+    sentence: "Wir bleiben {Q.p} {art('def', N, 'gen')} [{A.s}e] {nf(N, 'gen')} zu Hause."
+    fix: "{A.s}en"
+    goal: {subj: wir, verb: bleiben, pps: [{prep: "{Q.p}", noun: "{N.lemma}", det: def, adjective: "{A.l}"}, {phrase: "zu Hause"}]}
+    mistake: adjective_ending_weak
+    hints: *gen_hints
+    hints_en: *gen_hints_en
+    explanation: "Sau {art('def', N, 'gen')} ở Genitiv, tính từ luôn có đuôi -en: {answer}."
+    explanation_en: "After {art('def', N, 'gen')} in the genitive the adjective always ends in -en: {answer}."
+    distractors:
+      - {name: adjective_ending_weak, rep: "{A.s}er"}
+      - {name: adjective_ending_weak, rep: "{A.s}es"}
+      - {name: adjective_ending_weak, rep: "{A.l}"}
+  - tier: 1
     grammar: pronomen
     count: 14
     params:

@@ -9,7 +9,7 @@ from typing import Optional
 import yaml
 
 from . import i18n
-from .checker import check_sentence, tutor_evidence
+from .checker import check_sentence, sentence_text, tutor_evidence
 from .i18n import tr
 
 LEVELS_DIR = Path(os.environ.get("SYNTAX_STACK_LEVELS", Path(__file__).resolve().parents[1] / "content" / "levels"))
@@ -177,7 +177,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
               prediction: Optional[str], lang: str) -> dict:
     by_row = {line.row: line for line in lines}
     result = {"passed": True, "rows_passed": [], "error_group": None, "row": None, "tile": None,
-              "message": "", "code": "\n".join(by_row[i].text if i in by_row else "" for i in range(lv["rows"])),
+              "message": "", "code": "\n".join(sentence_text(by_row[i].texts) if i in by_row else "" for i in range(lv["rows"])),
               "actual_output": None, "expected_output": None, "unused_distractors": None, "sentences": []}
     if prediction is not None:
         result["prediction"] = {"correct": None}

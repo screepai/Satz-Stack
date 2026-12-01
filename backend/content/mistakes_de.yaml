@@ -50,8 +50,12 @@ sub_verb_position: Trong mệnh đề weil/dass, động từ chia phải đứn
 sub_verb_position_en: In a weil/dass clause, the finite verb must go last.
 missing_comma: Cần dấu phẩy trước mệnh đề weil/dass.
 missing_comma_en: Put a comma before the weil/dass clause.
-dass_needs_verb: Mệnh đề dass chỉ đi sau các động từ như wissen, sagen, glauben, denken, hoffen, meinen, finden.
-dass_needs_verb_en: A dass clause only follows verbs such as wissen, sagen, glauben, denken, hoffen, meinen, finden.
+clause_needs_verb: "Mệnh đề dass/ob chỉ đi sau một số động từ: dass sau wissen, sagen, glauben, denken, hoffen, meinen, finden; ob sau fragen và 'nicht wissen'."
+clause_needs_verb_en: "A dass/ob clause only follows certain verbs: dass after wissen, sagen, glauben, denken, hoffen, meinen, finden; ob after fragen and 'nicht wissen'."
+wrong_conjunction: "als dùng cho một sự việc đã xảy ra một lần, wenn cho việc lặp lại hoặc hiện tại/tương lai; ob dùng cho câu hỏi có/không, dass cho nội dung được nói."
+wrong_conjunction_en: "als is for one past event, wenn for repeated events or the present/future; ob is for a yes/no question, dass for stated content."
+relative_pronoun: "Đại từ quan hệ lấy giống và số từ danh từ đứng trước, còn cách thì theo vai trò của nó trong mệnh đề quan hệ: der Mann, den ich sehe."
+relative_pronoun_en: "A relative pronoun takes gender and number from the noun before it, and its case from its role in the relative clause: der Mann, den ich sehe."
 split_particle_in_sub: Trong mệnh đề weil/dass, viết liền động từ tách.
 split_particle_in_sub_en: In a weil/dass clause, join the separable verb.
 
@@ -80,3 +84,14 @@ comparison_word: "So sánh hơn dùng als (schneller als der Bus); so sánh bằ
 comparison_word_en: "The comparative takes als (schneller als der Bus); equality takes so ... wie (so schnell wie der Bus)."
 comparison_order: "Từ so sánh đứng ngay sau tính từ, trước vật được so sánh: Der Zug ist schneller als der Bus."
 comparison_order_en: "The comparison word comes right after the adjective, before the thing compared: Der Zug ist schneller als der Bus."
+
+genitive_ending: "Danh từ giống đực/trung thêm -s hoặc -es ở Genitiv: das Auto des Vaters, das Dach des Tisches."
+genitive_ending_en: "Masculine and neuter nouns add -s or -es in the genitive: das Auto des Vaters, das Dach des Tisches."
+genitive_weak: "Danh từ yếu thêm -n/-en ở Genitiv, không thêm -s: der Name des Studenten, không phải des Students."
+genitive_weak_en: "Weak nouns add -n/-en in the genitive, not -s: der Name des Studenten, not des Students."
+genitive_case: "Danh từ đứng sau để chỉ sở hữu dùng Genitiv: des (der, das), der (die và số nhiều), không phải dem hay den."
+genitive_case_en: "The owner noun after another noun takes the genitive: des (der, das), der (die and plural), not dem or den."
+genitive_prep_dative: "wegen, trotz, während, statt đi với Genitiv. Dativ (wegen dem Wetter) hay gặp trong văn nói, nhưng chuẩn viết là Genitiv: wegen des Wetters."
+genitive_prep_dative_en: "wegen, trotz, während, statt take the genitive. The dative (wegen dem Wetter) is common in speech, but the written standard is the genitive: wegen des Wetters."
+genitive_position: "Cụm Genitiv đứng sau danh từ nó bổ nghĩa: das Auto des Vaters, không phải des Vaters das Auto."
+genitive_position_en: "The genitive phrase comes after the noun it belongs to: das Auto des Vaters, not des Vaters das Auto."

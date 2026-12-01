@@ -1,0 +1,64 @@
+# German sentence scene. Schema: see d1.yaml.
+# Genitive attributes after a noun (das Auto meines Vaters, des Studenten) and wegen + genitive.
+# The check dict uses gen: {noun, det} inside obj; the weak noun Student takes -en in the genitive.
+id: d8
+kind: satz
+order: 8
+title: "Của ai?"
+title_en: "Whose is it?"
+concept: variables
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Người sở hữu đứng sau danh từ và ở Genitiv; wegen cũng đi với Genitiv."
+goal_en: "Build one German sentence on each row. The owner comes after the noun and is in the genitive; wegen also takes the genitive."
+practice: {replace: t5, with: t19}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi thấy xe ô tô của bố tôi."
+    goal_en: "I see my father's car."
+    target: "Ich sehe das Auto meines Vaters."
+    verb: t2
+    check: {subj: ich, verb: sehen, obj: {noun: Auto, det: def, gen: {noun: Vater, det: poss}}}
+  - goal: "Chúng tôi tìm điện thoại của sinh viên."
+    goal_en: "We are looking for the student's phone."
+    target: "Wir suchen das Handy des Studenten."
+    verb: t8
+    check: {subj: wir, verb: suchen, obj: {noun: Handy, det: def, gen: {noun: Student, det: def}}}
+  - goal: "Cô ấy ở nhà vì thời tiết."
+    goal_en: "She stays at home because of the weather."
+    target: "Sie bleibt wegen des Wetters zu Hause."
+    verb: t14
+    check: {subj: sie, verb: bleiben, pps: [{prep: wegen, noun: Wetter, det: def}, {phrase: "zu Hause"}]}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "sehe", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Auto", w: 2, topic: variables, is_distractor: false}
+  - {id: t5, text: "meines", w: 2, topic: syntax, is_distractor: false}
+  - {id: t6, text: "Vaters", w: 2, topic: variables, is_distractor: false}
+  - {id: t7, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "suchen", w: 2, topic: loops, is_distractor: false}
+  - {id: t9, text: "das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Handy", w: 2, topic: variables, is_distractor: false}
+  - {id: t11, text: "des", w: 1, topic: syntax, is_distractor: false}
+  - {id: t12, text: "Studenten", w: 3, topic: variables, is_distractor: false}
+  - {id: t13, text: "Sie", w: 1, topic: variables, is_distractor: false}
+  - {id: t14, text: "bleibt", w: 2, topic: loops, is_distractor: false}
+  - {id: t15, text: "wegen", w: 1, topic: conditions, is_distractor: false}
+  - {id: t16, text: "des", w: 1, topic: syntax, is_distractor: false}
+  - {id: t17, text: "Wetters", w: 2, topic: variables, is_distractor: false}
+  - {id: t18, text: "zu Hause", w: 3, topic: conditions, is_distractor: false}
+  - {id: t19, text: "meinem", w: 2, topic: syntax, is_distractor: true}
+  - {id: t20, text: "Student", w: 2, topic: variables, is_distractor: true}
+  - {id: t21, text: "dem", w: 1, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6]}
+  - {indent: 0, tokens: [t7, t8, t9, t10, t11, t12]}
+  - {indent: 0, tokens: [t13, t14, t15, t16, t17, t18]}
+hints:
+  - "Cụm Genitiv (người sở hữu) đứng sau danh từ nó bổ nghĩa: das Auto meines Vaters. Giống đực/trung dùng des, giống cái dùng der."
+  - "Danh từ giống đực/trung thêm -s/-es ở Genitiv (Vaters, Wetters); danh từ yếu thêm -n/-en (Studenten). wegen đi với Genitiv, không phải Dativ."
+  - "Auto là das, Vater là der: das Auto meines Vaters. Student là danh từ yếu: das Handy des Studenten. Wetter là das: wegen des Wetters."
+hints_en:
+  - "The genitive phrase (the owner) comes after the noun it belongs to: das Auto meines Vaters. Masculine/neuter take des, feminine takes der."
+  - "Masculine/neuter nouns add -s/-es in the genitive (Vaters, Wetters); weak nouns add -n/-en (Studenten). wegen takes the genitive, not the dative."
+  - "Auto is das, Vater is der: das Auto meines Vaters. Student is a weak noun: das Handy des Studenten. Wetter is das: wegen des Wetters."

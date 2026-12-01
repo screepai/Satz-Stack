@@ -64,13 +64,18 @@ kasus_bug block 7 tier 3: kept 3 (max 3), dropped 0
 kasus_bug block 8 tier 1: kept 4 (max 4), dropped 0
 kasus_bug block 9 tier 2: kept 4 (max 4), dropped 0
 kasus_bug block 10 tier 3: kept 3 (max 3), dropped 0
-kasus_bug block 11 tier 1: kept 14 (max 14), dropped 0
-kasus_bug block 12 tier 2: kept 18 (max 18), dropped 0
-kasus_bug block 13 tier 3: kept 6 (max 6), dropped 0
-kasus_bug block 14 tier 3: kept 6 (max 6), dropped 0
-kasus_bug block 15 tier 3: kept 6 (max 6), dropped 1
-  DROP {"S": {"s": "wir", "g": "wir", "p": 3, "vi": "Chúng tôi", "en": "We", "third": false}, "R": {"a": "Sie", "d": "Ihnen", "w": "Sie", "vi": "quý vị", "en": "you (formal)"}, "V": {"v": "schenken", "n": "Buch", "vi": "tặng {R.vi} cuốn sách", "en": "give {R.en} the book"}, "v": "schenken", "head": "Wir schenken", "N": "Buch", "obj": "das Buch", "recipient": "dem Mann", "a": "dem Mann das Buch", "w": "das Buch dem Mann", "meaning_vi": "Chúng tôi tặng người đàn ông cuốn sách", "engverb": "give", "meaning_en": "We give the man the book", "full": "Wir schenken dem Mann das Buch.", "wrong": "Wir schenken das Buch dem Mann."}: duplicate visible variant
-kasus_bug block 16 tier 3: kept 6 (max 6), dropped 0
+kasus_bug block 11 tier 1: kept 2 (max 2), dropped 0
+kasus_bug block 12 tier 1: kept 1 (max 1), dropped 0
+kasus_bug block 13 tier 2: kept 1 (max 1), dropped 0
+kasus_bug block 14 tier 2: kept 2 (max 2), dropped 0
+kasus_bug block 15 tier 3: kept 2 (max 2), dropped 0
+kasus_bug block 16 tier 3: kept 1 (max 1), dropped 0
+kasus_bug block 17 tier 1: kept 14 (max 14), dropped 0
+kasus_bug block 18 tier 2: kept 18 (max 18), dropped 0
+kasus_bug block 19 tier 3: kept 6 (max 6), dropped 0
+kasus_bug block 20 tier 3: kept 6 (max 6), dropped 0
+kasus_bug block 21 tier 3: kept 6 (max 6), dropped 0
+kasus_bug block 22 tier 3: kept 6 (max 6), dropped 0
 kasus_context block 1 tier 1: kept 9 (max 9), dropped 1
   DROP {"N": "Kollege", "X": {"p": "mit", "c": "dat", "vi": "cùng với"}}: distractor passed (akk_for_dat): Ich kaufe ein Geschenk mit meinen Kollegen.
 kasus_context block 2 tier 2: kept 5 (max 5), dropped 0
@@ -83,12 +88,19 @@ kasus_context block 8 tier 3: kept 3 (max 3), dropped 0
 kasus_context block 9 tier 1: kept 4 (max 4), dropped 0
 kasus_context block 10 tier 2: kept 4 (max 4), dropped 0
 kasus_context block 11 tier 3: kept 3 (max 3), dropped 0
-kasus_context block 12 tier 1: kept 14 (max 14), dropped 0
-kasus_context block 13 tier 2: kept 18 (max 18), dropped 0
-kasus_context block 14 tier 3: kept 6 (max 6), dropped 0
-kasus_context block 15 tier 3: kept 6 (max 6), dropped 0
-kasus_context block 16 tier 3: kept 6 (max 6), dropped 0
-kasus_context block 17 tier 3: kept 6 (max 6), dropped 0
+kasus_context block 12 tier 1: kept 2 (max 2), dropped 0
+kasus_context block 13 tier 2: kept 2 (max 2), dropped 0
+kasus_context block 14 tier 2: kept 1 (max 1), dropped 0
+kasus_context block 15 tier 3: kept 2 (max 2), dropped 0
+kasus_context block 16 tier 3: kept 1 (max 1), dropped 0
+kasus_context block 17 tier 3: kept 1 (max 1), dropped 0
+kasus_context block 18 tier 1: kept 14 (max 14), dropped 1
+  DROP {"S": {"s": "unser Chef", "g": {"noun": "Chef"}, "p": 2, "vi": "Sếp chúng tôi", "en": "Our boss", "third": true}, "R": {"a": "sie", "d": "ihnen", "w": "sie", "vi": "họ", "en": "them"}, "V": {"v": "besuchen", "vi": "đến thăm", "en": "visit"}, "v": "besuchen", "head": "Unser Chef besucht", "a": "sie", "w": "ihnen", "meaning_vi": "Sếp chúng tôi đến thăm họ", "meaning_en": "Our boss visits them", "full": "Unser Chef besucht sie.", "wrong": "Unser Chef besucht ihnen."}: duplicate visible variant
+kasus_context block 19 tier 2: kept 18 (max 18), dropped 0
+kasus_context block 20 tier 3: kept 6 (max 6), dropped 0
+kasus_context block 21 tier 3: kept 6 (max 6), dropped 0
+kasus_context block 22 tier 3: kept 6 (max 6), dropped 0
+kasus_context block 23 tier 3: kept 6 (max 6), dropped 0
 kasus_fill block 1 tier 1: kept 4 (max 4), dropped 0
 kasus_fill block 2 tier 1: kept 6 (max 6), dropped 0
 kasus_fill block 3 tier 2: kept 6 (max 6), dropped 0
@@ -101,12 +113,19 @@ kasus_fill block 8 tier 3: kept 3 (max 3), dropped 0
 kasus_fill block 9 tier 1: kept 4 (max 4), dropped 0
 kasus_fill block 10 tier 2: kept 4 (max 4), dropped 0
 kasus_fill block 11 tier 3: kept 3 (max 3), dropped 0
-kasus_fill block 12 tier 1: kept 14 (max 14), dropped 0
-kasus_fill block 13 tier 2: kept 18 (max 18), dropped 0
-kasus_fill block 14 tier 3: kept 6 (max 6), dropped 0
-kasus_fill block 15 tier 3: kept 6 (max 6), dropped 0
-kasus_fill block 16 tier 3: kept 6 (max 6), dropped 0
-kasus_fill block 17 tier 3: kept 6 (max 6), dropped 0
+kasus_fill block 12 tier 1: kept 2 (max 2), dropped 0
+kasus_fill block 13 tier 1: kept 1 (max 1), dropped 0
+kasus_fill block 14 tier 2: kept 2 (max 2), dropped 0
+kasus_fill block 15 tier 2: kept 1 (max 1), dropped 0
+kasus_fill block 16 tier 3: kept 1 (max 1), dropped 0
+kasus_fill block 17 tier 3: kept 1 (max 1), dropped 0
+kasus_fill block 18 tier 3: kept 1 (max 1), dropped 0
+kasus_fill block 19 tier 1: kept 14 (max 14), dropped 0
+kasus_fill block 20 tier 2: kept 18 (max 18), dropped 0
+kasus_fill block 21 tier 3: kept 6 (max 6), dropped 0
+kasus_fill block 22 tier 3: kept 6 (max 6), dropped 0
+kasus_fill block 23 tier 3: kept 6 (max 6), dropped 0
+kasus_fill block 24 tier 3: kept 6 (max 6), dropped 0
 kasus_parsons block 1 tier 1: kept 9 (max 9), dropped 0
 kasus_parsons block 2 tier 2: kept 9 (max 9), dropped 0
 kasus_parsons block 3 tier 3: kept 9 (max 9), dropped 0
@@ -116,13 +135,19 @@ kasus_parsons block 6 tier 3: kept 3 (max 3), dropped 0
 kasus_parsons block 7 tier 1: kept 4 (max 4), dropped 0
 kasus_parsons block 8 tier 2: kept 4 (max 4), dropped 0
 kasus_parsons block 9 tier 3: kept 3 (max 3), dropped 0
-kasus_parsons block 10 tier 1: kept 14 (max 14), dropped 0
-kasus_parsons block 11 tier 2: kept 18 (max 18), dropped 0
-kasus_parsons block 12 tier 3: kept 6 (max 6), dropped 0
-kasus_parsons block 13 tier 3: kept 6 (max 6), dropped 0
-kasus_parsons block 14 tier 3: kept 6 (max 6), dropped 0
-kasus_parsons block 15 tier 3: kept 6 (max 6), dropped 1
-  DROP {"S": {"s": "die Kellnerin", "g": {"noun": "Kellnerin"}, "p": 2, "vi": "Cô phục vụ", "en": "The waitress", "third": true}, "R": {"a": "ihn", "d": "ihm", "w": "er", "vi": "anh ấy", "en": "him"}, "V": {"v": "schenken", "n": "Buch", "vi": "tặng {R.vi} cuốn sách", "en": "give {R.en} the book"}, "v": "schenken", "head": "Die Kellnerin schenkt", "N": "Buch", "obj": "das Buch", "recipient": "dem Mann", "a": "es dem Mann", "w": "dem Mann es", "meaning_vi": "Cô phục vụ tặng nó cho người đàn ông", "engverb": "gives", "meaning_en": "The waitress gives it to the man", "full": "Die Kellnerin schenkt es dem Mann.", "wrong": "Die Kellnerin schenkt dem Mann es."}: duplicate visible variant
+kasus_parsons block 10 tier 1: kept 2 (max 2), dropped 0
+kasus_parsons block 11 tier 2: kept 2 (max 2), dropped 0
+kasus_parsons block 12 tier 2: kept 1 (max 1), dropped 0
+kasus_parsons block 13 tier 3: kept 2 (max 2), dropped 0
+kasus_parsons block 14 tier 3: kept 1 (max 1), dropped 0
+kasus_parsons block 15 tier 3: kept 1 (max 1), dropped 0
+kasus_parsons block 16 tier 1: kept 14 (max 14), dropped 0
+kasus_parsons block 17 tier 2: kept 18 (max 18), dropped 0
+kasus_parsons block 18 tier 3: kept 6 (max 6), dropped 0
+kasus_parsons block 19 tier 3: kept 6 (max 6), dropped 0
+kasus_parsons block 20 tier 3: kept 6 (max 6), dropped 0
+kasus_parsons block 21 tier 3: kept 6 (max 6), dropped 1
+  DROP {"S": {"s": "wir", "g": "wir", "p": 3, "vi": "Chúng tôi", "en": "We", "third": false}, "R": {"a": "sie", "d": "ihnen", "w": "sie", "vi": "họ", "en": "them"}, "V": {"v": "bringen", "n": "Handy", "vi": "mang điện thoại cho {R.vi}", "en": "bring {R.en} the phone"}, "v": "bringen", "head": "Wir bringen", "N": "Handy", "obj": "das Handy", "recipient": "dem Mann", "a": "es dem Mann", "w": "dem Mann es", "meaning_vi": "Chúng tôi mang nó cho người đàn ông", "engverb": "bring", "meaning_en": "We bring it to the man", "full": "Wir bringen es dem Mann.", "wrong": "Wir bringen dem Mann es."}: duplicate visible variant
 satzbau_bug block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_bug block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_bug block 3 tier 3: kept 9 (max 9), dropped 0
@@ -208,10 +233,10 @@ TEMPLATE artikel_bug: kept 43, dropped 0
 TEMPLATE artikel_context: kept 43, dropped 0
 TEMPLATE artikel_fill: kept 58, dropped 2
 TEMPLATE artikel_parsons: kept 36, dropped 0
-TEMPLATE kasus_bug: kept 104, dropped 2
-TEMPLATE kasus_context: kept 107, dropped 1
-TEMPLATE kasus_fill: kept 109, dropped 1
-TEMPLATE kasus_parsons: kept 105, dropped 1
+TEMPLATE kasus_bug: kept 113, dropped 1
+TEMPLATE kasus_context: kept 116, dropped 2
+TEMPLATE kasus_fill: kept 118, dropped 1
+TEMPLATE kasus_parsons: kept 114, dropped 1
 TEMPLATE satzbau_bug: kept 159, dropped 0
 TEMPLATE satzbau_context: kept 113, dropped 0
 TEMPLATE satzbau_fill: kept 143, dropped 0
@@ -221,12 +246,13 @@ TEMPLATE verben_context: kept 57, dropped 3
 TEMPLATE verben_fill: kept 92, dropped 0
 TEMPLATE verben_parsons: kept 57, dropped 0
 CELL variables: tier 1=65, tier 2=65, tier 3=50
-CELL conditions: tier 1=124, tier 2=145, tier 3=156
+CELL conditions: tier 1=134, tier 2=157, tier 3=170
 CELL loops: tier 1=74, tier 2=110, tier 3=112
 CELL functions: tier 1=152, tier 2=204, tier 3=172
 GRAMMAR adjektivendungen: 36
 GRAMMAR akkusativ: 23
 GRAMMAR dativ: 31
+GRAMMAR genitiv: 36
 GRAMMAR genus: 55
 GRAMMAR komparation: 33
 GRAMMAR konjugation: 47
@@ -240,5 +266,5 @@ GRAMMAR v2: 108
 GRAMMAR verb_praeposition: 29
 GRAMMAR wechselpraepositionen: 147
 GRAMMAR weil_dass: 240
-Total: 1429 puzzles + 402 debug-only forms
+Total: 1465 puzzles + 411 debug-only forms
 Coverage OK.

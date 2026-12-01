@@ -3,10 +3,10 @@ from copy import deepcopy
 import pytest
 
 from app import hints, rows as R
-from app.checker import MESSAGES, RULE_MESSAGES, check_sentence
+from app.checker import MESSAGES, RULE_MESSAGES, check_sentence, sentence_text
 
 
-LEVELS = [f"d{i}" for i in range(1, 8)]
+LEVELS = [f"d{i}" for i in range(1, 9)]
 
 
 def board(lv, replacement=None):
@@ -39,7 +39,7 @@ def test_canonical_and_prediction(client, lid):
     assert result["unused_distractors"] == 3
     assert result["actual_output"] is result["expected_output"] is None
     assert result["prediction"] == {"correct": None}
-    assert result["code"] == "\n".join(" ".join(lv["_tokens"][t]["text"] for t in row["tokens"])
+    assert result["code"] == "\n".join(sentence_text([lv["_tokens"][t]["text"] for t in row["tokens"]])
                                            for row in lv["solution"])
 
 
@@ -201,8 +201,11 @@ RULE_EXAMPLES = [
     ("Ich gebe ihm es", None, "pronoun_order"),
     ("Ich lerne , weil ich habe keine Zeit", None, "sub_verb_position"),
     ("Ich lerne weil ich keine Zeit habe", None, "missing_comma"),
-    ("Ich lerne , dass er arbeitet", None, "dass_needs_verb"),
+    ("Ich lerne , dass er arbeitet", None, "clause_needs_verb"),
     ("Ich lerne , weil ich früh stehe auf", None, "split_particle_in_sub"),
+    ("Ich lerne , als ich Zeit habe", None, "wrong_conjunction"),
+    ("Ich frage , dass er kommt", None, "wrong_conjunction_question"),
+    ("Der Mann , die arbeitet , kommt", None, "relative_pronoun"),
     ("Ich habe nach Berlin gefahren", None, "wrong_auxiliary"),
     ("Ich habe gegessen Pizza", None, "participle_position"),
     ("Ich habe Pizza essen", None, "participle_form"),

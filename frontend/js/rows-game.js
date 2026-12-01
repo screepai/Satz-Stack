@@ -124,6 +124,12 @@ export function addHint(s, hint) {
 }
 
 export const GROUP_LABEL = {
+  missing_comma: 'Thiếu dấu phẩy',
+  clause_needs_verb: 'Động từ không đi với mệnh đề này',
+  split_particle_in_sub: 'Động từ tách phải viết liền',
+  sub_verb_position: 'Động từ chưa đứng cuối mệnh đề phụ',
+  wrong_conjunction: 'Sai liên từ',
+  relative_pronoun: 'Đại từ quan hệ',
   wrong_order: 'Sai thứ tự',
   missing_element: 'Thiếu thành phần',
   verb_position: 'Sai vị trí động từ',

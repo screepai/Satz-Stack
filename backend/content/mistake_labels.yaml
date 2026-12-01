@@ -46,8 +46,12 @@ sub_verb_position: Động từ chia phải đứng cuối
 sub_verb_position_en: Finite verb must go last
 missing_comma: Thiếu dấu phẩy trước weil/dass
 missing_comma_en: Comma needed before weil/dass
-dass_needs_verb: Động từ này không đi với dass
-dass_needs_verb_en: This verb can't take a dass clause
+clause_needs_verb: Động từ không đi với mệnh đề này
+clause_needs_verb_en: This verb can't take this clause
+wrong_conjunction: Sai liên từ
+wrong_conjunction_en: Wrong conjunction
+relative_pronoun: Đại từ quan hệ
+relative_pronoun_en: Relative pronoun
 split_particle_in_sub: Động từ tách phải viết liền
 split_particle_in_sub_en: Keep the separable verb joined
 
@@ -76,3 +80,14 @@ comparison_word: Nhầm als và wie
 comparison_word_en: als and wie mixed up
 comparison_order: Vị trí từ so sánh
 comparison_order_en: Comparison word position
+
+genitive_ending: Thiếu -s/-es ở Genitiv
+genitive_ending_en: Genitive needs -s/-es
+genitive_weak: Danh từ yếu ở Genitiv thêm -n/-en
+genitive_weak_en: Weak noun needs -n/-en in genitive
+genitive_case: Cần Genitiv, không phải Dativ
+genitive_case_en: Needs genitive, not dative
+genitive_prep_dative: Giới từ này cần Genitiv
+genitive_prep_dative_en: This preposition needs genitive
+genitive_position: Genitiv đứng sau danh từ
+genitive_position_en: Genitive goes after the noun

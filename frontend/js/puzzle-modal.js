@@ -663,7 +663,7 @@ export function openPuzzle(opts) {
       return el('div', { class: 'res bad', role: 'status' },
         el('div', { class: 'res-title' }, icon('x', { size: 20 }), 'Chưa đúng'),
         r.message ? el('p', { class: 'res-msg', text: r.message }) : null,
-        sol ? sentenceDiff(playerText(), sol, marks) : null,
+        sol ? sentenceDiff(r.sentence || playerText(), sol, marks) : null,
         sol && marks ? genderLegend() : null,
         listenLine(r.sentence_voice, sol, false),
         replayLine(),

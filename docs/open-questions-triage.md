@@ -224,8 +224,29 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
       10 columns.
   - **Known gaps** (A2 topics with no phase yet; grill after F): the imperative (*Komm!*), the past tense beyond
     *war/hatte*, polite forms (*hätte gern, würde, könnte*).
-  - **Order** (decided 2026-12-01): finish A, speed up the test suite, B, plain vocabulary, C, D, E, F, then the
-    teacher review (E1).
+  - **G. Grammar cards** (decided 2026-12-01, from a learner's request for a grammar section):
+    - One short card per grammar point, in `backend/content/grammar/<key>.yaml`; all of them readable from the
+      start, nothing locked behind scenes.
+    - Content: title, one-sentence rule, a pattern line, 2–4 German examples with Vietnamese glosses, one common
+      mistake (wrong → right), related cards, and an optional line comparing with Vietnamese. Fits one phone
+      screen without scrolling.
+    - Text follows the app language (vi/en); examples are always German. Tapping an example plays it with the
+      existing TTS.
+    - Where a sentence has two correct orders (a subordinate clause before or after the main clause), the card
+      shows both side by side.
+    - Entry points: the Skills row, a "Xem ngữ pháp" / "See grammar" link in feedback after a wrong answer (also
+      in rule-only mode), and Satz Rows hints. Bottom sheet on phone, modal on desktop.
+    - Each mistake group names its grammar point key in `mistake_labels.yaml`; a test fails when a group has no
+      card.
+    - Card examples are checker tests, and a bank-wide test makes sure no example is a puzzle's exact solution.
+    - Served by one read-only `GET /api/grammar` (all cards, both languages), fetched once per session.
+    - Misaki gets each card's summary and an open-card action.
+    - Opened cards are kept only in the browser's localStorage, to show a "new" dot on unopened cards; nothing
+      goes to the server, the dashboard or Misaki.
+    - Claude drafts the cards; the teacher and the learner who asked review them in a "Grammar cards" tab of
+      the review sheet.
+  - **Order** (decided 2026-12-01, revised the same day): finish A, speed up the test suite, B, C, grammar cards
+    (G), plain vocabulary, D, E, F, then the teacher review (E1).
   - **Who:**
     - Codex sol / high: checker, lexicon schema, generator, checker tests.
     - Codex luna / low: kaikki.org extraction.
