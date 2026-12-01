@@ -274,6 +274,31 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
     - Misaki shows a one-line tip the first time each type appears; seen tips are kept in localStorage.
     - Later: Sort, Match halves, Odd one out.
     - Built after F and before H, I and J.
+  - **L. Negation, word order and stepped feedback** (decided 2026-12-01; background in docs/error-taxonomy-gaps.md):
+    - Built after J, in one go, as two commits: **L1** (negation family) and **L2** (middle-field order and stepped
+      feedback), each tested and checked on its own.
+    - **L1, negation:** *kein* for a noun with an indefinite or zero article (*Ich habe keine Zeit*), *nicht* for
+      the rest. *nicht* goes at the end for a whole clause, and before a predicate adjective, a prepositional
+      phrase, a separable particle, an infinitive or a participle. *nichts, nie, niemand* are plain words.
+      - New group `negation`: the wrong choice (*nicht Zeit*), *nicht* in the wrong place, *nicht* before the finite
+        verb (*Ich nicht komme*, with a message comparing it to Vietnamese *không*), and *nicht* + *kein* in one
+        clause. A wrong ending on *kein* stays `wrong_article`.
+      - *Ich komme nicht morgen* is `negation` ("nicht usually goes at the end") unless *sondern* follows (phase E).
+      - Goals carry `negated: true`; a correct sentence without negation is `wrong_meaning` with a negation message.
+      - *doch* as a Reply pattern: a negative question bubble ("Kommst du nicht?") answered with *Doch, …*;
+        *Ja* there is `negation`.
+      - A message for a missing *sein* or article written for Vietnamese speakers (*Ich Student*), and *viel/viele*.
+      - Grammar point `negation` (vi "Phủ định: nicht và kein", en "Negation"), at least 25 puzzles, a card,
+        Transform "negate it" puzzles, scene d19 "Không, cảm ơn / No, thanks", 10 columns.
+    - **L2, middle-field order:** after the verb, time → reason → manner → place, and dative before accusative when
+      both are nouns; *gern* right after the verb and pronoun subject; *auch/schon* before what they modify.
+      - Only the clear A1 mistakes are errors: place before time (*nach Berlin morgen*), *gern* at the end
+        (*Ich spiele Fußball gern*). New group `word_order` right after `verb_position`, with a message naming the
+        rule. Unusual but valid orders stay accepted.
+    - **L2, stepped feedback (after Heift):** the same mistake group is counted per puzzle (per row in scenes).
+      First miss: the hint as today. Second: the rule line plus the card link. Third: a "Show answer" button,
+      never automatic. The count resets on the next puzzle. In ranked, races and duels the answer step never
+      appears; in Listen, showing the answer reveals the text, as after any answer.
   - **G. Grammar cards** (decided 2026-12-01, from a learner's request for a grammar section):
     - One short card per grammar point, in `backend/content/grammar/<key>.yaml`; all of them readable from the
       start, nothing locked behind scenes.
@@ -296,7 +321,7 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
     - Claude drafts the cards; the teacher and the learner who asked review them in a "Grammar cards" tab of
       the review sheet.
   - **Order** (decided 2026-12-01, revised the same day): finish A, speed up the test suite, B, C, grammar cards
-    (G), plain vocabulary, D, E, F, new puzzle types (K), H, I, J. The teacher review (E1) blocks no phase: a teacher may take a while
+    (G), plain vocabulary, D, E, F, new puzzle types (K), H, I, J, negation (L). The teacher review (E1) blocks no phase: a teacher may take a while
     to find, so work continues, and the teacher reviews whatever exists when they are available (the review
     sheet is regenerated first); anything added later gets a second pass.
   - **Who:**

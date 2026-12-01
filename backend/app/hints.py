@@ -26,7 +26,7 @@ class HintProvider(Protocol):
         """``puzzle`` is the stored puzzle row (with ``hints`` as a list of 3 strings, ``hints_en`` in English)."""
 
     def rows_hint(self, level_cfg: dict, level: int, error_group: Optional[str],
-                  lang: Optional[str] = None) -> Hint:
+                  lang: Optional[str] = None, question: bool = False) -> Hint:
         """``level_cfg`` is the loaded Satz Rows level (hints / group_hints keys, plus the ``_en`` siblings)."""
 
 
@@ -126,6 +126,19 @@ GENERIC_ROWS_HINTS_EN = {
 }
 
 
+# verb_position for a question row: the generic text above is about statements (verb second).
+QUESTION_VERB_POSITION_HINTS = [
+    "Trong câu hỏi, động từ đứng đầu câu (câu hỏi có/không) hoặc ngay sau từ để hỏi.",
+    "Câu hỏi có/không: Fährt der Zug? Câu hỏi có từ hỏi: Wohin fährt der Zug?",
+    "Đặt động từ chia lên đầu câu hoặc ngay sau từ hỏi (wo, wohin, woher), rồi mới đến chủ ngữ."
+]
+QUESTION_VERB_POSITION_HINTS_EN = [
+    "In a question, the verb goes first (yes/no) or right after the question word.",
+    "Yes/no question: Fährt der Zug? Question with a question word: Wohin fährt der Zug?",
+    "Put the conjugated verb first, or right after the question word (wo, wohin, woher), and the subject after it."
+]
+
+
 class CannedHintProvider:
     source = "canned"
 
@@ -134,10 +147,12 @@ class CannedHintProvider:
         return Hint(level, hints[level - 1], self.source)
 
     def rows_hint(self, level_cfg: dict, level: int, error_group: Optional[str],
-                  lang: Optional[str] = None) -> Hint:
+                  lang: Optional[str] = None, question: bool = False) -> Hint:
         en = i18n.resolve(lang) == "en"
         if error_group:
             group_hints = (level_cfg.get("group_hints_en" if en else "group_hints") or {}).get(error_group)
+            if not group_hints and question and error_group == "verb_position":
+                group_hints = QUESTION_VERB_POSITION_HINTS_EN if en else QUESTION_VERB_POSITION_HINTS
             if not group_hints:
                 group_hints = (GENERIC_ROWS_HINTS_EN if en else GENERIC_ROWS_HINTS).get(error_group)
             if group_hints:
@@ -167,5 +182,6 @@ def puzzle_hint(puzzle: dict, level: int, lang: Optional[str] = None) -> dict:
     return _provider.puzzle_hint(puzzle, level, lang).as_dict()
 
 
-def rows_hint(level_cfg: dict, level: int, error_group: Optional[str], lang: Optional[str] = None) -> dict:
-    return _provider.rows_hint(level_cfg, level, error_group, lang).as_dict()
+def rows_hint(level_cfg: dict, level: int, error_group: Optional[str], lang: Optional[str] = None,
+              question: bool = False) -> dict:
+    return _provider.rows_hint(level_cfg, level, error_group, lang, question).as_dict()

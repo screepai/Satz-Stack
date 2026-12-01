@@ -4,6 +4,7 @@
 # plural:  the nominative plural, or null when the noun has no usual plural
 # oblique: weak nouns (n-Deklination) only: the singular accusative/dative form (den Jungen, dem Jungen)
 # mass:    true when the singular can stand without an article (Ich trinke Kaffee)
+# bare_after: [sein, werden] for job/role nouns that stand without an article after sein/werden (Ich bin Student)
 # The dative plural is derived: plural + "n", unless the plural already ends in -n or -s.
 # Goethe A1-A2 vocabulary added later: headwords from the Goethe-Institut word lists; grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0); glosses and frames written for this game.
 nouns:
@@ -22,15 +23,15 @@ nouns:
   - {lemma: Familie, gender: f, plural: Familien, vi: "gia đình", en: "family", level: A1}
   - {lemma: Freund, gender: m, plural: Freunde, vi: "bạn (nam)", en: "friend (male)", level: A1}
   - {lemma: Freundin, gender: f, plural: Freundinnen, vi: "bạn (nữ)", en: "friend (female)", level: A1}
-  - {lemma: Lehrer, gender: m, plural: Lehrer, vi: "thầy giáo", en: "teacher (male)", level: A1}
-  - {lemma: Lehrerin, gender: f, plural: Lehrerinnen, vi: "cô giáo", en: "teacher (female)", level: A1}
-  - {lemma: Arzt, gender: m, plural: Ärzte, vi: "bác sĩ (nam)", en: "doctor (male)", level: A1}
-  - {lemma: Ärztin, gender: f, plural: Ärztinnen, vi: "bác sĩ (nữ)", en: "doctor (female)", level: A1}
-  - {lemma: Student, gender: m, plural: Studenten, oblique: Studenten, vi: "sinh viên (nam)", en: "student (male)", level: A1}
-  - {lemma: Studentin, gender: f, plural: Studentinnen, vi: "sinh viên (nữ)", en: "student (female)", level: A1}
+  - {lemma: Lehrer, gender: m, plural: Lehrer, bare_after: [sein, werden], vi: "thầy giáo", en: "teacher (male)", level: A1}
+  - {lemma: Lehrerin, gender: f, plural: Lehrerinnen, bare_after: [sein, werden], vi: "cô giáo", en: "teacher (female)", level: A1}
+  - {lemma: Arzt, gender: m, plural: Ärzte, bare_after: [sein, werden], vi: "bác sĩ (nam)", en: "doctor (male)", level: A1}
+  - {lemma: Ärztin, gender: f, plural: Ärztinnen, bare_after: [sein, werden], vi: "bác sĩ (nữ)", en: "doctor (female)", level: A1}
+  - {lemma: Student, gender: m, plural: Studenten, oblique: Studenten, bare_after: [sein, werden], vi: "sinh viên (nam)", en: "student (male)", level: A1}
+  - {lemma: Studentin, gender: f, plural: Studentinnen, bare_after: [sein, werden], vi: "sinh viên (nữ)", en: "student (female)", level: A1}
   - {lemma: Herr, gender: m, plural: Herren, oblique: Herrn, vi: "ông, quý ông", en: "gentleman, Mr", level: A1}
-  - {lemma: Kollege, gender: m, plural: Kollegen, oblique: Kollegen, vi: "đồng nghiệp (nam)", en: "colleague (male)", level: A2}
-  - {lemma: Nachbar, gender: m, plural: Nachbarn, oblique: Nachbarn, vi: "hàng xóm (nam)", en: "neighbour (male)", level: A2}
+  - {lemma: Kollege, gender: m, plural: Kollegen, oblique: Kollegen, bare_after: [sein, werden], vi: "đồng nghiệp (nam)", en: "colleague (male)", level: A2}
+  - {lemma: Nachbar, gender: m, plural: Nachbarn, oblique: Nachbarn, bare_after: [sein, werden], vi: "hàng xóm (nam)", en: "neighbour (male)", level: A2}
   - {lemma: Mensch, gender: m, plural: Menschen, oblique: Menschen, vi: "con người", en: "human being, person", level: A2}
   - {lemma: Hund, gender: m, plural: Hunde, vi: "con chó", en: "dog", level: A1}
   - {lemma: Katze, gender: f, plural: Katzen, vi: "con mèo", en: "cat", level: A1}
@@ -185,14 +186,14 @@ nouns:
   - {lemma: Hemd, gender: n, plural: Hemden, vi: "áo sơ mi", en: "shirt", level: A1}
   - {lemma: Pullover, gender: m, plural: Pullover, vi: "áo len", en: "sweater, jumper", level: A1}
   - {lemma: Mantel, gender: m, plural: Mäntel, vi: "áo măng tô", en: "coat", level: A1}
-  - {lemma: Gitarre, gender: f, plural: Gitarren, vi: "đàn ghi-ta", en: "guitar", level: A1}
-  - {lemma: Klavier, gender: n, plural: Klaviere, vi: "đàn piano", en: "piano", level: A1}
+  - {lemma: Gitarre, gender: f, plural: Gitarren, bare_after: [spielen], vi: "đàn ghi-ta", en: "guitar", level: A1}
+  - {lemma: Klavier, gender: n, plural: Klaviere, bare_after: [spielen], vi: "đàn piano", en: "piano", level: A1}
   - {lemma: Foto, gender: n, plural: Fotos, vi: "bức ảnh", en: "photo", level: A1}
   - {lemma: Lied, gender: n, plural: Lieder, vi: "bài hát", en: "song", level: A1}
   - {lemma: Geschichte, gender: f, plural: Geschichten, vi: "câu chuyện, lịch sử", en: "story, history", level: A1}
   - {lemma: Fernseher, gender: m, plural: Fernseher, vi: "ti vi", en: "television", level: A1}
   - {lemma: Kamera, gender: f, plural: Kameras, vi: "máy ảnh", en: "camera", level: A1}
-  - {lemma: Fußball, gender: m, plural: Fußbälle, vi: "quả bóng đá", en: "football, soccer ball", level: A1}
+  - {lemma: Fußball, gender: m, plural: Fußbälle, bare_after: [spielen], vi: "quả bóng đá", en: "football, soccer ball", level: A1}
 
   # animals
   - {lemma: Fisch, gender: m, plural: Fische, vi: "con cá", en: "fish", level: A1}
@@ -203,12 +204,12 @@ nouns:
   - {lemma: Tante, gender: f, plural: Tanten, vi: "dì, cô, thím", en: "aunt", level: A1}
   - {lemma: Onkel, gender: m, plural: Onkel, vi: "chú, bác, cậu", en: "uncle", level: A1}
   - {lemma: Baby, gender: n, plural: Babys, vi: "em bé sơ sinh", en: "baby", level: A1}
-  - {lemma: Kellner, gender: m, plural: Kellner, vi: "phục vụ bàn (nam)", en: "waiter", level: A1}
-  - {lemma: Kellnerin, gender: f, plural: Kellnerinnen, vi: "phục vụ bàn (nữ)", en: "waitress", level: A1}
-  - {lemma: Verkäufer, gender: m, plural: Verkäufer, vi: "người bán hàng (nam)", en: "salesman, shop assistant", level: A1}
-  - {lemma: Chef, gender: m, plural: Chefs, vi: "sếp", en: "boss", level: A1}
-  - {lemma: Polizist, gender: m, plural: Polizisten, oblique: Polizisten, vi: "cảnh sát (nam)", en: "police officer", level: A1}
-  - {lemma: Kunde, gender: m, plural: Kunden, oblique: Kunden, vi: "khách hàng (nam)", en: "customer", level: A1}
+  - {lemma: Kellner, gender: m, plural: Kellner, bare_after: [sein, werden], vi: "phục vụ bàn (nam)", en: "waiter", level: A1}
+  - {lemma: Kellnerin, gender: f, plural: Kellnerinnen, bare_after: [sein, werden], vi: "phục vụ bàn (nữ)", en: "waitress", level: A1}
+  - {lemma: Verkäufer, gender: m, plural: Verkäufer, bare_after: [sein, werden], vi: "người bán hàng (nam)", en: "salesman, shop assistant", level: A1}
+  - {lemma: Chef, gender: m, plural: Chefs, bare_after: [sein, werden], vi: "sếp", en: "boss", level: A1}
+  - {lemma: Polizist, gender: m, plural: Polizisten, oblique: Polizisten, bare_after: [sein, werden], vi: "cảnh sát (nam)", en: "police officer", level: A1}
+  - {lemma: Kunde, gender: m, plural: Kunden, oblique: Kunden, bare_after: [sein, werden], vi: "khách hàng (nam)", en: "customer", level: A1}
 
   # time
   - {lemma: Abend, gender: m, plural: Abende, vi: "buổi tối", en: "evening", level: A1}
@@ -251,13 +252,13 @@ nouns:
   - {lemma: Ausgang, gender: m, plural: Ausgänge, vi: "lối ra", en: "exit", level: A1}
   - {lemma: Auskunft, gender: f, plural: Auskünfte, vi: "thông tin, quầy thông tin", en: "information", level: A1}
   - {lemma: Ausland, gender: n, plural: null, vi: "nước ngoài", en: "abroad", level: A1}
-  - {lemma: Ausländer, gender: m, plural: Ausländer, vi: "người nước ngoài", en: "foreigner", level: A1}
+  - {lemma: Ausländer, gender: m, plural: Ausländer, bare_after: [sein, werden], vi: "người nước ngoài", en: "foreigner", level: A1}
   - {lemma: Aussage, gender: f, plural: Aussagen, vi: "lời phát biểu", en: "statement", level: A1}
   - {lemma: Ausstellung, gender: f, plural: Ausstellungen, vi: "triển lãm", en: "exhibition", level: A2}
   - {lemma: Ausweis, gender: m, plural: Ausweise, vi: "giấy tờ tùy thân", en: "identity document", level: A1}
   - {lemma: Autobahn, gender: f, plural: Autobahnen, vi: "đường cao tốc", en: "motorway, freeway", level: A1}
   - {lemma: Automat, gender: m, plural: Automaten, oblique: Automaten, vi: "máy bán hàng tự động", en: "vending machine", level: A1}
-  - {lemma: Babysitter, gender: m, plural: Babysitter, vi: "người trông trẻ", en: "babysitter", level: A2}
+  - {lemma: Babysitter, gender: m, plural: Babysitter, bare_after: [sein, werden], vi: "người trông trẻ", en: "babysitter", level: A2}
   - {lemma: Bahn, gender: f, plural: Bahnen, vi: "đường sắt, tàu", en: "railway, train", level: A1}
   - {lemma: Bahnsteig, gender: m, plural: Bahnsteige, vi: "sân ga", en: "platform", level: A1}
   - {lemma: Balkon, gender: m, plural: Balkone, vi: "ban công", en: "balcony", level: A1}
@@ -288,7 +289,7 @@ nouns:
   - {lemma: Butter, gender: f, plural: null, mass: true, vi: "bơ", en: "butter", level: A1}
   - {lemma: Cafeteria, gender: f, plural: Cafeterien, vi: "căng tin", en: "cafeteria", level: A2}
   - {lemma: CD, gender: f, plural: CDs, vi: "đĩa CD", en: "CD", level: A1}
-  - {lemma: Chefin, gender: f, plural: Chefinnen, vi: "sếp (nữ)", en: "boss (female)", level: A2}
+  - {lemma: Chefin, gender: f, plural: Chefinnen, bare_after: [sein, werden], vi: "sếp (nữ)", en: "boss (female)", level: A2}
   - {lemma: Club, gender: m, plural: Clubs, vi: "câu lạc bộ", en: "club", level: A2}
   - {lemma: Comic, gender: m, plural: Comics, vi: "truyện tranh", en: "comic book", level: A2}
   - {lemma: Creme, gender: f, plural: Cremes, vi: "kem bôi da", en: "cream", level: A2}
@@ -298,7 +299,7 @@ nouns:
   - {lemma: Datum, gender: n, plural: Daten, vi: "ngày tháng", en: "date", level: A1}
   - {lemma: Ding, gender: n, plural: Dinge, vi: "đồ vật, sự việc", en: "thing", level: A2}
   - {lemma: Disco, gender: f, plural: Discos, vi: "vũ trường", en: "discotheque, nightclub", level: A1}
-  - {lemma: Doktor, gender: m, plural: Doktoren, vi: "bác sĩ, tiến sĩ", en: "doctor", level: A1}
+  - {lemma: Doktor, gender: m, plural: Doktoren, bare_after: [sein, werden], vi: "bác sĩ, tiến sĩ", en: "doctor", level: A1}
   - {lemma: Doppelzimmer, gender: n, plural: Doppelzimmer, vi: "phòng đôi", en: "double room", level: A1}
   - {lemma: Drucker, gender: m, plural: Drucker, vi: "máy in", en: "printer", level: A1}
   - {lemma: Durchsage, gender: f, plural: Durchsagen, vi: "thông báo qua loa", en: "announcement", level: A1}
@@ -323,11 +324,11 @@ nouns:
   - {lemma: Erlaubnis, gender: f, plural: Erlaubnisse, vi: "sự cho phép", en: "permission", level: A2}
   - {lemma: Ermäßigung, gender: f, plural: Ermäßigungen, vi: "giảm giá", en: "discount", level: A2}
   - {lemma: Fach, gender: n, plural: Fächer, vi: "môn học, ngăn", en: "school subject", level: A2}
-  - {lemma: Fahrer, gender: m, plural: Fahrer, vi: "tài xế", en: "driver", level: A1}
+  - {lemma: Fahrer, gender: m, plural: Fahrer, bare_after: [sein, werden], vi: "tài xế", en: "driver", level: A1}
   - {lemma: Fahrplan, gender: m, plural: Fahrpläne, vi: "lịch trình tàu xe", en: "timetable", level: A2}
   - {lemma: Familienname, gender: m, plural: Familiennamen, oblique: Familiennamen, vi: "họ", en: "surname, family name", level: A1}
   - {lemma: Familienstand, gender: m, plural: Familienstände, vi: "tình trạng hôn nhân", en: "marital status", level: A1}
-  - {lemma: Fan, gender: m, plural: Fans, vi: "người hâm mộ", en: "fan, devotee", level: A2}
+  - {lemma: Fan, gender: m, plural: Fans, bare_after: [sein, werden], vi: "người hâm mộ", en: "fan, devotee", level: A2}
   - {lemma: Farbe, gender: f, plural: Farben, vi: "màu sắc", en: "colour", level: A1}
   - {lemma: Fax, gender: n, plural: Faxe, vi: "máy fax, bản fax", en: "fax", level: A1}
   - {lemma: Fehler, gender: m, plural: Fehler, vi: "lỗi", en: "mistake, error", level: A1}
@@ -384,9 +385,9 @@ nouns:
   - {lemma: Hand, gender: f, plural: Hände, vi: "bàn tay", en: "hand", level: A1}
   - {lemma: Handtuch, gender: n, plural: Handtücher, vi: "khăn tắm", en: "towel", level: A2}
   - {lemma: Hauptstadt, gender: f, plural: Hauptstädte, vi: "thủ đô", en: "capital", level: A2}
-  - {lemma: Hausfrau, gender: f, plural: Hausfrauen, vi: "nội trợ (nữ)", en: "housewife", level: A1}
+  - {lemma: Hausfrau, gender: f, plural: Hausfrauen, bare_after: [sein, werden], vi: "nội trợ (nữ)", en: "housewife", level: A1}
   - {lemma: Haushalt, gender: m, plural: Haushalte, vi: "hộ gia đình, việc nhà", en: "household", level: A2}
-  - {lemma: Hausmann, gender: m, plural: Hausmänner, vi: "nội trợ (nam)", en: "househusband", level: A1}
+  - {lemma: Hausmann, gender: m, plural: Hausmänner, bare_after: [sein, werden], vi: "nội trợ (nam)", en: "househusband", level: A1}
   - {lemma: Heimat, gender: f, plural: null, vi: "quê hương", en: "home, homeland", level: A1}
   - {lemma: Heizung, gender: f, plural: Heizungen, vi: "hệ thống sưởi", en: "heating", level: A2}
   - {lemma: Herd, gender: m, plural: Herde, vi: "bếp nấu", en: "cooker", level: A1}
@@ -415,7 +416,7 @@ nouns:
   - {lemma: Kiosk, gender: m, plural: Kioske, vi: "quầy báo", en: "kiosk", level: A1}
   - {lemma: Kleidung, gender: f, plural: null, mass: true, vi: "quần áo", en: "clothing", level: A1}
   - {lemma: Koffer, gender: m, plural: Koffer, vi: "va li", en: "suitcase", level: A1}
-  - {lemma: Kollegin, gender: f, plural: Kolleginnen, vi: "đồng nghiệp (nữ)", en: "colleague (female)", level: A2}
+  - {lemma: Kollegin, gender: f, plural: Kolleginnen, bare_after: [sein, werden], vi: "đồng nghiệp (nữ)", en: "colleague (female)", level: A2}
   - {lemma: Kontakt, gender: m, plural: Kontakte, vi: "sự liên lạc", en: "contact", level: A2}
   - {lemma: Konto, gender: n, plural: Konten, vi: "tài khoản", en: "account", level: A1}
   - {lemma: Konzert, gender: n, plural: Konzerte, vi: "buổi hòa nhạc", en: "concert", level: A2}
@@ -427,7 +428,7 @@ nouns:
   - {lemma: Krimi, gender: m, plural: Krimis, vi: "truyện hoặc phim trinh thám", en: "crime story, crime thriller", level: A2}
   - {lemma: Kugelschreiber, gender: m, plural: Kugelschreiber, vi: "bút bi", en: "ballpoint pen, biro", level: A1}
   - {lemma: Kultur, gender: f, plural: Kulturen, vi: "văn hóa", en: "culture", level: A2}
-  - {lemma: Kundin, gender: f, plural: Kundinnen, vi: "khách hàng (nữ)", en: "customer (female)", level: A2}
+  - {lemma: Kundin, gender: f, plural: Kundinnen, bare_after: [sein, werden], vi: "khách hàng (nữ)", en: "customer (female)", level: A2}
   - {lemma: Kunst, gender: f, plural: Künste, vi: "nghệ thuật", en: "art", level: A2}
   - {lemma: Kurs, gender: m, plural: Kurse, vi: "khóa học", en: "course", level: A1}
   - {lemma: Körper, gender: m, plural: Körper, vi: "cơ thể", en: "body", level: A2}
@@ -452,7 +453,7 @@ nouns:
   - {lemma: Messe, gender: f, plural: Messen, vi: "hội chợ", en: "trade fair", level: A2}
   - {lemma: Messer, gender: n, plural: Messer, vi: "con dao", en: "knife", level: A2}
   - {lemma: Miete, gender: f, plural: Mieten, vi: "tiền thuê nhà", en: "rent", level: A1}
-  - {lemma: Mitarbeiter, gender: m, plural: Mitarbeiter, vi: "nhân viên", en: "employee", level: A2}
+  - {lemma: Mitarbeiter, gender: m, plural: Mitarbeiter, bare_after: [sein, werden], vi: "nhân viên", en: "employee", level: A2}
   - {lemma: Mittagessen, gender: n, plural: Mittagessen, vi: "bữa trưa", en: "lunch", level: A2}
   - {lemma: Mitte, gender: f, plural: null, vi: "giữa, trung tâm", en: "middle, centre", level: A1}
   - {lemma: Mittel, gender: n, plural: Mittel, vi: "phương tiện, biện pháp", en: "means, remedy", level: A2}
@@ -463,7 +464,7 @@ nouns:
   - {lemma: Mund, gender: m, plural: Münder, vi: "cái miệng", en: "mouth", level: A1}
   - {lemma: Müll, gender: m, plural: null, mass: true, vi: "rác", en: "rubbish, refuse", level: A2}
   - {lemma: Mütze, gender: f, plural: Mützen, vi: "cái mũ", en: "cap", level: A2}
-  - {lemma: Nachbarin, gender: f, plural: Nachbarinnen, vi: "hàng xóm (nữ)", en: "neighbour (female)", level: A2}
+  - {lemma: Nachbarin, gender: f, plural: Nachbarinnen, bare_after: [sein, werden], vi: "hàng xóm (nữ)", en: "neighbour (female)", level: A2}
   - {lemma: Nachricht, gender: f, plural: Nachrichten, vi: "tin nhắn, tin tức", en: "message, news", level: A2}
   - {lemma: Name, gender: m, plural: Namen, oblique: Namen, vi: "tên", en: "name", level: A1}
   - {lemma: Natur, gender: f, plural: null, vi: "thiên nhiên", en: "nature", level: A2}
@@ -514,8 +515,8 @@ nouns:
   - {lemma: Reise, gender: f, plural: Reisen, vi: "chuyến đi", en: "trip, journey", level: A1}
   - {lemma: Reisebüro, gender: n, plural: Reisebüros, vi: "công ty du lịch", en: "travel agency", level: A1}
   - {lemma: Reiseführer, gender: m, plural: Reiseführer, vi: "hướng dẫn viên, sách hướng dẫn du lịch", en: "tourist guide, tour guide", level: A1}
-  - {lemma: Rentner, gender: m, plural: Rentner, vi: "người nghỉ hưu (nam)", en: "pensioner", level: A2}
-  - {lemma: Rentnerin, gender: f, plural: Rentnerinnen, vi: "người nghỉ hưu (nữ)", en: "pensioner (female)", level: A2}
+  - {lemma: Rentner, gender: m, plural: Rentner, bare_after: [sein, werden], vi: "người nghỉ hưu (nam)", en: "pensioner", level: A2}
+  - {lemma: Rentnerin, gender: f, plural: Rentnerinnen, bare_after: [sein, werden], vi: "người nghỉ hưu (nữ)", en: "pensioner (female)", level: A2}
   - {lemma: Reparatur, gender: f, plural: Reparaturen, vi: "sự sửa chữa", en: "repair, mending", level: A1}
   - {lemma: Rest, gender: m, plural: Reste, vi: "phần còn lại", en: "rest, remainder", level: A2}
   - {lemma: Rezept, gender: n, plural: Rezepte, vi: "công thức nấu ăn, đơn thuốc", en: "recipe, prescription", level: A2}
@@ -546,8 +547,8 @@ nouns:
   - {lemma: Schokolade, gender: f, plural: null, mass: true, vi: "sô cô la", en: "chocolate", level: A2}
   - {lemma: Schwein, gender: n, plural: Schweine, vi: "con lợn, thịt lợn", en: "swine, pig", level: A2}
   - {lemma: Schwimmbad, gender: n, plural: Schwimmbäder, vi: "bể bơi", en: "swimming pool", level: A1}
-  - {lemma: Schüler, gender: m, plural: Schüler, vi: "học sinh (nam)", en: "pupil, student", level: A1}
-  - {lemma: Schülerin, gender: f, plural: Schülerinnen, vi: "học sinh (nữ)", en: "pupil (female)", level: A2}
+  - {lemma: Schüler, gender: m, plural: Schüler, bare_after: [sein, werden], vi: "học sinh (nam)", en: "pupil, student", level: A1}
+  - {lemma: Schülerin, gender: f, plural: Schülerinnen, bare_after: [sein, werden], vi: "học sinh (nữ)", en: "pupil (female)", level: A2}
   - {lemma: Sehenswürdigkeit, gender: f, plural: Sehenswürdigkeiten, vi: "thắng cảnh", en: "sight, attraction", level: A1}
   - {lemma: Seife, gender: f, plural: Seifen, vi: "xà phòng", en: "soap", level: A2}
   - {lemma: Seite, gender: f, plural: Seiten, vi: "trang, bên", en: "page, side", level: A2}
@@ -594,8 +595,8 @@ nouns:
   - {lemma: Topf, gender: m, plural: Töpfe, vi: "cái nồi", en: "pot, jar", level: A2}
   - {lemma: Torte, gender: f, plural: Torten, vi: "bánh kem", en: "cake, gateau", level: A2}
   - {lemma: Tour, gender: f, plural: Touren, vi: "chuyến tham quan", en: "tour, journey", level: A2}
-  - {lemma: Tourist, gender: m, plural: Touristen, oblique: Touristen, vi: "khách du lịch (nam)", en: "tourist", level: A2}
-  - {lemma: Touristin, gender: f, plural: Touristinnen, vi: "khách du lịch (nữ)", en: "tourist (female)", level: A2}
+  - {lemma: Tourist, gender: m, plural: Touristen, oblique: Touristen, bare_after: [sein, werden], vi: "khách du lịch (nam)", en: "tourist", level: A2}
+  - {lemma: Touristin, gender: f, plural: Touristinnen, bare_after: [sein, werden], vi: "khách du lịch (nữ)", en: "tourist (female)", level: A2}
   - {lemma: Training, gender: n, plural: Trainings, vi: "buổi tập luyện", en: "training", level: A2}
   - {lemma: Traum, gender: m, plural: Träume, vi: "giấc mơ", en: "dream", level: A2}
   - {lemma: Treppe, gender: f, plural: Treppen, vi: "cầu thang", en: "stairs", level: A1}
@@ -608,8 +609,8 @@ nouns:
   - {lemma: Veranstaltung, gender: f, plural: Veranstaltungen, vi: "sự kiện", en: "event", level: A2}
   - {lemma: Verein, gender: m, plural: Vereine, vi: "câu lạc bộ, hội", en: "association, club", level: A1}
   - {lemma: Verkehr, gender: m, plural: null, vi: "giao thông", en: "traffic", level: A2}
-  - {lemma: Vermieter, gender: m, plural: Vermieter, vi: "chủ nhà (nam)", en: "landlord", level: A1}
-  - {lemma: Vermieterin, gender: f, plural: Vermieterinnen, vi: "chủ nhà (nữ)", en: "landlady", level: A2}
+  - {lemma: Vermieter, gender: m, plural: Vermieter, bare_after: [sein, werden], vi: "chủ nhà (nam)", en: "landlord", level: A1}
+  - {lemma: Vermieterin, gender: f, plural: Vermieterinnen, bare_after: [sein, werden], vi: "chủ nhà (nữ)", en: "landlady", level: A2}
   - {lemma: Verspätung, gender: f, plural: Verspätungen, vi: "sự chậm trễ", en: "delay, lateness", level: A2}
   - {lemma: Vertrag, gender: m, plural: Verträge, vi: "hợp đồng", en: "contract, agreement", level: A2}
   - {lemma: Volleyball, gender: m, plural: null, mass: true, vi: "bóng chuyền", en: "volleyball", level: A2}

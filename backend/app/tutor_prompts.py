@@ -137,7 +137,7 @@ CHAT_TOOLS = [
                fields={"mode": {"type": "STRING", "enum": ["rescue", "practice"]},
                        "level": {"type": "STRING", "enum": ["beginner", "intermediate", "advanced"]},
                        "focus_topic": _TOPIC}, required=("mode", "level")),
-    _chat_tool("rows", "Offer a German sentence scene (d1–d10). Choose its ID from context.rows_levels.",
+    _chat_tool("rows", "Offer a German sentence scene (d1–d15). Choose its ID from context.rows_levels.",
                fields={"level_id": {"type": "STRING"}}, required=("level_id",)),
     _chat_tool("practice_tray", "Offer practice based on the learner's recent mistakes."),
     _chat_tool("article_drill", "Offer practice with der, die, das and noun genders."),

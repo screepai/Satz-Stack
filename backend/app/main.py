@@ -412,6 +412,18 @@ def grammar_cards(response: Response):
     return list(CARDS.values())
 
 
+@app.get("/api/grammar/{key}/audio/{index}")
+def grammar_example_audio(key: str, index: int, alt: int = Query(default=0, ge=0, le=1)):
+    from .grammar_cards import CARDS
+    examples = CARDS.get(key, {}).get("examples", [])
+    if not 0 <= index < len(examples) or (alt and "alt" not in examples[index]):
+        raise HTTPException(404, "Example not found")
+    speech_audio = listen_tts.issue(examples[index]["alt" if alt else "de"])
+    if speech_audio is None:
+        raise HTTPException(503, "Listening audio unavailable")
+    return {"speech_audio": speech_audio}
+
+
 @app.get("/api/grammar-points")
 def grammar_points():
     return bank.grammar_points()
@@ -918,7 +930,10 @@ def rows_practice(level_id: str):
 @app.get("/api/rows/levels/{level_id}/hint")
 def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
               error_group: Optional[Literal[tuple(PRIORITY)]] = None):
-    return hints.rows_hint(_rows_level(level_id), level, error_group)
+    config = _rows_level(level_id)
+    sentences = config.get("sentences") or []
+    question = bool(sentences) and all(s.get("check", {}).get("question") for s in sentences)
+    return hints.rows_hint(config, level, error_group, question=question)
 
 
 @app.post("/api/rows/levels/{level_id}/hint")
@@ -932,7 +947,9 @@ def rows_coach(level_id: str, req: RowsHintRequest, request: Request,
         return hints.rows_hint(config, level, None)
     diagnosis = rows.run_level(config, [row.model_dump() for row in req.rows],
                                include_trace=req.trace_step is not None)
-    hint = hints.rows_hint(config, level, diagnosis["error_group"])
+    row = diagnosis["row"]
+    question = row is not None and bool(config["sentences"][row]["check"].get("question"))
+    hint = hints.rows_hint(config, level, diagnosis["error_group"], question=question)
     if diagnosis["passed"] and not req.review:
         return hint
     context = {**rows.tutor_context(config, diagnosis), "hint_level": level, "tier": level, "reference": hint["text"]}

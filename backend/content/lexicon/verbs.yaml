@@ -164,6 +164,7 @@ verbs:
     aux: haben
     frames:
       - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
+      - {obj: akk}   # a language: Ich spreche Deutsch.
 
   - lemma: helfen
     imperative_du: [hilf]

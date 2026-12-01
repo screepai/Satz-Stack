@@ -23,6 +23,7 @@ class Noun:
     en: str = ""
     genitive: tuple[str, ...] = ()
     plural_only: bool = False
+    bare_after: tuple[str, ...] = ()
 
     @property
     def dative_plural(self) -> str | None:
@@ -172,13 +173,15 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                          f"{field} must be a capitalised string")
         _require("oblique" not in row or _text(row["oblique"]), loc, "oblique must be a string")
         _require("mass" not in row or type(row["mass"]) is bool, loc, "mass must be boolean")
+        _require(isinstance(row.get("bare_after", []), list) and all(_text(v) for v in row.get("bare_after", [])),
+                 loc, "bare_after must be a list of verbs")
         _require("plural_only" not in row or type(row["plural_only"]) is bool, loc,
                  "plural_only must be boolean")
         _require(not row.get("plural_only") or row["plural"] == lemma, loc,
                  "plural-only noun must use its lemma as plural")
         _require(row["gender"] == "f" or lemma in genitives or row.get("mass"), loc,
                  "missing genitive singular")
-        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""), genitives.get(lemma, ()), row.get("plural_only", False))
+        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""), genitives.get(lemma, ()), row.get("plural_only", False), tuple(row.get("bare_after", ())))
 
     for lemma, row in preps.items():
         _require(row.get("case") in ("akk", "dat", "gen", "wechsel"), f"words.yaml: {lemma}",

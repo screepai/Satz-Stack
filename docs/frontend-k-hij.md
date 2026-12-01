@@ -40,4 +40,4 @@ Backend scope only; no frontend files were edited.
   `imperative_form` is the new mistake group, placed after `wrong_conjugation`.
   Past and polite mismatches reuse `wrong_meaning`, with their specific messages and card links.
 
-Grammar-example audio is recorded here once its endpoint is verified.
+Grammar-example audio: `GET /api/grammar/{key}/audio/{index}?alt=0` returns `{"speech_audio": "/api/listen/<token>.wav"}` for the German text of example `index` (`alt=1` for its `alt` sentence); 404 for an unknown key, index or missing alt, 503 when TTS is unavailable. Play the returned URL with an `<audio>` element.

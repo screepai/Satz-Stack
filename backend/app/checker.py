@@ -847,6 +847,7 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
             if reading.noun:
                 noun = reading.noun
                 if (kind is None and not node.contraction and reading.number == "sg" and not noun.mass
+                        and not (role != "subject" and verb in noun.bare_after)
                         and not (case == "gen" and node.adjective_tiles)):
                     current.append(_issue("missing_element", node.head_tile, DEFINITE[gender][tuple(CASES).index(case)],
                                           "article", noun=noun.lemma))
@@ -1336,15 +1337,17 @@ def _check_infinitive(tokens, lex, goal, controller):
         for lemma, verb in lex.verbs.items():
             expected = _zu_form(verb)
             particle = verb.get("particle")
+            # Tokens are casefolded, so the lemma must be too (schließen -> schliessen).
+            folded, folded_expected = lemma.casefold(), expected.casefold()
             split_prefix = index - 2 if particle and index >= 2 and tokens[index - 1].casefold() == "zu" and tokens[index - 2].casefold() == particle else None
-            split_form = split_prefix is not None and token.casefold() == lemma[len(particle):]
-            if token.casefold() not in (lemma, expected.replace(" ", "")) and not split_form:
+            split_form = split_prefix is not None and token.casefold() == folded[len(particle):]
+            if token.casefold() not in (folded, folded_expected.replace(" ", "")) and not split_form:
                 continue
             markers = {i for i, t in enumerate(tokens) if t.casefold() == "zu" and
                        (i == index - 1 or i + 1 == len(tokens) or
                         not (tokens[i + 1] in lex.noun_forms or tokens[i + 1].casefold() in DETERMINERS))}
-            correct = (token.casefold() == expected and not markers if verb.get("particle") else
-                       token.casefold() == lemma and markers == {index - 1})
+            correct = (token.casefold() == folded_expected and not markers if verb.get("particle") else
+                       token.casefold() == folded and markers == {index - 1})
             common = [] if correct else [_issue("zu_infinitive", min(markers) if markers else index,
                                                 expected, got=token)]
             if index != len(tokens) - 1:
@@ -1366,7 +1369,7 @@ def _check_infinitive(tokens, lex, goal, controller):
     return min(candidates, key=lambda c: c[:2])[2]
 
 
-def _infinitive_clause(tokens, lex, goal, commas):
+def _infinitive_clause(tokens, lex, goal, commas, question=None):
     infgoal = (goal or {}).get("infinitive")
     candidates = []
     boundaries = [(i, i, t.casefold()) for i, t in enumerate(tokens) if t.casefold() in INFINITIVE_INTRODUCERS]
@@ -1380,11 +1383,11 @@ def _infinitive_clause(tokens, lex, goal, commas):
     licensed = bool(licensed_indices)
     if not boundaries and not licensed:
         return None
-    infinitive_forms = set(lex.verbs) | {_zu_form(v).replace(" ", "") for v in lex.verbs.values()}
+    infinitive_forms = {f.casefold() for f in (*lex.verbs, *(_zu_form(v).replace(" ", "") for v in lex.verbs.values()))}
     if not boundaries and not any(t.casefold() in infinitive_forms and licensed_indices - {i}
                                   for i, t in enumerate(tokens)):
         return None
-    if not commas and _check_clause(tokens, lex, None).ok:
+    if not commas and _check_clause(tokens, lex, None, question=question).ok:
         return None
     if licensed:
         boundaries += [(i, None, None) for i in (commas or range(1, len(tokens)))]
@@ -1412,7 +1415,7 @@ def _infinitive_clause(tokens, lex, goal, commas):
                 if not any(t.casefold() in infinitive_forms or introducer == "um" and
                            t.casefold() in lex.verb_forms for t in words):
                     continue
-                main = _check_clause([tokens[i] for i in main_indices], lex, goal, fronted=fronted)
+                main = _check_clause([tokens[i] for i in main_indices], lex, goal, fronted=fronted, question=question)
                 main = _remap(main, main_indices)
                 controller = next((p for p in main.phrases if p.role == "subject"), None)
                 if controller is None:
@@ -1477,6 +1480,8 @@ def _joining_clause(tokens, lex, goal, question=None, cache=None):
     required = (goal or {}).get("joining")
     if not joins:
         return None
+    if required is None and any(isinstance((goal or {}).get(k), list) for k in ("subj", "obj", "obj2")):
+        required = {"conjunction": "und"}  # a list goal means und unless the goal says otherwise
     cache = {} if cache is None else cache
 
     def check_part(words, part_goal):
@@ -1602,7 +1607,9 @@ def _questions(tokens, lex, goal, marked):
             return _result(issues, main.phrases + sub.phrases + [Phrase(index, index + 1, "conjunction", tokens[index].casefold())])
     question = (goal or {}).get("question") or ("w" if w else "yesno" if marked else None)
     if question:
-        return _check_clause(tokens, lex, goal, question=question)
+        # Licensed Lust/Zeit haben + zu also works as a question: Hast du Zeit, ein Eis zu essen?
+        infinitive = _infinitive_clause(tokens, lex, goal, [i for i, t in enumerate(tokens) if t == ","], question)
+        return infinitive if infinitive is not None else _check_clause(tokens, lex, goal, question=question)
     return None
 
 
