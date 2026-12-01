@@ -167,6 +167,7 @@ PHRASE_ROLES = {
     "reflexive": ("đại từ phản thân", "reflexive pronoun"), "pp": ("cụm giới từ", "prepositional phrase"),
     "adverb": ("trạng từ", "adverb"), "particle": ("phần tách", "separable part"),
     "infinitive": ("động từ nguyên mẫu", "infinitive"),
+    "infinitive_marker": ("dấu hiệu nguyên mẫu zu", "infinitive marker zu"),
     "participle": ("phân từ II", "past participle"),
     "conjunction": ("liên từ", "conjunction"),
     "punctuation": ("dấu câu", "punctuation"),

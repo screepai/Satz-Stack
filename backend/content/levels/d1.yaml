@@ -5,12 +5,17 @@
 #   modal, tense: present|past|perfekt, adverbs}: one subordinate clause with its own subject, verb
 #   and complements (same keys as the main goal). It may stand after the main clause or first
 #   (then the main clause starts with its finite verb); a comma separates them.
+# infinitive: {introducer: um|ohne|statt|anstatt|null, verb, obj, obj2, pps, adverbs,
+#   adjective}: a zu-infinitive clause sharing the main subject. Omit introducer (or use null)
+#   after versuchen/vergessen/anfangen/aufhören/hoffen or Lust/Zeit haben. Both orders require
+#   a comma; a fronted clause requires the main finite verb first. Separable forms: aufzustehen.
+#   Example: {subj: ich, verb: versuchen, infinitive: {verb: kaufen, obj: {noun: Brot}}}.
 # A noun spec in subj/obj/obj2/pps (or gen) may carry relative: {verb, subj, obj, obj2, pps, modal,
 #   tense}: a relative clause attached to that noun (a final clause may follow a closing verb/particle). Omit the role
 #   the relative pronoun fills; its gender/number come from the noun, its case from the relative verb
 #   or preposition. E.g. obj: {noun: Mann, relative: {subj: ich, verb: kennen}} accepts
 #   "Ich sehe den Mann, den ich kenne." and "Den Mann, den ich kenne, sehe ich."
-# A sentence has one subordinate OR relative clause; a relative clause ends the sentence or is
+# A sentence has one subordinate, relative OR infinitive clause; a relative clause ends the sentence or is
 #   embedded between two commas.
 # kind: satz -> each board row is one sentence, checked by app/checker.py against sentences[i].check.
 # sentences[i].verb is the token id of the verb given to the learner: it starts in row i and cannot leave it.

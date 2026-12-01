@@ -17,7 +17,7 @@ CLAUSES = [
     ("ob", "Ich frage", "er heute kommt", "frage ich"),
     ("als", "Ich habe gelernt", "ich ein Kind war", "habe ich gelernt"),
     ("obwohl", "Ich lerne", "ich keine Zeit habe", "lerne ich"),
-    ("damit", "Ich lerne", "ich arbeiten kann", "lerne ich"),
+    ("damit", "Ich lerne", "er arbeiten kann", "lerne ich"),
     ("bevor", "Ich lerne", "ich arbeiten muss", "lerne ich"),
 ]
 

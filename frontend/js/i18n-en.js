@@ -154,6 +154,7 @@ export const EN = new Map([
   ["Động từ không đi với mệnh đề này", "This verb can't take this clause"],
   ["Động từ tách phải viết liền", "Keep separable verb joined"],
   ["Động từ chưa đứng cuối mệnh đề phụ", "Subordinate verb must go last"],
+  ["Thiếu, thừa hoặc sai vị trí zu", "Missing, extra or misplaced zu"],
   ["Sai liên từ", "Wrong conjunction"],
   ["Đại từ quan hệ", "Relative pronoun"],
   ["Sai cách", "Wrong case"],

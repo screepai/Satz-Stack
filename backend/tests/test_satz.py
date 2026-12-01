@@ -191,6 +191,8 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Ich versuche , früh zu aufstehen", None, "zu_infinitive"),
+    ("Ich lerne , damit ich arbeiten kann", None, "wrong_conjunction_purpose"),
     ("Ich sehe das Auto des Vater", None, "genitive_ending"),
     ("Ich sehe das Auto dem Vaters", None, "genitive_case"),
     ("Ich bleibe wegen dem Wetter", None, "pp_genitive_case"),

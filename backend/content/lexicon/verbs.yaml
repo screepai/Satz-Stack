@@ -3,6 +3,7 @@
 # present:  the six present-tense forms in this order: ich, du, er/sie/es, wir, ihr, sie/Sie
 # particle: separable verbs only; the particle goes to the end of a main clause (Ich rufe dich an)
 # motion:   true for verbs of movement; a two-way preposition after them points somewhere (wohin? -> Akk.)
+# zu_infinitive: true licenses a zu-clause; haben requires the object Lust or Zeit.
 # modal:    true for modal verbs; the main verb goes to the end as an infinitive
 # reflexive: akk when the verb needs a reflexive pronoun (Ich freue mich ...)
 #
@@ -28,6 +29,7 @@ verbs:
       - {adjective: true}
 
   - lemma: haben
+    zu_infinitive: [Lust, Zeit]
     vi: "có"
     en: "to have"
     present: [habe, hast, hat, haben, habt, haben]
@@ -772,6 +774,7 @@ verbs:
       - {obj: akk}
 
   - lemma: anfangen
+    zu_infinitive: true
     vi: "bắt đầu"
     en: "to begin"
     present: [fange, fängst, fängt, fangen, fangt, fangen]
@@ -853,6 +856,7 @@ verbs:
       - {obj: akk}
 
   - lemma: aufhören
+    zu_infinitive: true
     vi: "dừng, thôi"
     en: "to stop, to quit"
     present: [höre, hörst, hört, hören, hört, hören]
@@ -1553,6 +1557,7 @@ verbs:
       - {obj: akk}
 
   - lemma: hoffen
+    zu_infinitive: true
     vi: "hy vọng"
     en: "to hope"
     present: [hoffe, hoffst, hofft, hoffen, hofft, hoffen]
@@ -2309,6 +2314,7 @@ verbs:
       - {obj: akk}
 
   - lemma: vergessen
+    zu_infinitive: true
     vi: "quên"
     en: "to forget"
     present: [vergesse, vergisst, vergisst, vergessen, vergesst, vergessen]
@@ -2403,6 +2409,7 @@ verbs:
       - {obj: akk}
 
   - lemma: versuchen
+    zu_infinitive: true
     vi: "thử, cố gắng"
     en: "to try, to attempt"
     present: [versuche, versuchst, versucht, versuchen, versucht, versuchen]

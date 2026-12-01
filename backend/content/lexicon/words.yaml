@@ -13,6 +13,11 @@ conjunctions:
   - {lemma: damit, vi: "để, nhằm", en: "so that"}
   - {lemma: bevor, vi: "trước khi", en: "before"}
 
+  - {lemma: um, vi: "để (um … zu)", en: "in order to"}
+  - {lemma: ohne, vi: "mà không (ohne … zu)", en: "without doing"}
+  - {lemma: statt, vi: "thay vì (statt … zu)", en: "instead of doing"}
+  - {lemma: anstatt, vi: "thay vì (anstatt … zu)", en: "instead of doing"}
+
 prepositions:
   - {lemma: wegen, case: gen, vi: "vì", en: "because of"}
   - {lemma: trotz, case: gen, vi: "mặc dù", en: "despite"}
@@ -28,7 +33,7 @@ prepositions:
   - {lemma: bei, case: dat, vi: "ở chỗ, ở nhà (ai)", en: "at; near; at (someone's) place"}
   - {lemma: seit, case: dat, vi: "từ khi", en: "since; for (time)"}
   - {lemma: von, case: dat, vi: "từ, của", en: "from; of"}
-  - {lemma: zu, case: dat, vi: "đến", en: "to"}
+  - {lemma: zu, case: dat, vi: "đến; dấu hiệu động từ nguyên mẫu", en: "to; infinitive marker"}
   - {lemma: aus, case: dat, vi: "từ (trong ra)", en: "out of; from"}
   - {lemma: gegenüber, case: dat, vi: "đối diện", en: "opposite"}
   - {lemma: in, case: wechsel, vi: "trong, vào", en: "in; into"}

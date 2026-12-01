@@ -152,10 +152,10 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     conjunctions = _entries(words, "conjunctions", "words.yaml")
     for lemma, row in conjunctions.items():
         loc = f"words.yaml.conjunctions: {lemma}"
-        _require(lemma in ("weil", "dass", "wenn", "ob", "als", "obwohl", "damit", "bevor"), loc, "unsupported subordinating conjunction")
+        _require(lemma in ("weil", "dass", "wenn", "ob", "als", "obwohl", "damit", "bevor", "um", "ohne", "statt", "anstatt"), loc, "unsupported clause introducer")
         for gloss in ("vi", "en"):
             _require(_text(row.get(gloss)), loc, f"{gloss} must be a non-empty string")
-    _require(set(conjunctions) == {"weil", "dass", "wenn", "ob", "als", "obwohl", "damit", "bevor"}, "words.yaml", "conjunctions must contain weil, dass, wenn, ob, als, obwohl, damit and bevor")
+    _require(set(conjunctions) == {"weil", "dass", "wenn", "ob", "als", "obwohl", "damit", "bevor", "um", "ohne", "statt", "anstatt"}, "words.yaml", "conjunctions must contain all finite and infinitive clause introducers")
     nouns = {}
     for lemma, row in raw_nouns.items():
         loc = f"nouns.yaml: {lemma}"
@@ -211,6 +211,9 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
             _require(not row.get("reflexive") or row["aux"] == "haben", loc,
                      "reflexive aux must be haben")
         _require("particle" not in row or _text(row["particle"]), loc, "particle must be a string")
+        _require("zu_infinitive" not in row or row["zu_infinitive"] is True or
+                 (lemma == "haben" and row["zu_infinitive"] == ["Lust", "Zeit"]),
+                 loc, "zu_infinitive must be true, or [Lust, Zeit] for haben")
         _require("clause" not in row or (row["clause"] == "dass" and not row.get("modal")), loc,
                  "clause must be dass, and a modal verb cannot take it")
         _require("reflexive" not in row or row["reflexive"] in ("akk", "dat"), loc,

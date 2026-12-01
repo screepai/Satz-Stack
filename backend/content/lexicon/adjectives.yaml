@@ -50,3 +50,128 @@ adjectives:
   - {lemma: glücklich, vi: "hạnh phúc, vui", en: "happy", level: A2, stem: null, comparative: glücklicher, superlative: glücklichst}
   - {lemma: traurig, vi: "buồn", en: "sad", level: A2, stem: null, comparative: trauriger, superlative: traurigst}
   - {lemma: lecker, vi: "ngon", en: "tasty, delicious", level: A2, stem: null, comparative: leckerer, superlative: leckerst}  # set by hand (kaikki lists none); attributive stem drops the e only optionally: leckere, leckre
+
+  # Goethe A1/A2 gap fill (2026-12-01). Comparative and superlative follow the regular rules where the word is
+  # not really gradable (tot, verheiratet, ...); the schema cannot mark a non-gradable adjective.
+  - {lemma: arbeitslos, vi: "thất nghiệp", en: "unemployed", level: A1, stem: null, comparative: arbeitsloser, superlative: arbeitslosest}
+  - {lemma: ausländisch, vi: "nước ngoài", en: "foreign", level: A1, stem: null, comparative: ausländischer, superlative: ausländischst}
+  - {lemma: automatisch, vi: "tự động", en: "automatic", level: A1, stem: null, comparative: automatischer, superlative: automatischst}
+  - {lemma: bekannt, vi: "nổi tiếng, quen thuộc", en: "well-known, familiar", level: A1, stem: null, comparative: bekannter, superlative: bekanntest}
+  - {lemma: besetzt, vi: "có người, đang bận", en: "occupied, busy (line)", level: A1, stem: null, comparative: besetzter, superlative: besetztest}
+  - {lemma: bitter, vi: "đắng", en: "bitter", level: A1, stem: null, comparative: bitterer, superlative: bitterst}
+  - {lemma: breit, vi: "rộng", en: "wide", level: A1, stem: null, comparative: breiter, superlative: breitest}
+  - {lemma: böse, vi: "xấu bụng, giận", en: "bad, angry", level: A1, stem: null, comparative: böser, superlative: bösest}
+  - {lemma: eilig, vi: "vội, gấp", en: "in a hurry", level: A1, stem: null, comparative: eiliger, superlative: eiligst}
+  - {lemma: falsch, vi: "sai", en: "wrong", level: A1, stem: null, comparative: falscher, superlative: falschest}
+  - {lemma: fertig, vi: "xong, sẵn sàng", en: "finished, ready", level: A1, stem: null, comparative: fertiger, superlative: fertigst}
+  - {lemma: frei, vi: "rảnh, tự do, trống", en: "free, vacant", level: A1, stem: null, comparative: freier, superlative: freiest}
+  - {lemma: fremd, vi: "lạ, của người khác", en: "strange, foreign", level: A1, stem: null, comparative: fremder, superlative: fremdest}
+  - {lemma: geboren, vi: "sinh ra", en: "born", level: A1, stem: null, comparative: geborener, superlative: geborenst}
+  - {lemma: gültig, vi: "có giá trị, còn hạn", en: "valid", level: A1, stem: null, comparative: gültiger, superlative: gültigst}
+  - {lemma: günstig, vi: "rẻ, thuận lợi", en: "cheap, favourable", level: A1, stem: null, comparative: günstiger, superlative: günstigst}
+  - {lemma: herzlich, vi: "thân ái, chân thành", en: "warm, cordial", level: A1, stem: null, comparative: herzlicher, superlative: herzlichst}
+  - {lemma: international, vi: "quốc tế", en: "international", level: A1, stem: null, comparative: internationaler, superlative: internationalst}
+  - {lemma: kaputt, vi: "hỏng", en: "broken", level: A1, stem: null, comparative: kaputter, superlative: kaputtest}
+  - {lemma: klar, vi: "rõ ràng", en: "clear", level: A1, stem: null, comparative: klarer, superlative: klarst}
+  - {lemma: kulturell, vi: "thuộc văn hóa", en: "cultural", level: A1, stem: null, comparative: kultureller, superlative: kulturellst}
+  - {lemma: ledig, vi: "độc thân", en: "single, unmarried", level: A1, stem: null, comparative: lediger, superlative: ledigst}
+  - {lemma: lustig, vi: "vui, buồn cười", en: "funny, fun", level: A1, stem: null, comparative: lustiger, superlative: lustigst}
+  - {lemma: männlich, vi: "nam, giống đực", en: "male", level: A1, stem: null, comparative: männlicher, superlative: männlichst}
+  - {lemma: möglich, vi: "có thể, khả thi", en: "possible", level: A1, stem: null, comparative: möglicher, superlative: möglichst}
+  - {lemma: normal, vi: "bình thường", en: "normal", level: A1, stem: null, comparative: normaler, superlative: normalst}
+  - {lemma: pünktlich, vi: "đúng giờ", en: "on time, punctual", level: A1, stem: null, comparative: pünktlicher, superlative: pünktlichst}
+  - {lemma: richtig, vi: "đúng", en: "right, correct", level: A1, stem: null, comparative: richtiger, superlative: richtigst}
+  - {lemma: ruhig, vi: "yên tĩnh, bình tĩnh", en: "quiet, calm", level: A1, stem: null, comparative: ruhiger, superlative: ruhigst}
+  - {lemma: selbstständig, vi: "tự lập, làm chủ", en: "independent, self-employed", level: A1, stem: null, comparative: selbstständiger, superlative: selbstständigst}
+  - {lemma: tot, vi: "chết", en: "dead", level: A1, stem: null, comparative: toter, superlative: totest}
+  - {lemma: verheiratet, vi: "đã kết hôn", en: "married", level: A1, stem: null, comparative: verheirateter, superlative: verheiratetest}
+  - {lemma: weiblich, vi: "nữ, giống cái", en: "female", level: A1, stem: null, comparative: weiblicher, superlative: weiblichst}
+  - {lemma: weit, vi: "xa, rộng", en: "far, wide", level: A1, stem: null, comparative: weiter, superlative: weitest}
+  - {lemma: willkommen, vi: "được chào đón", en: "welcome", level: A1, stem: null, comparative: willkommener, superlative: willkommenst}
+  - {lemma: wunderbar, vi: "tuyệt vời", en: "wonderful", level: A1, stem: null, comparative: wunderbarer, superlative: wunderbarst}
+  - {lemma: zufrieden, vi: "hài lòng", en: "satisfied, pleased", level: A1, stem: null, comparative: zufriedener, superlative: zufriedenst}
+  - {lemma: aktiv, vi: "năng động, tích cực", en: "active", level: A2, stem: null, comparative: aktiver, superlative: aktivst}
+  - {lemma: aktuell, vi: "hiện nay, mới nhất", en: "current, up to date", level: A2, stem: null, comparative: aktueller, superlative: aktuellst}
+  - {lemma: arm, vi: "nghèo", en: "poor", level: A2, stem: null, comparative: ärmer, superlative: ärmst}
+  - {lemma: aufregend, vi: "hồi hộp, thú vị", en: "exciting", level: A2, stem: null, comparative: aufregender, superlative: aufregendst}
+  - {lemma: beliebt, vi: "được yêu thích", en: "popular", level: A2, stem: null, comparative: beliebter, superlative: beliebtest}
+  - {lemma: bequem, vi: "thoải mái, tiện", en: "comfortable", level: A2, stem: null, comparative: bequemer, superlative: bequemst}
+  - {lemma: berühmt, vi: "nổi tiếng", en: "famous", level: A2, stem: null, comparative: berühmter, superlative: berühmtest}
+  - {lemma: bewölkt, vi: "nhiều mây", en: "cloudy", level: A2, stem: null, comparative: bewölkter, superlative: bewölktest}
+  - {lemma: blond, vi: "tóc vàng", en: "blond", level: A2, stem: null, comparative: blonder, superlative: blondest}
+  - {lemma: blöd, vi: "ngốc, vớ vẩn", en: "silly, stupid", level: A2, stem: null, comparative: blöder, superlative: blödest}
+  - {lemma: bunt, vi: "nhiều màu", en: "colourful", level: A2, stem: null, comparative: bunter, superlative: buntest}
+  - {lemma: deutlich, vi: "rõ, rõ ràng", en: "clear, distinct", level: A2, stem: null, comparative: deutlicher, superlative: deutlichst}
+  - {lemma: dick, vi: "dày, béo", en: "thick, fat", level: A2, stem: null, comparative: dicker, superlative: dickst}
+  - {lemma: direkt, vi: "trực tiếp, thẳng", en: "direct", level: A2, stem: null, comparative: direkter, superlative: direktest}
+  - {lemma: dringend, vi: "khẩn cấp", en: "urgent", level: A2, stem: null, comparative: dringender, superlative: dringendst}
+  - {lemma: dumm, vi: "ngốc", en: "stupid", level: A2, stem: null, comparative: dümmer, superlative: dümmst}
+  - {lemma: dünn, vi: "mỏng, gầy", en: "thin", level: A2, stem: null, comparative: dünner, superlative: dünnst}
+  - {lemma: echt, vi: "thật", en: "real, genuine", level: A2, stem: null, comparative: echter, superlative: echtest}
+  - {lemma: eng, vi: "chật, hẹp", en: "narrow, tight", level: A2, stem: null, comparative: enger, superlative: engst}
+  - {lemma: erkältet, vi: "bị cảm", en: "having a cold", level: A2, stem: null, comparative: erkälteter, superlative: erkältetst}
+  - {lemma: fantastisch, vi: "tuyệt vời", en: "fantastic", level: A2, stem: null, comparative: fantastischer, superlative: fantastischst}
+  - {lemma: faul, vi: "lười", en: "lazy", level: A2, stem: null, comparative: fauler, superlative: faulst}
+  - {lemma: fett, vi: "béo ngậy, nhiều mỡ", en: "fatty, greasy", level: A2, stem: null, comparative: fetter, superlative: fettest}
+  - {lemma: fit, vi: "khỏe, sung sức", en: "fit", level: A2, stem: null, comparative: fitter, superlative: fittest}
+  - {lemma: fleißig, vi: "chăm chỉ", en: "hard-working", level: A2, stem: null, comparative: fleißiger, superlative: fleißigst}
+  - {lemma: freiwillig, vi: "tự nguyện", en: "voluntary", level: A2, stem: null, comparative: freiwilliger, superlative: freiwilligst}
+  - {lemma: froh, vi: "vui mừng", en: "glad", level: A2, stem: null, comparative: froher, superlative: frohest}
+  - {lemma: furchtbar, vi: "khủng khiếp", en: "terrible", level: A2, stem: null, comparative: furchtbarer, superlative: furchtbarst}
+  - {lemma: ganz, vi: "cả, toàn bộ", en: "whole", level: A2, stem: null, comparative: ganzer, superlative: ganzest}
+  - {lemma: gefährlich, vi: "nguy hiểm", en: "dangerous", level: A2, stem: null, comparative: gefährlicher, superlative: gefährlichst}
+  - {lemma: genau, vi: "chính xác", en: "exact", level: A2, stem: null, comparative: genauer, superlative: genauest}
+  - {lemma: hart, vi: "cứng, nặng", en: "hard", level: A2, stem: null, comparative: härter, superlative: härtest}
+  - {lemma: intelligent, vi: "thông minh", en: "intelligent", level: A2, stem: null, comparative: intelligenter, superlative: intelligentest}
+  - {lemma: klug, vi: "khôn, thông minh", en: "clever, smart", level: A2, stem: null, comparative: klüger, superlative: klügst}
+  - {lemma: komisch, vi: "kỳ lạ, buồn cười", en: "strange, funny", level: A2, stem: null, comparative: komischer, superlative: komischst}
+  - {lemma: kostenlos, vi: "miễn phí", en: "free of charge", level: A2, stem: null, comparative: kostenloser, superlative: kostenlosest}
+  - {lemma: kühl, vi: "mát", en: "cool", level: A2, stem: null, comparative: kühler, superlative: kühlst}
+  - {lemma: langweilig, vi: "chán", en: "boring", level: A2, stem: null, comparative: langweiliger, superlative: langweiligst}
+  - {lemma: modern, vi: "hiện đại", en: "modern", level: A2, stem: null, comparative: moderner, superlative: modernst}
+  - {lemma: nass, vi: "ướt", en: "wet", level: A2, stem: null, comparative: nässer, superlative: nässest}
+  - {lemma: neblig, vi: "có sương mù", en: "foggy", level: A2, stem: null, comparative: nebliger, superlative: nebligst}
+  - {lemma: nervös, vi: "lo lắng, căng thẳng", en: "nervous", level: A2, stem: null, comparative: nervöser, superlative: nervösest}
+  - {lemma: notwendig, vi: "cần thiết", en: "necessary", level: A2, stem: null, comparative: notwendiger, superlative: notwendigst}
+  - {lemma: nützlich, vi: "hữu ích", en: "useful", level: A2, stem: null, comparative: nützlicher, superlative: nützlichst}
+  - {lemma: offen, vi: "mở, cởi mở", en: "open", level: A2, stem: null, comparative: offener, superlative: offenst}
+  - {lemma: plötzlich, vi: "đột ngột", en: "sudden", level: A2, stem: null, comparative: plötzlicher, superlative: plötzlichst}
+  - {lemma: praktisch, vi: "tiện lợi, thực tế", en: "practical", level: A2, stem: null, comparative: praktischer, superlative: praktischst}
+  - {lemma: preiswert, vi: "giá phải chăng", en: "good value", level: A2, stem: null, comparative: preiswerter, superlative: preiswertest}
+  - {lemma: privat, vi: "riêng, tư", en: "private", level: A2, stem: null, comparative: privater, superlative: privatest}
+  - {lemma: reich, vi: "giàu", en: "rich", level: A2, stem: null, comparative: reicher, superlative: reichst}
+  - {lemma: romantisch, vi: "lãng mạn", en: "romantic", level: A2, stem: null, comparative: romantischer, superlative: romantischst}
+  - {lemma: rund, vi: "tròn", en: "round", level: A2, stem: null, comparative: runder, superlative: rundest}
+  - {lemma: sauber, vi: "sạch", en: "clean", level: A2, stem: null, comparative: sauberer, superlative: sauberst}
+  - {lemma: sauer, vi: "chua, bực", en: "sour, angry", level: A2, stem: saur, comparative: saurer, superlative: sauerst}
+  - {lemma: scharf, vi: "cay, sắc", en: "spicy, sharp", level: A2, stem: null, comparative: schärfer, superlative: schärfst}
+  - {lemma: schlimm, vi: "tệ, nghiêm trọng", en: "bad, serious", level: A2, stem: null, comparative: schlimmer, superlative: schlimmst}
+  - {lemma: schmutzig, vi: "bẩn", en: "dirty", level: A2, stem: null, comparative: schmutziger, superlative: schmutzigst}
+  - {lemma: schrecklich, vi: "kinh khủng", en: "awful", level: A2, stem: null, comparative: schrecklicher, superlative: schrecklichst}
+  - {lemma: schriftlich, vi: "bằng văn bản", en: "written", level: A2, stem: null, comparative: schriftlicher, superlative: schriftlichst}
+  - {lemma: schwach, vi: "yếu", en: "weak", level: A2, stem: null, comparative: schwächer, superlative: schwächst}
+  - {lemma: schwanger, vi: "có thai", en: "pregnant", level: A2, stem: null, comparative: schwangerer, superlative: schwangerst}
+  - {lemma: schwierig, vi: "khó", en: "difficult", level: A2, stem: null, comparative: schwieriger, superlative: schwierigst}
+  - {lemma: schädlich, vi: "có hại", en: "harmful", level: A2, stem: null, comparative: schädlicher, superlative: schädlichst}
+  - {lemma: sicher, vi: "an toàn, chắc chắn", en: "safe, sure", level: A2, stem: null, comparative: sicherer, superlative: sicherst}
+  - {lemma: sonnig, vi: "có nắng", en: "sunny", level: A2, stem: null, comparative: sonniger, superlative: sonnigst}
+  - {lemma: spannend, vi: "hấp dẫn, gay cấn", en: "exciting, thrilling", level: A2, stem: null, comparative: spannender, superlative: spannendst}
+  - {lemma: sportlich, vi: "thích thể thao, khỏe", en: "sporty", level: A2, stem: null, comparative: sportlicher, superlative: sportlichst}
+  - {lemma: stark, vi: "mạnh", en: "strong", level: A2, stem: null, comparative: stärker, superlative: stärkst}
+  - {lemma: streng, vi: "nghiêm khắc", en: "strict", level: A2, stem: null, comparative: strenger, superlative: strengst}
+  - {lemma: stressig, vi: "căng thẳng, áp lực", en: "stressful", level: A2, stem: null, comparative: stressiger, superlative: stressigst}
+  - {lemma: sympathisch, vi: "dễ mến", en: "likeable", level: A2, stem: null, comparative: sympathischer, superlative: sympathischst}
+  - {lemma: süß, vi: "ngọt, dễ thương", en: "sweet, cute", level: A2, stem: null, comparative: süßer, superlative: süßest}
+  - {lemma: tief, vi: "sâu", en: "deep", level: A2, stem: null, comparative: tiefer, superlative: tiefst}
+  - {lemma: toll, vi: "tuyệt", en: "great", level: A2, stem: null, comparative: toller, superlative: tollst}
+  - {lemma: trocken, vi: "khô", en: "dry", level: A2, stem: null, comparative: trockener, superlative: trockenst}
+  - {lemma: typisch, vi: "điển hình", en: "typical", level: A2, stem: null, comparative: typischer, superlative: typischst}
+  - {lemma: verabredet, vi: "đã có hẹn", en: "having a date, meeting", level: A2, stem: null, comparative: verabredeter, superlative: verabredetest}
+  - {lemma: verschieden, vi: "khác nhau", en: "different, various", level: A2, stem: null, comparative: verschiedener, superlative: verschiedenst}
+  - {lemma: vorsichtig, vi: "cẩn thận", en: "careful", level: A2, stem: null, comparative: vorsichtiger, superlative: vorsichtigst}
+  - {lemma: wach, vi: "tỉnh táo", en: "awake", level: A2, stem: null, comparative: wacher, superlative: wachst}
+  - {lemma: wahr, vi: "đúng sự thật", en: "true", level: A2, stem: null, comparative: wahrer, superlative: wahrst}
+  - {lemma: wahrscheinlich, vi: "có khả năng", en: "probable", level: A2, stem: null, comparative: wahrscheinlicher, superlative: wahrscheinlichst}
+  - {lemma: weich, vi: "mềm", en: "soft", level: A2, stem: null, comparative: weicher, superlative: weichst}
+  - {lemma: windig, vi: "có gió", en: "windy", level: A2, stem: null, comparative: windiger, superlative: windigst}
+  - {lemma: witzig, vi: "hài hước", en: "funny, witty", level: A2, stem: null, comparative: witziger, superlative: witzigst}

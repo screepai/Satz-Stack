@@ -128,6 +128,7 @@ export const GROUP_LABEL = {
   clause_needs_verb: 'Động từ không đi với mệnh đề này',
   split_particle_in_sub: 'Động từ tách phải viết liền',
   sub_verb_position: 'Động từ chưa đứng cuối mệnh đề phụ',
+  zu_infinitive: 'Thiếu, thừa hoặc sai vị trí zu',
   wrong_conjunction: 'Sai liên từ',
   relative_pronoun: 'Đại từ quan hệ',
   wrong_order: 'Sai thứ tự',

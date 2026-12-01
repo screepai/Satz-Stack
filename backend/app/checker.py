@@ -55,7 +55,7 @@ GENDERS = {
 }
 PRIORITY = {group: i for i, group in enumerate((
     "empty", "missing_comma", "clause_needs_verb", "split_particle_in_sub", "sub_verb_position",
-    "missing_element", "verb_position", "wrong_auxiliary", "participle_position",
+    "zu_infinitive", "missing_element", "verb_position", "wrong_auxiliary", "participle_position",
     "participle_form", "extra_word", "wrong_preposition", "wrong_conjunction", "comparison_word", "wrong_case",
     "pronoun_case", "relative_pronoun", "pronoun_order", "wrong_article", "adjective_ending", "genitive_ending", "comparative_form",
     "wrong_conjugation", "wrong_meaning",
@@ -103,6 +103,10 @@ REFLEXIVES = {"akk": ("mich", "dich", "sich", "uns", "euch", "sich"),
 PAST = {"sein": ("war", "warst", "war", "waren", "wart", "waren"),
         "haben": ("hatte", "hattest", "hatte", "hatten", "hattet", "hatten")}
 MESSAGES = {
+    "zu_infinitive": ("Xem có cần zu không và vị trí của zu: ngay trước động từ nguyên mẫu hoặc sau tiền tố tách. Dùng '{expected}'.",
+                      "Check whether zu is needed and where it belongs: before the infinitive or after a separable prefix. Use '{expected}'."),
+    "wrong_conjunction_purpose": ("Cùng chủ ngữ dùng um … zu; khác chủ ngữ dùng damit. Ở đây cần '{expected}'.",
+                                  "Use um … zu for the same subject and damit for different subjects. Here use '{expected}'."),
     "adjective_ending": ("Với {det_label}, '{noun}' ({gender_vi}, {case_vi}) dùng dạng tính từ {declension_vi}: '{expected}'.",
                          "With {det_label}, '{noun}' ({gender_en}, {case_en}) takes the {declension_en} adjective form: '{expected}'."),
     "genitive_ending": ("Ở sở hữu cách, '{noun}' dùng dạng '{expected}', không phải '{got}'.",
@@ -175,6 +179,10 @@ MESSAGES = {
 
 
 RULE_MESSAGES = {
+    "zu_infinitive": ("Xem có cần zu không: động từ khuyết thiếu không dùng zu; nếu cần, zu đứng trước động từ nguyên mẫu hoặc sau tiền tố tách.",
+                      "Check whether zu is needed: modals take no zu; otherwise put it before the infinitive or after a separable prefix."),
+    "wrong_conjunction_purpose": ("Xem chủ ngữ của hai mệnh đề: cùng hay khác người thực hiện?",
+                                  "Check the subjects of both clauses: is the person doing the action the same or different?"),
     "adjective_ending": ("Với {det_label}, '{noun}' ({gender_vi}, {case_vi}): xem lại dạng tính từ {declension_vi} ở mảnh '{got}'.",
                          "With {det_label}, '{noun}' ({gender_en}, {case_en}): check the {declension_en} adjective rule at tile '{got}'."),
     "genitive_ending": ("Ở sở hữu cách, danh từ giống đực/trung thường thêm -s/-es; danh từ yếu dùng dạng biến cách. Hãy xem lại '{got}'.",
@@ -348,7 +356,7 @@ def _corrected_phrases(tokens: list[str], checked: CheckResult, verb: dict) -> l
         elif issue.group == "participle_form":
             phrases.extend(f"{token} {expected}" for token in tokens
                            if token.casefold() in load_lexicon().verb_forms)
-        elif issue.group == "split_particle_in_sub":
+        elif issue.group in ("split_particle_in_sub", "zu_infinitive"):
             phrases.append(expected)
         elif issue.group == "comparison_word" and issue.tile is not None and issue.tile > 0:
             phrases.append(f"{tokens[issue.tile - 1]} {expected}")
@@ -1011,8 +1019,12 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                     endings = [None]
                 for particle_index in endings:
                     removed = {i for i in (finite_index, infinitive_index, particle_index) if i is not None}
+                    extra_zu = {i for i, t in enumerate(tokens) if t.casefold() == "zu" and
+                                infinitive_index is not None and finite.get("modal") and
+                                (i == infinitive_index - 1 or i == len(tokens) - 1)}
+                    removed |= extra_zu
                     for nodes in _genitive_parses(_parse(tokens, removed, lex, relative), tokens):
-                        common = []
+                        common = [_issue("zu_infinitive", i, main_lemma, got="zu") for i in extra_zu]
                         before_finite = sum(node.end <= finite_index for node in nodes)
                         if tense == "perfekt" and infinitive_index < finite_index:
                             before_finite += 1
@@ -1095,6 +1107,160 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                 yield errors, phrases, choices, main_lemma, modal, finite_index, frame, tense
 
 
+INFINITIVE_INTRODUCERS = {"um", "ohne", "statt", "anstatt"}
+
+
+def _zu_form(verb):
+    particle = verb.get("particle", "")
+    return particle + "zu" + verb["lemma"][len(particle):] if particle else "zu " + verb["lemma"]
+
+
+def _check_infinitive(tokens, lex, goal, controller):
+    """Reuse NP/PP readings, valency and goal checks with an inherited subject."""
+    candidates = []
+    person = next((p[1] for p in PRONOUNS if p[0] == controller.lemma and p[3] == controller.number),
+                  5 if controller.number == "pl" else 2)
+    subject = _Choice(replace(controller, start=0, end=0), [], person)
+    for index, token in enumerate(tokens):
+        for lemma, verb in lex.verbs.items():
+            expected = _zu_form(verb)
+            particle = verb.get("particle")
+            split_prefix = index - 2 if particle and index >= 2 and tokens[index - 1].casefold() == "zu" and tokens[index - 2].casefold() == particle else None
+            split_form = split_prefix is not None and token.casefold() == lemma[len(particle):]
+            if token.casefold() not in (lemma, expected.replace(" ", "")) and not split_form:
+                continue
+            markers = {i for i, t in enumerate(tokens) if t.casefold() == "zu" and
+                       (i == index - 1 or i + 1 == len(tokens) or
+                        not (tokens[i + 1] in lex.noun_forms or tokens[i + 1].casefold() in DETERMINERS))}
+            correct = (token.casefold() == expected and not markers if verb.get("particle") else
+                       token.casefold() == lemma and markers == {index - 1})
+            common = [] if correct else [_issue("zu_infinitive", min(markers) if markers else index,
+                                                expected, got=token)]
+            if index != len(tokens) - 1:
+                common.append(_issue("verb_position", index, None, "end", got=token))
+            removed = markers | {index}
+            if split_form:
+                removed.add(split_prefix)
+            for nodes in _genitive_parses(_parse(tokens, removed, lex), tokens):
+                for frame in _goal_frames(verb, goal):
+                    errors, choices = _assign(nodes, -1, subject, frame, verb, tokens, lex, goal)
+                    goal_errors = _goal_issues(goal, choices, lemma, None, index, frame, lex, "present") if not errors and goal else []
+                    phrases = [p for c in choices for p in ([c.phrase, c.gen.phrase] if c.gen else [c.phrase])]
+                    phrases += [Phrase(index, index + 1, "infinitive", lemma)]
+                    phrases += [Phrase(i, i + 1, "infinitive_marker", "zu") for i in markers]
+                    candidates.append((_score(common + errors), _score(goal_errors),
+                                       _result(common + errors + goal_errors, phrases)))
+    if not candidates:
+        return _result([_issue("missing_element", None, (goal or {}).get("verb", "Infinitiv"), "goal")], [])
+    return min(candidates, key=lambda c: c[:2])[2]
+
+
+def _infinitive_clause(tokens, lex, goal, commas):
+    infgoal = (goal or {}).get("infinitive")
+    candidates = []
+    boundaries = [(i, i, t.casefold()) for i, t in enumerate(tokens) if t.casefold() in INFINITIVE_INTRODUCERS]
+    words_lower = {t.casefold() for t in tokens}
+    have_complement = bool({"Lust", "Zeit"} & set(tokens)) or any(
+        v.get("zu_infinitive") is True and v["participle"] in words_lower for v in lex.verbs.values())
+    licensed_indices = {i for i, t in enumerate(tokens) for v in (
+        *lex.verb_forms.get(t.casefold(), ()),
+        *(lemma for lemma, forms in PAST.items() if t.casefold() in forms))
+        if lex.verbs[v].get("zu_infinitive") is True or v == "haben" and have_complement}
+    licensed = bool(licensed_indices)
+    if not boundaries and not licensed:
+        return None
+    infinitive_forms = set(lex.verbs) | {_zu_form(v).replace(" ", "") for v in lex.verbs.values()}
+    if not boundaries and not any(t.casefold() in infinitive_forms and licensed_indices - {i}
+                                  for i, t in enumerate(tokens)):
+        return None
+    if not commas and _check_clause(tokens, lex, None).ok:
+        return None
+    if licensed:
+        boundaries += [(i, None, None) for i in (commas or range(1, len(tokens)))]
+    for boundary, intro_index, introducer in boundaries:
+        fronted = intro_index == 0
+        splits = (commas or range(2, len(tokens))) if fronted else [boundary]
+        if intro_index is None:
+            splits = [boundary]
+        for split in splits:
+            orders = [fronted] if intro_index is not None else [False, True]
+            for fronted in orders:
+                comma = split if split in commas else split - 1 if split - 1 in commas else None
+                if commas and commas != [comma]:
+                    continue
+                end = comma if comma is not None else split
+                start = comma + 1 if comma is not None else split
+                main_indices = list(range(start, len(tokens))) if fronted else list(range(end))
+                inf_indices = list(range(1 if intro_index == 0 else 0, end)) if fronted else list(range(
+                    intro_index + 1 if intro_index is not None else start, len(tokens)))
+                if not main_indices or not inf_indices:
+                    continue
+                if introducer is None and not licensed_indices.intersection(main_indices):
+                    continue
+                words = [tokens[i] for i in inf_indices]
+                if not any(t.casefold() in infinitive_forms or introducer == "um" and
+                           t.casefold() in lex.verb_forms for t in words):
+                    continue
+                main = _check_clause([tokens[i] for i in main_indices], lex, goal, fronted=fronted)
+                main = _remap(main, main_indices)
+                controller = next((p for p in main.phrases if p.role == "subject"), None)
+                if controller is None:
+                    continue
+                if introducer is None:
+                    verb = lex.verbs.get(main.main_verb, {})
+                    licensed = verb.get("zu_infinitive") is True or (
+                        main.main_verb == "haben" and any(p.role == "object" and p.lemma in
+                            verb.get("zu_infinitive", []) for p in main.phrases))
+                    if not licensed:
+                        continue
+                sub = _check_infinitive(words, lex, infgoal, controller)
+                purpose_issue = []
+                nodes = _parse(words, set(), lex) if introducer == "um" else []
+                subjects = ([c for c in _np_choices(nodes[0], "nom", "subject", "Infinitiv", words, lex)
+                             if not c.issues] if nodes and nodes[0].kind == "np" else [])
+                finite_sub = (_check_clause(words, lex, (goal or {}).get("subordinate"), subordinate=True)
+                              if subjects and words[-1].casefold() in lex.verb_forms else None)
+                explicit = subjects and (words[0].casefold() in ("ich", "du", "er", "wir")
+                    or any(i.group == "extra_word" and i.tile == 0 for i in sub.issues)
+                    or finite_sub is not None and finite_sub.ok and words[0] not in lex.noun_forms)
+                if explicit:
+                    explicit_subject = subjects[0].phrase
+                    if (explicit_subject.lemma, explicit_subject.number) != (controller.lemma, controller.number):
+                        purpose_issue.append(_issue("wrong_conjunction", intro_index, "damit",
+                                                    "wrong_conjunction_purpose", got="um"))
+                    else:
+                        purpose_issue.append(_issue("extra_word", inf_indices[0], got=words[0]))
+                    if finite_sub is not None and not any(p.role == "infinitive_marker" for p in sub.phrases):
+                        sub = _remap(finite_sub, inf_indices)
+                    else:
+                        sub = _check_infinitive(words[nodes[0].end:], lex, infgoal, explicit_subject)
+                        sub = _remap(sub, inf_indices[nodes[0].end:])
+                else:
+                    sub = _remap(sub, inf_indices)
+                issues = main.issues + sub.issues
+                issues += purpose_issue
+                if comma is None:
+                    issues.append(_issue("missing_comma", split, ","))
+                if infgoal is not None and infgoal.get("introducer") != introducer:
+                    issues.append(_issue("wrong_meaning", intro_index))
+                if any("relative" in spec for spec in _noun_specs(goal)):
+                    issues.append(_issue("missing_element", None, "relative clause", "goal"))
+                subgoal = (goal or {}).get("subordinate")
+                if introducer == "um" and subgoal and "subj" in subgoal and not _matches(
+                        _Choice(controller, []), subgoal["subj"]):
+                    issues.append(_issue("wrong_conjunction", intro_index, "damit",
+                                         "wrong_conjunction_purpose", got="um"))
+                elif subgoal:
+                    issues.append(_issue("missing_element", None, subgoal.get("conjunction", "clause"), "goal"))
+                phrases = main.phrases + sub.phrases
+                if intro_index is not None:
+                    phrases.append(Phrase(intro_index, intro_index + 1, "conjunction", introducer))
+                if comma is not None:
+                    phrases.append(Phrase(comma, comma + 1, "punctuation", ","))
+                candidates.append(_result(issues, phrases))
+    return min(candidates, key=lambda c: _score(c.issues)) if candidates else None
+
+
 def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
     """Choose the least-corrected grammatical reading, then check the requested meaning."""
     lex = load_lexicon()
@@ -1112,10 +1278,12 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
              | {v["participle"].casefold() for v in lex.verbs.values() if v["participle"]}
              | {v["particle"] for v in lex.verbs.values() if "particle" in v}
              | {v["particle"] + f for v in lex.verbs.values() if "particle" in v for f in v["present"]})
+    known |= {_zu_form(v).replace(" ", "") for v in lex.verbs.values()}
     for index, token in enumerate(tokens):
         if not isinstance(token, str) or (token not in lex.noun_forms and token.casefold() not in known):
             raise LexiconError(f"Unknown tile {index}: {token!r}")
     conjunctions = [i for i, t in enumerate(tokens) if t.casefold() in lex.conjunctions
+                    and t.casefold() not in INFINITIVE_INTRODUCERS
                     and not (t.casefold() == "als" and i > 0 and (
                         any(degree == "comparative" for _, degree in lex.adjective_forms.get(tokens[i - 1].casefold(), ()))
                         or i > 1 and tokens[i - 2].casefold() == "so"))
@@ -1124,6 +1292,10 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
                                 {f for forms in PAST.values() for f in forms} for w in tokens[i + 1:]))]
     commas = [i for i, t in enumerate(tokens) if t == ","]
     subgoal = (goal or {}).get("subordinate")
+    if not conjunctions:
+        infinitive = _infinitive_clause(tokens, lex, goal, commas)
+        if infinitive is not None:
+            return infinitive
     if conjunctions:
         index = conjunctions[0]
         if len(conjunctions) != 1 or len(commas) > 1:
@@ -1155,6 +1327,9 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
                 issues.append(_issue("missing_comma", split, ","))
             conjunction = tokens[index].casefold()
             issues += _conjunction_issues(conjunction, index, main, sub, tokens, main_indices, lex)
+            if (goal or {}).get("infinitive") is not None and not any(
+                    i._template == "wrong_conjunction_purpose" for i in issues):
+                issues.append(_issue("missing_element", None, "zu + Infinitiv", "goal"))
             if subgoal and subgoal.get("conjunction", conjunction) != conjunction:
                 issues.append(_issue("wrong_meaning", index))
             phrases = main.phrases + sub.phrases + [Phrase(index, index + 1, "conjunction", conjunction)]
@@ -1173,7 +1348,7 @@ def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:
     checked = _check_clause(tokens, lex, goal)
     if commas:
         return _result(checked.issues + [_issue("extra_word", commas[0], got=",")], checked.phrases)
-    required = subgoal or next((s["relative"] for s in _noun_specs(goal) if "relative" in s), None)
+    required = subgoal or (goal or {}).get("infinitive") or next((s["relative"] for s in _noun_specs(goal) if "relative" in s), None)
     if required is not None:
         return _result(checked.issues + [_issue("missing_element", None,
                                               required.get("conjunction", "relative clause"), "goal")], checked.phrases)
@@ -1196,6 +1371,10 @@ def _remap(checked, indices):
 def _conjunction_issues(conjunction, index, main, sub, tokens, main_indices, lex):
     issues = []
     verb = main.main_verb
+    if conjunction == "damit":
+        subjects = [next((p for p in clause.phrases if p.role == "subject"), None) for clause in (main, sub)]
+        if all(subjects) and (subjects[0].lemma, subjects[0].number) == (subjects[1].lemma, subjects[1].number):
+            issues.append(_issue("wrong_conjunction", index, "um … zu", "wrong_conjunction_purpose", got=conjunction))
     if conjunction in ("ob", "dass") and verb:
         indirect = verb == "fragen" or (verb == "wissen" and
                    any(tokens[i].casefold() == "nicht" for i in main_indices))
@@ -1334,6 +1513,9 @@ def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=
         phrases, main_verb = [], None
     else:
         _, issues, phrases, main_verb = best
+    issues = [_issue("zu_infinitive", i.tile, "zu + Infinitiv", got="zu")
+              if i.group == "extra_word" and i.tile is not None and tokens[i.tile].casefold() == "zu"
+              else i for i in issues]
     return replace(_result(issues, phrases), main_verb=main_verb)
 
 

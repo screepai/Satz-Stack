@@ -647,3 +647,26 @@ nouns:
   - {lemma: Zitrone, gender: f, plural: Zitronen, vi: "quả chanh", en: "lemon", level: A2}
   - {lemma: Zoll, gender: m, plural: Zölle, vi: "hải quan", en: "customs", level: A1}
   - {lemma: Öl, gender: n, plural: Öle, mass: true, vi: "dầu", en: "oil", level: A1}
+
+  # Goethe A1/A2 gap fill (2026-12-01). Plural-only nouns (die Eltern ...) are stored as gender f with
+  # plural = lemma, because the schema has no plural-only flag. Needs teacher review.
+  - {lemma: Bekannte, gender: f, plural: Bekannten, vi: "người quen (nữ)", en: "acquaintance (female)", level: A1}
+  - {lemma: Eltern, gender: f, plural: Eltern, vi: "bố mẹ", en: "parents", level: A1}
+  - {lemma: Geschwister, gender: f, plural: Geschwister, vi: "anh chị em ruột", en: "brothers and sisters", level: A1}
+  - {lemma: Großeltern, gender: f, plural: Großeltern, vi: "ông bà", en: "grandparents", level: A1}
+  - {lemma: Kreditkarte, gender: f, plural: Kreditkarten, vi: "thẻ tín dụng", en: "credit card", level: A1}
+  - {lemma: Lebensmittel, gender: f, plural: Lebensmittel, vi: "thực phẩm", en: "groceries, food", level: A1}
+  - {lemma: Leute, gender: f, plural: Leute, vi: "mọi người", en: "people", level: A1}
+  - {lemma: Möbel, gender: f, plural: Möbel, vi: "đồ nội thất", en: "furniture", level: A1}
+  - {lemma: Pommes, gender: f, plural: Pommes, vi: "khoai tây chiên", en: "French fries", level: A1}
+  - {lemma: Disko, gender: f, plural: Diskos, vi: "vũ trường", en: "disco, nightclub", level: A2}
+  - {lemma: Ferien, gender: f, plural: Ferien, vi: "kỳ nghỉ hè, nghỉ lễ", en: "school holidays", level: A2}
+  - {lemma: Fundsachen, gender: f, plural: Fundsachen, vi: "đồ thất lạc", en: "lost property", level: A2}
+  - {lemma: Jeans, gender: f, plural: Jeans, vi: "quần jeans", en: "jeans", level: A2}
+  - {lemma: Jugendherberge, gender: f, plural: Jugendherbergen, vi: "nhà trọ thanh niên", en: "youth hostel", level: A2}
+  - {lemma: Kenntnisse, gender: f, plural: Kenntnisse, vi: "kiến thức", en: "knowledge, skills", level: A2}
+  - {lemma: Krankenkasse, gender: f, plural: Krankenkassen, vi: "bảo hiểm y tế", en: "health insurance", level: A2}
+  - {lemma: Mineralwasser, gender: n, plural: null, mass: true, vi: "nước khoáng", en: "mineral water", level: A2}
+  - {lemma: Sprechstunde, gender: f, plural: Sprechstunden, vi: "giờ khám bệnh", en: "consultation hours", level: A2}
+  - {lemma: Süßigkeiten, gender: f, plural: Süßigkeiten, vi: "đồ ngọt, kẹo bánh", en: "sweets", level: A2}
+  - {lemma: Übersetzung, gender: f, plural: Übersetzungen, vi: "bản dịch", en: "translation", level: A2}

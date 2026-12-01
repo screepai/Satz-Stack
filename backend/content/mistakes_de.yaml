@@ -107,3 +107,6 @@ relative_verb_position: "Trong mệnh đề quan hệ, động từ chia đứng
 relative_verb_position_en: "In a relative clause the finite verb goes last, after the subject: der Mann, den ich kenne."
 relative_comma: "Mệnh đề quan hệ được ngăn bằng dấu phẩy: ở cuối câu cần một dấu, nằm giữa câu cần hai dấu: Der Mann, der hier arbeitet, kommt heute."
 relative_comma_en: "A relative clause is set off by commas: one at the end of the sentence, two in the middle: Der Mann, der hier arbeitet, kommt heute."
+
+zu_infinitive: "Đặt zu ngay trước động từ nguyên mẫu ở cuối mệnh đề; với động từ tách, chèn zu sau tiền tố: aufzustehen. Cùng chủ ngữ dùng um … zu, khác chủ ngữ dùng damit."
+zu_infinitive_en: "Put zu directly before the final infinitive; insert it after a separable prefix: aufzustehen. Use um … zu for the same subject, damit for different subjects."
