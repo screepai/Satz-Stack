@@ -1,0 +1,29 @@
+key: possessiv
+title: {vi: "Từ sở hữu: mein, dein, sein, ihr", en: "Possessives: mein, dein, sein, ihr"}
+rule:
+  vi: "Từ sở hữu đứng trước danh từ và đổi đuôi giống như ein: mein Vater, meine Mutter, meinen Schlüssel."
+  en: "A possessive stands before the noun and takes the same endings as ein: mein Vater, meine Mutter, meinen Schlüssel."
+pattern: "mein / dein / sein / ihr + Endung wie ein- + Nomen"
+examples:
+  - de: "Mein Vater kocht heute."
+    vi: "Hôm nay bố tôi nấu ăn."
+    en: "My father is cooking today."
+  - de: "Ich besuche meine Oma."
+    vi: "Tôi đi thăm bà tôi."
+    en: "I'm visiting my grandma."
+  - de: "Ich suche meinen Schlüssel."
+    vi: "Tôi đang tìm chìa khóa của mình."
+    en: "I'm looking for my key."
+  - de: "Sie liebt ihren Mann."
+    vi: "Cô ấy yêu chồng mình."
+    en: "She loves her husband."
+mistake:
+  wrong: "Ich suche mein Schlüssel."
+  right: "Ich suche meinen Schlüssel."
+  note:
+    vi: "Schlüssel là giống đực và là tân ngữ, nên mein đổi thành meinen."
+    en: "Schlüssel is masculine and the object, so mein becomes meinen."
+compare_vi:
+  vi: "Tiếng Việt đặt 'tôi' sau danh từ ('bố tôi') và không đổi. Tiếng Đức đặt mein trước và đổi đuôi theo giống, cách."
+  en: "Vietnamese puts 'tôi' after the noun ('bố tôi') and never changes. German puts mein first and changes its ending."
+related: [akkusativ, genus]

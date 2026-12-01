@@ -330,3 +330,79 @@ def test_every_weil_dass_puzzle_accepts_the_clause_first_order(de_rows):
     trigger = next(r for r in de_rows if r["solution_code"] == "Er geht zur Bank, weil er Geld wechseln will.")
     assert check_sentence(sentence_tokens("Weil er Geld wechseln will, geht er zur Bank."),
                           trigger["data"]["goal"]).ok
+
+
+CONJUNCTIONS = {"weil", "dass", "wenn", "ob", "als", "obwohl", "damit", "bevor"}
+
+
+def test_every_nebensaetze_puzzle_accepts_the_other_clause_order(de_rows):
+    """Clause-first and clause-second are both taught; each solution's goal accepts the other order too."""
+    seen = {"first": 0, "second": 0}
+    conjunctions = set()
+    for row in de_rows:
+        if row["grammar"] != "nebensaetze":
+            continue
+        tokens = sentence_tokens(row["solution_code"])
+        assert tokens.count(",") == 1
+        comma = tokens.index(",")
+        if tokens[0].casefold() in CONJUNCTIONS:
+            seen["first"] += 1
+            conjunctions.add(tokens[0].casefold())
+            sub, main = tokens[1:comma], tokens[comma + 1:]
+            other = [main[1], main[0], *main[2:], ",", tokens[0], *sub]
+        else:
+            seen["second"] += 1
+            main, sub = tokens[:comma], tokens[comma + 2:]
+            conjunctions.add(tokens[comma + 1].casefold())
+            finite = next(p for p in check_sentence(main).phrases if p.role == "verb")
+            other = [tokens[comma + 1], *sub, ",", main[finite.start], *main[:finite.start], *main[finite.end:]]
+        result = check_sentence(sentence_tokens(sentence_text(other)), row["data"]["goal"])
+        assert result.ok, (row["id"], sentence_text(other), result.to_dict("en"))
+    assert min(seen.values()) >= 10
+    assert conjunctions == CONJUNCTIONS
+
+
+def test_phase_c_grammar_points_have_enough_puzzles(de_rows):
+    for key in ("nebensaetze", "relativsaetze"):
+        visible = [r for r in de_rows if r["grammar"] == key and not r["debug_only"]]
+        assert len(visible) >= 25
+        assert {r["type"] for r in visible} == {"fill_blank", "find_bug", "predict_output", "parsons"}
+        assert {r["tier"] for r in visible} == {1, 2, 3}
+    ends = [r for r in de_rows if r["grammar"] == "relativsaetze" and not r["debug_only"]
+            and r["solution_code"].count(",") == 2]
+    assert len(ends) >= 8  # embedded relative clauses
+
+
+@pytest.mark.parametrize("main,conjunction,modal,singular", [
+    ("Wir üben", "damit", "können", "kann"),
+    ("Wir lernen", "weil", "wollen", "will"),
+])
+def test_plural_modal_v2_in_subordinate(main, conjunction, modal, singular):
+    result = check(f"{main}, {conjunction} wir {modal} die Prüfung bestehen.")
+    reference = check(f"{main}, {conjunction} ich {singular} die Prüfung bestehen.")
+    assert result.error_group == reference.error_group == "sub_verb_position"
+    for lang in ("vi", "en"):
+        assert result.message(lang) == reference.message(lang).replace(singular, modal)
+
+
+@pytest.mark.parametrize("pronoun", ["ihn", "er", "es", "sie", "dich"])
+@pytest.mark.parametrize("lang", ["vi", "en"])
+@pytest.mark.parametrize("reveal", [False, True])
+def test_personal_pronoun_in_relative_slot(pronoun, lang, reveal):
+    result = check(f"Das ist der Mann, {pronoun} ich kenne.")
+    reference = check("Das ist der Mann, der ich kenne.")
+    assert (result.error_group, result.expected) == ("relative_pronoun", "den")
+    assert result.message(lang, reveal=reveal) == reference.message(lang, reveal=reveal).replace("'der'", f"'{pronoun}'")
+
+
+@pytest.mark.parametrize("group", list(PRIORITY))
+@pytest.mark.parametrize("level_id", ["d9", "d10"])
+def test_get_rows_hint_accepts_checker_groups(client, group, level_id):
+    response = client.get(f"/api/rows/levels/{level_id}/hint", params={"level": 1, "error_group": group})
+    assert response.status_code == 200
+    from app import hints
+    assert response.json() == hints.rows_hint(rows.get_level(level_id), 1, group)
+
+
+def test_get_rows_hint_rejects_unknown_group(client):
+    assert client.get("/api/rows/levels/d9/hint", params={"level": 1, "error_group": "unknown"}).status_code == 422

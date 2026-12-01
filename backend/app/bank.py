@@ -8,6 +8,7 @@ import sqlite3
 from pathlib import Path
 from typing import Optional
 
+from .grammar_cards import GROUP_CARDS
 from .grammar import POINTS, KEYS
 from . import i18n
 from .i18n import tr
@@ -223,6 +224,7 @@ def _result(row: dict, correct: bool, reveal: bool, group: Optional[str], messag
     return {
         "correct": correct,
         "error_group": None if correct else group,
+        "grammar": None if correct else GROUP_CARDS.get(group),
         "message": message,
         "actual_output": actual,
         "solution_code": row["solution_code"] if show else None,

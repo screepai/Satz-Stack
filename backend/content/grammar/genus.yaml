@@ -1,0 +1,26 @@
+key: genus
+title: {vi: "Giống danh từ: der, die, das", en: "Noun gender: der, die, das"}
+rule:
+  vi: "Mỗi danh từ tiếng Đức có một giống cố định, nên hãy học danh từ cùng với mạo từ của nó."
+  en: "Every German noun has a fixed gender, so learn each noun together with its article."
+pattern: "der Stuhl · die Lampe · das Kind"
+examples:
+  - de: "Der Stuhl steht in der Küche."
+    vi: "Cái ghế ở trong bếp."
+    en: "The chair is in the kitchen."
+  - de: "Die Lampe steht im Wohnzimmer."
+    vi: "Cái đèn đặt trong phòng khách."
+    en: "The lamp is in the living room."
+  - de: "Das Kind spielt im Garten."
+    vi: "Đứa trẻ chơi trong vườn."
+    en: "The child plays in the garden."
+mistake:
+  wrong: "Die Hund schläft im Garten."
+  right: "Der Hund schläft im Garten."
+  note:
+    vi: "Hund là giống đực, nên phải là der Hund, không phải die Hund."
+    en: "Hund is masculine, so it is der Hund, not die Hund."
+compare_vi:
+  vi: "Tiếng Việt không có giống danh từ. Tiếng Đức có, và mạo từ cho bạn biết giống đó."
+  en: "Vietnamese has no noun gender. In German the article tells you the gender."
+related: [plural, akkusativ]

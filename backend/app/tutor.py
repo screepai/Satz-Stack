@@ -353,6 +353,10 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
         return _finish(task, started, "canned:limit", None, fallback)
     guards: list[dict] = []
     context = _provider_context(context, guards)
+    from .grammar_cards import summaries
+    cards = summaries(context, lang)
+    if cards:
+        context = {**context, "grammar_cards": cards}
     try:
         from . import bank
         payload = json.dumps({"task": task, "lang": lang, "context": context,

@@ -1,0 +1,29 @@
+key: konjugation
+title: {vi: "Chia động từ theo chủ ngữ", en: "Verb endings by subject"}
+rule:
+  vi: "Động từ đổi đuôi theo chủ ngữ: ich -e, du -st, er/sie -t, wir -en, ihr -t, sie/Sie -en."
+  en: "The verb ending follows the subject: ich -e, du -st, er/sie -t, wir -en, ihr -t, sie/Sie -en."
+pattern: "Stamm + -e / -st / -t / -en / -t / -en"
+examples:
+  - de: "Ich wohne in der Stadt."
+    vi: "Tôi sống ở thành phố."
+    en: "I live in the city."
+  - de: "Du kommst aus der Schule."
+    vi: "Bạn từ trường về."
+    en: "You come from school."
+  - de: "Er arbeitet im Büro."
+    vi: "Anh ấy làm việc ở văn phòng."
+    en: "He works in the office."
+  - de: "Wir spielen im Garten."
+    vi: "Chúng tôi chơi trong vườn."
+    en: "We play in the garden."
+mistake:
+  wrong: "Er wohnen in der Stadt."
+  right: "Er wohnt in der Stadt."
+  note:
+    vi: "Với er/sie/es, động từ kết thúc bằng -t: wohnt."
+    en: "With er/sie/es the verb ends in -t: wohnt."
+compare_vi:
+  vi: "Tiếng Việt giữ nguyên động từ: 'tôi ở', 'anh ấy ở'. Tiếng Đức đổi đuôi theo chủ ngữ."
+  en: "Vietnamese keeps the verb the same: 'tôi ở', 'anh ấy ở'. German changes the ending for each subject."
+related: [modalverben, v2]

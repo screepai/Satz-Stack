@@ -13,6 +13,8 @@ from typing import Annotated, Any, Literal, Optional
 
 from contextlib import asynccontextmanager
 
+from .checker import PRIORITY
+
 from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
@@ -399,6 +401,13 @@ def health():
 @app.get("/api/drill/articles")
 def article_drill(level: Level = "intermediate", n: int = Query(default=20, ge=5, le=40)):
     return drill.articles(level, n)
+
+
+@app.get("/api/grammar")
+def grammar_cards(response: Response):
+    from .grammar_cards import CARDS
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return list(CARDS.values())
 
 
 @app.get("/api/grammar-points")
@@ -888,9 +897,7 @@ def rows_practice(level_id: str):
 
 @app.get("/api/rows/levels/{level_id}/hint")
 def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
-              error_group: Optional[Literal[
-                   "missing_element", "verb_position", "extra_word",
-                  "wrong_preposition", "wrong_case", "wrong_article", "wrong_conjugation", "wrong_meaning"]] = None):
+              error_group: Optional[Literal[tuple(PRIORITY)]] = None):
     return hints.rows_hint(_rows_level(level_id), level, error_group)
 
 

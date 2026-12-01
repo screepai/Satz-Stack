@@ -129,7 +129,7 @@ def test_every_syntax_rows_level_has_english_text():
 def test_mistake_notes_and_dashboard_labels_have_english_twins():
     notes, labels = load(CONTENT / "mistakes_de.yaml"), load(CONTENT / "mistake_labels.yaml")
     for table, limit in ((notes, 200), (labels, rooms.LABEL_MAX)):
-        vi, en = i18n.split_en(table)
+        vi, en = i18n.split_en({k: v for k, v in table.items() if not k.endswith("_grammar")})
         assert vi and set(vi) == set(en), sorted(set(vi) ^ set(en))
         for key, text in en.items():
             assert_english(text, where=key)

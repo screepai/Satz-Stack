@@ -47,9 +47,10 @@ const GRAMMAR = [
   ['genus', 'variables', 'Giống danh từ', 'Noun gender', 24], ['plural', 'variables', 'Số nhiều', 'Plural', 18], ['possessiv', 'variables', 'Từ sở hữu', 'Possessives', 12],
   ['adjektivendungen', 'variables', 'Đuôi tính từ', 'Adjective endings', 0], ['komparation', 'variables', 'So sánh hơn và nhất', 'Comparatives and superlatives', 0],
   ['akkusativ', 'conditions', 'Đối cách', 'Accusative', 30], ['dativ', 'conditions', 'Tặng cách', 'Dative', 26], ['wechselpraepositionen', 'conditions', 'Giới từ hai cách', 'Two-way prepositions', 16],
-  ['pronomen', 'conditions', 'Đại từ nhân xưng theo cách', 'Personal pronouns by case', 10], ['konjugation', 'loops', 'Chia động từ', 'Conjugation', 28], ['trennbare_verben', 'loops', 'Động từ tách', 'Separable verbs', 14],
+  ['pronomen', 'conditions', 'Đại từ nhân xưng theo cách', 'Personal pronouns by case', 10], ['genitiv', 'conditions', 'Sở hữu cách (Genitiv)', 'Genitive', 12], ['konjugation', 'loops', 'Chia động từ', 'Conjugation', 28], ['trennbare_verben', 'loops', 'Động từ tách', 'Separable verbs', 14],
   ['modalverben', 'loops', 'Động từ khuyết thiếu', 'Modal verbs', 15], ['perfekt', 'loops', 'Thì Perfekt', 'Perfect tense', 20], ['verb_praeposition', 'loops', 'Động từ và giới từ', 'Verb prepositions', 9],
   ['v2', 'functions', 'Động từ vị trí thứ hai', 'Verb second', 22], ['weil_dass', 'functions', 'Mệnh đề weil và dass', 'Weil and dass clauses', 0],
+  ['nebensaetze', 'functions', 'Mệnh đề phụ: wenn, ob, als, obwohl, damit, bevor', 'Subordinate clauses', 14], ['relativsaetze', 'functions', 'Mệnh đề quan hệ', 'Relative clauses', 12],
 ];
 
 export async function grammarPoints() {

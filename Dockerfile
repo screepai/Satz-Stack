@@ -23,6 +23,7 @@ ENV SATZ_TTS_VOICE=/opt/satz-tts/de_DE-thorsten-medium.onnx
 ENV SATZ_TTS_CACHE=/var/lib/syntax-stack/tts
 
 COPY backend/app backend/app
+COPY backend/content/grammar backend/content/grammar
 COPY backend/content/levels backend/content/levels
 COPY backend/content/templates_de backend/content/templates_de
 COPY backend/content/lexicon backend/content/lexicon

@@ -114,7 +114,7 @@ def test_conjunction_loader_validation(tmp_path, change):
 def test_subordinate_bank_blocks_and_all_reconstructed_answers(bank_build):
     puzzles, report, problems = bank_build
     assert problems == []
-    added = [p for p in puzzles if p['data']['goal'].get('subordinate')]
+    added = [p for p in puzzles if p['grammar'] == 'weil_dass' and p['data']['goal'].get('subordinate')]
     primary = [p for p in added if not p['debug_only']]
     cells = Counter((p['type'], p['tier'], p['data']['goal']['subordinate']['conjunction']) for p in primary)
     assert set(cells) == {(typ, tier, c) for typ in bank.TYPES for tier in (1, 2, 3) for c in ('weil', 'dass')}

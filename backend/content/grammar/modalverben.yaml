@@ -1,0 +1,26 @@
+key: modalverben
+title: {vi: "Động từ khuyết thiếu: können, müssen", en: "Modal verbs: können, müssen"}
+rule:
+  vi: "Động từ khuyết thiếu được chia ở vị trí thứ hai, còn động từ chính ở dạng nguyên mẫu và đứng cuối câu."
+  en: "The modal verb is conjugated in second place, and the main verb stays in the infinitive at the end."
+pattern: "Subjekt + Modalverb + … + Infinitiv."
+examples:
+  - de: "Ich möchte in den Park gehen."
+    vi: "Tôi muốn ra công viên."
+    en: "I'd like to go to the park."
+  - de: "Wir müssen heute arbeiten."
+    vi: "Hôm nay chúng tôi phải làm việc."
+    en: "We have to work today."
+  - de: "Du kannst jetzt gehen."
+    vi: "Bây giờ bạn có thể đi."
+    en: "You can go now."
+mistake:
+  wrong: "Ich möchte gehen in den Park."
+  right: "Ich möchte in den Park gehen."
+  note:
+    vi: "Động từ nguyên mẫu gehen phải đứng ở cuối câu."
+    en: "The infinitive gehen has to go at the end."
+compare_vi:
+  vi: "Tiếng Việt: 'tôi muốn đi ra công viên', 'đi' đứng ngay sau 'muốn'. Tiếng Đức đẩy gehen xuống cuối câu."
+  en: "Vietnamese: 'tôi muốn đi ra công viên', 'đi' right after 'muốn'. German pushes gehen to the end."
+related: [v2, trennbare_verben, konjugation]

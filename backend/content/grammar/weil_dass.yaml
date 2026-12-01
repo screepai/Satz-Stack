@@ -1,0 +1,24 @@
+key: weil_dass
+title: {vi: "Mệnh đề weil và dass", en: "Weil and dass clauses"}
+rule:
+  vi: "Sau weil và dass, động từ chia đứng cuối mệnh đề. Mệnh đề phụ luôn cách mệnh đề chính bằng dấu phẩy."
+  en: "After weil and dass the conjugated verb goes to the end of the clause. A comma always separates the two clauses."
+pattern: "… , weil + Subjekt + … + Verb."
+examples:
+  - de: "Ich gehe zur Bäckerei, weil ich Brot kaufen will."
+    alt: "Weil ich Brot kaufen will, gehe ich zur Bäckerei."
+    vi: "Tôi đến tiệm bánh vì tôi muốn mua bánh mì."
+    en: "I'm going to the bakery because I want to buy bread."
+  - de: "Ich weiß, dass sie in Berlin wohnt."
+    vi: "Tôi biết rằng cô ấy sống ở Berlin."
+    en: "I know that she lives in Berlin."
+mistake:
+  wrong: "Ich gehe zur Bäckerei, weil ich will Brot kaufen."
+  right: "Ich gehe zur Bäckerei, weil ich Brot kaufen will."
+  note:
+    vi: "Sau weil, động từ chia will phải đứng ở cuối mệnh đề."
+    en: "After weil the conjugated verb will goes to the end of the clause."
+compare_vi:
+  vi: "Tiếng Việt giữ nguyên trật tự: 'vì tôi muốn mua'. Tiếng Đức đẩy động từ chia xuống cuối."
+  en: "Vietnamese keeps the order: 'vì tôi muốn mua'. German pushes the conjugated verb to the end."
+related: [nebensaetze, v2]

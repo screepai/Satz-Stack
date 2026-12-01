@@ -4,6 +4,7 @@ import { el, anim, EASE, wait, reducedMotion } from './ui.js';
 import { keycap } from './keycap.js';
 import { sfx } from './sound.js';
 
+const MIN_K = 0.78; // narrowest legend condensing before the font size is reduced instead
 const rand = (a, b) => a + Math.random() * (b - a);
 /**
  * Tray order for one load: a fresh Fisher-Yates shuffle of the token ids. The level lists tokens in
@@ -53,6 +54,54 @@ export class RowsBoard {
     boardEl.addEventListener('focus', () => { boardEl.classList.add('kbd'); this.paintKb(); });
     boardEl.addEventListener('blur', () => { boardEl.classList.remove('kbd'); this.paintKb(); });
     boardEl.addEventListener('keydown', (e) => this.onKey(e));
+    // Legend condensing depends on the real cap width, so refit when the board or tray width changes (not per frame).
+    if (typeof ResizeObserver !== 'undefined') {
+      this.fitRO = new ResizeObserver(() => this.queueFit());
+      this.fitRO.observe(boardEl);
+      this.fitRO.observe(trayEl);
+    }
+    document.fonts?.ready.then(() => this.queueFit());
+  }
+
+  queueFit() {
+    if (this.fitRaf) return;
+    this.fitRaf = requestAnimationFrame(() => { this.fitRaf = 0; this.fitLegends(Object.values(this.els)); });
+  }
+
+  /**
+   * Keeps every legend inside its cap: a word wider than its cap first loses font size down to the readable floor,
+   * then is condensed with scaleX (down to MIN_K); only beyond that is the font size reduced further. Batched: reset, measure, write.
+   */
+  fitLegends(keys) {
+    const items = [];
+    for (const k of keys) {
+      const lg = k.querySelector('.legend');
+      if (!lg) continue;
+      lg.style.transform = '';
+      k.style.removeProperty('--fs');
+      items.push({ k, lg });
+    }
+    for (const it of items) {
+      const cap = it.k.firstElementChild;
+      it.avail = cap.clientWidth - 1;
+      it.w = it.lg.offsetWidth;
+      it.fs = it.avail > 0 && it.w > it.avail ? parseFloat(getComputedStyle(it.lg).fontSize) : 0;
+    }
+    for (const { k, lg, avail, w, fs } of items) {
+      if (!fs) continue;
+      // Spend font size first (down to the readable floor: 11px for 1-3 letters, 10px for longer), then condense.
+      const floor = [...lg.textContent].length <= 3 ? 11 : 10;
+      const fs2 = Math.max(floor, fs * avail / w);
+      const w2 = w * fs2 / fs;
+      const need = Math.min(1, avail / w2);
+      if (need >= MIN_K) {
+        if (fs2 < fs) k.style.setProperty('--fs', `${fs2.toFixed(2)}px`);
+        if (need < 1) lg.style.transform = `scaleX(${need.toFixed(3)})`;
+        continue;
+      }
+      lg.style.transform = `scaleX(${MIN_K})`;
+      k.style.setProperty('--fs', `${Math.max(7, fs2 * need / MIN_K).toFixed(2)}px`);
+    }
   }
 
   cancelFx() {
@@ -106,6 +155,7 @@ export class RowsBoard {
       this.els[t.id] = k;
     }
     this.render(state, { animate: false });
+    this.queueFit();
   }
 
   // ---- rendering -------------------------------------------------------------------------------
@@ -348,6 +398,7 @@ export class RowsBoard {
     g.setAttribute('aria-hidden', 'true');
     g.tabIndex = -1;
     document.body.append(g);
+    this.fitLegends([g]);
     this.ghost = g;
     d.t0 = performance.now();
     // Pickup scale uses the independent `scale` property so it never fights the translate set in onMove.

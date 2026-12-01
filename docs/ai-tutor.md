@@ -434,3 +434,7 @@ checked against the provider):
   `SYNTAX_STACK_REDIS_URL` is set and per process otherwise (see section 4 and [architecture.md](architecture.md)).
 - **n8n workflow id.** The workflow was renamed and given a new webhook id so it can sit beside the older one;
   the Vietnamese prompts inside still name the game "Satz Stack".
+
+### Grammar cards
+
+Tutor evidence includes relevant `grammar_cards` summaries (`key`, `title`, `rule`) in the learner language. Examples and corrected mistakes are not added. Misaki can propose `open_grammar_card` with required `key` (enum of available card keys), `text`, and `mood`; the validated action is `{"type":"open_grammar_card","key":"weil_dass"}`. Direct Gemini and n8n share this tool schema.

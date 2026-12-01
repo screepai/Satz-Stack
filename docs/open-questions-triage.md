@@ -222,8 +222,36 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
     - Grammar point `fragen` (vi "Câu hỏi", en "Questions"), blocks in `satzbau_*`, at least 25 puzzles.
     - Scenes d14 "Ở quầy thông tin / At the information desk" and d15 "Làm quen / Getting to know you",
       10 columns.
-  - **Known gaps** (A2 topics with no phase yet; grill after F): the imperative (*Komm!*), the past tense beyond
-    *war/hatte*, polite forms (*hätte gern, würde, könnte*).
+  - **H. Imperative** (decided 2026-12-01):
+    - du, ihr and Sie forms (*Komm!*, *Kommt!*, *Kommen Sie!*), separable verbs with the particle last (*Mach die
+      Tür auf!*), irregular forms (*Sei leise!*, *Nimm!*, *Iss!*), *bitte* in its usual places. The game adds the
+      "!" itself; there is no "!" tile. Out for now: *lass uns …* and *wir*-imperatives (*Gehen wir!* reads like
+      a yes/no question once the game adds the punctuation); either can be a small follow-up.
+    - Goals carry `mood: imperative` and the person. New group `imperative_form` right after `wrong_conjugation`
+      (wrong form for the person, a missing e→i change, a subject added to a du/ihr form); verb not first and a
+      particle not last stay `verb_position`; a missing *Sie* is `missing_element`. Imperative forms come from
+      the lexicon (du-stem, e→i verbs flagged).
+    - Grammar point `imperativ` (vi "Câu mệnh lệnh", en "Imperative"), blocks in `verben_*`, at least 25 puzzles,
+      a grammar card. Scene d16 "Lời dặn của mẹ / Mum's notes", 10 columns.
+  - **I. Past: modals and *es gab*** (decided 2026-12-01):
+    - *konnte, musste, wollte, durfte, sollte* with the infinitive last, and *es gab* + accusative, next to the
+      existing *war/hatte*. Ordinary verbs stay Perfekt-only: no Präteritum forms for them in the lexicon, no tiles,
+      no puzzles (that would be its own phase). No Plusquamperfekt.
+    - Goals carry `tense: past`. No new group: *ich musstest* is `wrong_conjugation`, the infinitive not last is
+      `verb_position`, a present form for a past goal is `wrong_meaning` with a past-tense message, *es gab ein
+      Bus* is `wrong_case`.
+    - Grammar point `praeteritum` (vi "Quá khứ: war, hatte, musste, es gab", en "Past: war, hatte, modals, es
+      gab"), blocks in `verben_*`, at least 25 puzzles, a grammar card. Scene d17 "Hôm qua / Yesterday".
+  - **J. Polite forms** (decided 2026-12-01):
+    - *hätte gern* (ordering), *würde gern* + infinitive (wishes), *könnte* (*Könnten Sie mir helfen?*, on phase
+      F's questions), *wäre* in fixed phrases (*Das wäre schön*). Out: the full Konjunktiv II conditional (B1).
+    - No new group: a plain form where the goal is polite (*Ich habe gern …*, *Ich will …*) is `wrong_meaning`
+      with a polite-form message; *würde* without the infinitive last is `verb_position`; *ich hättest* is
+      `wrong_conjugation`.
+    - Grammar point `hoeflichkeit` (vi "Nói lịch sự: hätte gern, würde, könnte", en "Polite forms"), blocks in
+      `verben_*`, at least 25 puzzles, a grammar card. Scene d18 "Ở quán cà phê / At the café".
+  - H, I and J each add their own words (e.g. *gestern*, *leise*, *gern*, the modal past forms); the plain
+    vocabulary step skips them.
   - **G. Grammar cards** (decided 2026-12-01, from a learner's request for a grammar section):
     - One short card per grammar point, in `backend/content/grammar/<key>.yaml`; all of them readable from the
       start, nothing locked behind scenes.
@@ -246,7 +274,9 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
     - Claude drafts the cards; the teacher and the learner who asked review them in a "Grammar cards" tab of
       the review sheet.
   - **Order** (decided 2026-12-01, revised the same day): finish A, speed up the test suite, B, C, grammar cards
-    (G), plain vocabulary, D, E, F, then the teacher review (E1).
+    (G), plain vocabulary, D, E, F, H, I, J. The teacher review (E1) blocks no phase: a teacher may take a while
+    to find, so work continues, and the teacher reviews whatever exists when they are available (the review
+    sheet is regenerated first); anything added later gets a second pass.
   - **Who:**
     - Codex sol / high: checker, lexicon schema, generator, checker tests.
     - Codex luna / low: kaikki.org extraction.

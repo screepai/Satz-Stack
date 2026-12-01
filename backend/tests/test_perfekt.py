@@ -150,14 +150,17 @@ def test_tense_goals_and_existing_present_modal_behavior():
 def test_perfekt_bank_blocks_cover_both_topics_all_types_and_tiers(bank_build):
     puzzles, report, problems = bank_build
     assert problems == []
-    perfekt = [p for p in puzzles if not p["debug_only"] and p["data"]["goal"].get("tense") == "perfekt"]
+    # Blocks of the perfekt grammar point; clause puzzles (nebensaetze, relativsaetze) may use the Perfekt too.
+    perfekt = [p for p in puzzles if not p["debug_only"] and p["grammar"] == "perfekt"
+               and p["data"]["goal"].get("tense") == "perfekt"]
     cells = Counter((p["topic"], p["type"], p["tier"]) for p in perfekt)
     assert set(cells) == {(topic, typ, tier) for topic in ("loops", "functions")
                           for typ in bank.TYPES for tier in (1, 2, 3)}
     assert sum(cells.values()) == 360
     for tpl in gen.load_templates():
         for number, block in enumerate(tpl["blocks"], 1):
-            if not isinstance(block["goal"], dict) or block["goal"].get("tense") != "perfekt":
+            if (not isinstance(block["goal"], dict) or block["goal"].get("tense") != "perfekt"
+                    or block.get("grammar") != "perfekt"):
                 continue
             actual = next(r for r in report if r["template"] == tpl["id"] and r["block"] == number)
             assert actual["kept"] == block["count"] and actual["drops"] == []

@@ -1,0 +1,25 @@
+key: v2
+title: {vi: "Động từ luôn ở vị trí thứ hai", en: "The verb always comes second"}
+rule:
+  vi: "Trong câu chính, động từ chia luôn ở vị trí thứ hai. Nếu câu mở đầu bằng heute, morgen... thì chủ ngữ đứng sau động từ."
+  en: "In a main clause the conjugated verb is always second. If the sentence starts with heute, morgen..., the subject follows the verb."
+pattern: "Platz 1 + Verb + Subjekt + …"
+examples:
+  - de: "Ich fahre heute nach Berlin."
+    alt: "Heute fahre ich nach Berlin."
+    vi: "Hôm nay tôi đi Berlin."
+    en: "Today I'm going to Berlin."
+  - de: "Sie wohnt jetzt in der Stadt."
+    alt: "Jetzt wohnt sie in der Stadt."
+    vi: "Bây giờ cô ấy sống ở thành phố."
+    en: "She lives in the city now."
+mistake:
+  wrong: "Heute ich fahre nach Berlin."
+  right: "Heute fahre ich nach Berlin."
+  note:
+    vi: "Sau heute, động từ fahre phải đứng ngay vị trí thứ hai, trước ich."
+    en: "After heute the verb fahre must be in second place, before ich."
+compare_vi:
+  vi: "Tiếng Việt giữ nguyên trật tự: 'hôm nay tôi đi'. Tiếng Đức đảo chủ ngữ ra sau động từ: Heute fahre ich."
+  en: "Vietnamese keeps the order: 'hôm nay tôi đi'. German moves the subject after the verb: Heute fahre ich."
+related: [nebensaetze, weil_dass, modalverben]

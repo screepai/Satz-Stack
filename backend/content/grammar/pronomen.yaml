@@ -1,0 +1,29 @@
+key: pronomen
+title: {vi: "Đại từ nhân xưng theo cách", en: "Personal pronouns by case"}
+rule:
+  vi: "Đại từ đổi theo cách: ich → mich (Akkusativ) hoặc mir (Dativ), er → ihn hoặc ihm. Động từ quyết định dùng cách nào."
+  en: "Pronouns change with the case: ich → mich (accusative) or mir (dative), er → ihn or ihm. The verb decides which one."
+pattern: "ich mich mir · du dich dir · er ihn ihm"
+examples:
+  - de: "Ich sehe ihn."
+    vi: "Tôi nhìn thấy anh ấy."
+    en: "I see him."
+  - de: "Ich helfe ihm."
+    vi: "Tôi giúp anh ấy."
+    en: "I help him."
+  - de: "Er gibt mir das Buch."
+    vi: "Anh ấy đưa cho tôi quyển sách."
+    en: "He gives me the book."
+  - de: "Sie ruft mich an."
+    vi: "Cô ấy gọi điện cho tôi."
+    en: "She calls me."
+mistake:
+  wrong: "Ich sehe er."
+  right: "Ich sehe ihn."
+  note:
+    vi: "sehen cần Akkusativ, nên er đổi thành ihn."
+    en: "sehen needs the accusative, so er becomes ihn."
+compare_vi:
+  vi: "Tiếng Việt dùng một từ 'anh ấy' cho mọi vai trò. Tiếng Đức đổi từ: er, ihn, ihm."
+  en: "Vietnamese uses one word, 'anh ấy', for every role. German changes it: er, ihn, ihm."
+related: [akkusativ, dativ]

@@ -343,7 +343,7 @@ Response (shortened):
 Returns `{ rows }`: the solution board with one authored mistake (a tile swapped for a distractor). It always fails on that row.
 
 ## GET /api/rows/levels/{id}/hint?level=1|2|3&error_group=wrong_case
-`{ "level": 1, "text": "...", "source": "canned" }`. `error_group` is optional and one of `missing_element`, `verb_position`, `extra_word`, `wrong_preposition`, `comparison_word`, `wrong_case`, `wrong_article`, `adjective_ending`, `comparative_form`, `wrong_conjugation`, `wrong_meaning`. Without it, returns the scene's general hint.
+`{ "level": 1, "text": "...", "source": "canned" }`. `error_group` is optional and accepts every checker group in `PRIORITY` (the `error_group` list above); unknown groups return 422. Without it, returns the scene's general hint.
 
 ## POST /api/rows/levels/{id}/hint?level=1|2|3
 Send the last attempt in the same format as the run endpoint, plus optional `trace_step`, `review` and `previous_rows`. The server diagnoses that board itself and returns `{ "level": 1, "text": "...", "source": "ai" }` for contextual coaching when available. `trace_step` (zero-based, must exist in the breakdown, else 422) gives the tutor the selected phrase. `review: true` asks Misaki to look back at a finished board ("Hỏi Misaki" after a pass; `previous_rows` is the earlier failed board). An empty or passing board without `review`, or an unavailable tutor, returns the authored text with `"canned"`.
@@ -600,3 +600,9 @@ Invalid or missing pairs are ignored: the endpoints then behave as before.
 
 ## Errors
 `404 { "detail": "..." }` for unknown puzzle id or no puzzle matching the filters (rooms: see the live classroom section for 403, 404, 409, 410 and 429), `422` for a malformed body (including lists over their caps: `exclude_ids` 1000, `exclude_templates` 50, `order` 30, `rows`/`baseline` 30, `tokens` per row 30; ids up to 40 characters, `template_id` 80), `413 { "detail": "Yêu cầu quá lớn." }` for a request body over 64 KB.
+
+### Grammar cards
+
+`GET /api/grammar` returns an array of all authored cards, with both `vi` and `en` text, unchanged from the YAML schema. Cache-Control: `public, max-age=86400`. Missing drafts are omitted until available.
+
+Wrong-answer puzzle checks and Satz Rows runs include `grammar`, a grammar point key (for example `"grammar": "pronomen"`), or null for success/empty rows. It contains no solution. The checker group mapping is in `mistake_labels.yaml` as `<group>_grammar` metadata.

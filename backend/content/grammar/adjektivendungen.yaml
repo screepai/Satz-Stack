@@ -1,0 +1,26 @@
+key: adjektivendungen
+title: {vi: "Đuôi tính từ trước danh từ", en: "Adjective endings before a noun"}
+rule:
+  vi: "Tính từ đứng trước danh từ thêm đuôi (-e, -en, -er, -es, -em) tùy mạo từ, giống và cách; sau sein thì không thêm."
+  en: "An adjective before a noun takes an ending (-e, -en, -er, -es, -em) by article, gender and case; after sein it takes none."
+pattern: "der große Hund · einen großen Hund · ist groß"
+examples:
+  - de: "Der große Hund schläft im Garten."
+    vi: "Con chó to ngủ trong vườn."
+    en: "The big dog is sleeping in the garden."
+  - de: "Ich sehe einen großen Hund."
+    vi: "Tôi thấy một con chó to."
+    en: "I see a big dog."
+  - de: "Der Hund ist groß."
+    vi: "Con chó to."
+    en: "The dog is big."
+mistake:
+  wrong: "Ich sehe einen groß Hund."
+  right: "Ich sehe einen großen Hund."
+  note:
+    vi: "Trước danh từ, tính từ phải có đuôi: einen großen Hund (Akkusativ giống đực)."
+    en: "Before a noun the adjective needs an ending: einen großen Hund (masculine accusative)."
+compare_vi:
+  vi: "Tiếng Việt: 'con chó to' không đổi gì. Tiếng Đức: tính từ đổi đuôi theo giống và cách."
+  en: "Vietnamese: 'con chó to' never changes. In German the adjective changes its ending by gender and case."
+related: [genus, akkusativ, komparation]

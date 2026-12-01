@@ -23,7 +23,7 @@ MAX_NOTE = 300
 MAX_SENTENCES = 2500  # The creator enforces its own, lower text limit.
 MAX_REVIEW_ATTEMPTS = 8  # up to two submissions per puzzle in the latest set
 MISAKI_LEVELS = (1, 2, 3, 4)
-ACTION_TYPES = ("rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill")
+ACTION_TYPES = ("open_grammar_card", "rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill")
 
 TOPIC_NAMES = {
     "variables": ("Mạo từ", "Articles"), "conditions": ("Cách & giới từ", "Cases & prepositions"),
@@ -143,6 +143,10 @@ def validate_action(raw: Any) -> Optional[dict]:
     if not isinstance(raw, dict):
         return None
     kind = raw.get("type")
+    if kind == "open_grammar_card":
+        from .grammar_cards import CARDS
+        key = raw.get("key")
+        return {"type": kind, "key": key} if isinstance(key, str) and key in CARDS else None
     if kind == "rescue":
         mode, level, focus = raw.get("mode"), raw.get("level"), raw.get("focus_topic")
         if focus == "":

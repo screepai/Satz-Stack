@@ -655,3 +655,389 @@ blocks:
       frag: '{aux(V, ([q for q in (0, 1, 3, 4) if q != P] + [P, P, P, P])[2])}'
     - name: wrong_person
       frag: '{aux(V, ([q for q in (0, 1, 3, 4) if q != P] + [P, P, P, P])[3])}'
+# --- phase C: nebensaetze, relativsaetze ---
+  - tier: 1
+    grammar: nebensaetze
+    count: 1
+    params:
+      X:
+      - {"c": "wenn", "g": {"subj": "ich", "verb": "trinken", "obj": {"noun": "Tee"}, "subordinate": {"conjunction": "wenn", "subj": "ich", "verb": "sein", "adjective": "müde"}}, "vi": "Tôi uống trà khi tôi mệt.", "en": "I drink tea when I'm tired.", "ex": "Wenn ich müde bin, trinke ich Tee. wenn = nếu / mỗi khi: dùng cho hiện tại, tương lai hoặc việc lặp lại. Mệnh đề wenn đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (trinke ich), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Ich trinke Tee, wenn ich müde bin.", "ex_en": "Wenn ich müde bin, trinke ich Tee. wenn = if / whenever: used for the present, the future or repeated events. The wenn clause comes first and fills position one, so the main clause starts with its finite verb (trinke ich). You can also put it after: Ich trinke Tee, wenn ich müde bin.", "q": "Wenn ich müde bin, ___ Tee.", "r": "trinke ich", "n1": "clause_first_inversion", "d1": "ich trinke", "n2": "wrong_person", "d2": "trinkst ich", "n3": "wrong_person", "d3": "trinken ich"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Câu bắt đầu bằng mệnh đề phụ, nên mệnh đề phụ chiếm vị trí thứ nhất của cả câu."
+    - "Vì vậy mệnh đề chính phải mở đầu bằng động từ chia, rồi mới đến chủ ngữ: Weil er Geld hat, geht er zur Bank. Đặt mệnh đề phụ sau thì không đảo: Er geht zur Bank, weil er Geld hat."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "The sentence starts with the subordinate clause, so that clause fills position one of the whole sentence."
+    - "The main clause therefore has to open with its finite verb, then the subject: Weil er Geld hat, geht er zur Bank. Put the clause second and nothing is inverted: Er geht zur Bank, weil er Geld hat."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 1
+    grammar: nebensaetze
+    count: 1
+    params:
+      X:
+      - {"c": "damit", "g": {"subj": "ich", "verb": "sparen", "obj": {"noun": "Geld"}, "subordinate": {"conjunction": "damit", "subj": "ich", "verb": "kaufen", "obj": {"noun": "Auto", "det": "indef"}}}, "vi": "Tôi tiết kiệm tiền để tôi mua một chiếc ô tô.", "en": "I save money so that I can buy a car.", "ex": "Ich spare Geld, damit ich ein Auto kaufe. damit = để: nêu mục đích. Mệnh đề damit đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Damit ich ein Auto kaufe, spare ich Geld.", "ex_en": "Ich spare Geld, damit ich ein Auto kaufe. damit = so that: it gives a purpose. The damit clause follows the comma and its finite verb goes last. You can also put it first: Damit ich ein Auto kaufe, spare ich Geld.", "q": "Ich spare Geld, damit ich ein Auto ___.", "r": "kaufe", "x": "", "n1": "wrong_person", "d1": "kaufst", "n2": "wrong_person", "d2": "kauft", "n3": "wrong_person", "d3": "kaufen"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Tìm liên từ trước chỗ trống: wenn, ob, als, obwohl, damit, bevor... Mệnh đề phụ có hai vị trí: sau mệnh đề chính (Ich bleibe, wenn es regnet) hoặc đứng đầu câu (Wenn es regnet, bleibe ich)."
+    - "Trong mệnh đề phụ, động từ chia đứng cuối mệnh đề, dù mệnh đề đó đứng sau hay đứng đầu câu. Chủ ngữ đứng ngay sau liên từ."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Find the conjunction before the gap: wenn, ob, als, obwohl, damit, bevor ... A subordinate clause has two places: after the main clause (Ich bleibe, wenn es regnet) or first (Wenn es regnet, bleibe ich)."
+    - "In the subordinate clause the finite verb goes last, whether the clause comes second or first. The subject follows the conjunction directly."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 1
+    grammar: nebensaetze
+    count: 2
+    params:
+      X:
+      - {"c": "ob", "g": {"subj": "ich", "verb": "wissen", "adverbs": ["nicht"], "subordinate": {"conjunction": "ob", "subj": "er", "verb": "kommen"}}, "vi": "Tôi không biết liệu anh ấy có đến không.", "en": "I don't know whether he is coming.", "ex": "Ich weiß nicht, ob er kommt. ob = liệu có ... không: câu hỏi gián tiếp sau fragen hoặc nicht wissen. Mệnh đề ob đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Ob er kommt, weiß ich nicht.", "ex_en": "Ich weiß nicht, ob er kommt. ob = whether: an indirect yes/no question after fragen or nicht wissen. The ob clause follows the comma and its finite verb goes last. You can also put it first: Ob er kommt, weiß ich nicht.", "q": "Ich weiß nicht, ___ er kommt.", "r": "ob", "n1": "wrong_conjunction", "d1": "dass", "n2": "wrong_conjunction", "d2": "als", "n3": "conjunction_meaning", "d3": "wenn"}
+      - {"c": "obwohl", "g": {"subj": "wir", "verb": "bleiben", "adverbs": ["hier"], "subordinate": {"conjunction": "obwohl", "subj": "es", "verb": "regnen"}}, "vi": "Chúng tôi ở lại đây mặc dù trời mưa.", "en": "We stay here although it is raining.", "ex": "Obwohl es regnet, bleiben wir hier. obwohl = mặc dù: nêu điều trái với mong đợi. Mệnh đề obwohl đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (bleiben wir), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Wir bleiben hier, obwohl es regnet.", "ex_en": "Obwohl es regnet, bleiben wir hier. obwohl = although: it names something unexpected. The obwohl clause comes first and fills position one, so the main clause starts with its finite verb (bleiben wir). You can also put it after: Wir bleiben hier, obwohl es regnet.", "q": "___ es regnet, bleiben wir hier.", "r": "Obwohl", "n1": "conjunction_meaning", "d1": "Weil", "n2": "conjunction_meaning", "d2": "Wenn", "n3": "conjunction_meaning", "d3": "Damit"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Hỏi xem mệnh đề phụ nói điều gì: als = khi (một lần, trong quá khứ), wenn = nếu / mỗi khi, ob = liệu có, dass = rằng, obwohl = mặc dù, damit = để, bevor = trước khi."
+    - "Mệnh đề phụ có hai vị trí: sau mệnh đề chính (Ich bleibe, wenn es regnet) hoặc đứng đầu câu (Wenn es regnet, bleibe ich). Cả hai thứ tự đều đúng; nếu mệnh đề phụ đứng đầu thì mệnh đề chính bắt đầu bằng động từ chia."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Ask what the subordinate clause says: als = when (once, in the past), wenn = if / whenever, ob = whether, dass = that, obwohl = although, damit = so that, bevor = before."
+    - "A subordinate clause has two places: after the main clause (Ich bleibe, wenn es regnet) or first (Wenn es regnet, bleibe ich). Both orders are correct; if the subordinate clause comes first, the main clause starts with its finite verb."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 2
+    grammar: nebensaetze
+    count: 1
+    params:
+      X:
+      - {"c": "wenn", "g": {"subj": "ich", "verb": "bleiben", "pps": [{"phrase": "zu Hause"}], "subordinate": {"conjunction": "wenn", "subj": "ich", "verb": "arbeiten", "modal": "müssen"}}, "vi": "Tôi ở nhà khi tôi phải làm việc.", "en": "I stay at home when I have to work.", "ex": "Ich bleibe zu Hause, wenn ich arbeiten muss. wenn = nếu / mỗi khi: dùng cho hiện tại, tương lai hoặc việc lặp lại. Mệnh đề wenn đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Wenn ich arbeiten muss, bleibe ich zu Hause.", "ex_en": "Ich bleibe zu Hause, wenn ich arbeiten muss. wenn = if / whenever: used for the present, the future or repeated events. The wenn clause follows the comma and its finite verb goes last. You can also put it first: Wenn ich arbeiten muss, bleibe ich zu Hause.", "q": "Ich bleibe zu Hause, wenn ich arbeiten ___.", "r": "muss", "x": "", "n1": "wrong_person", "d1": "musst", "n2": "wrong_person", "d2": "müssen", "n3": "wrong_person", "d3": "müsst"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Tìm liên từ trước chỗ trống: wenn, ob, als, obwohl, damit, bevor... Mệnh đề phụ có hai vị trí: sau mệnh đề chính (Ich bleibe, wenn es regnet) hoặc đứng đầu câu (Wenn es regnet, bleibe ich)."
+    - "Trong mệnh đề phụ, động từ chia đứng cuối mệnh đề, dù mệnh đề đó đứng sau hay đứng đầu câu. Chủ ngữ đứng ngay sau liên từ."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Find the conjunction before the gap: wenn, ob, als, obwohl, damit, bevor ... A subordinate clause has two places: after the main clause (Ich bleibe, wenn es regnet) or first (Wenn es regnet, bleibe ich)."
+    - "In the subordinate clause the finite verb goes last, whether the clause comes second or first. The subject follows the conjunction directly."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 2
+    grammar: nebensaetze
+    count: 2
+    params:
+      X:
+      - {"c": "weil", "g": {"subj": "er", "verb": "gehen", "pps": [{"prep": "zu", "noun": "Bank", "det": "def"}], "subordinate": {"conjunction": "weil", "subj": "er", "verb": "wechseln", "modal": "wollen", "obj": {"noun": "Geld"}}}, "vi": "Anh ấy đến ngân hàng vì anh ấy muốn đổi tiền.", "en": "He goes to the bank because he wants to change money.", "ex": "Weil er Geld wechseln will, geht er zur Bank. weil = vì: nêu lý do. Mệnh đề weil đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (geht er), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Er geht zur Bank, weil er Geld wechseln will.", "ex_en": "Weil er Geld wechseln will, geht er zur Bank. weil = because: it gives a reason. The weil clause comes first and fills position one, so the main clause starts with its finite verb (geht er). You can also put it after: Er geht zur Bank, weil er Geld wechseln will.", "q": "Weil er Geld wechseln will, ___ zur Bank.", "r": "geht er", "n1": "clause_first_inversion", "d1": "er geht", "n2": "wrong_person", "d2": "gehe er", "n3": "wrong_person", "d3": "gehst er"}
+      - {"c": "bevor", "g": {"subj": "wir", "verb": "essen", "modal": "wollen", "subordinate": {"conjunction": "bevor", "subj": "wir", "verb": "gehen", "pps": [{"prep": "in", "noun": "Kino", "det": "def"}]}}, "vi": "Chúng tôi muốn ăn trước khi chúng tôi đi xem phim.", "en": "We want to eat before we go to the cinema.", "ex": "Bevor wir ins Kino gehen, wollen wir essen. bevor = trước khi. Mệnh đề bevor đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (wollen wir), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Wir wollen essen, bevor wir ins Kino gehen.", "ex_en": "Bevor wir ins Kino gehen, wollen wir essen. bevor = before. The bevor clause comes first and fills position one, so the main clause starts with its finite verb (wollen wir). You can also put it after: Wir wollen essen, bevor wir ins Kino gehen.", "q": "Bevor wir ins Kino gehen, ___ essen.", "r": "wollen wir", "n1": "clause_first_inversion", "d1": "wir wollen", "n2": "wrong_person", "d2": "will wir", "n3": "wrong_person", "d3": "willst wir"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Câu bắt đầu bằng mệnh đề phụ, nên mệnh đề phụ chiếm vị trí thứ nhất của cả câu."
+    - "Vì vậy mệnh đề chính phải mở đầu bằng động từ chia, rồi mới đến chủ ngữ: Weil er Geld hat, geht er zur Bank. Đặt mệnh đề phụ sau thì không đảo: Er geht zur Bank, weil er Geld hat."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "The sentence starts with the subordinate clause, so that clause fills position one of the whole sentence."
+    - "The main clause therefore has to open with its finite verb, then the subject: Weil er Geld hat, geht er zur Bank. Put the clause second and nothing is inverted: Er geht zur Bank, weil er Geld hat."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 2
+    grammar: nebensaetze
+    count: 1
+    params:
+      X:
+      - {"c": "damit", "g": {"subj": "ich", "verb": "üben", "subordinate": {"conjunction": "damit", "subj": "ich", "verb": "bestehen", "modal": "können", "obj": {"noun": "Prüfung", "det": "def"}}}, "vi": "Tôi luyện tập để tôi có thể đỗ kỳ thi.", "en": "I practise so that I can pass the exam.", "ex": "Ich übe, damit ich die Prüfung bestehen kann. damit = để: nêu mục đích. Mệnh đề damit đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Damit ich die Prüfung bestehen kann, übe ich.", "ex_en": "Ich übe, damit ich die Prüfung bestehen kann. damit = so that: it gives a purpose. The damit clause follows the comma and its finite verb goes last. You can also put it first: Damit ich die Prüfung bestehen kann, übe ich.", "q": "Ich übe, ___ ich die Prüfung bestehen kann.", "r": "damit", "n1": "clause_needs_verb", "d1": "dass", "n2": "conjunction_meaning", "d2": "weil", "n3": "conjunction_meaning", "d3": "bevor"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Hỏi xem mệnh đề phụ nói điều gì: als = khi (một lần, trong quá khứ), wenn = nếu / mỗi khi, ob = liệu có, dass = rằng, obwohl = mặc dù, damit = để, bevor = trước khi."
+    - "Mệnh đề phụ có hai vị trí: sau mệnh đề chính (Ich bleibe, wenn es regnet) hoặc đứng đầu câu (Wenn es regnet, bleibe ich). Cả hai thứ tự đều đúng; nếu mệnh đề phụ đứng đầu thì mệnh đề chính bắt đầu bằng động từ chia."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Ask what the subordinate clause says: als = when (once, in the past), wenn = if / whenever, ob = whether, dass = that, obwohl = although, damit = so that, bevor = before."
+    - "A subordinate clause has two places: after the main clause (Ich bleibe, wenn es regnet) or first (Wenn es regnet, bleibe ich). Both orders are correct; if the subordinate clause comes first, the main clause starts with its finite verb."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 3
+    grammar: nebensaetze
+    count: 3
+    params:
+      X:
+      - {"c": "als", "g": {"subj": "ich", "verb": "wohnen", "tense": "perfekt", "pps": [{"prep": "in", "noun": "Berlin"}], "subordinate": {"conjunction": "als", "subj": "ich", "verb": "sein"}}, "vi": "Tôi đã sống ở Berlin khi tôi còn là một đứa trẻ.", "en": "I lived in Berlin when I was a child.", "ex": "Ich habe in Berlin gewohnt, als ich ein Kind war. als = khi: dùng cho một sự việc đã xảy ra một lần trong quá khứ. Mệnh đề als đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Als ich ein Kind war, habe ich in Berlin gewohnt.", "ex_en": "Ich habe in Berlin gewohnt, als ich ein Kind war. als = when: used for one event in the past. The als clause follows the comma and its finite verb goes last. You can also put it first: Als ich ein Kind war, habe ich in Berlin gewohnt.", "q": "Ich habe in Berlin gewohnt, ___ ich ein Kind war.", "r": "als", "n1": "wrong_conjunction", "d1": "wenn", "n2": "conjunction_meaning", "d2": "weil", "n3": "conjunction_meaning", "d3": "obwohl"}
+      - {"c": "wenn", "g": {"subj": "ich", "verb": "trinken", "tense": "perfekt", "obj": {"noun": "Kaffee"}, "adverbs": ["immer"], "subordinate": {"conjunction": "wenn", "subj": "ich", "verb": "sein"}}, "vi": "Tôi luôn uống cà phê mỗi khi tôi ở Berlin.", "en": "I always drank coffee whenever I was in Berlin.", "ex": "Wenn ich in Berlin war, habe ich immer Kaffee getrunken. wenn = nếu / mỗi khi: dùng cho hiện tại, tương lai hoặc việc lặp lại. Mệnh đề wenn đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (habe ich), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Ich habe immer Kaffee getrunken, wenn ich in Berlin war.", "ex_en": "Wenn ich in Berlin war, habe ich immer Kaffee getrunken. wenn = if / whenever: used for the present, the future or repeated events. The wenn clause comes first and fills position one, so the main clause starts with its finite verb (habe ich). You can also put it after: Ich habe immer Kaffee getrunken, wenn ich in Berlin war.", "q": "___ ich in Berlin war, habe ich immer Kaffee getrunken.", "r": "Wenn", "n1": "wrong_conjunction", "d1": "Als", "n2": "clause_needs_verb", "d2": "Ob", "n3": "conjunction_meaning", "d3": "Weil"}
+      - {"c": "dass", "g": {"subj": "er", "verb": "sagen", "tense": "perfekt", "subordinate": {"conjunction": "dass", "subj": "wir", "verb": "kommen", "adverbs": ["heute"]}}, "vi": "Anh ấy đã nói rằng hôm nay chúng tôi đến.", "en": "He said that we are coming today.", "ex": "Er hat gesagt, dass wir heute kommen. dass = rằng: mở đầu nội dung sau wissen, sagen, glauben... Mệnh đề dass đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Dass wir heute kommen, hat er gesagt.", "ex_en": "Er hat gesagt, dass wir heute kommen. dass = that: it introduces what is said or known after wissen, sagen, glauben ... The dass clause follows the comma and its finite verb goes last. You can also put it first: Dass wir heute kommen, hat er gesagt.", "q": "Er hat gesagt, ___ wir heute kommen.", "r": "dass", "n1": "wrong_conjunction", "d1": "ob", "n2": "wrong_conjunction", "d2": "als", "n3": "conjunction_meaning", "d3": "weil"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Hỏi xem mệnh đề phụ nói điều gì: als = khi (một lần, trong quá khứ), wenn = nếu / mỗi khi, ob = liệu có, dass = rằng, obwohl = mặc dù, damit = để, bevor = trước khi."
+    - "Mệnh đề phụ có hai vị trí: sau mệnh đề chính (Ich bleibe, wenn es regnet) hoặc đứng đầu câu (Wenn es regnet, bleibe ich). Cả hai thứ tự đều đúng; nếu mệnh đề phụ đứng đầu thì mệnh đề chính bắt đầu bằng động từ chia."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Ask what the subordinate clause says: als = when (once, in the past), wenn = if / whenever, ob = whether, dass = that, obwohl = although, damit = so that, bevor = before."
+    - "A subordinate clause has two places: after the main clause (Ich bleibe, wenn es regnet) or first (Wenn es regnet, bleibe ich). Both orders are correct; if the subordinate clause comes first, the main clause starts with its finite verb."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 3
+    grammar: nebensaetze
+    count: 1
+    params:
+      X:
+      - {"c": "obwohl", "g": {"subj": "er", "verb": "kommen", "tense": "perfekt", "subordinate": {"conjunction": "obwohl", "subj": "er", "verb": "sein", "adjective": "krank"}}, "vi": "Anh ấy đã đến mặc dù anh ấy bị ốm.", "en": "He came although he was ill.", "ex": "Er ist gekommen, obwohl er krank war. obwohl = mặc dù: nêu điều trái với mong đợi. Mệnh đề obwohl đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Obwohl er krank war, ist er gekommen.", "ex_en": "Er ist gekommen, obwohl er krank war. obwohl = although: it names something unexpected. The obwohl clause follows the comma and its finite verb goes last. You can also put it first: Obwohl er krank war, ist er gekommen.", "q": "Er ist gekommen, obwohl er krank ___.", "r": "war", "x": "", "n1": "wrong_person", "d1": "warst", "n2": "wrong_person", "d2": "waren", "n3": "wrong_person", "d3": "wart"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Tìm liên từ trước chỗ trống: wenn, ob, als, obwohl, damit, bevor... Mệnh đề phụ có hai vị trí: sau mệnh đề chính (Ich bleibe, wenn es regnet) hoặc đứng đầu câu (Wenn es regnet, bleibe ich)."
+    - "Trong mệnh đề phụ, động từ chia đứng cuối mệnh đề, dù mệnh đề đó đứng sau hay đứng đầu câu. Chủ ngữ đứng ngay sau liên từ."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Find the conjunction before the gap: wenn, ob, als, obwohl, damit, bevor ... A subordinate clause has two places: after the main clause (Ich bleibe, wenn es regnet) or first (Wenn es regnet, bleibe ich)."
+    - "In the subordinate clause the finite verb goes last, whether the clause comes second or first. The subject follows the conjunction directly."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 3
+    grammar: nebensaetze
+    count: 1
+    params:
+      X:
+      - {"c": "weil", "g": {"subj": "sie", "verb": "weinen", "tense": "perfekt", "subordinate": {"conjunction": "weil", "subj": "sie", "verb": "verlieren", "tense": "perfekt", "obj": {"noun": "Geld", "det": "def"}}}, "vi": "Cô ấy đã khóc vì cô ấy làm mất tiền.", "en": "She cried because she lost the money.", "ex": "Weil sie das Geld verloren hat, hat sie geweint. weil = vì: nêu lý do. Mệnh đề weil đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (hat sie), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Sie hat geweint, weil sie das Geld verloren hat.", "ex_en": "Weil sie das Geld verloren hat, hat sie geweint. weil = because: it gives a reason. The weil clause comes first and fills position one, so the main clause starts with its finite verb (hat sie). You can also put it after: Sie hat geweint, weil sie das Geld verloren hat.", "q": "Weil sie das Geld verloren hat, ___ geweint.", "r": "hat sie", "n1": "clause_first_inversion", "d1": "sie hat", "n2": "wrong_person", "d2": "habe sie", "n3": "wrong_person", "d3": "hast sie"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Câu bắt đầu bằng mệnh đề phụ, nên mệnh đề phụ chiếm vị trí thứ nhất của cả câu."
+    - "Vì vậy mệnh đề chính phải mở đầu bằng động từ chia, rồi mới đến chủ ngữ: Weil er Geld hat, geht er zur Bank. Đặt mệnh đề phụ sau thì không đảo: Er geht zur Bank, weil er Geld hat."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "The sentence starts with the subordinate clause, so that clause fills position one of the whole sentence."
+    - "The main clause therefore has to open with its finite verb, then the subject: Weil er Geld hat, geht er zur Bank. Put the clause second and nothing is inverted: Er geht zur Bank, weil er Geld hat."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 1
+    grammar: relativsaetze
+    count: 3
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "kennen", "obj": {"noun": "Mann", "det": "def", "relative": {"verb": "wohnen", "adverbs": ["dort"]}}}, "vi": "Tôi biết người đàn ông sống ở đó.", "en": "I know the man who lives there.", "ex": "Ich kenne den Mann, der dort wohnt. Mann là giống đực (der), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là chủ ngữ của mệnh đề quan hệ (Nominativ): der. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich kenne den Mann, der dort wohnt. Mann is masculine (der), so the relative pronoun takes that gender and number. In the relative clause it is the subject of the relative clause (nominative): der. The finite verb goes last in the relative clause.", "q": "Ich kenne den Mann, ___ dort wohnt.", "r": "der", "n1": "relative_pronoun", "d1": "den", "n2": "relative_pronoun", "d2": "dem", "n3": "relative_pronoun", "d3": "die"}
+      - {"g": {"subj": {"noun": "Kuchen", "det": "def", "relative": {"subj": "ich", "verb": "backen"}}, "verb": "sein", "adjective": "lecker"}, "vi": "Cái bánh mà tôi nướng rất ngon.", "en": "The cake that I bake is delicious.", "ex": "Der Kuchen, den ich backe, ist lecker. Kuchen là số nhiều (die), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là tân ngữ trực tiếp (Akkusativ): den. Động từ chia đứng cuối mệnh đề quan hệ và mệnh đề nằm giữa hai dấu phẩy.", "ex_en": "Der Kuchen, den ich backe, ist lecker. Kuchen is plural (die), so the relative pronoun takes that gender and number. In the relative clause it is the direct object (accusative): den. The finite verb goes last in the relative clause and the clause sits between two commas.", "q": "Der Kuchen, ___ ich backe, ist lecker.", "r": "den", "n1": "relative_pronoun", "d1": "die", "n2": "relative_pronoun", "d2": "denen", "n3": "relative_pronoun", "d3": "dem"}
+      - {"g": {"subj": "ich", "verb": "sehen", "obj": {"noun": "Kind", "det": "def", "relative": {"verb": "spielen", "pps": [{"prep": "in", "noun": "Park", "det": "def"}]}}}, "vi": "Tôi thấy những đứa trẻ đang chơi ở công viên.", "en": "I see the children who are playing in the park.", "ex": "Ich sehe die Kinder, die im Park spielen. Kinder là số nhiều (die), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là chủ ngữ của mệnh đề quan hệ (Nominativ): die. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich sehe die Kinder, die im Park spielen. Kinder is plural (die), so the relative pronoun takes that gender and number. In the relative clause it is the subject of the relative clause (nominative): die. The finite verb goes last in the relative clause.", "q": "Ich sehe die Kinder, ___ im Park spielen.", "r": "die", "n1": "relative_pronoun", "d1": "denen", "n2": "relative_pronoun", "d2": "den", "n3": "relative_pronoun", "d3": "dem"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Nhìn danh từ đứng trước dấu phẩy: nó là der, die, das hay số nhiều?"
+    - "Đại từ quan hệ lấy giống và số từ danh từ đứng trước; cách thì theo vai trò trong mệnh đề quan hệ (chủ ngữ = Nominativ, tân ngữ = Akkusativ hoặc Dativ). Sau giới từ thì theo giới từ: mit, in dem = Dativ; Dativ số nhiều là denen."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Look at the noun before the comma: is it der, die, das or plural?"
+    - "The relative pronoun takes gender and number from the noun before it; its case comes from its role in the relative clause (subject = nominative, object = accusative or dative). After a preposition the preposition decides: mit, in dem = dative; the dative plural is denen."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 1
+    grammar: relativsaetze
+    count: 1
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "kennen", "obj": {"noun": "Frau", "det": "def", "relative": {"subj": "du", "verb": "suchen"}}}, "vi": "Tôi biết người phụ nữ mà bạn đang tìm.", "en": "I know the woman you are looking for.", "ex": "Ich kenne die Frau, die du suchst. Frau là giống cái (die), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là tân ngữ trực tiếp (Akkusativ): die. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich kenne die Frau, die du suchst. Frau is feminine (die), so the relative pronoun takes that gender and number. In the relative clause it is the direct object (accusative): die. The finite verb goes last in the relative clause.", "q": "Ich kenne die Frau, die du ___.", "r": "suchst", "n1": "wrong_person", "d1": "suche", "n2": "wrong_person", "d2": "suchen", "n3": "wrong_person", "d3": "suche"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Mệnh đề quan hệ bắt đầu bằng der, die, das, den, dem hoặc denen sau dấu phẩy."
+    - "Trong mệnh đề quan hệ, động từ chia đứng cuối mệnh đề, dù mệnh đề ở cuối câu hay nằm giữa hai dấu phẩy. Mệnh đề quan hệ đứng ngay sau danh từ nó bổ nghĩa: ở cuối câu thì cần một dấu phẩy, nằm giữa câu thì cần hai dấu phẩy (Der Mann, der hier arbeitet, kommt heute)."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "A relative clause starts with der, die, das, den, dem or denen after a comma."
+    - "In the relative clause the finite verb goes last, whether the clause ends the sentence or sits between two commas. A relative clause comes right after the noun it describes: at the end of the sentence it needs one comma, in the middle it needs two (Der Mann, der hier arbeitet, kommt heute)."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 2
+    grammar: relativsaetze
+    count: 3
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "sehen", "obj": {"noun": "Mann", "det": "def", "relative": {"subj": "ich", "verb": "helfen", "adverbs": ["oft"]}}}, "vi": "Tôi thấy người đàn ông mà tôi thường giúp đỡ.", "en": "I see the man whom I often help.", "ex": "Ich sehe den Mann, dem ich oft helfe. Mann là giống đực (der), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là tân ngữ ở Dativ: dem. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich sehe den Mann, dem ich oft helfe. Mann is masculine (der), so the relative pronoun takes that gender and number. In the relative clause it is an object in the dative: dem. The finite verb goes last in the relative clause.", "q": "Ich sehe den Mann, ___ ich oft helfe.", "r": "dem", "n1": "relative_pronoun", "d1": "den", "n2": "relative_pronoun", "d2": "der", "n3": "relative_pronoun", "d3": "die"}
+      - {"g": {"subj": "ich", "verb": "besuchen", "obj": {"noun": "Frau", "det": "def", "relative": {"subj": "ich", "verb": "geben", "obj2": {"noun": "Buch", "det": "def"}}}}, "vi": "Tôi thăm người phụ nữ mà tôi đưa quyển sách cho.", "en": "I visit the woman I give the book to.", "ex": "Ich besuche die Frau, der ich das Buch gebe. Frau là giống cái (die), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là tân ngữ ở Dativ: der. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich besuche die Frau, der ich das Buch gebe. Frau is feminine (die), so the relative pronoun takes that gender and number. In the relative clause it is an object in the dative: der. The finite verb goes last in the relative clause.", "q": "Ich besuche die Frau, ___ ich das Buch gebe.", "r": "der", "n1": "relative_pronoun", "d1": "den", "n2": "relative_pronoun", "d2": "dem", "n3": "relative_pronoun", "d3": "das"}
+      - {"g": {"subj": {"noun": "Kind", "det": "def", "relative": {"subj": "ich", "verb": "helfen"}}, "verb": "kommen", "adverbs": ["morgen"]}, "vi": "Những đứa trẻ mà tôi giúp đỡ sẽ đến vào ngày mai.", "en": "The children I help are coming tomorrow.", "ex": "Die Kinder, denen ich helfe, kommen morgen. Kinder là số nhiều (die), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là tân ngữ ở Dativ: denen. Động từ chia đứng cuối mệnh đề quan hệ và mệnh đề nằm giữa hai dấu phẩy.", "ex_en": "Die Kinder, denen ich helfe, kommen morgen. Kinder is plural (die), so the relative pronoun takes that gender and number. In the relative clause it is an object in the dative: denen. The finite verb goes last in the relative clause and the clause sits between two commas.", "q": "Die Kinder, ___ ich helfe, kommen morgen.", "r": "denen", "n1": "relative_pronoun", "d1": "die", "n2": "relative_pronoun", "d2": "den", "n3": "relative_pronoun", "d3": "dem"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Nhìn danh từ đứng trước dấu phẩy: nó là der, die, das hay số nhiều?"
+    - "Đại từ quan hệ lấy giống và số từ danh từ đứng trước; cách thì theo vai trò trong mệnh đề quan hệ (chủ ngữ = Nominativ, tân ngữ = Akkusativ hoặc Dativ). Sau giới từ thì theo giới từ: mit, in dem = Dativ; Dativ số nhiều là denen."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Look at the noun before the comma: is it der, die, das or plural?"
+    - "The relative pronoun takes gender and number from the noun before it; its case comes from its role in the relative clause (subject = nominative, object = accusative or dative). After a preposition the preposition decides: mit, in dem = dative; the dative plural is denen."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 2
+    grammar: relativsaetze
+    count: 1
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "kennen", "obj": {"noun": "Mann", "det": "def", "relative": {"verb": "helfen", "obj": "mir"}}}, "vi": "Tôi biết người đàn ông đã giúp tôi.", "en": "I know the man who helps me.", "ex": "Ich kenne den Mann, der mir hilft. Mann là giống đực (der), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là chủ ngữ của mệnh đề quan hệ (Nominativ): der. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich kenne den Mann, der mir hilft. Mann is masculine (der), so the relative pronoun takes that gender and number. In the relative clause it is the subject of the relative clause (nominative): der. The finite verb goes last in the relative clause.", "q": "Ich kenne den Mann, der mir ___.", "r": "hilft", "n1": "wrong_person", "d1": "helfe", "n2": "wrong_person", "d2": "hilfst", "n3": "wrong_person", "d3": "helfen"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Mệnh đề quan hệ bắt đầu bằng der, die, das, den, dem hoặc denen sau dấu phẩy."
+    - "Trong mệnh đề quan hệ, động từ chia đứng cuối mệnh đề, dù mệnh đề ở cuối câu hay nằm giữa hai dấu phẩy. Mệnh đề quan hệ đứng ngay sau danh từ nó bổ nghĩa: ở cuối câu thì cần một dấu phẩy, nằm giữa câu thì cần hai dấu phẩy (Der Mann, der hier arbeitet, kommt heute)."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "A relative clause starts with der, die, das, den, dem or denen after a comma."
+    - "In the relative clause the finite verb goes last, whether the clause ends the sentence or sits between two commas. A relative clause comes right after the noun it describes: at the end of the sentence it needs one comma, in the middle it needs two (Der Mann, der hier arbeitet, kommt heute)."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 3
+    grammar: relativsaetze
+    count: 3
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "kennen", "obj": {"noun": "Frau", "det": "def", "relative": {"subj": "ich", "verb": "sprechen"}}}, "vi": "Tôi biết người phụ nữ mà tôi đang nói chuyện cùng.", "en": "I know the woman I am talking to.", "ex": "Ich kenne die Frau, mit der ich spreche. Frau là giống cái (die), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó đứng sau giới từ mit, nên theo cách của giới từ này (Dativ): mit der. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich kenne die Frau, mit der ich spreche. Frau is feminine (die), so the relative pronoun takes that gender and number. In the relative clause it it follows the preposition mit, which takes the dative: mit der. The finite verb goes last in the relative clause.", "q": "Ich kenne die Frau, mit ___ ich spreche.", "r": "der", "n1": "relative_pronoun", "d1": "die", "n2": "relative_pronoun", "d2": "den", "n3": "relative_pronoun", "d3": "dem"}
+      - {"g": {"subj": {"noun": "Bus", "det": "def", "relative": {"subj": "ich", "verb": "warten"}}, "verb": "kommen", "adverbs": ["bald"]}, "vi": "Chiếc xe buýt mà tôi đang đợi sắp đến.", "en": "The bus I am waiting for is coming soon.", "ex": "Der Bus, auf den ich warte, kommt bald. Bus là giống đực (der), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó đứng sau giới từ auf, nên theo cách của giới từ này (Akkusativ): auf den. Động từ chia đứng cuối mệnh đề quan hệ và mệnh đề nằm giữa hai dấu phẩy.", "ex_en": "Der Bus, auf den ich warte, kommt bald. Bus is masculine (der), so the relative pronoun takes that gender and number. In the relative clause it it follows the preposition auf, which takes the accusative: auf den. The finite verb goes last in the relative clause and the clause sits between two commas.", "q": "Der Bus, auf ___ ich warte, kommt bald.", "r": "den", "n1": "relative_pronoun", "d1": "dem", "n2": "relative_pronoun", "d2": "der", "n3": "relative_pronoun", "d3": "die"}
+      - {"g": {"subj": {"noun": "Kind", "det": "def", "relative": {"subj": "ich", "verb": "spielen"}}, "verb": "sein", "adjective": "klein"}, "vi": "Những đứa trẻ mà tôi chơi cùng thì còn nhỏ.", "en": "The children I play with are small.", "ex": "Die Kinder, mit denen ich spiele, sind klein. Kinder là số nhiều (die), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó đứng sau giới từ mit, nên theo cách của giới từ này (Dativ): mit denen. Động từ chia đứng cuối mệnh đề quan hệ và mệnh đề nằm giữa hai dấu phẩy.", "ex_en": "Die Kinder, mit denen ich spiele, sind klein. Kinder is plural (die), so the relative pronoun takes that gender and number. In the relative clause it it follows the preposition mit, which takes the dative: mit denen. The finite verb goes last in the relative clause and the clause sits between two commas.", "q": "Die Kinder, mit ___ ich spiele, sind klein.", "r": "denen", "n1": "relative_pronoun", "d1": "die", "n2": "relative_pronoun", "d2": "den", "n3": "relative_pronoun", "d3": "dem"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Nhìn danh từ đứng trước dấu phẩy: nó là der, die, das hay số nhiều?"
+    - "Đại từ quan hệ lấy giống và số từ danh từ đứng trước; cách thì theo vai trò trong mệnh đề quan hệ (chủ ngữ = Nominativ, tân ngữ = Akkusativ hoặc Dativ). Sau giới từ thì theo giới từ: mit, in dem = Dativ; Dativ số nhiều là denen."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "Look at the noun before the comma: is it der, die, das or plural?"
+    - "The relative pronoun takes gender and number from the noun before it; its case comes from its role in the relative clause (subject = nominative, object = accusative or dative). After a preposition the preposition decides: mit, in dem = dative; the dative plural is denen."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}
+  - tier: 3
+    grammar: relativsaetze
+    count: 1
+    params:
+      X:
+      - {"g": {"subj": "ich", "verb": "anrufen", "tense": "perfekt", "obj": {"noun": "Mann", "det": "def", "relative": {"subj": "ich", "verb": "kennen"}}}, "vi": "Tôi đã gọi điện cho người đàn ông mà tôi quen.", "en": "I called the man I know.", "ex": "Ich habe den Mann angerufen, den ich kenne. Mann là giống đực (der), nên đại từ quan hệ mang giống/số đó. Trong mệnh đề quan hệ nó là tân ngữ trực tiếp (Akkusativ): den. Động từ chia đứng cuối mệnh đề quan hệ.", "ex_en": "Ich habe den Mann angerufen, den ich kenne. Mann is masculine (der), so the relative pronoun takes that gender and number. In the relative clause it is the direct object (accusative): den. The finite verb goes last in the relative clause.", "q": "Ich habe den Mann angerufen, den ich ___.", "r": "kenne", "n1": "wrong_person", "d1": "kennst", "n2": "wrong_person", "d2": "kennt", "n3": "wrong_person", "d3": "kennen"}
+    goal: '{X.g}'
+    prompt: "Điền chỗ trống để câu có nghĩa: \"{X.vi}\""
+    prompt_en: "Fill in the gap: \"{X.en}\""
+    hints:
+    - "Mệnh đề quan hệ bắt đầu bằng der, die, das, den, dem hoặc denen sau dấu phẩy."
+    - "Trong mệnh đề quan hệ, động từ chia đứng cuối mệnh đề, dù mệnh đề ở cuối câu hay nằm giữa hai dấu phẩy. Mệnh đề quan hệ đứng ngay sau danh từ nó bổ nghĩa: ở cuối câu thì cần một dấu phẩy, nằm giữa câu thì cần hai dấu phẩy (Der Mann, der hier arbeitet, kommt heute)."
+    - "Đáp án: {answer}."
+    hints_en:
+    - "A relative clause starts with der, die, das, den, dem or denen after a comma."
+    - "In the relative clause the finite verb goes last, whether the clause ends the sentence or sits between two commas. A relative clause comes right after the noun it describes: at the end of the sentence it needs one comma, in the middle it needs two (Der Mann, der hier arbeitet, kommt heute)."
+    - "The answer is {answer}."
+    explanation: '{X.ex}'
+    explanation_en: '{X.ex_en}'
+    sentence: '{X.q}'
+    answer: '{X.r}'
+    distractors:
+    - {name: '{X.n1}', frag: '{X.d1}'}
+    - {name: '{X.n2}', frag: '{X.d2}'}
+    - {name: '{X.n3}', frag: '{X.d3}'}

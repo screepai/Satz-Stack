@@ -1,0 +1,25 @@
+key: nebensaetze
+title: {vi: "Mệnh đề phụ: wenn, ob, als, obwohl", en: "Subordinate clauses: wenn, ob, als"}
+rule:
+  vi: "Sau wenn, als, ob, obwohl, damit, bevor, động từ chia đứng cuối. Nếu mệnh đề phụ đứng đầu câu, mệnh đề chính bắt đầu bằng động từ."
+  en: "After wenn, als, ob, obwohl, damit, bevor the verb goes last. If this clause comes first, the main clause starts with a verb."
+pattern: "Wenn + Subjekt + … + Verb, + Verb + Subjekt + …"
+examples:
+  - de: "Wir bleiben zu Hause, wenn es regnet."
+    alt: "Wenn es regnet, bleiben wir zu Hause."
+    vi: "Nếu trời mưa, chúng tôi ở nhà."
+    en: "If it rains, we stay at home."
+  - de: "Ich gehe in den Park, obwohl ich müde bin."
+    alt: "Obwohl ich müde bin, gehe ich in den Park."
+    vi: "Mặc dù mệt, tôi vẫn ra công viên."
+    en: "I go to the park although I'm tired."
+mistake:
+  wrong: "Wenn es regnet, wir bleiben zu Hause."
+  right: "Wenn es regnet, bleiben wir zu Hause."
+  note:
+    vi: "Sau mệnh đề wenn, động từ bleiben đứng trước wir."
+    en: "After the wenn clause, bleiben comes before wir."
+compare_vi:
+  vi: "Tiếng Việt giữ nguyên: 'nếu trời mưa, chúng tôi ở nhà'. Tiếng Đức đưa động từ lên ngay sau dấu phẩy."
+  en: "Vietnamese keeps the order: 'nếu trời mưa, chúng tôi ở nhà'. German puts the verb right after the comma."
+related: [weil_dass, v2, relativsaetze]

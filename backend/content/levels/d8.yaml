@@ -43,10 +43,10 @@ tokens:
   - {id: t12, text: "Studenten", w: 3, topic: variables, is_distractor: false}
   - {id: t13, text: "Sie", w: 1, topic: variables, is_distractor: false}
   - {id: t14, text: "bleibt", w: 2, topic: loops, is_distractor: false}
-  - {id: t15, text: "wegen", w: 1, topic: conditions, is_distractor: false}
+  - {id: t15, text: "wegen", w: 2, topic: conditions, is_distractor: false}
   - {id: t16, text: "des", w: 1, topic: syntax, is_distractor: false}
   - {id: t17, text: "Wetters", w: 2, topic: variables, is_distractor: false}
-  - {id: t18, text: "zu Hause", w: 3, topic: conditions, is_distractor: false}
+  - {id: t18, text: "zu Hause", w: 2, topic: conditions, is_distractor: false}
   - {id: t19, text: "meinem", w: 2, topic: syntax, is_distractor: true}
   - {id: t20, text: "Student", w: 2, topic: variables, is_distractor: true}
   - {id: t21, text: "dem", w: 1, topic: syntax, is_distractor: true}

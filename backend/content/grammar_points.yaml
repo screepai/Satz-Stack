@@ -54,6 +54,14 @@
   topic: functions
   vi: Mệnh đề weil và dass
   en: Weil and dass clauses
+- key: nebensaetze
+  topic: functions
+  vi: "Mệnh đề phụ: wenn, ob, als, obwohl, damit, bevor"
+  en: Subordinate clauses
+- key: relativsaetze
+  topic: functions
+  vi: Mệnh đề quan hệ
+  en: Relative clauses
 - key: adjektivendungen
   topic: variables
   vi: Đuôi tính từ

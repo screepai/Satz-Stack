@@ -1,0 +1,26 @@
+key: komparation
+title: {vi: "So sánh hơn và nhất", en: "Comparatives and superlatives"}
+rule:
+  vi: "So sánh hơn là tính từ + -er (+ als); so sánh nhất là am + tính từ + -sten. Bất quy tắc: gut, besser, am besten."
+  en: "The comparative is adjective + -er (+ als); the superlative is am + adjective + -sten. Irregular: gut, besser, am besten."
+pattern: "schnell → schneller (als) → am schnellsten"
+examples:
+  - de: "Der Zug ist schneller als das Auto."
+    vi: "Tàu hỏa nhanh hơn ô tô."
+    en: "The train is faster than the car."
+  - de: "Mein Bruder ist älter als ich."
+    vi: "Anh tôi lớn tuổi hơn tôi."
+    en: "My brother is older than me."
+  - de: "Der Zug ist am schnellsten."
+    vi: "Tàu hỏa nhanh nhất."
+    en: "The train is the fastest."
+mistake:
+  wrong: "Der Zug ist schneller wie das Auto."
+  right: "Der Zug ist schneller als das Auto."
+  note:
+    vi: "So sánh hơn dùng als. wie chỉ dùng khi so sánh bằng: so schnell wie."
+    en: "The comparative takes als. wie is only for equality: so schnell wie."
+compare_vi:
+  vi: "Tiếng Việt thêm 'hơn', 'nhất' sau tính từ. Tiếng Đức đổi chính tính từ: schnell, schneller, am schnellsten."
+  en: "Vietnamese adds 'hơn' or 'nhất' after the adjective. German changes the adjective: schnell, schneller, am schnellsten."
+related: [adjektivendungen]

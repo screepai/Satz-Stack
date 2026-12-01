@@ -1,0 +1,29 @@
+key: verb_praeposition
+title: {vi: "Động từ đi với giới từ cố định", en: "Verbs with fixed prepositions"}
+rule:
+  vi: "Nhiều động từ luôn đi với một giới từ nhất định (warten auf, denken an), nên hãy học cả cụm."
+  en: "Many verbs always come with one particular preposition (warten auf, denken an), so learn the whole chunk."
+pattern: "warten auf · denken an · sprechen über · sich freuen auf"
+examples:
+  - de: "Wir warten auf den Zug."
+    vi: "Chúng tôi chờ tàu."
+    en: "We're waiting for the train."
+  - de: "Er denkt an seine Mutter."
+    vi: "Anh ấy nghĩ đến mẹ."
+    en: "He is thinking of his mother."
+  - de: "Wir sprechen über das Wetter."
+    vi: "Chúng tôi nói về thời tiết."
+    en: "We are talking about the weather."
+  - de: "Sie freut sich auf das Wochenende."
+    vi: "Cô ấy mong đến cuối tuần."
+    en: "She is looking forward to the weekend."
+mistake:
+  wrong: "Er denkt auf seine Mutter."
+  right: "Er denkt an seine Mutter."
+  note:
+    vi: "denken đi với an, không phải auf."
+    en: "denken goes with an, not auf."
+compare_vi:
+  vi: "Đừng dịch từng giới từ: warten auf không có nghĩa là 'chờ trên'. Hãy nhớ cả cụm."
+  en: "Don't translate the preposition word for word: warten auf does not mean 'wait on'. Remember the whole chunk."
+related: [wechselpraepositionen, akkusativ]

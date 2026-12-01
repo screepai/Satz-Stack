@@ -46,10 +46,10 @@ infinitive_not_last_en: "After a modal verb, the infinitive goes at the end: Wir
 liegen_legen: "liegen = nằm ở đâu (wo?, Dativ, không có tân ngữ); legen = đặt cái gì vào đâu (wohin?, Akkusativ, có tân ngữ)."
 liegen_legen_en: "liegen = to lie somewhere (wo?, dative, no object); legen = to put something somewhere (wohin?, accusative, with an object)."
 
-sub_verb_position: Trong mệnh đề weil/dass, động từ chia phải đứng cuối.
-sub_verb_position_en: In a weil/dass clause, the finite verb must go last.
-missing_comma: Cần dấu phẩy trước mệnh đề weil/dass.
-missing_comma_en: Put a comma before the weil/dass clause.
+sub_verb_position: Trong mệnh đề phụ (weil, dass, wenn, ob, als, obwohl, damit, bevor) và mệnh đề quan hệ, động từ chia phải đứng cuối.
+sub_verb_position_en: In a subordinate clause (weil, dass, wenn, ob, als, obwohl, damit, bevor) or a relative clause, the finite verb must go last.
+missing_comma: Cần dấu phẩy ngăn mệnh đề phụ hoặc mệnh đề quan hệ với mệnh đề chính.
+missing_comma_en: Separate a subordinate or relative clause from the main clause with a comma.
 clause_needs_verb: "Mệnh đề dass/ob chỉ đi sau một số động từ: dass sau wissen, sagen, glauben, denken, hoffen, meinen, finden; ob sau fragen và 'nicht wissen'."
 clause_needs_verb_en: "A dass/ob clause only follows certain verbs: dass after wissen, sagen, glauben, denken, hoffen, meinen, finden; ob after fragen and 'nicht wissen'."
 wrong_conjunction: "als dùng cho một sự việc đã xảy ra một lần, wenn cho việc lặp lại hoặc hiện tại/tương lai; ob dùng cho câu hỏi có/không, dass cho nội dung được nói."
@@ -95,3 +95,15 @@ genitive_prep_dative: "wegen, trotz, während, statt đi với Genitiv. Dativ (w
 genitive_prep_dative_en: "wegen, trotz, während, statt take the genitive. The dative (wegen dem Wetter) is common in speech, but the written standard is the genitive: wegen des Wetters."
 genitive_position: "Cụm Genitiv đứng sau danh từ nó bổ nghĩa: das Auto des Vaters, không phải des Vaters das Auto."
 genitive_position_en: "The genitive phrase comes after the noun it belongs to: das Auto des Vaters, not des Vaters das Auto."
+
+# Phase C: subordinate and relative clauses (satzbau blocks).
+clause_first_inversion: "Khi mệnh đề phụ đứng đầu câu, nó chiếm vị trí thứ nhất; mệnh đề chính phải bắt đầu bằng động từ chia, rồi mới đến chủ ngữ: Wenn ich müde bin, trinke ich Tee."
+clause_first_inversion_en: "When the subordinate clause comes first, it fills position one; the main clause then starts with its finite verb, followed by the subject: Wenn ich müde bin, trinke ich Tee."
+clause_comma: "Mệnh đề phụ luôn được ngăn cách bằng dấu phẩy: Ich bleibe zu Hause, wenn es regnet. / Wenn es regnet, bleibe ich zu Hause."
+clause_comma_en: "A subordinate clause is always set off by a comma: Ich bleibe zu Hause, wenn es regnet. / Wenn es regnet, bleibe ich zu Hause."
+conjunction_meaning: "Chọn liên từ theo nghĩa: weil = vì, obwohl = mặc dù, damit = để, bevor = trước khi, wenn = nếu / mỗi khi, als = khi (một lần trong quá khứ)."
+conjunction_meaning_en: "Choose the conjunction by meaning: weil = because, obwohl = although, damit = so that, bevor = before, wenn = if / whenever, als = when (one past event)."
+relative_verb_position: "Trong mệnh đề quan hệ, động từ chia đứng cuối mệnh đề, sau chủ ngữ: der Mann, den ich kenne."
+relative_verb_position_en: "In a relative clause the finite verb goes last, after the subject: der Mann, den ich kenne."
+relative_comma: "Mệnh đề quan hệ được ngăn bằng dấu phẩy: ở cuối câu cần một dấu, nằm giữa câu cần hai dấu: Der Mann, der hier arbeitet, kommt heute."
+relative_comma_en: "A relative clause is set off by commas: one at the end of the sentence, two in the middle: Der Mann, der hier arbeitet, kommt heute."

@@ -1,0 +1,26 @@
+key: plural
+title: {vi: "Số nhiều", en: "Plural"}
+rule:
+  vi: "Số nhiều thường đổi đuôi hoặc nguyên âm (Hund → Hunde, Buch → Bücher), mạo từ luôn là die và động từ cũng chia số nhiều."
+  en: "Plurals usually change the ending or the vowel (Hund → Hunde, Buch → Bücher), the article is always die, and the verb goes plural too."
+pattern: "der Hund → die Hunde · das Buch → die Bücher"
+examples:
+  - de: "Die Hunde schlafen im Garten."
+    vi: "Những con chó ngủ trong vườn."
+    en: "The dogs are sleeping in the garden."
+  - de: "Die Frauen kaufen Äpfel."
+    vi: "Những người phụ nữ mua táo."
+    en: "The women buy apples."
+  - de: "Meine Bücher liegen auf dem Tisch."
+    vi: "Sách của tôi nằm trên bàn."
+    en: "My books are on the table."
+mistake:
+  wrong: "Die Kind spielen im Garten."
+  right: "Die Kinder spielen im Garten."
+  note:
+    vi: "Nhiều đứa trẻ thì danh từ cũng đổi sang số nhiều: das Kind → die Kinder."
+    en: "For more than one child the noun itself changes: das Kind → die Kinder."
+compare_vi:
+  vi: "Tiếng Việt thêm 'những' hoặc 'các' và giữ nguyên danh từ. Tiếng Đức đổi chính danh từ."
+  en: "Vietnamese adds 'những' or 'các' and leaves the noun alone. German changes the noun itself."
+related: [genus, konjugation]

@@ -1,0 +1,26 @@
+key: dativ
+title: {vi: "Tặng cách: dem, der, den", en: "Dative: dem, der, den"}
+rule:
+  vi: "Người nhận và các động từ như helfen, danken, gehören đi với Dativ: dem (der, das), der (die), den + -n (số nhiều)."
+  en: "The receiver and verbs like helfen, danken, gehören take the dative: dem (der, das), der (die), den + -n (plural)."
+pattern: "dem Kind · der Frau · den Kindern"
+examples:
+  - de: "Ich gebe dem Kind einen Apfel."
+    vi: "Tôi đưa cho đứa trẻ một quả táo."
+    en: "I give the child an apple."
+  - de: "Wir danken dem Lehrer."
+    vi: "Chúng tôi cảm ơn thầy giáo."
+    en: "We thank the teacher."
+  - de: "Ich helfe der Frau."
+    vi: "Tôi giúp người phụ nữ."
+    en: "I help the woman."
+mistake:
+  wrong: "Ich helfe die Frau."
+  right: "Ich helfe der Frau."
+  note:
+    vi: "helfen luôn đi với Dativ: die Frau đổi thành der Frau."
+    en: "helfen always takes the dative: die Frau becomes der Frau."
+compare_vi:
+  vi: "Tiếng Việt nói 'đưa cho đứa trẻ' bằng giới từ 'cho'. Tiếng Đức đánh dấu người nhận bằng mạo từ: dem Kind."
+  en: "Vietnamese marks the receiver with 'cho'. German marks it with the article: dem Kind."
+related: [akkusativ, pronomen, wechselpraepositionen]

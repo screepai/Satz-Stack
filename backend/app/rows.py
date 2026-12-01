@@ -8,6 +8,7 @@ from typing import Optional
 
 import yaml
 
+from .grammar_cards import GROUP_CARDS
 from . import i18n
 from .checker import check_sentence, sentence_text, tutor_evidence
 from .i18n import tr
@@ -176,7 +177,7 @@ PHRASE_ROLES = {
 def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
               prediction: Optional[str], lang: str) -> dict:
     by_row = {line.row: line for line in lines}
-    result = {"passed": True, "rows_passed": [], "error_group": None, "row": None, "tile": None,
+    result = {"passed": True, "grammar": None, "rows_passed": [], "error_group": None, "row": None, "tile": None,
               "message": "", "code": "\n".join(sentence_text(by_row[i].texts) if i in by_row else "" for i in range(lv["rows"])),
               "actual_output": None, "expected_output": None, "unused_distractors": None, "sentences": []}
     if prediction is not None:
@@ -190,7 +191,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
         if checked.ok:
             result["rows_passed"].append(i)
         elif result["passed"]:
-            result.update(passed=False, error_group=checked.error_group, row=i,
+            result.update(passed=False, grammar=GROUP_CARDS.get(checked.error_group), error_group=checked.error_group, row=i,
                           tile=line.token_ids[checked.tile] if checked.tile is not None else None,
                           message=checked.message(lang, reveal=False))
         if include_trace:

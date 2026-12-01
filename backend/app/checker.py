@@ -1021,6 +1021,9 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                             common.append(_issue("missing_element", None, particle, "particle", verb=main_lemma, particle=particle))
                         for end_index in (particle_index, infinitive_index):
                             expected_end = len(tokens) - (2 if subordinate else 1)
+                            if subordinate and finite.get("modal") and finite_index != len(tokens) - 1:
+                                # Moving the modal to the end shifts the infinitive's slot too.
+                                expected_end = len(tokens) - 1
                             if end_index is not None and end_index != expected_end and not (subordinate and particle):
                                 common.append(_issue("participle_position" if tense == "perfekt" else "verb_position",
                                                      end_index, None, "participle_position" if tense == "perfekt" else "end",
@@ -1233,7 +1236,9 @@ def _relative_clause(tokens, lex, goal, commas):
     candidates = []
     for start in starts:
         tile = start + int(tokens[start].casefold() in lex.prepositions) if start < len(tokens) else start
-        if tile >= len(tokens) or tokens[tile].casefold() not in RELATIVE_FORMS:
+        if tile >= len(tokens) or (tokens[tile].casefold() not in RELATIVE_FORMS
+                and not (start - 1 in commas and tokens[tile].casefold() in
+                         {f.casefold() for row in PRONOUNS for f in row[4]})):
             continue
         opening = start - 1 in commas
         before = start - int(opening)

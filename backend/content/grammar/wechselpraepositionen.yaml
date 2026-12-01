@@ -1,0 +1,29 @@
+key: wechselpraepositionen
+title: {vi: "Giới từ hai cách: wo? hay wohin?", en: "Two-way prepositions: wo? or wohin?"}
+rule:
+  vi: "in, an, auf, vor, hinter, neben, über, unter, zwischen: chỉ vị trí (wo?) dùng Dativ, chỉ hướng đi tới (wohin?) dùng Akkusativ."
+  en: "in, an, auf, vor, hinter, neben, über, unter, zwischen: a place (wo?) takes the dative, a direction (wohin?) takes the accusative."
+pattern: "wo? → Dativ · wohin? → Akkusativ"
+examples:
+  - de: "Das Buch liegt auf dem Sofa."
+    vi: "Quyển sách nằm trên ghế sofa."
+    en: "The book is lying on the sofa."
+  - de: "Ich lege das Buch auf das Sofa."
+    vi: "Tôi đặt quyển sách lên ghế sofa."
+    en: "I put the book on the sofa."
+  - de: "Wir sind in der Schule."
+    vi: "Chúng tôi đang ở trường."
+    en: "We are at school."
+  - de: "Wir gehen in die Schule."
+    vi: "Chúng tôi đi đến trường."
+    en: "We are going to school."
+mistake:
+  wrong: "Ich lege das Buch auf dem Sofa."
+  right: "Ich lege das Buch auf das Sofa."
+  note:
+    vi: "legen là đặt vào đâu (wohin?), nên dùng Akkusativ: auf das Sofa."
+    en: "legen means putting something somewhere (wohin?), so use the accusative: auf das Sofa."
+compare_vi:
+  vi: "Tiếng Việt nói 'trên ghế' dù sách đang nằm hay được đặt lên. Tiếng Đức đổi mạo từ: dem Sofa, das Sofa."
+  en: "Vietnamese says 'trên ghế' either way. German changes the article: dem Sofa (place), das Sofa (direction)."
+related: [dativ, akkusativ]

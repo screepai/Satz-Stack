@@ -1,0 +1,96 @@
+# German sentence scene. Schema: see d1.yaml.
+# Relative clauses: a final clause (accusative, dative) and one embedded between two commas (nominative).
+# The relative pronoun takes its gender from the noun before it and its case from its role in the relative clause.
+# Distractors: die (wrong gender or case), du and wir (the relative clause's verb must agree with its subject).
+id: d10
+kind: satz
+order: 10
+title: "Người tôi quen"
+title_en: "People I know"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Mệnh đề quan hệ đứng ngay sau danh từ và được ngăn bằng dấu phẩy; động từ chia ở cuối mệnh đề."
+goal_en: "Build one German sentence on each row. The relative clause comes right after the noun and is set off by commas; its finite verb goes last."
+practice: {replace: t6, with: t24}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Đây là người đàn ông mà tôi quen."
+    goal_en: "That's the man I know."
+    target: "Das ist der Mann, den ich kenne."
+    verb: t8
+    check: {subj: das, verb: sein, obj: {noun: Mann, det: def, relative: {subj: ich, verb: kennen}}}
+  - goal: "Đứa bé đang hát kia đang cười."
+    goal_en: "The child who is singing is laughing."
+    target: "Das Kind, das singt, lacht."
+    verb: t13
+    check: {subj: {noun: Kind, det: def, relative: {verb: singen}}, verb: lachen}
+  - goal: "Đây là người bạn mà tôi giúp đỡ."
+    goal_en: "That's the friend I help."
+    target: "Das ist der Freund, dem ich helfe."
+    verb: t23
+    check: {subj: das, verb: sein, obj: {noun: Freund, det: def, relative: {subj: ich, verb: helfen}}}
+tokens:
+  - {id: t1, text: "Das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t2, text: "ist", w: 1, topic: loops, is_distractor: false}
+  - {id: t3, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Mann", w: 2, topic: variables, is_distractor: false}
+  - {id: t5, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t6, text: "den", w: 1, topic: syntax, is_distractor: false}
+  - {id: t7, text: "ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "kenne", w: 2, topic: loops, is_distractor: false}
+  - {id: t9, text: "Das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Kind", w: 2, topic: variables, is_distractor: false}
+  - {id: t11, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t12, text: "das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t13, text: "singt", w: 2, topic: loops, is_distractor: false}
+  - {id: t14, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t15, text: "lacht", w: 2, topic: loops, is_distractor: false}
+  - {id: t16, text: "Das", w: 1, topic: syntax, is_distractor: false}
+  - {id: t17, text: "ist", w: 1, topic: loops, is_distractor: false}
+  - {id: t18, text: "der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t19, text: "Freund", w: 2, topic: variables, is_distractor: false}
+  - {id: t20, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t21, text: "dem", w: 1, topic: syntax, is_distractor: false}
+  - {id: t22, text: "ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t23, text: "helfe", w: 2, topic: loops, is_distractor: false}
+  - {id: t24, text: "die", w: 1, topic: syntax, is_distractor: true}
+  - {id: t25, text: "du", w: 1, topic: variables, is_distractor: true}
+  - {id: t26, text: "wir", w: 1, topic: variables, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6, t7, t8]}
+  - {indent: 0, tokens: [t9, t10, t11, t12, t13, t14, t15]}
+  - {indent: 0, tokens: [t16, t17, t18, t19, t20, t21, t22, t23]}
+hints:
+  - "Màn này có ba câu với mệnh đề quan hệ (der, die, das...). Mệnh đề quan hệ đứng ngay sau danh từ nó bổ nghĩa và luôn có dấu phẩy: ở cuối câu thì một dấu (Das ist der Mann, den ich kenne), nằm giữa câu thì hai dấu (Das Kind, das singt, lacht)."
+  - "Đại từ quan hệ lấy giống và số từ danh từ đứng trước; cách thì theo vai trò trong mệnh đề quan hệ: chủ ngữ = Nominativ (das singt), tân ngữ trực tiếp = Akkusativ (den ich kenne), tân ngữ của helfen = Dativ (dem ich helfe). Động từ chia đứng cuối mệnh đề quan hệ."
+  - "Mann là der, kennen đi với Akkusativ: den ich kenne. Kind là das và nó là chủ ngữ của singen: das singt. Freund là der, helfen đi với Dativ: dem ich helfe, không phải den."
+hints_en:
+  - "This level has three sentences with a relative clause (der, die, das ...). A relative clause comes right after the noun it describes and always has commas: one at the end of the sentence (Das ist der Mann, den ich kenne), two in the middle (Das Kind, das singt, lacht)."
+  - "The relative pronoun takes gender and number from the noun before it; its case comes from its role in the relative clause: subject = nominative (das singt), direct object = accusative (den ich kenne), object of helfen = dative (dem ich helfe). The finite verb goes last in the relative clause."
+  - "Mann is der and kennen takes the accusative: den ich kenne. Kind is das and it is the subject of singen: das singt. Freund is der and helfen takes the dative: dem ich helfe, not den."
+group_hints:
+  relative_pronoun:
+    - "Đại từ quan hệ được tô đỏ chưa đúng."
+    - "Giống và số lấy từ danh từ đứng trước dấu phẩy; cách lấy từ vai trò trong mệnh đề quan hệ."
+    - "Mann và Freund là der; kennen cần Akkusativ (den), helfen cần Dativ (dem). Kind là das và làm chủ ngữ của singen (das)."
+  missing_comma:
+    - "Mệnh đề quan hệ cần dấu phẩy."
+    - "Ở cuối câu cần một dấu phẩy trước đại từ quan hệ; nằm giữa câu cần dấu phẩy ở cả hai phía."
+    - "Das Kind, das singt, lacht: dấu phẩy trước das và sau singt."
+  sub_verb_position:
+    - "Động từ của mệnh đề quan hệ chưa đúng chỗ."
+    - "Trong mệnh đề quan hệ, động từ chia đứng cuối mệnh đề."
+    - "den ich kenne, dem ich helfe, das singt: động từ chia luôn ở cuối."
+group_hints_en:
+  relative_pronoun:
+    - "The relative pronoun marked in red isn't right."
+    - "Gender and number come from the noun before the comma; the case comes from its role in the relative clause."
+    - "Mann and Freund are der; kennen needs the accusative (den), helfen needs the dative (dem). Kind is das and it is the subject of singen (das)."
+  missing_comma:
+    - "A relative clause needs commas."
+    - "At the end of the sentence put one comma before the relative pronoun; in the middle put a comma on both sides."
+    - "Das Kind, das singt, lacht: a comma before das and after singt."
+  sub_verb_position:
+    - "The verb of the relative clause isn't in the right place."
+    - "In a relative clause the finite verb goes last."
+    - "den ich kenne, dem ich helfe, das singt: the finite verb always comes last."

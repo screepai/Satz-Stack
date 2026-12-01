@@ -1,0 +1,26 @@
+key: perfekt
+title: {vi: "Perfekt: haben/sein + Partizip II", en: "Perfect: haben/sein + past participle"}
+rule:
+  vi: "Quá khứ khi nói chuyện dùng haben hoặc sein ở vị trí thứ hai và Partizip II (ge-...-t / ge-...-en) ở cuối câu."
+  en: "The spoken past uses haben or sein in second place and the past participle (ge-...-t / ge-...-en) at the end."
+pattern: "Subjekt + haben/sein + … + Partizip II."
+examples:
+  - de: "Ich habe das Buch gelesen."
+    vi: "Tôi đã đọc quyển sách."
+    en: "I read the book."
+  - de: "Wir sind nach Berlin gefahren."
+    vi: "Chúng tôi đã đi Berlin."
+    en: "We went to Berlin."
+  - de: "Er hat einen Kuchen gebacken."
+    vi: "Anh ấy đã nướng một cái bánh."
+    en: "He baked a cake."
+mistake:
+  wrong: "Sie hat nach Hause gegangen."
+  right: "Sie ist nach Hause gegangen."
+  note:
+    vi: "Động từ chỉ sự di chuyển (gehen, fahren) dùng sein, không dùng haben."
+    en: "Verbs of movement (gehen, fahren) use sein, not haben."
+compare_vi:
+  vi: "Tiếng Việt chỉ cần 'đã' đứng trước động từ. Tiếng Đức tách đôi: habe ở vị trí hai, gelesen ở cuối câu."
+  en: "Vietnamese just puts 'đã' before the verb. German splits it: habe in second place, gelesen at the end."
+related: [modalverben, trennbare_verben, v2]

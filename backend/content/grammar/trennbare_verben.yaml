@@ -1,0 +1,26 @@
+key: trennbare_verben
+title: {vi: "Động từ tách: anrufen, einkaufen", en: "Separable verbs: anrufen, einkaufen"}
+rule:
+  vi: "Động từ tách được chia ở vị trí thứ hai, còn tiền tố (an, ein, auf, fern...) đứng cuối câu."
+  en: "A separable verb is conjugated in second place, and its prefix (an, ein, auf, fern...) goes to the end."
+pattern: "Subjekt + Verb + … + Präfix."
+examples:
+  - de: "Ich rufe dich heute an."
+    vi: "Hôm nay tôi gọi điện cho bạn."
+    en: "I'll call you today."
+  - de: "Ich kaufe bald ein."
+    vi: "Tôi sắp đi mua sắm."
+    en: "I'm going shopping soon."
+  - de: "Er steht früh auf."
+    vi: "Anh ấy dậy sớm."
+    en: "He gets up early."
+  - de: "Sie sieht abends fern."
+    vi: "Buổi tối cô ấy xem ti vi."
+    en: "She watches TV in the evening."
+mistake:
+  wrong: "Ich kaufe ein bald."
+  right: "Ich kaufe bald ein."
+  note:
+    vi: "Tiền tố ein phải đứng ở cuối câu, sau bald."
+    en: "The prefix ein has to stand at the end, after bald."
+related: [v2, modalverben, perfekt]

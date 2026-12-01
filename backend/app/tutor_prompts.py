@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .grammar import KEYS
+
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 COACH_MODEL = "gemini-3.8-flash"
 CHAT_TASK = "misaki_chat"
@@ -121,6 +123,8 @@ def _chat_tool(name: str, description: str, *, fields: dict | None = None, requi
 
 
 CHAT_TOOLS = [
+    _chat_tool("open_grammar_card", "Offer to open a grammar card explaining the relevant rule.",
+               fields={"key": {"type": "STRING", "enum": sorted(KEYS)}}, required=("key",)),
     _chat_tool("reply", "Send a response or explanation without proposing a game activity."),
     _chat_tool("repeat_offer", "Show the exact previous offer when the learner accepts context.previous_action."),
     _chat_tool("follow_up_puzzle", "Offer a new German sentence set on the topic of the latest checked attempt.",
@@ -133,7 +137,7 @@ CHAT_TOOLS = [
                fields={"mode": {"type": "STRING", "enum": ["rescue", "practice"]},
                        "level": {"type": "STRING", "enum": ["beginner", "intermediate", "advanced"]},
                        "focus_topic": _TOPIC}, required=("mode", "level")),
-    _chat_tool("rows", "Offer a German sentence scene (d1–d8). Choose its ID from context.rows_levels.",
+    _chat_tool("rows", "Offer a German sentence scene (d1–d10). Choose its ID from context.rows_levels.",
                fields={"level_id": {"type": "STRING"}}, required=("level_id",)),
     _chat_tool("practice_tray", "Offer practice based on the learner's recent mistakes."),
     _chat_tool("article_drill", "Offer practice with der, die, das and noun genders."),

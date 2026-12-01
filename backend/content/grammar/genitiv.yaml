@@ -1,0 +1,26 @@
+key: genitiv
+title: {vi: "Sở hữu cách (Genitiv)", en: "Genitive"}
+rule:
+  vi: "Genitiv chỉ người sở hữu và đứng sau danh từ: des (đực, trung) hoặc der (cái); danh từ đực và trung thêm -s hoặc -es."
+  en: "The genitive shows the owner and follows the noun: des (masculine, neuter) or der (feminine); masculine and neuter nouns add -s or -es."
+pattern: "das Handy + meines Bruders · die Mutter + des Lehrers"
+examples:
+  - de: "Das ist das Handy meines Bruders."
+    vi: "Đây là điện thoại của anh tôi."
+    en: "This is my brother's phone."
+  - de: "Ich besuche die Mutter des Lehrers."
+    vi: "Tôi đi thăm mẹ của thầy giáo."
+    en: "I'm visiting the teacher's mother."
+  - de: "Sie bleibt wegen des Regens zu Hause."
+    vi: "Cô ấy ở nhà vì trời mưa."
+    en: "She stays at home because of the rain."
+mistake:
+  wrong: "Das ist das Handy meines Bruder."
+  right: "Das ist das Handy meines Bruders."
+  note:
+    vi: "Danh từ giống đực ở Genitiv thêm -s: Bruders."
+    en: "A masculine noun adds -s in the genitive: Bruders."
+compare_vi:
+  vi: "Tiếng Việt dùng 'của' ('điện thoại của anh tôi'). Tiếng Đức đổi mạo từ và thêm -s vào danh từ."
+  en: "Vietnamese uses 'của' ('điện thoại của anh tôi'). German changes the article and adds -s to the noun."
+related: [dativ, possessiv]

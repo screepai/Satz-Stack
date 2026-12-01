@@ -1,0 +1,23 @@
+key: relativsaetze
+title: {vi: "Mệnh đề quan hệ: der, die, das", en: "Relative clauses: der, die, das"}
+rule:
+  vi: "Đại từ quan hệ lấy giống từ danh từ đứng trước, lấy cách từ vai trò của nó; động từ đứng cuối, có dấu phẩy."
+  en: "The relative pronoun takes its gender from the noun before it and its case from its own role; the verb goes last, with commas."
+pattern: "Nomen, der/die/das + … + Verb, …"
+examples:
+  - de: "Ich kenne die Frau, die dort wohnt."
+    vi: "Tôi biết người phụ nữ sống ở đó."
+    en: "I know the woman who lives there."
+  - de: "Der Mann, dem ich helfe, ist alt."
+    vi: "Người đàn ông mà tôi giúp đã già."
+    en: "The man I'm helping is old."
+mistake:
+  wrong: "Das ist der Lehrer, der wir kennen."
+  right: "Das ist der Lehrer, den wir kennen."
+  note:
+    vi: "Trong mệnh đề, Lehrer là tân ngữ của kennen, nên cần den (Akkusativ)."
+    en: "Inside the clause Lehrer is the object of kennen, so it needs den (accusative)."
+compare_vi:
+  vi: "Tiếng Việt dùng 'mà' cho mọi trường hợp. Tiếng Đức chọn der, den, dem... theo giống và vai trò."
+  en: "Vietnamese uses 'mà' for everything. German picks der, den, dem... by gender and role."
+related: [nebensaetze, akkusativ, dativ]

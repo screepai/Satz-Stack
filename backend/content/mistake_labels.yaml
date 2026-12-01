@@ -44,8 +44,8 @@ wrong_prep: Sai giới từ
 wrong_prep_en: Wrong preposition
 sub_verb_position: Động từ chia phải đứng cuối
 sub_verb_position_en: Finite verb must go last
-missing_comma: Thiếu dấu phẩy trước weil/dass
-missing_comma_en: Comma needed before weil/dass
+missing_comma: Thiếu dấu phẩy giữa hai mệnh đề
+missing_comma_en: Comma needed between clauses
 clause_needs_verb: Động từ không đi với mệnh đề này
 clause_needs_verb_en: This verb can't take this clause
 wrong_conjunction: Sai liên từ
@@ -91,3 +91,39 @@ genitive_prep_dative: Giới từ này cần Genitiv
 genitive_prep_dative_en: This preposition needs genitive
 genitive_position: Genitiv đứng sau danh từ
 genitive_position_en: Genitive goes after the noun
+
+clause_first_inversion: Động từ chính đứng trước chủ ngữ
+clause_first_inversion_en: Main verb first after the clause
+clause_comma: Dấu phẩy quanh mệnh đề phụ
+clause_comma_en: Comma around the clause
+conjunction_meaning: Liên từ không hợp nghĩa
+conjunction_meaning_en: Conjunction doesn't fit
+relative_verb_position: Động từ quan hệ đứng cuối
+relative_verb_position_en: Relative verb goes last
+relative_comma: Dấu phẩy quanh mệnh đề quan hệ
+relative_comma_en: Commas around relative clause
+
+# Checker group to public grammar card (metadata, not dashboard labels).
+missing_comma_grammar: nebensaetze
+clause_needs_verb_grammar: weil_dass
+split_particle_in_sub_grammar: trennbare_verben
+sub_verb_position_grammar: nebensaetze
+missing_element_grammar: v2
+verb_position_grammar: v2
+wrong_auxiliary_grammar: perfekt
+participle_position_grammar: perfekt
+participle_form_grammar: perfekt
+extra_word_grammar: v2
+wrong_preposition_grammar: verb_praeposition
+wrong_conjunction_grammar: nebensaetze
+comparison_word_grammar: komparation
+wrong_case_grammar: akkusativ
+pronoun_case_grammar: pronomen
+relative_pronoun_grammar: relativsaetze
+pronoun_order_grammar: pronomen
+wrong_article_grammar: genus
+adjective_ending_grammar: adjektivendungen
+genitive_ending_grammar: genitiv
+comparative_form_grammar: komparation
+wrong_conjugation_grammar: konjugation
+wrong_meaning_grammar: v2

@@ -1,0 +1,26 @@
+key: akkusativ
+title: {vi: "Đối cách: den, die, das", en: "Accusative: den, die, das"}
+rule:
+  vi: "Tân ngữ trực tiếp đứng ở Akkusativ, và chỉ giống đực đổi: der thành den, ein thành einen."
+  en: "A direct object is in the accusative, and only the masculine changes: der becomes den, ein becomes einen."
+pattern: "Subjekt + Verb + den Mann / die Frau / das Kind"
+examples:
+  - de: "Der Mann sieht den Hund."
+    vi: "Người đàn ông nhìn thấy con chó."
+    en: "The man sees the dog."
+  - de: "Er liest das Buch."
+    vi: "Anh ấy đọc quyển sách."
+    en: "He reads the book."
+  - de: "Wir essen die Suppe."
+    vi: "Chúng tôi ăn món súp."
+    en: "We eat the soup."
+mistake:
+  wrong: "Ich sehe der Hund."
+  right: "Ich sehe den Hund."
+  note:
+    vi: "Hund là tân ngữ của sehen, nên der đổi thành den."
+    en: "Hund is the object of sehen, so der becomes den."
+compare_vi:
+  vi: "Tiếng Việt giữ nguyên từ dù danh từ là chủ ngữ hay tân ngữ. Tiếng Đức đổi mạo từ: der Hund, den Hund."
+  en: "Vietnamese uses the same word for subject and object. German changes the article: der Hund, den Hund."
+related: [dativ, pronomen]

@@ -1,0 +1,100 @@
+# German sentence scene. Schema: see d1.yaml.
+# Subordinate clauses: wenn (als), obwohl and ob, each buildable in either order.
+# Rows 1 and 2 put the subordinate clause first (the main clause then starts with its finite verb); row 3 puts
+# it second. Every goal accepts both orders. Distractors: Als (wenn vs als), weil (obwohl vs weil), dass (ob vs dass).
+id: d9
+kind: satz
+order: 9
+title: "Vì sao và khi nào?"
+title_en: "Why and when"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu tiếng Đức. Mệnh đề phụ có thể đứng đầu câu hoặc đứng sau; động từ chia trong mệnh đề phụ luôn ở cuối."
+goal_en: "Build one German sentence on each row. The subordinate clause can come first or second; its finite verb always goes last."
+practice: {replace: t1, with: t20}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Khi tôi mệt, tôi ngủ."
+    goal_en: "When I'm tired, I sleep."
+    target: "Wenn ich müde bin, schlafe ich."
+    verb: t6
+    check: {subj: ich, verb: schlafen, subordinate: {conjunction: wenn, subj: ich, verb: sein, adjective: müde}}
+  - goal: "Mặc dù trời mưa, chúng tôi vẫn đi."
+    goal_en: "Although it's raining, we're going."
+    target: "Obwohl es regnet, gehen wir."
+    verb: t12
+    check: {subj: wir, verb: gehen, subordinate: {conjunction: obwohl, subj: es, verb: regnen}}
+  - goal: "Tôi hỏi liệu anh ấy có đến không."
+    goal_en: "I'm asking whether he is coming."
+    target: "Ich frage, ob er kommt."
+    verb: t15
+    check: {subj: ich, verb: fragen, subordinate: {conjunction: ob, subj: er, verb: kommen}}
+tokens:
+  - {id: t1, text: "Wenn", w: 2, topic: syntax, is_distractor: false}
+  - {id: t2, text: "ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t3, text: "müde", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "bin", w: 1, topic: loops, is_distractor: false}
+  - {id: t5, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t6, text: "schlafe", w: 2, topic: loops, is_distractor: false}
+  - {id: t7, text: "ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t8, text: "Obwohl", w: 2, topic: syntax, is_distractor: false}
+  - {id: t9, text: "es", w: 1, topic: variables, is_distractor: false}
+  - {id: t10, text: "regnet", w: 2, topic: loops, is_distractor: false}
+  - {id: t11, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t12, text: "gehen", w: 2, topic: loops, is_distractor: false}
+  - {id: t13, text: "wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t14, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t15, text: "frage", w: 2, topic: loops, is_distractor: false}
+  - {id: t16, text: ",", w: 1, topic: syntax, is_distractor: false}
+  - {id: t17, text: "ob", w: 1, topic: syntax, is_distractor: false}
+  - {id: t18, text: "er", w: 1, topic: variables, is_distractor: false}
+  - {id: t19, text: "kommt", w: 2, topic: loops, is_distractor: false}
+  - {id: t20, text: "Als", w: 1, topic: syntax, is_distractor: true}
+  - {id: t21, text: "weil", w: 2, topic: syntax, is_distractor: true}
+  - {id: t22, text: "dass", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4, t5, t6, t7]}
+  - {indent: 0, tokens: [t8, t9, t10, t11, t12, t13]}
+  - {indent: 0, tokens: [t14, t15, t16, t17, t18, t19]}
+hints:
+  - "Màn này có ba câu với mệnh đề phụ: wenn, obwohl và ob. Mỗi câu có hai thứ tự đúng: mệnh đề phụ đứng sau mệnh đề chính (Ich frage, ob er kommt) hoặc đứng đầu câu (Obwohl es regnet, gehen wir). Dấu phẩy luôn ngăn hai mệnh đề."
+  - "Trong mệnh đề phụ, động từ chia đứng cuối. Nếu mệnh đề phụ đứng đầu câu, nó chiếm vị trí thứ nhất, nên mệnh đề chính bắt đầu bằng động từ chia rồi mới đến chủ ngữ: Wenn ich müde bin, schlafe ich."
+  - "wenn = nếu / mỗi khi (als chỉ dùng cho một việc đã xảy ra một lần trong quá khứ); obwohl = mặc dù (không phải weil = vì); ob = liệu có (dass = rằng). Cả hai thứ tự đều đúng: Ich schlafe, wenn ich müde bin. Wir gehen, obwohl es regnet."
+hints_en:
+  - "This level has three sentences with a subordinate clause: wenn, obwohl and ob. Each has two correct orders: the subordinate clause after the main clause (Ich frage, ob er kommt) or first (Obwohl es regnet, gehen wir). A comma always separates the two clauses."
+  - "In the subordinate clause the finite verb goes last. If the subordinate clause comes first, it fills position one, so the main clause starts with its finite verb and then the subject: Wenn ich müde bin, schlafe ich."
+  - "wenn = if / whenever (als is only for one event in the past); obwohl = although (not weil = because); ob = whether (dass = that). Both orders are correct: Ich schlafe, wenn ich müde bin. Wir gehen, obwohl es regnet."
+group_hints:
+  wrong_conjunction:
+    - "Có một liên từ không hợp với nghĩa của hàng này."
+    - "wenn = nếu / mỗi khi; als = khi (một việc đã xảy ra một lần trong quá khứ); ob = liệu có; dass = rằng."
+    - "Đọc câu tiếng Việt: việc này xảy ra thường xuyên hay một lần? Đây là câu hỏi có/không hay một điều được nói? Rồi đổi mảnh liên từ được tô đỏ."
+  verb_position:
+    - "Mệnh đề chính có động từ chia ở sai chỗ."
+    - "Khi mệnh đề phụ đứng đầu câu, nó chiếm vị trí thứ nhất của cả câu."
+    - "Sau dấu phẩy, mệnh đề chính phải bắt đầu bằng động từ chia, rồi mới đến chủ ngữ: Obwohl es regnet, gehen wir."
+  missing_comma:
+    - "Hai mệnh đề cần được ngăn bằng dấu phẩy."
+    - "Mệnh đề phụ luôn có dấu phẩy: Ich frage, ob er kommt. / Obwohl es regnet, gehen wir."
+    - "Thêm mảnh dấu phẩy vào giữa mệnh đề phụ và mệnh đề chính."
+  clause_needs_verb:
+    - "Liên từ này không đi với động từ của mệnh đề chính."
+    - "dass đi sau wissen, sagen, glauben...; ob đi sau fragen hoặc nicht wissen."
+    - "Với fragen (hỏi) hãy dùng ob. Với các câu khác, xem lại nghĩa: obwohl, wenn, weil."
+group_hints_en:
+  wrong_conjunction:
+    - "One conjunction doesn't fit the meaning of this row."
+    - "wenn = if / whenever; als = when (one event in the past); ob = whether; dass = that."
+    - "Read the Vietnamese sentence: does it happen again and again or once? Is it a yes/no question or something said? Then change the red conjunction tile."
+  verb_position:
+    - "The main clause has its finite verb in the wrong place."
+    - "When the subordinate clause comes first, it fills position one of the whole sentence."
+    - "After the comma the main clause must start with its finite verb, then the subject: Obwohl es regnet, gehen wir."
+  missing_comma:
+    - "The two clauses need a comma between them."
+    - "A subordinate clause always comes with a comma: Ich frage, ob er kommt. / Obwohl es regnet, gehen wir."
+    - "Put a comma tile between the subordinate clause and the main clause."
+  clause_needs_verb:
+    - "This conjunction doesn't go with the verb of the main clause."
+    - "dass follows wissen, sagen, glauben ...; ob follows fragen or nicht wissen."
+    - "After fragen (to ask) use ob. In the other sentences check the meaning again: obwohl, wenn, weil."

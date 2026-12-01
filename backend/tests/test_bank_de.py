@@ -179,7 +179,7 @@ def test_answer_results_and_reveal(de_rows, german_bank, typ, lang):
     row = next(row for row in de_rows if row["type"] == typ)
     good = bank.check_answer(row, **answer_body(row, True), lang=lang)
     assert set(good) == {"correct", "error_group", "message", "actual_output", "solution_code", "explanation",
-                         "gender_marks", "sentence"}
+                         "gender_marks", "sentence", "grammar"}
     assert good["correct"] and good["solution_code"] == row["solution_code"]
     assert good["sentence"] == row["solution_code"]
     assert good["actual_output"] is good["error_group"] is None
