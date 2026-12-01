@@ -29,6 +29,21 @@ Implementation: `backend/app/i18n.py` (`LangMiddleware`, `tr(vi, en)`, `pick(obj
 English text in a sibling field with an `_en` suffix (`prompt_en`, `hints_en`, `explanation_en`, `title_en`, `goal_en`,
 `group_hints_en`, and `<name>_en` keys in `mistakes_de.yaml`, `mistake_labels.yaml` and `misaki_coach.yaml`).
 
+## Device header (`X-Device-Id`, optional)
+
+The browser sends `X-Device-Id: <random id>` on every API request (the 32-character id it keeps in local storage).
+The server uses it only to count per-client limits. Every limit that was per client IP now has two buckets: the
+device and the IP (`CF-Connecting-IP` when present). Both must have room. The per-device value is the one written
+for the endpoint; the per-IP value is 10 times that, so a class behind one school IP does not share one bucket.
+The tutor-backed calls are the exception: 40 real calls a day per device and 250 per IP. Without the header, or when
+it is empty or longer than 64 characters, only the IP bucket is used, with the per-device value (the old IP-only
+limit). The header never changes a response and an unknown value is not an error; it is not authentication. The
+endpoints that use it: the tutor-backed calls (coach hints, `explain`, `rematch`, `debrief`, Misaki chat, puzzle and
+voice, Satz Rows hints that use the tutor), `POST /api/custom/sets`, `GET /api/listen/{token}.wav`,
+`POST /api/rooms`, `GET /api/nickname`, `POST /api/runs`, `POST /api/races`, the sync-code endpoints and the
+`/api/pvp` POST endpoints (these use the `device_id` of the body instead). Details and values:
+[validator-and-safety.md](validator-and-safety.md#6-quotas-and-limits).
+
 ## Enums
 
 Topic keys are the original internal keys; only their names changed. They also name the block colours.
@@ -50,9 +65,9 @@ Topic keys are the original internal keys; only their names changed. They also n
 ## GET /api/health
 ```json
 { "ok": true, "puzzles": 1360,
-  "tutor": { "configured": true, "provider": "n8n", "calls_today": 12, "ai_today": 10, "fallback_today": 3, "limit": 500, "client_limit": 40 } }
+  "tutor": { "configured": true, "provider": "n8n", "calls_today": 12, "ai_today": 10, "fallback_today": 3, "leak_today": 1, "blocked_today": 0, "limit": 500, "client_limit": 40 } }
 ```
-`puzzles` counts playable rows only; the debug-only `find_bug` forms are not included (`0` means the bank file is missing). `tutor` reports the AI tutor since local midnight (in-process, reset on restart): `configured` = a provider is set up; `provider` = `"n8n"`, `"gemini"` or `null`; `calls_today` = real outbound calls (cache hits are not counted); `ai_today` = those that produced an AI reply; `fallback_today` = canned replies for any reason; `limit` = `SYNTAX_STACK_TUTOR_DAILY_LIMIT` (default 500, `0` = tutor disabled); `client_limit` = `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` (default 40 real calls per visitor per day).
+`puzzles` counts playable rows only; the debug-only `find_bug` forms are not included (`0` means the bank file is missing). `tutor` reports the AI tutor since local midnight (in-process, reset on restart): `configured` = a provider is set up; `provider` = `"n8n"`, `"gemini"` or `null`; `calls_today` = real outbound calls (cache hits are not counted); `ai_today` = those that produced an AI reply; `fallback_today` = canned replies for any reason; `leak_today` = replies replaced with authored text because they contained the answer (`canned:leak`; counted in `fallback_today` too); `blocked_today` = replies the provider blocked or left empty (`canned:blocked`; also in `fallback_today`); `limit` = `SYNTAX_STACK_TUTOR_DAILY_LIMIT` (default 500, `0` = tutor disabled); `client_limit` = `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` (default 40 real calls per device per day; 250 per IP when a device id is sent).
 
 ## POST /api/puzzle/next
 Request:
@@ -71,7 +86,7 @@ Request:
 ```
 - `kind: "last_commit"` selects like `rescue`, but `topic` is optional (a random topic is picked) and `tier` defaults to 3. `kind: "rescue"` requires `topic` and `tier`.
 - `kind: "debug"` requires `template_id` (the template of the puzzle the player got wrong). Returns a different variant of that same template, as type `find_bug` if the template family has a find_bug form (the four `*_fill` templates also have debug-only forms), otherwise the same type. `topic` and `tier` are ignored for debug; the client excludes the puzzle that was just answered with `exclude_ids`.
-- `exclude_templates` is a soft preference (ignored if it would leave nothing). `exclude_ids` is hard.
+- `exclude_templates` is a soft preference (ignored if it would leave nothing). `exclude_ids` is hard, with one exception: when `exclude_ids` is not empty and every puzzle that matches the other filters is excluded, the server repeats a seen puzzle (it picks again without `exclude_ids`) instead of answering 404. The browser keeps the last 500 puzzles it has seen across games, so a small topic and tier can run out. This applies only here. A valid `run_id` / `run_token` (ranked runs and races), a live match and a set-based room keep their own rules and never repeat a puzzle this way.
 - `level` changes option count: beginner max 3 options, intermediate/advanced 4.
 - `grammar` (optional, a `key` from `GET /api/grammar-points`) restricts the pick to that grammar point. `topic` then defaults to the point's topic and `tier` to 3; when that tier has no puzzle, any tier of the point is used. 422 for an unknown key, or together with `set_id`, `run_id`/`run_token`, `match_id`/`match_token` or `room`/`player_token`. See [puzzle-bank.md](puzzle-bank.md#42a-the-grammar-filter).
 - `listen: true` adds the listening fields to a `parsons` puzzle, see [Listening audio](#listening-audio).
@@ -220,7 +235,7 @@ The game used to teach Python. These endpoints were removed with the Python cont
 | `POST /api/rows/levels/{level_id}/teach-back` | explain the solution in your own words |
 | `POST /api/rows/levels/{level_id}/explain-prediction` | explain a wrong output prediction |
 
-`POST /api/misaki/puzzle` and the chat action `make_puzzle` were removed with the Python content and later came back with a German meaning, see [Misaki writes a puzzle set](#misaki-writes-a-puzzle-set). Also gone: the `error_group` values `wrong_order`, `bad_indent`, `syntax`, `output_mismatch`, `missing_colon`, `missing_construct`
+`POST /api/misaki/puzzle` and the chat action `make_puzzle` were removed with the Python content and later came back with a German meaning, see [Misaki writes a puzzle set](#misaki-writes-a-puzzle-set). Also gone: the `error_group` values `wrong_order`, `bad_indent`, `syntax`, `output_mismatch`, `runtime`, `wrong_choice`, `missing_colon`, `missing_construct`
 as server output. Old clients that still call these get the errors above. `POST /api/misaki/chat` still accepts the
 `rehearsal` field but ignores it.
 
@@ -365,10 +380,10 @@ escaping, no spaces between fields). Invalid JSON, non-object data, missing data
 are capped at 1573888 bytes to allow JSON escaping plus the envelope; the regular API's 64 KB cap does not
 apply to sync. Non-finite numbers and invalid Unicode are rejected with 422.
 
-Per client IP, rolling one-hour limits: 5 creates; 20 failed lookups across GET/PUT/DELETE; 120 write attempts
+Per device (and per IP at 10 times the numbers; see [Device header](#device-header-x-device-id-optional)), rolling one-hour limits: 5 creates; 20 failed lookups across GET/PUT/DELETE; 120 write attempts
 (POST/PUT/DELETE, including conflicts). The first 20 failed lookups return 404, then all lookups, including
 correct codes, return `429 {"detail": "..."}` until failure slots age out. Valid reads do not consume failure
-slots. Limits use the existing process-local pattern and reset on restart. A successful read, write, or
+slots. Limits are process-local and reset on restart. A successful read, write, or
 conflict response refreshes the 180-day inactivity expiry. Expired rows are purged on access.
 
 Storage is `sync.sqlite` beside `custom.sqlite` (therefore `/var/lib/syntax-stack/sync.sqlite` in Docker),
@@ -395,7 +410,7 @@ A room can instead be made **from a custom set**: send `set_id` (the set's 8-cha
 `code` is 5 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. `title` is `""` when omitted. `join_url` is
 built from the request, honouring `X-Forwarded-Proto` / `X-Forwarded-Host`; the env var
 `SYNTAX_STACK_PUBLIC_URL` (e.g. `https://satz.example`) overrides it. The teacher key is shown
-only here (the server keeps just its hash). Limit: 5 rooms per hour per client IP, then 429.
+only here (the server keeps just its hash). Limit: 5 rooms per hour per device (50 per IP), then 429.
 
 ## GET /api/rooms/{code}
 -> `{ "code", "level", "title", "open": true, "players": 12, "names": "random"|"free" }` (players = count). 404 for an unknown or expired room.
@@ -453,9 +468,11 @@ token; a closed room ignores it (204). Satz Rows sends nothing to a room.
 - `top_mistakes`: top 5 wrong-answer keys by count; `topic` is the key's most frequent topic, `players` the
   number of distinct players. `label` is short Vietnamese (English with `X-Lang: en`): for a named mistake the text of
   `content/mistake_labels.yaml`, else the note in `content/mistakes_de.yaml` before the first ":" (at most 60 characters);
-  for the groups the label table in `rooms.py` has `wrong_fix` "Sửa sai từ", `wrong_line` "Sửa nhầm từ" and `wrong_choice` "Chọn sai đáp án".
-  The checker groups (`wrong_case`, `wrong_article`, ...) have no entry of their own and show as "Lỗi khác" unless the wrong option
-  is a named mistake, which is the usual case for bank puzzles.
+  for the groups, `rooms.GROUP_LABELS` (`GROUP_LABELS_EN` with `X-Lang: en`) has a label for every checker group (the 18 groups of
+  `error_group` above, for example `wrong_case` "Sai cách", `wrong_article` "Sai mạo từ", `wrong_meaning` "Sai nghĩa") and for
+  `wrong_fix` "Sửa sai từ" and `wrong_line` "Sửa nhầm từ"; a test fails when a checker group has none. "Lỗi khác" is only the
+  fallback for a key that has no label at all. A named mistake of the wrong option wins over the group label, which is the usual
+  case for bank puzzles.
 - `unsolved`: puzzles with at least 2 wrong attempts and 0 correct ones, top 5 by `attempts` (wrong attempts).
 - `recent`: the last 10 answers, newest first; `mistake_label` is `null` for correct answers.
 
@@ -502,7 +519,7 @@ logged, `progress` answers 403) and cannot be used to rejoin. Joining again crea
 close the room.
 
 ## GET /api/nickname
--> `{ "nickname": "Mèo Xanh 42" }`, a fresh random generated name on every call. 60 per minute per client IP, then 429.
+-> `{ "nickname": "Mèo Xanh 42" }`, a fresh random generated name on every call. 60 per minute per device (600 per IP), then 429.
 Ranked runs and races accept only such names (`422 "Hãy dùng tên được tạo ngẫu nhiên."` otherwise).
 
 ## POST /api/rooms/{code}/close   (header `X-Teacher-Key`)
@@ -525,10 +542,10 @@ Full contract and rules: [`ranked-and-race.md`](ranked-and-race.md). Summary of 
 
 | Endpoint | Body / query | Response |
 | --- | --- | --- |
-| `POST /api/runs` | `{kind: "ranked"\|"race", level?, nickname, device_id, race?}` | `{run_id, run_token, seed, level, kind, race?, practice?}`. 404 unknown race, 410 race expired or full (30 players), 409 5 practice runs already used in this race, 422 bad nickname / device id / missing level or race code, 429 over 30 runs per hour per client IP |
+| `POST /api/runs` | `{kind: "ranked"\|"race", level?, nickname, device_id, race?}` | `{run_id, run_token, seed, level, kind, race?, practice?}`. 404 unknown race, 410 race expired or full (30 players), 409 5 practice runs already used in this race, 422 bad nickname / device id / missing level or race code, 429 over 30 runs per hour per device (300 per IP) |
 | `POST /api/runs/{run_id}/finish` | `{run_token, moves: [...], client_score?}` (up to 3000 moves; body limit 192 KB) | `{status: "verified", score, locks, mistakes, bugs_fixed, best_streak, duration_s, rank, practice?, race?}` or `{status: "rejected", reason}`. 403 bad token, 404 unknown, 409 already finished, 410 older than 3 hours |
 | `GET /api/leaderboard` | `level`, `period=day\|week\|all` (default `all`), `device_id?` | `{level, period, entries: [{rank, nickname, score, locks, at}], you: {rank, score} \| null}` (top 50, ranked runs only, Asia/Ho_Chi_Minh day / week) |
-| `POST /api/races` | `{level, nickname, device_id}` | `{code, level, url}` (no seed: it is only returned when a run starts); 10 races per hour per client IP |
+| `POST /api/races` | `{level, nickname, device_id}` | `{code, level, url}` (no seed: it is only returned when a run starts); 10 races per hour per device (100 per IP) |
 | `GET /api/races/{code}` | `device_id?` | `{code, level, created_by, created_at, expires_at, results: [{rank, nickname, score, locks, mistakes, duration_s, finished_at, you?}], playing, practice_runs}`; results are each device's first (official) run only (`docs/ranked-and-race.md` 5.1); `you` only with a valid `device_id` |
 
 Extended existing endpoints (all fields optional; invalid values are ignored and never change the response):
@@ -544,7 +561,7 @@ Extended existing endpoints (all fields optional; invalid values are ignored and
 ## Real-time 1v1 "Đối kháng" (`/api/pvp/*`, full contract in [`pvp.md`](pvp.md))
 
 Nicknames must be generated names and `device_id` 32 hex chars (422 otherwise, as for `/api/runs`); 60 requests
-per hour per client IP across the four POST endpoints (429); 503 when 200 matches are live.
+per hour per `device_id` (600 per IP) across the four POST endpoints (429); 503 when 200 matches are live.
 
 - `POST /api/pvp/queue` `{level, nickname, device_id}` → `{ticket}`. Joins the quick-match queue of that level.
 - `DELETE /api/pvp/queue/{ticket}` → 204; 404 unknown ticket; 409 match already started.

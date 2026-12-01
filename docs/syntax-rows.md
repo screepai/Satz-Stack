@@ -285,7 +285,11 @@ file mount catches the path). The list of all removed endpoints is in
   `prediction` and `trace.scope`. They are harmless; removing them would change the contract.
 - `docs/deutsch-misaki-report.md` (step 4) says satz teach-back is allowed. The code has no teach-back
   endpoint any more (removed in step 5); the report is history.
-- The coach context includes the scene's authored `check` goal, which names the expected preposition and
-  nouns. The prompts tell Misaki not to give the answer when the solution is not revealed, but that is a
-  prompt rule, not a server guarantee.
+- The coach context carries each unsolved row's authored `check` goal, but the provider receives it trimmed to
+  roles (subject, verb, shape of the objects; no preposition or nouns). The answer is now a server guarantee, not
+  only a prompt rule: `tutor._run` checks Misaki's reply against the goal of every unsolved row, and a reply that
+  contains a sentence passing the checker (any word order) or the corrected phrase is replaced with the authored
+  hint (`canned:leak`). The guard data (`_tutor_guard`) is removed from the run response. The run response
+  itself still returns the full goal of each row to the browser; that is accepted under the classroom
+  fair-play bar (see [validator-and-safety.md](validator-and-safety.md#7-threat-model)).
 - Scene text and hints have not been reviewed by a German teacher yet.

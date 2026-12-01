@@ -14,8 +14,8 @@ something goes wrong. Related: [architecture.md](architecture.md), [puzzle-bank.
   `piper-tts==1.8.0` (the German listening voice, pinned; GPL-3.0-or-later, used on the server only). `httpx` is
   needed at run time by the tutor client; `pytest` is only for tests but lives in the same file.
 - A browser. No build step. Node.js is only needed for the golden tests of the game rules (`tests/js_harness/play.mjs`).
-- Internet access for the fonts (see section 6). The tutor additionally needs an n8n webhook or a Gemini key.
-  The Docker build also downloads the German voice (about 63 MB, from Hugging Face, checksum-verified), so it
+- The tutor needs an n8n webhook or a Gemini key. The browser needs no internet access beyond the site itself:
+  the font is served from `frontend/vendor/fonts/`. The Docker build also downloads the German voice (about 63 MB, from Hugging Face, checksum-verified), so it
   needs network access. Locally, listening audio is optional (see "Offline listening audio" in section 6).
 
 ## 2. Setup
@@ -82,7 +82,7 @@ purpose, so deploy files and the server's `.env` keep working.
 | `SYNTAX_STACK_GEMINI_API_KEY` | `app/tutor.py` (read on every call) | unset | Enables direct Gemini and streamed Misaki speech. Chat prefers n8n when the pair above is set. The key travels in the `x-goog-api-key` header. |
 | `SYNTAX_STACK_GEMINI_MODEL` | `app/tutor.py` (read on every call) | per task | Override for the direct provider's text model. Defaults to `gemini-3.8-flash` for `coach` and `gemini-3.5-flash-lite` for other text tasks. Speech selects its own TTS models. |
 | `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day, counted in process. `0` turns the tutor and voice off (always canned). An unparsable value falls back to 500. |
-| `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | `app/tutor.py` (read on every call) | `40` | Maximum real tutor calls per visitor (IP) per local day, so one visitor cannot use up the daily limit for everyone. Over it: canned text (reason `client_limit`). |
+| `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | `app/tutor.py` (read on every call) | `40` | Maximum real tutor calls per device (`X-Device-Id`) per local day, so one visitor cannot use up the daily limit for everyone. A second bucket allows 250 a day per IP when a device id is sent; without a device id the limit counts against the IP. Over either: canned text (reason `client_limit`). |
 | `SYNTAX_STACK_PUBLIC_URL` | `app/rooms.py` (read on every call) | unset | Public base URL used for classroom, race and duel links and QR codes (e.g. `https://satz.screepai.moe`). Unset: the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else the request host. |
 | `SYNTAX_STACK_CUSTOM_DB` | `app/custom.py`, `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | Path of the custom-sets database (pasted sentences and their puzzles, kept 30 days). Its **folder** is also where `rooms.sqlite`, `ranked.sqlite` and `sync.sqlite` live. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
 | `SYNTAX_STACK_ROOMS_DB` | `app/rooms.py` (read at import) | `rooms.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the live-classroom database (nicknames and answer log, rooms expire 12 h after last activity). |
@@ -107,7 +107,7 @@ rules: [ai-tutor.md](ai-tutor.md#4-environment-variables-and-runtime-limits).
 **Local Gemini without n8n.** To try the tutor and Chat with Misaki on your own machine without running n8n, set
 only `SYNTAX_STACK_GEMINI_API_KEY` (and optionally `SYNTAX_STACK_GEMINI_MODEL`) before starting uvicorn. With the
 n8n pair unset, `app/tutor.py` calls the Gemini REST API directly (`generativelanguage.googleapis.com`, key in a
-header, a 38 s timeout, no proxy settings read from the environment) using the same prompts and chat function
+header, a 20 s timeout, no proxy settings read from the environment) using the same prompts and chat function
 declarations as `deploy/n8n-tutor.json` (`app/tutor_prompts.py` holds the copy; a test keeps the two identical).
 Quotas, the in-process cache, the concurrency slots and the canned fallback are the same as with n8n. When both
 providers are configured, n8n handles text requests. `GET /api/health` reports the text provider as
@@ -147,7 +147,8 @@ Coverage OK.
 - Nothing is generated while the game runs. The server opens the database read-only on every request, so a
   regenerated file is picked up without a restart, though restarting is the safe habit.
 - After regenerating: run the tests (section 5), commit `puzzles_de.sqlite` and `data/generator-de-report.txt`
-  with the YAML change. Read the report for dropped variants.
+  with the YAML change. Read the report for dropped variants. `tests/test_bank_fresh.py` regenerates the bank
+  into a temporary file and fails if the committed `puzzles_de.sqlite` differs.
 
 ## 5. Tests
 
@@ -183,6 +184,7 @@ Configuration: `backend/pytest.ini` (`testpaths = tests`, ignores `DeprecationWa
 | `tests/test_rooms.py`, `test_rooms_ceiling.py`, `test_ranked.py`, `test_nicknames.py` | 64 + 7 + 32 + 65 | classrooms, score ceiling, ranked runs and races, nicknames |
 | `tests/test_pvp_*.py` | 11 + 43 + 19 + 24 | 1v1 matches, rules, timers, disconnects |
 | `tests/test_i18n.py`, `test_cache_headers.py`, `test_security.py`, `test_hardening.py`, `test_learning_features.py` | 26 + 12 + 18 + 2 + 5 | language catalogs, cache policy, security headers and limits, concurrency, practice features |
+| `tests/test_tutor_leak.py`, `test_client_limits.py`, `test_bank_fresh.py` | | the Misaki answer guard, per-device and per-IP limits, the committed bank equals a fresh generation (counts not measured; the counts in this table are older) |
 
 The tests do not cover the frontend, a live AI provider or real audio.
 
@@ -252,27 +254,43 @@ and is served by the same app, no CORS setup is needed.
   headers, and a read timeout above 60 s). Restarting the container ends every live match.
   `SYNTAX_STACK_PUBLIC_URL` (else the forwarded host) is used for the duel link and for the `wss://` origin in the
   page's CSP. Elo ratings are in `ranked.sqlite` on the volume.
-- **Google Fonts dependency.** `frontend/index.html` loads Be Vietnam Pro, Bricolage Grotesque and JetBrains Mono
-  from `fonts.googleapis.com` / `fonts.gstatic.com` (`subset=vietnamese`). If those hosts are unreachable the CSS
-  falls back to system fonts; Vietnamese and German text still render, the look changes. To remove the dependency,
-  self-host the font files and replace the `<link>` with `@font-face` rules (not done).
+- **Fonts are self-hosted.** Be Vietnam Pro (weights 400, 600 and 800; latin and vietnamese subsets, about 99 KB) is
+  in `frontend/vendor/fonts/be-vietnam-pro/` with its OFL licence (`OFL.txt`) and an `@font-face` file (`fonts.css`).
+  `frontend/index.html` preloads the 400 latin file and links `fonts.css`. The page makes no request to Google
+  Fonts, so it also renders the same with no internet access beyond the site. The latin subset covers German
+  *ä ö ü ß*. Only `tools/social/og-card.html`, an offline build tool for the share image, still uses Google Fonts.
 - **Several workers.** Rooms, ranked runs and ratings are in SQLite files shared by workers, but live matches, the
   tutor cache and the tutor quotas are per process. Use one worker.
 - **Abuse limits built in.** Request bodies over 64 KB get `413`, lists in requests are capped (`422` past the
-  cap), each visitor gets `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` AI calls a day, rooms, runs, races and matchmaking
-  have per-IP hourly limits, and the API docs are off. There is **no general rate limiting** in the app: on the
-  live site add a Cloudflare rate-limiting rule for `/api/*` (*Security > WAF > Rate limiting rules*; the free
-  plan includes one rule), e.g. 60 requests per 10 seconds per IP.
+  cap), each device gets `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` AI calls a day (and each IP 250), rooms, runs, races,
+  matchmaking, custom sets, listening audio and sync codes have hourly limits per device and per IP, and the API
+  docs are off. There is **no general rate limiting** in the app: on the live site add a Cloudflare
+  rate-limiting rule for `/api/*` (*Security > WAF > Rate limiting rules*; the free plan includes one rule). Size
+  it for a shared school IP, where a whole class sits behind one address: about 600 requests a minute per IP, with
+  WebSocket upgrades (`/api/pvp/ws`) excluded from the rule. This is a dashboard step on Cloudflare, not part of
+  the repo, so the repo does not show whether it is set. The per-device and per-IP values are in
+  [validator-and-safety.md](validator-and-safety.md#6-quotas-and-limits).
+- **`X-Device-Id` header.** The frontend sends it on every API request (a random 32-character id kept in local
+  storage). The server uses it, hashed and in memory only, so that per-client limits count each device and a class
+  behind one IP does not share them. The header is optional: without it (or if it is longer than 64 characters)
+  the limits count the IP alone. A reverse proxy must pass it through.
+- **Timeouts.** The server waits 20 s for the tutor provider. The browser waits 25 s for tutor calls, 45 s for the
+  Misaki puzzle call and 15 s for other calls. A reverse proxy in front of the app must allow at least 45 s for a
+  response (for nginx, `proxy_read_timeout`). The 1v1 WebSocket needs the read
+  timeout above 60 s noted above.
 - **Browser security headers** on every response: HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy`, `Permissions-Policy`. The page also gets a strict Content-Security-Policy
   (`content_security_policy` in `app/main.py`): scripts only from this site plus the inline import map by its exact
   SHA-256 hash and Cloudflare Web Analytics (`static.cloudflareinsights.com`, reporting to
-  `cloudflareinsights.com`), fonts only from Google Fonts. Cloudflare's inline bot-detection snippet (*JavaScript
+  `cloudflareinsights.com`), the Live2D Cubism Core file by its exact path, styles only from this site (plus
+  inline `style` attributes, `style-src 'self' 'unsafe-inline'`) and fonts only from this site (`font-src 'self'`).
+  Cloudflare's inline bot-detection snippet (*JavaScript
   detections*) stays blocked: it changes on every request, so allowing it would need `'unsafe-inline'`. The browser
   logs one CSP message for it; the game is unaffected.
-- **Visitor IPs** are read from Cloudflare's `CF-Connecting-IP` header (else the direct peer). They are only used,
-  hashed with the date, for the per-visitor tutor quota and per-IP rate limits, kept in memory and never logged. A
-  device that reaches the app directly (LAN, bypassing Cloudflare) can fake that header.
+- **Visitor IPs** are read from Cloudflare's `CF-Connecting-IP` header (else the direct peer). They and the
+  `X-Device-Id` header are only used, hashed, for the per-device and per-IP tutor quotas and rate limits, kept in
+  memory and never logged. A device that reaches the app directly (LAN, bypassing Cloudflare) can fake that
+  header, and any client can send any `X-Device-Id`.
 - **No learner code runs on the server.** The old Python runner is gone; see
   [validator-and-safety.md](validator-and-safety.md#7-threat-model) for what is and is not protected.
 - **Secrets.** Keep `SYNTAX_STACK_TUTOR_TOKEN` and `SYNTAX_STACK_GEMINI_API_KEY` out of git. Compose supplies both
@@ -425,7 +443,7 @@ order:
    started, so restart after changing them.
 2. Does the URL answer from the game server? Use the `curl` command in
    [ai-tutor.md](ai-tutor.md#9-setting-up-the-n8n-side). It must return JSON with a non-empty `text`
-   of at most 750 characters, within 38 seconds, with HTTP 2xx.
+   of at most 750 characters, within 20 seconds, with HTTP 2xx.
 3. Is the n8n workflow **published** and is the URL the *production* one
    (`/webhook/...`, not `/webhook-test/...`)?
 4. Does the header value in n8n match `SYNTAX_STACK_TUTOR_TOKEN` exactly? A mismatch is a non-2xx
@@ -474,4 +492,4 @@ supported today.
   the other databases) and the volume name `custom-sets` for the data directory. Under the `satz-stack` project the volume is new and empty; nothing from the
   older site is shared.
 - The Live2D model files are not in git; copy them to the server once (section 6).
-- There is no automated check that the committed `puzzles_de.sqlite` equals a fresh generation.
+- The committed `puzzles_de.sqlite` is checked against a fresh generation by `tests/test_bank_fresh.py`.

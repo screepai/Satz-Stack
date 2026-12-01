@@ -20,7 +20,7 @@ error-row lifetime, no focus topic).
 - `device_id`: 32 lowercase hex chars, generated once in the browser (`localStorage`
   `syntaxstack.device`). Stored server-side only as SHA-256.
 - `nickname`: always a generated name `"<animal> <adjective> <NN>"` (e.g. `Mèo Xanh 42`, at most 20 chars),
-  fetched from `GET /api/nickname` (`{nickname}`, 60 per minute per client IP, then 429). `POST /api/runs`
+  fetched from `GET /api/nickname` (`{nickname}`, 60 per minute per device, 600 per IP, then 429). `POST /api/runs`
   and `POST /api/races` accept only names that match that format exactly (after Unicode NFC normalisation)
   against the word lists in `backend/content/nickname_words.yaml`; anything else is
   `422 "Hãy dùng tên được tạo ngẫu nhiên."`. There is therefore no free text on the public leaderboard.
@@ -50,7 +50,7 @@ Body `{kind: "ranked"|"race", level: "beginner"|"intermediate"|"advanced", nickn
 For `race`, `level` and `seed` come from the race. → `200 {run_id, run_token, seed, level, kind, race?, practice?}`.
 `practice` is only present on race runs: `true` when this device already started a run in this race (section 5.1).
 `run_token` is 32 hex, stored hashed. 404 unknown race, 410 race expired or full (30 players), 409 the device has
-used its 5 practice runs in this race, 422 bad nickname/device id, 429 more than 30 runs per hour per client IP.
+used its 5 practice runs in this race, 422 bad nickname/device id, 429 more than 30 runs per hour per device (300 per IP).
 
 ### During the run
 The existing endpoints accept optional `run_id` + `run_token` (body for POST, query for GET). With a
@@ -122,7 +122,7 @@ Day/week boundaries in Asia/Ho_Chi_Minh (UTC+7); week starts Monday.
 
 - `POST /api/races` `{level, nickname, device_id}` → `{code, level, url}` (`code`: 5 chars
   from the classroom alphabet; `url` = `<public base>/?race=<code>`, built like the classroom join URL).
-  10 races per hour per client. The `seed` is **not** returned (nor by `GET /api/races/{code}`): it is chosen
+  10 races per hour per device (100 per IP). The `seed` is **not** returned (nor by `GET /api/races/{code}`): it is chosen
   and kept by the server and only comes back in `POST /api/runs` when a run starts, so nobody, the creator
   included, can study the deal before playing.
 - `GET /api/races/{code}?device_id=<optional>` → `{code, level, created_by, created_at, expires_at, results: [{rank, nickname, score, locks, mistakes, duration_s, finished_at, you?}], playing: n, practice_runs: n}`. Timestamps are Unix seconds. `results` lists **official runs only** (section 5.1), verified, one per device, ranked by score then shorter duration. With a valid `device_id` every result row carries `you` (`true` only for that device's row; nicknames are not unique); without one the field is omitted. `playing` = race runs started in the last 3 hours and not finished (official and practice). `practice_runs` = how many practice runs have been started in the race (informational). Expires 7 days after creation (404 unknown, 410 expired); 30 players (devices) max.

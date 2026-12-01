@@ -129,15 +129,16 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
 ### D6 to D11 decisions
 
 - **D6:** keep the last 500 seen puzzle ids in localStorage and in the sync-code progress, and send them as
-  `exclude_ids`. The server falls back to seen puzzles when a topic and tier run out (to confirm in code).
+  `exclude_ids`. Done: `/api/puzzle/next` repeats a seen puzzle when every match is excluded (ranked runs and live
+  matches keep their own rules).
 - **D7:** debug puzzles stay at tier 1 on purpose: easier practice of the same pattern right after a mistake.
   Closed.
 - **D8:** remove the always-null or unused fields (`expected_output`, `actual_output`, `twist_output`,
   `predictions`, `prediction`, `indent_cols`, `trace.scope`); keep `code` and `solution_code`. Update
   `api-contract.md`.
 - **D9:** stale; the twist feature was removed. Closed.
-- **D10:** extend the checker now, in three phases, each ending with the full suite green and an approved commit.
-  The teacher review (E1) follows phase C and covers everything.
+- **D10:** extend the checker now, in four phases (A to D), each ending with the full suite green and an approved
+  commit. The teacher review (E1) follows phase D and covers everything.
   - **A. Adjectives:**
     - Attributive endings: weak, mixed and strong (strong reuses the existing `mass` flag, plus bare plurals).
     - Predicative after *sein* and *werden*, with no ending.
@@ -154,10 +155,29 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
     - A genitive attribute after a noun.
     - *wegen, trotz, während, statt*.
     - Works with adjectives. No names with *-s*.
+    - Detail (decided 2026-12-01): one level of genitive attribute only; *wegen/trotz/während/statt* + dative is
+      `wrong_case`, with a mistake note that it is spoken usage; both listed forms accepted (*Tisches/Tischs*),
+      puzzles use the first; new group `genitive_ending` right after `adjective_ending`; scene d8 "Whose is it?".
   - **C. Subordinate clauses:**
     - *wenn, ob, als, obwohl, damit, bevor*.
     - The subordinate clause first, with the main clause starting with its verb.
     - Relative clauses last.
+    - Detail (decided 2026-12-01):
+      - At most one subordinate clause per sentence (a relative clause counts), before or after the main clause.
+      - A non-inverted main clause is `verb_position`; a missing comma is `missing_comma`.
+      - New group `wrong_conjunction` (*als/wenn*, *ob/dass*; *als* only with *war/hatte* and the Perfekt), right
+        after `wrong_preposition`.
+      - `dass_needs_verb` becomes `clause_needs_verb` and also covers *ob* (*fragen*, negated *wissen*).
+      - Relative clauses: *der/die/das/den/dem/denen*, preposition + pronoun, at the end or embedded with two
+        commas; no *dessen/deren* or *was/wo*; new group `relative_pronoun`.
+      - Scenes d9 "Why and when" and d10 "People I know".
+  - **D. Infinitive clauses with *zu*** (added 2026-12-01):
+    - *um … zu*, *ohne … zu*, *(an)statt … zu*, and *zu* + infinitive after *versuchen, vergessen, anfangen,
+      aufhören, hoffen, Lust haben, Zeit haben*; separable verbs take *zu* inside (*aufzustehen*).
+    - *um … zu* vs *damit* by the subject rule, reported as `wrong_conjunction`.
+    - New group `zu_infinitive` (missing, extra or misplaced *zu*) right after `sub_verb_position`; an infinitive
+      not at the end stays `verb_position`.
+    - Scene d11 "What for?".
   - **Who:**
     - Codex sol / high: checker, lexicon schema, generator, checker tests.
     - Codex luna / low: kaikki.org extraction.

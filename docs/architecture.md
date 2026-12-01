@@ -302,8 +302,8 @@ other. The teacher can download the class as two CSV files (`GET /api/rooms/{cod
   needed. In `free` mode the nickname is checked against `backend/content/name_blocklist.yaml` (diacritics,
   look-alikes and repeated letters normalised); that list is never complete, so the teacher can also remove a
   player (`POST /api/rooms/{code}/players/{player_id}/kick`, which deletes the player and their answers).
-- **Privacy.** Nicknames only: no names, accounts, emails or IPs are stored (the IP is hashed in memory
-  for the 5-rooms-per-hour rate limit only). A room expires 12 hours after the last student activity and
+- **Privacy.** Nicknames only: no names, accounts, emails or IPs are stored (the IP and the `X-Device-Id` header
+  are hashed in memory for the 5-rooms-per-hour rate limit only). A room expires 12 hours after the last student activity and
   is purged lazily (on create, join and lookup); the teacher can delete it at once.
 - **Secrets.** The teacher key and each player token are 128-bit random values returned once; only their
   SHA-256 is stored. The teacher key (header `X-Teacher-Key`) gates summary, close and delete.
@@ -341,6 +341,10 @@ decisions), `rescue_engine.py` (`RescueGame(mode="pvp")`, the rules), `frontend/
   thread pool and hand messages to the socket's asyncio queue with `call_soon_threadsafe`. So the game must run
   with **one worker** (`uvicorn` without `--workers`), as `compose.yaml` does. Only the Elo ratings are stored
   (`pvp_ratings` in `ranked.sqlite`).
+- **When to move live matches out of the process** (decision of 2026-12-01, with pub/sub and sticky routing as the
+  likely way). Do it when one of these happens: more than about 3 classrooms play at once, CPU stays above 70% for a
+  sustained stretch during a lesson, or a second instance is wanted for uptime. Until then one worker is enough.
+  Counters and the tutor cache are moving to Redis (in progress); that does not move live matches.
 - **What a deploy does.** Restarting the container drops every live match: players see a closed socket and
   `bad_ticket` on reconnect (the app also ends matches with `server_restart`, no rating change, when it still can).
   `deploy/update.sh` restarts the container only when a new commit arrives, but it runs from cron, so push while
@@ -388,8 +392,12 @@ sextax-deutsch/
 ## 10. Known limits of this architecture
 
 - Single process. Throughput is bounded by one Python interpreter; live 1v1 matches need exactly one worker.
+  Trigger for changing this: more than about 3 classrooms at once, CPU sustained above 70% in a lesson, or a second
+  instance for uptime (see section 8c).
 - `tutor.py` keeps its cache, concurrency counter and quotas in process memory. Running several uvicorn
-  workers would give each worker its own cache, its own 2 slots and its own daily count.
+  workers would give each worker its own cache, its own 2 slots and its own daily count. The per-device and per-IP
+  buckets (`client_limits.py`) are in process memory too. Counters and the tutor cache are moving to Redis (in
+  progress); until that lands, use one worker.
 - Solo progress is browser-only unless a sync code is linked. Clearing site data resets stars, high score, the skill
   map, grammar results, reviews and mistake history; a sync code restores them. Rooms, ranked runs and ratings are
   server-side.

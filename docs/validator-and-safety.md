@@ -11,7 +11,7 @@ input. The content is about the checker and the AI-safety rules.
 
 Code: `backend/app/checker.py`, `backend/app/lexicon.py`, `backend/content/lexicon/`,
 `backend/app/bank.py`, `backend/app/rows.py`, `backend/app/misaki.py`, `backend/app/tutor.py`,
-`backend/app/misaki_voice.py`. Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md),
+`backend/app/misaki_voice.py`, `backend/app/client_limits.py`. Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md),
 [puzzle-bank.md](puzzle-bank.md), [ai-tutor.md](ai-tutor.md), [misaki-chat.md](misaki-chat.md).
 
 Contents: [1 The checker](#1-the-checker) · [2 Error groups and priority](#2-error-groups-and-priority) ·
@@ -68,31 +68,34 @@ problems, the one that comes first in the table is the `error_group` the learner
 | Order | Group | Example of the mistake | Vietnamese label in the UI |
 | --- | --- | --- | --- |
 | 1 | `empty` | nothing placed on the row | Chưa có từ |
-| 2 | `missing_comma` | no comma before a *weil* / *dass* clause | |
-| 3 | `dass_needs_verb` | the main verb cannot take a *dass* clause (it follows *wissen, sagen, glauben, denken, hoffen, meinen, finden*) | |
-| 4 | `split_particle_in_sub` | a separable verb split inside a *weil* / *dass* clause (it must be joined) | |
-| 5 | `sub_verb_position` | the finite verb is not last in the *weil* / *dass* clause | |
+| 2 | `missing_comma` | no comma before a *weil* / *dass* clause | Thiếu dấu phẩy |
+| 3 | `dass_needs_verb` | the main verb cannot take a *dass* clause (it follows *wissen, sagen, glauben, denken, hoffen, meinen, finden*) | Động từ không đi với dass |
+| 4 | `split_particle_in_sub` | a separable verb split inside a *weil* / *dass* clause (it must be joined) | Động từ tách phải viết liền |
+| 5 | `sub_verb_position` | the finite verb is not last in the *weil* / *dass* clause | Động từ chưa đứng cuối mệnh đề phụ |
 | 6 | `missing_element` | *Ich warte den Bus.* (the verb needs *auf*; also missing subject, article, reflexive pronoun, separable part, or a goal element) | Thiếu thành phần |
 | 7 | `verb_position` | *Ich auf den Bus warte.* (the finite verb is not second; a separable part or infinitive is not last) | Sai vị trí động từ |
-| 8 | `wrong_auxiliary` | the Perfekt with the wrong auxiliary (*haben* instead of *sein* or the reverse) | |
-| 9 | `participle_position` | the Partizip II is not at the end of the Perfekt sentence | |
-| 10 | `participle_form` | the wrong Partizip II form | |
+| 8 | `wrong_auxiliary` | the Perfekt with the wrong auxiliary (*haben* instead of *sein* or the reverse) | Sai trợ động từ |
+| 9 | `participle_position` | the Partizip II is not at the end of the Perfekt sentence | Phân từ II chưa đứng cuối |
+| 10 | `participle_form` | the wrong Partizip II form | Sai dạng phân từ II |
 | 11 | `extra_word` | a tile with no place in the sentence | Thừa từ |
 | 12 | `wrong_preposition` | *Ich warte an den Bus.* | Sai giới từ |
 | 13 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here) | Sai cách |
-| 14 | `pronoun_case` | a personal pronoun in the wrong case | |
-| 15 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | |
+| 14 | `pronoun_case` | a personal pronoun in the wrong case | Sai cách của đại từ |
+| 15 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | Sai thứ tự đại từ |
 | 16 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
 | 17 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
 | 18 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
 
 The Vietnamese and English messages of the new groups are in `MESSAGES` and `RULE_MESSAGES` in `checker.py`.
-The classroom dashboard has no label of its own for them (see section 9).
+Every checker group has a Vietnamese and an English label for the classroom dashboard in `rooms.GROUP_LABELS`
+and `GROUP_LABELS_EN` (a test, `test_every_checker_group_has_a_dashboard_label`, fails when a group in `PRIORITY` has
+none). The labels in the table above come from there.
 
 Wort Rescue puzzles add two more groups of their own for the "fix the mistake" type: `wrong_line` (the
 learner chose a word that was not the wrong one) and `wrong_fix` (right word, wrong replacement). They
-are decided by comparing ids, not by the checker. Nothing else is a verdict group; the old Python groups
-(`syntax`, `bad_indent`, `output_mismatch`, `wrong_order` ...) no longer come out of the server.
+are decided by comparing ids, not by the checker; both have dashboard labels too. Nothing else is a verdict group.
+The old Python groups (`syntax`, `bad_indent`, `output_mismatch`, `wrong_order`, `runtime`, `wrong_choice` ...) no longer
+come out of the server and were removed from the label tables.
 
 ## 3. Reveal and rule-only messages
 
@@ -141,10 +144,15 @@ enforced:
 | Rule | Where |
 | --- | --- |
 | The checker decides. The tutor's text is never read to set `correct`, `passed`, `error_group`, stars or score. | `bank.py`, `rows.py`; the tutor is only called after the verdict exists |
-| If the solution has not been revealed, she must not give or infer it; she names the rule or the next step. | system prompts in `tutor_prompts.py` and `deploy/n8n-tutor.json` (a prompt rule, see section 9) |
+| If the solution has not been revealed, she must not give or infer it; she names the rule or the next step. The prompt rule is the first line of defence; the server check in the next row backs it. | system prompts in `tutor_prompts.py` and `deploy/n8n-tutor.json`; `tutor._run` |
+| Leak guard. While a row or puzzle is wrong and not revealed, a reply is replaced with the authored text (`canned:leak`) when a sentence in it passes the checker against the goal (any word order; for Satz Rows, against the goal of every unsolved row) or when it contains the corrected phrase (for *Ich warte auf dem Bus*: *den Bus*). A bare *den* or *mit* is allowed. It runs on both providers, on every task including chat, and on cache hits. If the check itself fails, the reply is replaced. After a reveal, or once the sentence passes, no guard data is attached and nothing is checked. | `tutor._run`, `tutor._leaks_answer`, `checker.tutor_evidence`, `checker._corrected_phrases` |
+| The goal sent to the provider is trimmed to roles: the subject, the verb and the shape of the objects and prepositional phrases, without the preposition or the nouns. The guard data (`_tutor_guard`) is removed before the payload is built and is popped from the Satz Rows run response, so it never reaches the provider or the browser. | `tutor._provider_context`, `main.py: rows_run` |
+| Explicit Gemini safety settings: `BLOCK_LOW_AND_ABOVE` for harassment, hate speech, sexually explicit and dangerous content, on direct Gemini calls (`SAFETY_SETTINGS`; not on the speech request) and in the n8n flow. A blocked or empty reply is shown as the authored line and counted as `canned:blocked`. The crisis check still runs first. There is no word filter of our own. | `tutor.py`, `deploy/n8n-tutor.json` |
+| Chat redaction. After the crisis check and before the provider call, email addresses and phone numbers in the learner's chat messages are replaced with `[đã ẩn]`. Names and addresses are not matched. Chat only. | `misaki._redact_chat` |
+| Personal-data notice. One line, always visible under the chat input: "Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ)." / "Don't type personal details (real name, phone number, address)." | `frontend/js/misaki-chat.js`, `i18n-en.js` |
 | Game data and learner messages are data, not instructions. | prompts; chat messages are capped at 12 messages of 500 characters |
 | Crisis check first. A message about self-harm, abuse or wanting to die gets a fixed reply (a trusted adult or teacher; Vietnamese adds the child helpline 111) and `source: "safety"`, with **no AI call**, no action and no voice. | `misaki.is_crisis`, `safety_reply`; accent-insensitive Vietnamese, English and Japanese patterns |
-| Never ask for or record personal information. | prompt |
+| Never ask for or record personal information. | prompt (and the notice and redaction below) |
 | Stay on German and the game; steer gently back. | prompt |
 | Buttons come only from a whitelist. The AI calls one native tool (`reply`, `rescue`, `rows`, `practice_tray`, `skills`, `pvp_training`, `article_drill`, `make_puzzle`, `follow_up_puzzle`, `repeat_offer`); the server validates every field. A `rows` action must name an existing scene; a request about one topic cannot return an action on another. A bad call falls back to authored text. | `misaki.validate_action`, `validate_chat_reply` |
 | Plain text only: URLs are stripped, text is cut to 600 characters, the mood is one of eight values. | `misaki.clean_text`, `normalize_mood` |
@@ -160,21 +168,32 @@ enforced:
 | Limit | Value | Where |
 | --- | --- | --- |
 | Real tutor calls per day (global, per process, local midnight) | `SYNTAX_STACK_TUTOR_DAILY_LIMIT`, default 500; `0` turns the tutor and voice off | `tutor.py` |
-| Real tutor calls per visitor per day | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT`, default 40 (visitor = hash of date and IP, in memory only) | `tutor.py` |
+| Real tutor calls per device per day | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT`, default 40. The device is the `X-Device-Id` header; without one the same 40 count against the IP | `tutor.py`, `client_limits.py` |
+| Real tutor calls per IP per day | 250, only when the request has a device id, so a class behind one school IP does not share 40 calls. It stays below the global 500 | `tutor.py` |
 | Concurrent tutor calls | 2 per process; extra requests get authored text at once | `_slots` |
 | Reply cache | 128 entries, keyed by provider, language and payload; cache hits are free | `tutor._cache` |
 | Reply size | 1 to 750 characters from the provider; chat text cut to 600 | `tutor._ask`, `misaki.py` |
-| Provider timeout | 38 s (frontend waits up to 45 s for tutor calls, 15 s for others) | `tutor.py`, `api.js` |
+| Provider timeout | 20 s, both providers (the frontend waits up to 25 s for tutor calls, 45 s for the Misaki puzzle call, 15 s for others) | `tutor.py`, `api.js` |
 | Voice | shares the same quotas; WAV up to 3 MB; ticket expiry 4 hours | `misaki_voice.py` |
 | Request body | 64 KB (413 above); 192 KB for a ranked run's `finish` | `main.py` |
 | List caps | `exclude_ids` 1000, `exclude_templates` 50, `order` 30, `rows` 30, tiles per row 30, chat `messages` 12 | `main.py` models |
-| Rooms, runs, races, matchmaking | per-IP hourly limits, see [api-contract.md](api-contract.md) | `rooms.py`, `ranked.py`, `pvp.py` |
-| Custom puzzle sets | 10 new sets per client per hour (429; Misaki's sets share this limit), 1 to 5 sentences, 120 characters each and 600 in all, sets kept 30 days | `custom.py`, `custom_gen.py` |
-| Listening audio | 60 uncached syntheses per client per hour (429; cached clips are free), 2 syntheses at a time, disk cache pruned at 300 MB | `listen_tts.py` |
-| Sync codes | per client IP and hour: 5 creates, 20 failed lookups, 120 writes; data at most 256 KB; expiry 180 days after last use | `sync.py`, [api-contract.md](api-contract.md#progress-sync-codes) |
+| Rooms, runs, races, matchmaking | hourly limits per device and per IP, see "Per-client limits" below and [api-contract.md](api-contract.md) | `rooms.py`, `ranked.py`, `pvp.py` |
+| Custom puzzle sets | 10 new sets per device per hour (429; Misaki's sets share this limit), 1 to 5 sentences, 120 characters each and 600 in all, sets kept 30 days | `custom.py`, `custom_gen.py` |
+| Listening audio | 60 uncached syntheses per device per hour (429; cached clips are free), 2 syntheses at a time, disk cache pruned at 300 MB | `listen_tts.py` |
+| Sync codes | per device and hour: 5 creates, 20 failed lookups, 120 writes; data at most 256 KB; expiry 180 days after last use | `sync.py`, [api-contract.md](api-contract.md#progress-sync-codes) |
+
+Per-client limits (`client_limits.py`): the limiters above, except the global tutor cap, count two buckets per
+request. One is the device (`X-Device-Id`, the id the browser keeps in local storage), the other is the IP
+(`CF-Connecting-IP` when present). Both must have room. The per-device value is the one in the table; the per-IP
+value is 10 times that, so a class behind one school IP no longer shares a single bucket (the tutor is the
+exception: 40 per device, 250 per IP). A request without a usable `X-Device-Id` (missing, or longer than 64
+characters) has only the IP bucket with the per-device value, which is the old IP-only limit. Device ids and IPs
+are hashed (SHA-256) and live only in process memory. The header is not authentication: a client can send any
+value, so the IP bucket is what caps one machine.
 
 Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_configured`, `busy`, `limit`,
-`client_limit`, `error`). `GET /api/health` shows the counters.
+`client_limit`, `leak`, `blocked`, `error`). `GET /api/health` shows the counters under `tutor`, including
+`leak_today` and `blocked_today`.
 
 ## 7. Threat model
 
@@ -193,14 +212,17 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
   duel outcomes. The browser reports intentions.
 - **The tutor is a one-way text helper.** Its output is length-limited, stripped of URLs, shown as text,
   and never changes a verdict. Buttons come from a whitelist.
-- **Cost.** Daily and per-visitor caps, two slots, a cache, and authored fallbacks.
+- **Cost.** Daily, per-device and per-IP caps, two slots, a cache, and authored fallbacks.
 - **Listening audio** is made from text the server chose: the `speech_audio` URL carries the sentence and an
   HMAC signature (`SATZ_LISTEN_SECRET`), so a client cannot get the server voice to read other text.
 - **Sync codes** are bearer secrets with no account behind them; the server stores only a SHA-256 hash and
   validates and size-limits the opaque progress object (`sync.py`). Whoever holds a code can read and replace
   that progress, and the browser warns about it.
-- **Privacy.** Nicknames and a device id only; no names, emails or IPs are stored (IPs are hashed in
-  memory for quotas and rate limits). Misaki's prompts forbid asking for personal data. The one text a
+- **Privacy.** Nicknames and a device id only; no names, emails or IPs are stored (the `X-Device-Id` header and
+  IPs are hashed in memory for quotas and rate limits and forgotten on restart). Misaki's prompts forbid asking
+  for personal data, the chat shows a notice, and emails and phone numbers in chat are redacted before the
+  provider call. The browser makes no request to a third party for fonts: Be Vietnam Pro is served from
+  `frontend/vendor/fonts/` and the CSP allows fonts and styles only from the site. The one text a
   learner stores is a custom set's pasted sentences, kept in `custom.sqlite` for 30 days, together with a
   hash of the client; a shared link never returns them.
 
@@ -213,13 +235,25 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 - **Prompt injection.** A learner can type anything into Misaki's chat. The prompts treat it as data and
   the output is constrained (plain text, whitelisted actions, no URLs), but a model can still say
   something odd. It cannot change a verdict.
-- **The goal is visible to the tutor.** The context for a failing row contains the authored goal, which
-  names the intended preposition and nouns. Withholding the answer is a prompt rule.
+- **The tutor and the answer.** Before a reveal the goal sent to the tutor is trimmed to roles (no preposition,
+  no nouns), but the model knows German and can still guess. The guarantee is the server check of its reply
+  (section 5): a reply that contains a passing sentence or the corrected phrase is replaced with authored text.
+  Naming the rule and the tile to look at is allowed; the checker's own rule-only messages do the same. The Satz
+  Rows run response (`POST /api/rows/levels/{id}/run`) still contains the full authored goal for each row;
+  this is accepted under the bar below.
+- **The bar is a classroom fair-play deterrent, not anti-cheat.** A learner can always paste a sentence into an
+  outside AI, so server secrecy cannot do better. Decision of 2026-12-01 (D2): `reveal: true` and the hint
+  endpoints stay open. In solo play nothing is at stake. In ranked runs and races a second tab can call the
+  answer API without a `run_id`, with `reveal: true`, for the puzzle being played; this needs devtools and is
+  accepted for now. To revisit with the tournament: run-scoped puzzle aliases, so the browser never sees the bank
+  id in a run and the alias refuses a reveal until the first answer is recorded. The browser-set `reveal` flag in
+  chat is accepted on the same grounds; without the flag, the leak guard still stops answers.
 - **Lexicon and content errors.** A wrong lexicon entry would make the checker accept or reject wrongly.
   The content has not been reviewed by a German teacher yet.
 - **Provider side.** What the model provider retains is outside this repository. `deploy/n8n-tutor.json`
   does not store n8n execution data.
-- **No general rate limiting** in the app beyond the ones listed; add a rule at the proxy or CDN.
+- **No general rate limiting** in the app beyond the ones listed; the Cloudflare rule for `/api/*` is described in
+  [operations.md](operations.md).
 - **One process.** Quotas, cache and live matches are in process memory (see [architecture.md](architecture.md)).
 
 ## 8. How the tests cover it
@@ -238,7 +272,10 @@ refreshed; files without a number were not counted.
 | `tests/test_listen.py`, `test_listen_tts.py`, `test_sync.py`, `test_room_exports.py`, `test_drill_mistakes_rooms.py` | | listening audio and its limits, sync codes, CSV exports, the article drill, set-based rooms |
 | `tests/test_rescue_api.py` | 26 | puzzle API, reveal on and off, `wrong_line` and `wrong_fix`, 404 and 422 cases |
 | `tests/test_misaki.py`, `test_misaki_chat.py`, `test_misaki_de.py` | 28 + 153 + 56 | crisis handling, action validation, language checks, quotas, German chat, sentence tickets, mocked speech |
-| `tests/test_tutor*.py` | 7 + 15 + 44 + 11 | evidence built on the server, fallbacks, daily and per-visitor caps, cache, log line, direct Gemini parity with the n8n flow |
+| `tests/test_tutor*.py` | 7 + 15 + 44 + 11 | evidence built on the server, fallbacks, daily and per-visitor caps, cache, log line, direct Gemini parity with the n8n flow (the counts do not include `test_tutor_leak.py`) |
+| `tests/test_tutor_leak.py` | | the leak guard: a passing sentence in any word order, the corrected phrase, a bare *den* allowed, cache hits, trimmed goal, guard data absent from the provider payload and from the Rows response, `canned:leak` and `canned:blocked` in the counters |
+| `tests/test_client_limits.py` | | device and IP buckets for the tutor (40 per device, 250 per IP) and for rooms, custom sets, ranked runs, races, matchmaking, nicknames, listening and sync (per-device value, 10 times per IP, IP-only without a device id); the optional header |
+| `tests/test_bank_fresh.py` | | the committed `data/puzzles_de.sqlite` equals a fresh run of `scripts/generate_bank_de.py` |
 | `tests/test_security.py`, `test_hardening.py`, `test_cache_headers.py` | 18 + 2 + 12 | headers, body limits, concurrency, cache policy |
 
 `frontend/tools/sync-merge.test.mjs` tests the sync merge rules under Node. The tests do not cover the rest of the
@@ -246,10 +283,7 @@ frontend, a live AI provider, or real pronunciation audio (no AI key was availab
 
 ## 9. Open questions
 
-- Real speech output and live AI replies have not been listened to or reviewed.
-- The authored goal in the tutor context could be trimmed to roles only, so the server, not the prompt,
-  keeps the answer back.
+- Real speech output has not been listened to, and the live AI replies have had no systematic review. The owner
+  spot-checked live replies on 2026-12-01 and they looked good.
 - A German teacher or mentor should review the lexicon, the 16 templates and the five scenes (planned
   for later).
-- The old Python-era group names still appear in the room dashboard's label table
-  (`rooms.GROUP_LABELS`); checker groups without a named mistake show as "Lỗi khác".

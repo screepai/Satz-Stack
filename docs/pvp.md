@@ -121,7 +121,7 @@ path of `pvp_resolve_lock`), so `game.js` needs no change. The golden replay kno
   built-in bot, always labelled as a bot in the UI. With `misaki` it is Misaki of that ladder level (section 5);
   without it, the generic "Máy" + a generated animal name (the same search AI, at the ladder level that matches
   `level`: beginner 1, intermediate 2, advanced 3).
-- Nicknames must be generated names (422 as for ranked). Rate limit: 60 requests per hour per client IP
+- Nicknames must be generated names (422 as for ranked). Rate limit: 60 requests per hour per `device_id` (600 per IP)
   across queue / private / join / bot (429).
 - A queued ticket has to open its socket within 15 s and may be away at most 15 s, or it is dropped; it waits
   at most 5 minutes (`error queue_timeout`). A ticket is never paired with a ticket of the same device.

@@ -34,7 +34,8 @@ The supported tasks are `explain`, `rematch`, `coach`, `debrief`, `misaki_chat`,
 `misaki_voice_translation` and `misaki_voice` (speech). Any other task is rejected by `tutor_prompts.build_request`.
 
 The evidence fields used below come from the checker (`tutor_evidence`): `sentence` (the learner's sentence),
-`goal` (the authored roles), `passed`, `error_group`, `message` (rule-only unless the solution is revealed),
+`goal` (the authored roles; trimmed to roles before the provider sees it while the answer is wrong and not revealed, see
+section 5), `passed`, `error_group`, `message` (rule-only unless the solution is revealed),
 `phrases` (the breakdown) and `verb_frame` (the lexicon frames for the goal's verb).
 
 ### Task `explain`
@@ -113,8 +114,9 @@ returns the canned hint and does not call the tutor. Otherwise the context is:
 | `reference` | the canned hint text for this level and group (an authored hint the tutor may build on) |
 | `current_phrase` | only when `trace_step` was sent: the selected breakdown step `{row, code, scope, bindings, output}` |
 
-The context does **not** include the scene's solution row or which tiles are distractors, but it does include the
-authored `goal` of each sentence; see [validator-and-safety.md](validator-and-safety.md#7-threat-model). Fallback:
+The context does **not** include the scene's solution row or which tiles are distractors. Its `goal` of each
+unsolved sentence is trimmed to roles before it leaves the server, and the reply is checked against the full goals
+(`canned:leak`); see [validator-and-safety.md](validator-and-safety.md#7-threat-model). Fallback:
 the canned hint for the board's error group and the requested level. A `trace_step` past the end of the breakdown
 is 422 (for failing boards).
 
@@ -184,7 +186,7 @@ X-Syntax-Stack-Token: <SYNTAX_STACK_TUTOR_TOKEN>
 {"task": "...", "lang": "...", "context": {...}, "content_language": "de"}
 ```
 
-with `httpx`, `trust_env=False` (so `HTTP_PROXY` and similar variables are ignored), a 38 second
+with `httpx`, `trust_env=False` (so `HTTP_PROXY` and similar variables are ignored), a 20 second
 timeout for play-time calls, and `raise_for_status()`.
 
 The reply must be a JSON **object**. `_ask` reads its `text` key and accepts it only if it is a string
@@ -208,8 +210,8 @@ REST API directly; the key travels in the `x-goog-api-key` header, never in a UR
 | `SYNTAX_STACK_GEMINI_API_KEY` | server-side Gemini API key | Streams Misaki's speech directly. Also enables the direct tutor when n8n is unset. |
 | `SYNTAX_STACK_GEMINI_MODEL` | model name | Overrides the text model of the direct provider. |
 | `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | integer, default `500` | Real calls per local day (resets at local midnight, in process). `0` disables the tutor and voice (always canned, reason `limit`). Cache hits do not count. |
-| `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | integer, default `40` | Real calls per visitor per local day. A visitor is a SHA-256 of the date and their IP (`CF-Connecting-IP`, else the direct peer), kept in memory only. Over it: canned, reason `client_limit`. Cache hits do not count. |
-| Request timeout | 38 s (`_ask`) | The browser waits 45 s for tutor calls. |
+| `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | integer, default `40` | Real calls per device per local day. The device is the `X-Device-Id` header, hashed; the IP (`CF-Connecting-IP`, else the direct peer) is a second bucket with a fixed ceiling of 250 a day, used only when the request has a device id. Without a device id the 40 count against the IP. Both hashes are kept in memory only. Over either: canned, reason `client_limit`. Cache hits do not count. See [validator-and-safety.md](validator-and-safety.md#6-quotas-and-limits). |
+| Request timeout | 20 s (`_call`, both providers) | The browser waits 25 s for tutor calls and 45 s for the Misaki puzzle call. |
 | Reply limit | 1 to 750 characters after `strip()` | Violations raise `ValueError` and fall back. Chat text is also cut to 600 characters. |
 | Cache | 128-entry LRU keyed by provider URL, language, and payload | Speech audio bypasses the server cache. |
 | Concurrency | `BoundedSemaphore(2)` | See below. |
@@ -233,7 +235,7 @@ replies are cached. It is per process, has no expiry, and is cleared on restart.
 `feedback()` does `_slots.acquire(blocking=False)`. If both slots are in use the call returns the
 canned fallback immediately; it never waits in a queue. The slot is released in a `finally` block.
 The cache is checked before the slot, so a cache hit never needs a slot. During a tutor call the worker thread of
-that request is blocked for up to 38 s (FastAPI runs these endpoints in a thread pool). Streamed speech uses an
+that request is blocked for up to 20 s (FastAPI runs these endpoints in a thread pool). Streamed speech uses an
 asynchronous connection and holds a tutor slot until the stream completes or is cancelled.
 
 ### Fallback rules
@@ -242,8 +244,10 @@ asynchronous connection and holds a tutor slot until the stream completes or is 
 
 1. No tutor is configured (neither the n8n pair nor the Gemini key).
 2. No slot is free (`busy`).
-3. The daily limit is reached or is 0 (`limit`), or the visitor's limit is reached (`client_limit`).
-4. `httpx.HTTPError`, `httpx.InvalidURL`, `ValueError`, `KeyError` or `TypeError` is raised (`error`): timeouts,
+3. The daily limit is reached or is 0 (`limit`), or the device's or IP's limit is reached (`client_limit`).
+4. The reply contains the answer before a reveal (`leak`, see section 5), or the provider blocked it or returned
+   nothing usable (`blocked`, see section 5).
+5. `httpx.HTTPError`, `httpx.InvalidURL`, `ValueError`, `KeyError` or `TypeError` is raised (`error`): timeouts,
    connection errors, any non-2xx status, a body that is not JSON or not an object, `text` missing, not a string,
    empty, or longer than 750 characters.
 
@@ -253,14 +257,15 @@ payloads are logged.
 ### Usage log and counters
 
 Every attempt logs one INFO line: `tutor task=<task> outcome=<outcome> latency_ms=<n>`, where outcome is `ai`,
-`cached` or `canned:<reason>` (`not_configured`, `busy`, `limit`, `client_limit`, `error`). The context and the
-reply text are never logged. `GET /api/health` returns `tutor: {configured, provider, calls_today, ai_today,
-fallback_today, limit, client_limit}`. Cache hits are in none of the counters. They reset at local midnight and on
+`cached` or `canned:<reason>` (`not_configured`, `busy`, `limit`, `client_limit`, `leak`, `blocked`, `error`). The
+context and the reply text are never logged. `GET /api/health` returns `tutor: {configured, provider, calls_today,
+ai_today, fallback_today, leak_today, blocked_today, limit, client_limit}`. Cache hits are in none of the counters. They reset at local midnight and on
 restart.
 
 Tests that cover this: `backend/tests/test_tutor.py`, `test_tutor_tasks.py` (evidence built on the server,
 fallbacks, quotas for visitors, debrief and rematch), `test_tutor_cost.py` (bad URL, daily cap, counters, cache,
-log line), `test_tutor_gemini.py` (the direct provider builds the same prompts and schemas as the n8n file).
+log line), `test_tutor_gemini.py` (the direct provider builds the same prompts and schemas as the n8n file),
+`test_tutor_leak.py` (the answer guard), `test_client_limits.py` (device and IP buckets).
 
 ## 5. Privacy: what is and is not sent
 
@@ -271,21 +276,32 @@ Sent to the webhook (and from there to the model provider):
 - What the learner chose: a bank option, an arrangement of bank chunks, or Satz Rows tiles (as the assembled
   sentences).
 - The checker's diagnosis: message, error group, row index, the phrase breakdown, the authored goal and the verb's
-  frames.
+  frames. While the answer is wrong and not revealed, the goal is trimmed to the subject, the verb and the shape of
+  the objects and prepositional phrases (no preposition, no nouns); the server's own copy of the goal stays on the
+  server and is used to check the reply.
 - Chat: recent messages (at most 12, 500 characters each), the learner's level, weak topic labels derived from
   local mistake history, finished scene ids, and, when a review is requested, the checked attempts.
 - Speech synthesis receives the issued transcript: a German sentence, or a reply that can be a translation of the
   text shown in chat.
 
-Not sent: names, accounts, emails, session or device identifiers, IP addresses (the webhook sees the game
-server's address), scores, stars, or the full local mistake history. Learners can still type personal information
-into the chat.
+Not sent: names, accounts, emails, session or device identifiers (the `X-Device-Id` header stays on the game
+server), IP addresses (the webhook sees the game server's address), scores, stars, or the full local mistake
+history. Learners can still type personal information into the chat; the two measures below reduce that.
 
 Things to be aware of:
 
-- Nothing in the web UI warns learners not to put personal information in the chat. Misaki's prompt forbids
-  asking for it, but it cannot stop a learner typing it. The proposal's rule is "do not send unnecessary personal
-  data to AI services".
+- The chat shows a line under the input: "Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ)."
+  (English: "Don't type personal details (real name, phone number, address)."). The server replaces email
+  addresses and phone numbers in the learner's chat messages with `[đã ẩn]` after the crisis check and before the
+  provider call (`misaki._redact_chat`). Names and addresses are not matched, so a learner can still type them.
+  The proposal's rule is "do not send unnecessary personal data to AI services".
+- **Answer guard.** Misaki's prompt forbids giving the answer, and the server checks it. While a row or puzzle is
+  wrong and not revealed, a reply that contains a sentence passing the checker against the goal, or the corrected
+  phrase, is replaced with the authored text and counted as `canned:leak`
+  ([validator-and-safety.md](validator-and-safety.md#5-misaki-safety-rules)).
+- **Provider safety settings.** The direct Gemini call and the n8n flow set `BLOCK_LOW_AND_ABOVE` for harassment,
+  hate speech, sexually explicit and dangerous content. A blocked or empty reply becomes the authored text and is
+  counted as `canned:blocked`.
 - `deploy/n8n-tutor.json` sets `saveDataSuccessExecution` and `saveDataErrorExecution` to `none`, so n8n does not
   store execution data for this workflow. What the model provider retains is outside this repository and was not
   checked here.
@@ -299,14 +315,14 @@ Things to be aware of:
 | At most 2 simultaneous provider calls per process; extra requests are answered canned, not queued | `_slots` |
 | 128-entry cache for identical requests | `tutor._cache` |
 | Daily cap on real calls (`SYNTAX_STACK_TUTOR_DAILY_LIMIT`, default 500) and usage counters in `/api/health` | `tutor.feedback`, `tutor.stats` |
-| Per-visitor daily cap (`SYNTAX_STACK_TUTOR_CLIENT_LIMIT`, default 40), IPs hashed and never logged | `tutor.client_key`, `main._client_ip` |
+| Per-device daily cap (`SYNTAX_STACK_TUTOR_CLIENT_LIMIT`, default 40) and a per-IP ceiling of 250, device ids and IPs hashed and never logged | `tutor.client_key`, `client_limits.py`, `main._client_ip` |
 | Learner chat text can contain instructions aimed at the model. It is only ever rendered as plain text, and the prompt treats it as data | prompts |
 | Short replies: 750-character limit in Python; `maxOutputTokens` 512 for tutoring and 700 for chat | `tutor.py`, `tutor_prompts.py` |
 | Input limits: 12 chat messages of 500 characters, `debrief` 12 items per list | `main.py` models |
 | Model tiering: board coaching uses the larger model, other tasks use the lite model; the n8n workflow tries a second Developer-API model and a paid Vertex model only on quota or availability errors | `n8n-tutor.json` |
-| The Python timeout (38 s) is above the reference workflow's worst case (three upstream calls at 12 s each) | both |
+| The Python timeout (20 s) is shorter than the reference workflow's worst case (three upstream calls at 12 s each, 36 s in all): when it fires, the game shows authored text | both |
 
-Calls and outcomes are counted and logged (section 4). There is a per-visitor limit as well as the global one.
+Calls and outcomes are counted and logged (section 4). There is a per-device and per-IP limit as well as the global one.
 
 ## 7. How the frontend labels AI versus canned text
 
@@ -336,8 +352,8 @@ written for the Python game; the rules carry over with "checker" in place of "va
 | The checker confirms results; AI does not conclude a sentence is right or wrong | Correctness is computed before the tutor is called and nothing reads the tutor's text to set `correct` / `passed` / stars. The prompts tell the model to keep the checker's result. | In code |
 | Say clearly which hints are AI-made | `source` field, `tutorNote` label and footer | In code |
 | Encourage learners to think and retry before the next hint | Hints open one level at a time; Wort Rescue hints cost points (x0.9, x0.75, x0.5), Satz Rows hints cap stars; `coach` hints ask for one next step, not a full solution | In code (prompt in `tutor_prompts.py` and `n8n-tutor.json`) |
-| Do not send unnecessary personal data | Context contains only game data; no identity exists in the game | Mostly in code; the free-text chat is a gap (section 5) |
-| Limit the number of calls, record cost, provide canned hints when the service fails | Concurrency cap, cache, daily and per-visitor caps, counters and log lines, canned fallback | In code (token cost itself is not recorded) |
+| Do not send unnecessary personal data | Context contains only game data; no identity exists in the game. Chat shows a notice and redacts emails and phone numbers | In code; names and addresses typed into the chat are not matched (section 5) |
+| Limit the number of calls, record cost, provide canned hints when the service fails | Concurrency cap, cache, daily, per-device and per-IP caps, counters and log lines, canned fallback | In code (token cost itself is not recorded) |
 | Limit format and length of AI output; keep feedback inside the lesson | 750-character check, plain text, URL stripping, whitelisted actions; scope is set by the prompts | In code and prompts |
 | The game must work when the AI API fails or exceeds limits | Fallback on every error path | In code |
 
@@ -349,7 +365,7 @@ What the Python code requires of the webhook (any implementation that satisfies 
    `coach`, `debrief`, `misaki_chat`, `misaki_puzzle`, `misaki_voice_translation`, `misaki_voice`.
 2. Rejects requests that lack the header `X-Syntax-Stack-Token` with the shared secret (a non-2xx status makes the
    game fall back to canned text).
-3. Replies within 38 seconds with HTTP 2xx and a JSON object `{"text": "<1 to 750 characters>"}` (for chat, the
+3. Replies within 20 seconds with HTTP 2xx and a JSON object `{"text": "<1 to 750 characters>"}` (for chat, the
    function calls; for speech, the audio; see [misaki-chat.md](misaki-chat.md)). `Content-Type` should be JSON.
 
 Using the reference workflow `deploy/n8n-tutor.json`:
@@ -395,13 +411,16 @@ checked against the provider):
 
 ## 10. Open questions
 
-- **Live AI and real speech were not checked.** No AI key was available when step 4 and step 5 were built; the
-  provider calls are covered by mocks.
-- **Personal data in chat.** Should the UI warn learners not to type personal details?
-- **The tutor sees the authored goal** of the failing sentence (the intended preposition and nouns). Whether to
-  trim it to roles only is open ([validator-and-safety.md](validator-and-safety.md#9-open-questions)).
+- **Live AI and real speech were not systematically checked.** No AI key was available when step 4 and step 5 were
+  built; the provider calls are covered by mocks. The owner spot-checked live replies on 2026-12-01 and they looked
+  good. Speech output and a systematic review are still open.
+- **Personal data in chat: answered (2026-12-01).** The chat shows a notice, and the server redacts emails and
+  phone numbers (section 5). Names and addresses are not matched.
+- **The tutor and the authored goal: answered (2026-12-01).** The goal is trimmed to roles before a reveal and the
+  server checks every reply for the answer (section 5).
 - **Tutor text may contain markdown backticks** even though the prompt says no markdown; the frontend renders
   backtick spans as emphasised German words, which is probably what is wanted.
-- **Single process state.** Cache, slots and quotas are per process (see section 4).
+- **Single process state.** Cache, slots and quotas are per process (see section 4). Moving them to Redis is in
+  progress; see [architecture.md](architecture.md).
 - **n8n workflow id.** The workflow was renamed and given a new webhook id so it can sit beside the older one;
   the Vietnamese prompts inside still name the game "Satz Stack".

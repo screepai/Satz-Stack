@@ -33,7 +33,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `rows-game.js` | Pure Satz Rows rules: placement checks, sentence preview, payload, stars, score, error group labels, unlock logic. | no | no |
 | `rows-board.js` | `RowsBoard` class: sockets, row numbers, one keycap per tile, tray, pointer and keyboard input, compile animation. | yes | no |
 | `rows-screen.js` | Satz Rows scene select and game screen; the side panel (built sentences, trace, hints, result, "Hỏi Misaki"); `?demo=rows-*` hooks. It also plays a custom set's scene (`c-` id): label "SATZ ROWS · CÂU ĐỐ CỦA BẠN", chip TỰ TẠO, static hints, no stars, no saved progress, no "Hỏi Misaki" review. | yes | `api.js`, `storage.js` |
-| `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang`; a 15 s deadline, 45 s for tutor calls; `?mock=1` routes to the mocks. | no | yes |
+| `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang` and `X-Device-Id` (the device id from `identity.js`, so per-client limits count each device); a 15 s deadline, 25 s for tutor calls (`TUTOR_TIMEOUT_MS`), 45 s for the Misaki puzzle call (`MISAKI_PUZZLE_TIMEOUT_MS`); `?mock=1` routes to the mocks. | no | yes |
 | `mock-api.js`, `mock-rows.js`, `mock-pvp.js`, `mock-rooms.js`, `mock-ranked.js` | In-browser stand-ins for the API. Used only with `?mock=1`. | no | no |
 | `storage.js` | `localStorage` wrappers (all in try/catch). | no | no |
 | `skills.js` | The skill map: 4 topics x 4 puzzle types, read from what `puzzle-modal.js` recorded; below it the **"Điểm ngữ pháp"** section: one row per grammar point (from `GET /api/grammar-points`, points with puzzles only) with the right answers of the last 10 and a "Luyện" button that runs 5 puzzles with the `grammar` filter. | yes | `api.js` |
@@ -45,7 +45,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `speech.js` | Listening practice audio: plays the server's `speech_audio` clip ("Chậm" = 0.75 speed, pitch kept) and falls back to the browser's German `speechSynthesis` voice when there is no clip or it fails. | no | no (the clip is a same-origin request) |
 | `custom.js` | "Tạo câu đố từ câu" (`screen-custom`): the form for 1 to 5 sentences (`Ctrl+Enter` creates, example chips), the result list (up to four puzzles per sentence, then the Satz Rows scene), the share link (`?set=<id>`) and the shared view. A puzzle opens in the standalone puzzle panel (3 tries, no penalties, nothing recorded, tag TỰ TẠO); "Chơi lần lượt" plays the unsolved cards in order. | yes | via `api.js` |
 | `theme-init.js`, `theme.js` | The light \| dark theme. `theme-init.js` is a classic script in `<head>` that sets `html[data-theme]` before first paint from `localStorage` `satz-theme`, else the system preference (and follows system changes until a choice is saved), and updates the two `theme-color` metas. `theme.js` wires the two-key switch beside VI \| EN on the start screen. | yes | no |
-| `misaki-chat.js` | "Chat with Misaki": history (module + `sessionStorage`), composer, quick replies, her one action keycap, hide/show of the stage. See [misaki-chat.md](misaki-chat.md). | yes | via `api.js` |
+| `misaki-chat.js` | "Chat with Misaki": history (module + `sessionStorage`), composer with a personal-data notice under the input ("Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ).", always visible, linked to the input with `aria-describedby`), quick replies, her one action keycap, hide/show of the stage. See [misaki-chat.md](misaki-chat.md). | yes | via `api.js` |
 | `misaki-stage.js` | The stage: lazy-loads `vendor/` (PixiJS 6.5.10, `@pixi/unsafe-eval`, pixi-live2d-display 0.4.0) and Live2D Cubism Core, shows the model (mood to expression and motion, pointer follow, chibi/normal body via `Clothes2`), or a portrait, or the keycap avatar. | yes | model files, Cubism Core |
 | `misaki-voice.js`, `misaki-pcm.js`, `misaki-follow-along.js`, `misaki-visemes.js` | Stream or replay Misaki's replies and German sentences. The player supplies lip-sync samples and estimated phrase highlighting. Muted chat turns request text only. | yes | via `api.js` |
 | `pvp.js`, `pvp-screen.js`, `pvp-match.js` | 1v1 lobby, match UI and WebSocket client. See [pvp.md](pvp.md). | yes | via `api.js` |
@@ -70,7 +70,6 @@ API calls made by `api.js` for the two games:
 
 | Function | Request |
 | --- | --- |
-| `health` | `GET /api/health` (defined, not called by the UI) |
 | `nextPuzzle` | `POST /api/puzzle/next` (carries run and match tokens when a ranked run or a duel is on) |
 | `submitAnswer` | `POST /api/puzzle/{id}/answer` (carries room, run and match tokens) |
 | `getHint` | `GET /api/puzzle/{id}/hint?level=n[&coach=true]` |
@@ -156,7 +155,7 @@ the flow:
 | `lock` | `{rows, cols, cells, count, tier, boss, topic}` while a row or column is full |
 | `bugLines` | the error rows: `{id, cells, topic, templateId, placementsLeft}` |
 | `score`, `streak`, `bestStreak`, `items{bomb,shuffle,undo,debugger}`, `bugsFixed` | scoring and items (each item capped at 3) |
-| `seenIds`, `recentTemplates`, `wrongLog`, `topicMisses` | puzzle bookkeeping and the end report |
+| `seenIds`, `recentTemplates`, `wrongLog`, `topicMisses` | puzzle bookkeeping and the end report. `seenIds` starts from the stored seen list (`loadSeenPuzzles()`) at the start of each game, so puzzles from earlier games stay excluded |
 | `snapshot` | state before the last placement, for Undo ("Hoàn tác") |
 
 ```mermaid
@@ -379,7 +378,7 @@ Source of truth for values is `css/base.css` `:root`; rationale is in [satz-rede
 | Topic colours | classes `.t-variables` (Matcha, Mạo từ), `.t-conditions` (Mustard, Cách & giới từ), `.t-loops` (Coral, Động từ), `.t-functions` (Ice, Trật tự câu), `.t-neutral`, `.t-bug` (the ✕ danger tile), each setting `--cap`, `--skirt`, `--legend`; also `--cap-<topic>` vars for effects |
 | Easing | `--ease-out`, `--ease-in-out`, `--ease-drawer` (same values as `EASE` in `ui.js`) |
 | Radii and size | `--r-key 7px`, `--r-cap 6px`, `--r-case 18px`, `--r-panel 14px`, `--r-ctl 8px`, `--strip-h 52px`, `--gutter 16px` |
-| Fonts | `--f-display` Bricolage Grotesque 800 (wordmark, titles), `--f-ui` Be Vietnam Pro 400/600 (all body text and all German sentences), `--f-mono` JetBrains Mono 500/700 (short labels, legends, numbers), each with a system fallback stack. Loaded from Google Fonts in `index.html` with `subset=vietnamese`. |
+| Fonts | `--f-display`, `--f-ui` and `--f-mono` all resolve to Be Vietnam Pro, each with a system fallback stack (`css/base.css`; the old mono labels use the UI face). Weights 400, 600 and 800, latin and vietnamese subsets, self-hosted in `frontend/vendor/fonts/be-vietnam-pro/` (`fonts.css`, `OFL.txt`); `index.html` preloads the 400 latin file and links `fonts.css`. No request goes to Google Fonts. |
 | Ligatures | `*, *::before, *::after { font-variant-ligatures: none !important; ... }` |
 | Numbers | `font-variant-numeric: tabular-nums` on `body` |
 | Focus | no default ring; `:focus-visible` gets a 2 px Mustard outline with 2 px offset |
@@ -490,6 +489,7 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 | `syntaxstack.misaki.stage` | `hidden` or `shown` (default): the stage panel of the Misaki chat | `misaki-chat.js` |
 | `syntaxstack.misaki.language` | `vi`, `en`, or `ja` for Misaki's voice. Defaults to the game language until a choice is saved. | `misaki-chat.js` via `storage.js` |
 | `satz-theme` | `light` or `dark`; absent until the learner uses the switch (then the system preference applies and is followed live) | `theme-init.js` (no `syntaxstack.` prefix) |
+| `syntaxstack.puzzles.seen` | JSON array of the last 500 bank puzzle ids served, oldest first (a custom `c-` id is never stored). Sent as `exclude_ids`, so a puzzle seen in any game or in grammar practice is not repeated while others remain. | `recordSeenPuzzle` in `fetchPuzzle` (`main.js`) and `practiceGrammar` (`skills.js`); read by `loadSeenPuzzles` |
 | `syntaxstack.practice.mistakes` | JSON array of the last 40 mistakes: `{topic, puzzleId}` from Wort Rescue wrong answers (non-standalone, non-mock) and `{topic, levelId, errorGroup, rows}` from Satz Rows failures (not practice, not `empty`) | `recordMistake` |
 
 `sessionStorage` key `ss.wave` marks that the title key wave already played in this tab; `syntaxstack.misaki.chat`
@@ -497,13 +497,13 @@ holds the Misaki chat history (last 60 messages) for the tab.
 
 The mistake history includes the player's board (`rows`) so "Sửa lỗi trên bàn" can restore it. Nothing in storage
 is sent to the server, except the topic labels derived from it (`weak_topics`), the list of finished scenes
-(`rows_completed`), the ids of recent mistakes (`from_puzzles`, only when the learner asks Misaki for a set from
+(`rows_completed`), the seen puzzle ids (`exclude_ids`, at most 500), the device id (the `X-Device-Id` header), the ids of recent mistakes (`from_puzzles`, only when the learner asks Misaki for a set from
 their mistakes), and, once a sync code is linked, the allowlisted keys below as one opaque object. The sync
-allowlist (`sync.js`) is: `skills`, `skills.seen`, `grammar`, `reviews`, `practice.mistakes`, `rows.progress`,
+allowlist (`sync.js`) is: `skills`, `skills.seen`, `grammar`, `reviews`, `practice.mistakes`, `puzzles.seen`, `rows.progress`,
 `rescue.highscore`, `pvp.rating`, `rescue.prefs`, `practice.listen`, `sound` and `satz-theme`. Device ids,
 nicknames, tokens, tickets, room and run state, the Misaki chat and the sync link itself are never in it.
 Merge rules: newer entry per skill and per grammar point, the better stars and score per scene, the union of the
-mistake history (last 40), the larger high score, for reviews the entry seen later (a tombstone wins unless the
+mistake history (last 40), the union of the seen puzzle ids (remote order first and local last, a repeated id keeps its latest place, no `c-` ids, last 500), the larger high score, for reviews the entry seen later (a tombstone wins unless the
 item was missed again after it), and the local value for plain settings.
 
 ## The practice screen
@@ -591,9 +591,6 @@ keys afterwards.
 
 ## 15. Open questions
 
-- `api.health` is defined but unused by the UI.
-- `index.html` loads fonts from `fonts.googleapis.com`; without internet the CSS fallbacks are used (the layout
-  should survive, but this was not tested offline).
 - The Satz Rows mock has only scene `d1`, so the other four scenes need the real server.
 - Practice items depend on the scene ids `d1` to `d5` being hard-coded in `main.js` (`PRACTICE_LEVEL`).
 - `gender_marks` is in the API and the mock, but the puzzle panel does not use it yet; showing gender colours
@@ -601,7 +598,9 @@ keys afterwards.
 - The visual redesign in that spec (Bauhaus blocks, light and dark themes, new share image and icons) was in
   progress when this was written; until it lands, `og-image.png` and the icons are the old keycap art, and the
   design table, fonts and motion notes here describe the Keycap look.
-- A slow tutor call keeps the "Misaki đang đọc" or "Đang tải gợi ý…" state until the 45 s tutor deadline.
+- A slow tutor call keeps the "Misaki đang đọc" or "Đang tải gợi ý…" state until the 25 s tutor deadline (the server
+  gives the provider 20 s). Decision of 2026-12-01: after a week of traffic, set the timeouts to about 1.5 times the
+  p95 latency read from the tutor log lines.
 
 ## SEO and sharing
 
