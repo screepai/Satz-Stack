@@ -73,8 +73,13 @@ phrases:
   - {form: "zu Hause", noun: Haus, role: place, vi: "ở nhà"}
 
 # Adverbs: one constituent each, allowed before the verb (Heute gehe ich ...) or after it.
-# The checker does not judge where "nicht" sits in phase 1.
 adverbs:
+  - {lemma: doch, vi: "có chứ (bác lại câu hỏi phủ định)", en: "yes (contradicting a negative question)"}
+  - {lemma: nie, vi: "không bao giờ", en: "never"}
+  - {lemma: nichts, vi: "không có gì", en: "nothing"}
+  - {lemma: niemand, vi: "không ai", en: "nobody"}
+  - {lemma: niemanden, vi: "không ai (Akkusativ)", en: "nobody (accusative)"}
+  - {lemma: niemandem, vi: "không ai (Dativ)", en: "nobody (dative)"}
   - {lemma: gestern, vi: "hôm qua", en: "yesterday"}
   - {lemma: bitte, vi: "làm ơn", en: "please"}
   - {lemma: früh, vi: "sớm", en: "early"}

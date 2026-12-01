@@ -69,6 +69,8 @@ if any(value not in KEYS for value in GROUP_CARDS.values()):
 def feedback_card(group, issue=None):
     """Prefer the diagnosed case and its governing rule to the group fallback."""
     if group == "wrong_meaning" and issue is not None:
+        if issue._template == "negation_goal":
+            return "negation"
         if issue._template == "polite_form":
             return "hoeflichkeit"
         if issue._template == "past_tense":

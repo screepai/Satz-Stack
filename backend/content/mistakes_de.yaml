@@ -1,6 +1,8 @@
 # Named common mistakes referenced by `name:` / `mistake:` in content/templates_de/*.yaml.
 # The note is shown after a wrong answer that matches the mistake,
 # and the `_en` key is used when the request language is English.
+negation: "Dùng kein cho danh từ có ein hoặc không có mạo từ; nicht phủ định phần còn lại."
+negation_en: "Use kein for nouns with an indefinite or zero article; nicht negates the rest."
 wrong_auxiliary: "Sai trợ động từ Perfekt: chọn haben hoặc sein theo động từ chính."
 wrong_auxiliary_en: "Wrong Perfekt auxiliary: choose haben or sein for the main verb."
 participle_position: "Partizip II phải đứng ở cuối câu Perfekt; trợ động từ chia đứng thứ hai."

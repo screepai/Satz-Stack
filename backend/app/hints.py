@@ -11,6 +11,18 @@ from typing import Optional, Protocol
 from . import i18n
 
 
+def stepped_feedback(result: dict, counts: dict[str, int], hint: str, *, scored: bool = False) -> dict | None:
+    """Client-owned pedagogy state never grants a reveal or changes grading."""
+    group = result.get("error_group")
+    if not group:
+        return None
+    count = min(counts.get(group, 0) + 1, 3)
+    return {"count": count, "stage": "hint" if count == 1 else "rule" if count == 2 or scored else "offer_answer",
+            "text": hint if count == 1 else result["message"],
+            "grammar": result.get("grammar") if count >= 2 else None,
+            "show_answer": count >= 3 and not scored}
+
+
 @dataclass(frozen=True)
 class Hint:
     level: int
@@ -32,6 +44,8 @@ class HintProvider(Protocol):
 
 # Generic Satz Rows fallbacks, used when a level file has no hints for an error group.
 GENERIC_ROWS_HINTS = {
+    "negation": ["Xem từ phủ định và vị trí của nó.", "Kein phủ định danh từ có ein hoặc không có mạo từ; nicht cho phần còn lại.", "Nicht đứng trước tính từ, cụm giới từ và phần động từ cuối; nếu không thì ở cuối câu."],
+    "word_order": ["Xem thứ tự các thành phần sau động từ.", "Thời gian trước nơi chốn; gern sau động từ và chủ ngữ đại từ.", "Hai tân ngữ là danh từ: Dativ trước Akkusativ."],
     "question_word": ["Xem từ hỏi: nơi chốn, hướng đi hay nguồn gốc?",
                       "wo hỏi nơi chốn, wohin hỏi hướng đi, woher hỏi nguồn gốc.",
                       "Đọc động từ và xem nó đi với cụm nơi chốn, hướng đi hay nguồn gốc."],
@@ -80,6 +94,8 @@ GENERIC_ROWS_HINTS = {
 
 # The same fallbacks in English (same groups, same three levels).
 GENERIC_ROWS_HINTS_EN = {
+    "negation": ["Check the negative word and its position.", "Kein negates nouns with an indefinite or zero article; nicht handles the rest.", "Nicht precedes adjectives, prepositional phrases and closing verb parts; otherwise it goes last."],
+    "word_order": ["Check the order of the parts after the verb.", "Time before place; gern follows the verb and pronoun subject.", "Two noun objects: dative before accusative."],
     "question_word": ["Check the question word: a place, a destination or an origin?",
                          "wo asks about a place, wohin a destination, woher an origin.",
                          "Read the verb and check whether its frame takes a place, destination or origin."],

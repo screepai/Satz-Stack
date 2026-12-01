@@ -180,3 +180,10 @@ polite_form: "Cần dạng lịch sự"
 polite_form_en: "Needs the polite form"
 polite_person: "Dạng lịch sự sai chủ ngữ"
 polite_person_en: "Polite form: wrong subject"
+
+negation: Phủ định
+negation_en: Negation
+negation_grammar: negation
+word_order: Thứ tự thành phần câu
+word_order_en: Word order
+word_order_grammar: v2

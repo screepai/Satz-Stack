@@ -100,3 +100,8 @@
   topic: loops
   vi: 'Nói lịch sự: hätte gern, würde, könnte'
   en: Polite forms
+
+- key: negation
+  topic: functions
+  vi: "Phủ định: nicht và kein"
+  en: Negation

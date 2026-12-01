@@ -63,6 +63,7 @@ _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "p
 
 # Dashboard labels for the checker's error groups (checker.PRIORITY) and the two Wort Rescue groups.
 GROUP_LABELS = {
+    "negation": "Phủ định", "word_order": "Thứ tự thành phần câu",
     "imperative_form": "Dạng mệnh lệnh",
     "unchanged_transform": "Chưa thay đổi câu",
     "question_word": "Sai từ hỏi",
@@ -81,6 +82,7 @@ GROUP_LABELS = {
     "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ", "other": "Lỗi khác",
 }
 GROUP_LABELS_EN = {
+    "negation": "Negation", "word_order": "Word order",
     "imperative_form": "Imperative form",
     "unchanged_transform": "Sentence unchanged",
     "question_word": "Wrong question word",

@@ -264,6 +264,7 @@ verbs:
 
   - lemma: lesen
     imperative_du: [lies]
+    imperative_e_to_i: true
     vi: "đọc"
     en: "to read"
     present: [lese, liest, liest, lesen, lest, lesen]
@@ -274,6 +275,7 @@ verbs:
 
   - lemma: sehen
     imperative_du: [sieh]
+    imperative_e_to_i: true
     vi: "nhìn thấy, xem"
     en: "to see"
     present: [sehe, siehst, sieht, sehen, seht, sehen]

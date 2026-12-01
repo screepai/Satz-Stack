@@ -837,3 +837,29 @@ blocks:
     - {name: '{X.n1}', sentence: '{X.d1}'}
     - {name: '{X.n2}', sentence: '{X.d2}'}
     - {name: '{X.n3}', sentence: '{X.d3}'}
+
+  - grammar: negation
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: haben
+      negated: true
+      obj:
+        noun: Zeit
+    chunks: ich | habe | keine Zeit
+    prompt: Tôi không có thời gian.
+    prompt_en: I have no time.
+    hints:
+    - Xem từ phủ định.
+    - Danh từ không có mạo từ dùng kein.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - Check the negative word.
+    - A zero-article noun takes kein.
+    - 'One right order: {answer}'
+    distractors:
+    - name: negation
+      sentence: Ich habe nicht Zeit.
+    - name: negation
+      sentence: Ich habe keine Zeit nicht.

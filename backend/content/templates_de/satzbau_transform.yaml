@@ -361,3 +361,22 @@ blocks:
   distractors:
   - Zeit
   - nicht
+
+- grammar: negation
+  tier: 1
+  count: 1
+  goal:
+    subj: ich
+    verb: kommen
+    negated: true
+    adverbs:
+    - morgen
+  source: Ich komme morgen.
+  instruction: Đổi thành câu phủ định.
+  instruction_en: Negate it.
+  prompt: Đổi thành câu phủ định.
+  prompt_en: Negate it.
+  chunks: ich | komme | morgen | nicht
+  distractors:
+  - kommst
+  - kommt

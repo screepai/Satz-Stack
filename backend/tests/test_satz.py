@@ -192,6 +192,17 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Ich habe nicht Zeit", None, "negation"),
+    ("Ich komme nicht morgen", None, "negation_position"),
+    ("Ich nicht komme", None, "negation_vietnamese"),
+    ("Ich habe keine Zeit nicht", None, "negation_double"),
+    ("Ich komme", {"subj": "ich", "verb": "kommen", "negated": True}, "negation_goal"),
+    ("Ja , ich komme", {"subj": "ich", "verb": "kommen", "reply": "doch"}, "negation_reply"),
+    ("Ich fahre nach Berlin morgen", None, "word_order_time"),
+    ("Ich spiele Fußball gern", None, "word_order_gern"),
+    ("Ich gebe das Buch dem Mann", None, "word_order_nouns"),
+    ("Ich Student", None, "missing_sein"),
+    ("Ich habe viel Bücher", None, "quantity"),
     ("Kommst", {"mood": "imperative", "person": "du", "verb": "kommen"}, "imperative_form"),
     ("Heute komm", {"mood": "imperative", "person": "du", "verb": "kommen"}, "imperative_position"),
     ("Ich muss arbeiten", {"subj": "ich", "verb": "arbeiten", "modal": "müssen", "tense": "past"}, "past_tense"),

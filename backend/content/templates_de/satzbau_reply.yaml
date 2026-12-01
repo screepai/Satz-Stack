@@ -221,3 +221,20 @@ blocks:
   - kaufst
   prompt: Tôi mua bánh mì và sữa.
   prompt_en: I'm buying bread and milk.
+
+- grammar: negation
+  tier: 1
+  count: 1
+  goal:
+    subj: ich
+    verb: kommen
+    reply: doch
+  bubble: Kommst du nicht?
+  bubble_translation: Bạn không đến sao?
+  bubble_translation_en: Aren’t you coming?
+  prompt: Có chứ, tôi đến.
+  prompt_en: Yes, I am coming.
+  chunks: doch | , | ich | komme
+  distractors:
+  - ja
+  - nein

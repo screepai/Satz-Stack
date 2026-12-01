@@ -271,7 +271,11 @@ class PuzzleSubmission(BaseModel):
     reveal: bool = False
 
 
+MistakeCounts = dict[Literal[tuple(PRIORITY) + ("wrong_line", "wrong_fix")], Annotated[int, Field(strict=True, ge=0, le=1000000)]]
+
+
 class AnswerRequest(PuzzleSubmission):
+    mistake_counts: MistakeCounts = Field(default_factory=dict)
     previous: Optional[PuzzleSubmission] = None
     # Live classroom: when both are valid the server logs the checked result for the teacher dashboard.
     room: Optional[str] = Field(default=None, max_length=16)
@@ -322,6 +326,8 @@ class RowPlacement(BaseModel):
 
 
 class RunRequest(BaseModel):
+    mistake_counts: dict[Annotated[int, Field(ge=0, le=29)], MistakeCounts] = Field(default_factory=dict)
+    reveal_row: Optional[int] = Field(default=None, ge=0, le=29)
     rows: list[RowPlacement] = Field(default_factory=list, max_length=30)
     trace: bool = False
     prediction: Optional[str] = Field(default=None, max_length=240)
@@ -503,10 +509,13 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
     room_row = (rooms.get_room_puzzle(req.room, req.player_token, puzzle_id)
                 if req.room and req.player_token and custom.is_custom_id(puzzle_id) else None)
     row = room_row if room_row is not None else _get_puzzle(puzzle_id)
+    scored = any((req.run_id, req.run_token, req.match_id, req.match_token))
     result = bank.check_answer(
         row, option_id=req.option_id,
         order=[o.model_dump() for o in req.order] if req.order is not None else None,
-        line_id=req.line_id, reveal=req.reveal)
+        line_id=req.line_id, reveal=req.reveal and not scored)
+    result["feedback"] = hints.stepped_feedback(result, req.mistake_counts,
+                                               hints.puzzle_hint(row, 1)["text"], scored=scored)
     if req.room and req.player_token and (room_row is not None or not custom.is_custom_id(puzzle_id)):
         rooms.log_answer(req.room, req.player_token, row, req.option_id, result)  # never raises
     if req.run_id and req.run_token and not custom.is_custom_id(puzzle_id):
@@ -550,13 +559,15 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
                    level: Level = "intermediate"):
     puzzle = _get_puzzle(puzzle_id)
     order = [item.model_dump() for item in req.order] if req.order is not None else None
-    result = bank.check_answer(puzzle, option_id=req.option_id, order=order, reveal=req.reveal if coach else True)
+    scored = any((req.run_id, req.run_token, req.match_id, req.match_token))
+    result = bank.check_answer(puzzle, option_id=req.option_id, order=order,
+                               reveal=(req.reveal if coach else True) and not scored)
     if result["correct"] and not coach:
         raise HTTPException(422, tr("Câu trả lời này đã đúng.", "This answer is already correct."))
     if custom.is_custom_id(puzzle_id):
         return {"text": result["explanation"] or result["message"], "source": "canned"}
     evidence = bank.attempt_context(puzzle, result, option_id=req.option_id, order=order)
-    completed = result["correct"] or req.reveal
+    completed = result["solution_code"] is not None
     if coach:
         evidence["correct"] = result["correct"]
         evidence["follow_up_available"] = False
@@ -571,7 +582,7 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
                         puzzle, before, option_id=previous.option_id, order=previous_order)
             except bank.BankError:
                 pass  # the current checked answer is still usable
-    reply = tutor.feedback("explain" if not coach or completed else "coach",
+    reply = tutor.feedback("explain" if completed or not coach and not scored else "coach",
                            evidence, result["explanation"] or result["message"], client=_client_ip(request))
     return reply
 
@@ -912,13 +923,21 @@ def rows_level(level_id: str):
 @app.post("/api/rows/levels/{level_id}/run")
 def rows_run(level_id: str, req: RunRequest):
     lv = _rows_level(level_id)
+    revealed = rows.row_answer(lv, req.reveal_row) if req.reveal_row is not None else None
     result = rows.run_level(lv, [r.model_dump() for r in req.rows], include_trace=req.trace,
                             prediction=req.prediction)
+    result["feedback"] = None
+    if not result["passed"]:
+        row = result["row"]
+        hint = hints.rows_hint(lv, 1, result["error_group"], question=bool(lv["sentences"][row]["check"].get("question")))
+        result["feedback"] = hints.stepped_feedback(result, req.mistake_counts.get(row, {}), hint["text"])
     for sentence in result["sentences"]:
         sentence.pop("_tutor_guard", None)
         if sentence["passed"]:
             if voice := misaki_voice.issue(lv["sentences"][sentence["row"]]["target"], "de"):
                 sentence["sentence_voice"] = voice
+    if revealed is not None:
+        result["revealed_answer"] = revealed
     return result
 
 

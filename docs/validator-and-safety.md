@@ -140,6 +140,17 @@ content review", like the rest of the lexicon.
 
 ## 2. Error groups and priority
 
+Phase L (2026-12-02): `word_order` sits immediately after `verb_position`, followed by `negation`,
+before `wrong_auxiliary`. Clause structure comes first, then middle-field order and negation, before
+word choice and inflection. `word_order` diagnoses clear place-before-time, final *gern* after an object,
+and two noun objects in accusative-before-dative order; fronted constituents and other valid orders remain
+accepted. *Auch/schon* do not get a speculative scope checker. `negation` covers *kein/nicht* choice,
+placement and their combination within one clause. Wrong *kein* endings stay `wrong_article`.
+Goal `negated: true` requires a negative sentence (`wrong_meaning` with a negation message/card otherwise).
+Reply goal `reply: doch` requires *Doch, …* after a negative bubble; *Ja, …* is `negation`.
+The negative bubble is authored content, not inferred by the checker. Contrastive *nicht morgen, sondern …*
+is allowed. Missing *sein*/articles have Vietnamese-aware wording; *viel/viele* reuses adjective endings.
+
 The checker reports groups in this order (`PRIORITY` in `checker.py`). When a sentence has several
 problems, the one that comes first in the table is the `error_group` the learner sees.
 
@@ -153,23 +164,28 @@ problems, the one that comes first in the table is the `error_group` the learner
 | 6 | `zu_infinitive` | missing, extra or misplaced *zu*, including *zu aufstehen* instead of *aufzustehen* | Thiếu, thừa hoặc sai vị trí zu |
 | 7 | `missing_element` | *Ich warte den Bus.* (the verb needs *auf*; also missing subject, article, reflexive pronoun, separable part, or a goal element) | Thiếu thành phần |
 | 8 | `verb_position` | *Ich auf den Bus warte.* (the finite verb is not second; a separable part or infinitive is not last); *Weil ich Zeit habe, ich lerne.* (a clause in first place makes the main clause start with its finite verb) | Sai vị trí động từ |
-| 9 | `wrong_auxiliary` | the Perfekt with the wrong auxiliary (*haben* instead of *sein* or the reverse) | Sai trợ động từ |
-| 10 | `participle_position` | the Partizip II is not at the end of the Perfekt sentence | Phân từ II chưa đứng cuối |
-| 11 | `participle_form` | the wrong Partizip II form | Sai dạng phân từ II |
-| 12 | `extra_word` | a tile with no place in the sentence | Thừa từ |
-| 13 | `wrong_preposition` | *Ich warte an den Bus.* | Sai giới từ |
-| 14 | `wrong_conjunction` | *als/wenn*, *dass/ob* mix-ups; *damit* with the same subject instead of *um … zu*, or *um … zu* where different subjects require *damit* | Sai liên từ |
-| 15 | `comparison_word` | *Er ist größer wie ich.* (*als* after a comparative, *wie* after *so ... *) | Nhầm als và wie |
-| 16 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here); *Ich sehe das Auto meinem Vater.* (a genitive attribute, *meines Vaters*) | Sai cách |
-| 17 | `pronoun_case` | a personal pronoun in the wrong case | Sai cách của đại từ |
-| 18 | `relative_pronoun` | *der Mann, die arbeitet* (gender from the noun, case from its role in the relative clause: *den, dem, mit dem*) | Đại từ quan hệ |
-| 19 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | Sai thứ tự đại từ |
-| 20 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
-| 21 | `adjective_ending` | *Ich sehe den große Hund.* (weak ending *-en* after *den*); *Der Hund ist große.* (no ending after *sein*) | Sai đuôi tính từ |
-| 22 | `genitive_ending` | *das Auto des Vater* (the genitive of a masculine or neuter noun needs *-s* / *-es*) | Đuôi sở hữu cách |
-| 23 | `comparative_form` | *Er ist am größte.* (*am größten*); *Er ist so größer wie ich.* (*so groß wie*); a superlative without *am* or a definite article | Sai dạng so sánh |
-| 24 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
-| 25 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
+| 9 | `word_order` | *nach Berlin morgen*, final *gern*, or noun objects in Akkusativ → Dativ order | Thứ tự thành phần câu |
+| 10 | `negation` | *nicht Zeit*, *Ich nicht komme*, misplaced *nicht*, or *nicht* + *kein* | Phủ định |
+| 11 | `wrong_auxiliary` | the Perfekt with the wrong auxiliary (*haben* instead of *sein* or the reverse) | Sai trợ động từ |
+| 12 | `participle_position` | the Partizip II is not at the end of the Perfekt sentence | Phân từ II chưa đứng cuối |
+| 13 | `participle_form` | the wrong Partizip II form | Sai dạng phân từ II |
+| 14 | `extra_word` | a tile with no place in the sentence | Thừa từ |
+| 15 | `wrong_preposition` | *Ich warte an den Bus.* | Sai giới từ |
+| 16 | `question_word` | *wo/wohin/woher* contradicts the verb frame | Sai từ hỏi |
+| 17 | `wrong_conjunction` | *als/wenn*, *dass/ob* mix-ups; *damit* with the same subject instead of *um … zu*, or *um … zu* where different subjects require *damit* | Sai liên từ |
+| 18 | `comparison_word` | *Er ist größer wie ich.* (*als* after a comparative, *wie* after *so ... *) | Nhầm als và wie |
+| 19 | `wrong_case` | *Ich warte auf dem Bus.* (*auf* takes the accusative here); *Ich sehe das Auto meinem Vater.* (a genitive attribute, *meines Vaters*) | Sai cách |
+| 20 | `pronoun_case` | a personal pronoun in the wrong case | Sai cách của đại từ |
+| 21 | `relative_pronoun` | *der Mann, die arbeitet* (gender from the noun, case from its role in the relative clause: *den, dem, mit dem*) | Đại từ quan hệ |
+| 22 | `pronoun_order` | two pronouns in the wrong order (accusative before dative) | Sai thứ tự đại từ |
+| 23 | `wrong_article` | *Ich warte auf die Bus.* (*Bus* is masculine) | Sai mạo từ |
+| 24 | `adjective_ending` | *Ich sehe den große Hund.* (weak ending *-en* after *den*); *Der Hund ist große.* (no ending after *sein*) | Sai đuôi tính từ |
+| 25 | `genitive_ending` | *das Auto des Vater* (the genitive of a masculine or neuter noun needs *-s* / *-es*) | Đuôi sở hữu cách |
+| 26 | `comparative_form` | *Er ist am größte.* (*am größten*); *Er ist so größer wie ich.* (*so groß wie*); a superlative without *am* or a definite article | Sai dạng so sánh |
+| 27 | `wrong_conjugation` | *Ich wartet auf den Bus.* | Sai chia động từ |
+| 28 | `imperative_form` | wrong du/ihr/Sie command form or an added du/ihr subject | Dạng mệnh lệnh |
+| 29 | `wrong_meaning` | grammatical, but not the sentence the goal asks for | Sai nghĩa |
+| 30 | `unchanged_transform` | rebuilding the Transform source unchanged | Chưa thay đổi câu |
 
 Phase A added `comparison_word`, `adjective_ending` and `comparative_form`, phase B `genitive_ending`, and phase C
 `wrong_conjunction` (right after `wrong_preposition`) and `relative_pronoun` (right after `pronoun_case`);
@@ -210,6 +226,27 @@ Which one is used:
 The solution sentence (`solution_code`) and the explanation are only returned for a correct answer or
 when `reveal` is true. The explanation of a wrong answer starts with the authored note for the mistake
 the learner made (`mistakes_de.yaml`).
+
+Phase L adds `feedback` to puzzle answers and scene runs: `{count, stage, text, grammar, show_answer}`,
+or null on success. The client sends previous per-group counts in `mistake_counts` (scenes nest the map
+under row numbers); the backend increments only its diagnosed group, saturating the response at three.
+First miss: authored hint; second: rule-only diagnosis and card key; third: `offer_answer`, never an
+automatic reveal. The client resets maps when moving to a new puzzle/scene and keeps rows independent.
+Counts are presentation state, not score or reveal authorization; no server session/store was added.
+Any supplied run/match identifier or token suppresses both the answer offer and `reveal`, on answer and
+explain routes, even if credentials are incomplete/invalid. Ranked and races use run fields; duels use
+match fields. This preserves D2's accepted limitation: omitting scored context and calling a solo endpoint
+with a bank id remains possible. Listen keeps its existing after-submission text/gloss behavior; an answer
+offer alone does not set `solution_code`. Scene runs accept optional `reveal_row` and return
+`revealed_answer: {row, sentence, tokens: [{id, col}]}` only on that explicit request, without passing the
+row or exposing neighbouring answers. `/practice` remains an exercise with an authored mistake.
+
+The seed scope is three authored negation puzzles (Parsons, Transform and Reply), plus the derived Listen
+variant and a starter card. Claude supplies the remaining 25-puzzle content target and scene d19.
+December 2 regressions also require the actual *Sie* in polite commands, accept nominal predicates after
+*werden*, and recognize *Les/Seh* as wrong imperative tiles while producing *Lies/Sieh*. An unrequested
+degree word *zu* changes an adjective goal's meaning; ordinary optional intensifiers retain existing behavior.
+To request *zu* explicitly, include it in the goal's existing `adverbs` list. Prepositional *zu* is unaffected.
 
 The tutor gets the same evidence in the same form (`tutor_evidence`): the message the learner saw, the
 error group, the phrase breakdown, the goal and the verb's frames. See section 5 for what that means for

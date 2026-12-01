@@ -243,6 +243,13 @@ def canonical_rows(lv: dict) -> list[dict]:
     return out
 
 
+def row_answer(lv: dict, row: int) -> dict:
+    """Explicit solo reveal of one row; never reveals its unsolved neighbours."""
+    if not 0 <= row < lv["rows"]:
+        raise RowsError(tr("Hàng không thuộc màn này.", "Row is outside this level."))
+    return {**canonical_rows(lv)[row], "sentence": lv["sentences"][row]["target"]}
+
+
 def practice_rows(lv: dict) -> list[dict]:
     """Start with a sentence board which exhibits the authored mistake."""
     rows = canonical_rows(lv)

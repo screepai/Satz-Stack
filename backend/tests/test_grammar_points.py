@@ -17,7 +17,7 @@ def test_template_grammar():
     ('Ich helfe ihm.', True, None), ('Ich helfe ihn.', False, 'pronoun_case'),
     ('Ich gebe es ihm.', True, None), ('Ich gebe ihm es.', False, 'pronoun_order'),
     ('Ich gebe dem Mann das Buch.', True, None),
-    ('Ich gebe das Buch dem Mann.', False, 'pronoun_order'),
+    ('Ich gebe das Buch dem Mann.', False, 'word_order'),
     ('Ich gebe ihm das Buch.', True, None), ('Ich gebe das Buch ihm.', False, 'pronoun_order'),
     ('Ich gebe es dem Mann.', True, None), ('Ich gebe dem Mann es.', False, 'pronoun_order'),
     ('Ich spreche mit Ihnen.', True, None), ('Ich spreche mit Sie.', False, 'pronoun_case'),

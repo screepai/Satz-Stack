@@ -46,6 +46,38 @@ voice, Satz Rows hints that use the tutor), `POST /api/custom/sets`, `GET /api/l
 
 ## Enums
 
+Phase L adds checker groups `word_order` (immediately after `verb_position`) and `negation` (next).
+`GET /api/grammar-points` and `GET /api/grammar` include key `negation` (topic `functions`).
+Negated goals use `negated: true`; a Reply that contradicts a negative bubble uses `reply: doch`.
+
+Puzzle answer requests accept optional `mistake_counts`, a map from error group to its **previous** count
+for this puzzle, e.g. `{"negation": 1}`. Scene run requests use a per-row map,
+e.g. `{"mistake_counts": {"0": {"negation": 1}, "1": {"word_order": 2}}}`. Counts must be integers
+from 0 to 1,000,000; unknown group names are rejected. Default `{}` keeps existing callers working.
+The client owns the maps: update only the returned error group/count, preserve other groups and rows,
+and discard the map on the next puzzle/scene. Counts describe presentation, never grading.
+
+Both responses add `feedback: null` on success, otherwise:
+
+```json
+{"count": 2, "stage": "rule", "text": "Nicht usually goes at the end…", "grammar": "negation", "show_answer": false}
+```
+
+At count 1, `stage: hint` supplies the existing first authored hint and `grammar: null`.
+At count 2, `stage: rule` supplies the rule-only diagnosis and card key (nullable for groups with no card).
+At count 3 or higher, solo receives `stage: offer_answer`, `show_answer: true`, and the same rule/card;
+there is no automatic answer. Responses saturate `count` at 3. Scene feedback applies to the first failed
+row, identified by existing `row`; passed rows do not increase any count. For explicit solo answer display,
+resubmit the same puzzle answer with `reveal: true`. For scenes, resubmit `/run` with `reveal_row: <row>`;
+the response adds `revealed_answer: {row, sentence, tokens: [{id, col}]}` for that row only. This field is
+absent without an explicit reveal request. It does not pass the row or change its diagnosis.
+Listen shows text/gloss after submission as before and the explicit reveal supplies `solution_code`.
+
+Ranked/race clients must keep sending `run_id`/`run_token`; duel clients must keep sending
+`match_id`/`match_token`. Presence of any of these fields suppresses `reveal` on both `/answer` and
+`/explain`; the third feedback step remains `rule` with `show_answer: false`. Missing or invalid partner
+credentials never enable a reveal. A correct submitted answer still returns its normal solution.
+
 Topic keys are the original internal keys; only their names changed. They also name the block colours.
 
 | `topic` key | Vietnamese name | English name | Colour |

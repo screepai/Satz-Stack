@@ -48,7 +48,8 @@ def test_every_determiner_gender_cell(kind, index, valid):
     if valid:
         assert result.ok, (sentence, result.to_dict("en"))
     else:
-        assert (result.error_group, result.expected) == ("wrong_case", article), result.to_dict("en")
+        group = "wrong_article" if kind == "neg" else "wrong_case"
+        assert (result.error_group, result.expected) == (group, article), result.to_dict("en")
 
 
 @pytest.mark.parametrize("lemma,forms,wrong", [

@@ -373,7 +373,9 @@ def _check_german(row, option_id, order, reveal, lang):
         diag = checker_result([_issue("extra_word", got=" ".join(texts[o["line_id"]] for o in order))], [])
     else:
         diag = check_sentence(sentence_tokens(sentence), data["goal"])
-    if typ == "reply" and not diag.ok and check_sentence(sentence_tokens(sentence)).ok:
+    if (typ == "reply" and not diag.ok and diag.error_group != "negation"
+            and not any(i._template == "negation_goal" for i in diag.issues)
+            and check_sentence(sentence_tokens(sentence)).ok):
         from .checker import _issue, _result as checker_result
         diag = checker_result([_issue("wrong_meaning")], diag.phrases)
     if typ == "transform" and sentence_tokens(sentence.casefold()) == sentence_tokens(data["source"].casefold()):
