@@ -1,6 +1,7 @@
 // API client. Relative paths only. Never assumes answers.
 // When the URL has ?mock=1 every call is routed to mock-api.js instead.
 import { lang } from './i18n.js';
+import { getDeviceId } from './identity.js'; // circular with identity.js, but only called at request time
 
 export const isMock = new URLSearchParams(location.search).get('mock') === '1';
 
@@ -11,9 +12,9 @@ async function mock() {
 }
 
 // Every request has a deadline so a slow server never leaves a loading state on screen forever.
-// Tutor-backed calls get longer: the server itself gives the tutor up to 38 s before falling back.
+// Tutor-backed calls get longer: the server itself gives the tutor up to 20 s before falling back.
 const TIMEOUT_MS = 15000;
-const TUTOR_TIMEOUT_MS = 45000;
+const TUTOR_TIMEOUT_MS = 25000;
 
 async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null, raw = false, response = false, signal } = {}) {
   const ctrl = new AbortController();
@@ -25,7 +26,8 @@ async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null
     res = await fetch(url, {
       method,
       // X-Lang tells the server which language to answer in (puzzle text, hints, errors, Misaki lines): 'vi' or 'en'.
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), 'X-Lang': lang(), ...(headers || {}) },
+      // X-Device-Id lets per-client limits count each device, so a class behind one school IP doesn't share them.
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), 'X-Lang': lang(), 'X-Device-Id': getDeviceId(), ...(headers || {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
     });
@@ -51,10 +53,6 @@ async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null
   if (raw || res.status === 204) return null;
   if (response) return res;
   return res.json();
-}
-
-export async function health() {
-  return isMock ? (await mock()).health() : request('GET', '/api/health');
 }
 
 // While a ranked / race run is in progress, every next-puzzle, hint and answer call carries run_id + run_token
@@ -195,7 +193,7 @@ export async function getCustomSet(id, level) {
 }
 
 // ---- Chat with Misaki (docs/misaki-chat.md) ----
-const MISAKI_PUZZLE_TIMEOUT_MS = 75000; // tutor (up to ~38 s) + the checks that build the set
+const MISAKI_PUZZLE_TIMEOUT_MS = 45000; // tutor (up to ~20 s) + the checks that build the set
 
 /** body: { messages: [{role: 'user'|'misaki', text}], context?: { level, weak_topics } } -> { text, source, mood, action }. */
 export async function misakiChat(body) {

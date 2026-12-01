@@ -867,6 +867,7 @@ export const EN = new Map([
   ["Giọng Misaki chưa sẵn sàng. Hãy thử lại.", "Misaki’s voice is unavailable. Try again."],
   ["Tin nhắn cho Misaki", "Message for Misaki"],
   ["Nhắn cho Misaki…", "Message Misaki…"],
+  ["Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ).", "Don't type personal details (real name, phone number, address)."],
   ["Gửi", "Send"],
   ["Cuộc trò chuyện mới", "New chat"],
   ["Ngôn ngữ giọng nói của Misaki", "Misaki’s voice language"],

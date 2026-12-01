@@ -240,6 +240,29 @@ export function recentMistakePuzzleIds(limit = 5) {
   return ids;
 }
 
+// ---- Bank puzzle ids already served (last 500, oldest first), sent as exclude_ids. Custom "c-" ids are per set and never stored ----
+const SEEN_PUZZLES_KEY = 'syntaxstack.puzzles.seen';
+export const SEEN_PUZZLES_MAX = 500;
+
+export function loadSeenPuzzles() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_PUZZLES_KEY));
+    return Array.isArray(v) ? v.filter((id) => typeof id === 'string' && id && !id.startsWith('c-')).slice(-SEEN_PUZZLES_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordSeenPuzzle(id) {
+  if (typeof id !== 'string' || !id || id.length > 80 || id.startsWith('c-')) return;
+  try {
+    const ids = loadSeenPuzzles().filter((x) => x !== id);
+    localStorage.setItem(SEEN_PUZZLES_KEY, JSON.stringify([...ids, id].slice(-SEEN_PUZZLES_MAX)));
+  } catch {
+    /* ignore */
+  }
+}
+
 // ---- Listening practice (Wort Rescue practice, sentence ordering): the "Nghe" switch ----
 const LISTEN_KEY = 'syntaxstack.practice.listen';
 

@@ -201,13 +201,14 @@ async function practiceGrammar(p) {
   running = true;
   renderGrammar();
   const label = gLabel(p);
-  const seen = [];
+  const seen = store.loadSeenPuzzles(); // shared with the games: a puzzle seen anywhere stays excluded
   let res = { asked: 0, right: 0 };
   try {
     res = await runPuzzles(Array.from({ length: RUN_LENGTH }, (_, i) => i), {
       load: async () => {
         const puzzle = await api.nextPuzzle({ kind: 'rescue', grammar: p.key, level: nav.level(), exclude_ids: seen.slice(-500) });
         seen.push(puzzle.id);
+        store.recordSeenPuzzle(puzzle.id);
         return { puzzle };
       },
       onLoadError: (e) => { toast('Không tải được câu luyện: ' + e.message); return true; },

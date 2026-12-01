@@ -11,7 +11,7 @@ const merge = (lk, rk) => mergeBlobs(blob(lk), blob(rk)).keys;
 test('allowlist holds exactly the progress keys', () => {
   assert.deepEqual(SYNC_KEYS.map((s) => s.key).sort(), [
     'satz-theme', 'syntaxstack.grammar', 'syntaxstack.practice.listen', 'syntaxstack.practice.mistakes', 'syntaxstack.pvp.rating',
-    'syntaxstack.reviews', 'syntaxstack.rescue.highscore', 'syntaxstack.rescue.prefs', 'syntaxstack.rows.progress', 'syntaxstack.skills',
+    'syntaxstack.puzzles.seen', 'syntaxstack.reviews', 'syntaxstack.rescue.highscore', 'syntaxstack.rescue.prefs', 'syntaxstack.rows.progress', 'syntaxstack.skills',
     'syntaxstack.skills.seen', 'syntaxstack.sound',
   ].sort());
 });
@@ -104,6 +104,17 @@ test('practice mistakes: concatenated, deduplicated, last 40, remote first', () 
   const many = merge({ [k]: Array.from({ length: 30 }, (_, i) => e(i)) }, { [k]: Array.from({ length: 30 }, (_, i) => e(100 + i)) })[k];
   assert.equal(many.length, 40);
   assert.equal(many.at(-1).puzzleId, 'p29');
+});
+
+test('seen puzzles: union, remote first and local last, no c- ids, last 500', () => {
+  const k = 'syntaxstack.puzzles.seen';
+  assert.deepEqual(merge({ [k]: ['a', 'b', 'x'] }, { [k]: ['r1', 'b', 'c-9', 'r2'] })[k], ['r1', 'r2', 'a', 'b', 'x']);
+  assert.deepEqual(merge({ [k]: ['a'] }, {})[k], ['a']);
+  assert.deepEqual(merge({}, { [k]: ['r'] })[k], ['r']);
+  const many = merge({ [k]: Array.from({ length: 400 }, (_, i) => 'l' + i) }, { [k]: Array.from({ length: 400 }, (_, i) => 'r' + i) })[k];
+  assert.equal(many.length, 500);
+  assert.equal(many.at(-1), 'l399');
+  assert.equal(many[0], 'r300');
 });
 
 test('prefs, theme, sound, listen: local wins when set, otherwise remote', () => {

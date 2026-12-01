@@ -484,11 +484,14 @@ function newChat() {
 function build() {
   const input = el('textarea', {
     id: 'mk-input', class: 'mk-input', rows: 1, maxlength: MAX_INPUT, autocomplete: 'off', enterkeyhint: 'send',
-    'aria-label': 'Tin nhắn cho Misaki', placeholder: 'Nhắn cho Misaki…',
+    'aria-label': 'Tin nhắn cho Misaki', placeholder: 'Nhắn cho Misaki…', 'aria-describedby': 'mk-privacy',
   });
   const send_ = keycap({ tag: 'button', topic: 'neutral', legend: 'Gửi', legendClass: 'kb-label', variant: 'btn', enter: true, cls: 'mk-send' });
   send_.type = 'submit';
-  const form = el('form', { class: 'mk-composer', novalidate: true }, input, send_);
+  // chat text goes to an outside AI provider; learners may be minors
+  const privacy = el('p', { id: 'mk-privacy', class: 'tutor-foot mk-privacy',
+    text: 'Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ).' });
+  const form = el('form', { class: 'mk-composer', novalidate: true }, input, send_, privacy);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     send(input.value);

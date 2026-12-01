@@ -16,7 +16,7 @@ const DE_BANK = [
       prompt: 'Chọn câu đúng cho nghĩa: "Tôi đi làm bằng xe buýt."',
       options: [{ id: 'a', text: 'Ich fahre mit dem Bus zur Arbeit.' }, { id: 'b', text: 'Ich fahre mit der Bus zur Arbeit.' },
         { id: 'c', text: 'Ich fahre mit den Bus zur Arbeit.' }, { id: 'd', text: 'Ich fahre mit Bus zur Arbeit dem.' }] }),
-    priv: { gender_marks: [{ word: 'Bus', gender: 'm' }, { word: 'Arbeit', gender: 'f' }], answer: 'a', group: 'wrong_choice', solution: 'Ich fahre mit dem Bus zur Arbeit.', explain: 'Giới từ "mit" luôn đi với Dativ. Der Bus (giống đực) ở Dativ là "dem Bus".',
+    priv: { gender_marks: [{ word: 'Bus', gender: 'm' }, { word: 'Arbeit', gender: 'f' }], answer: 'a', group: 'wrong_case', solution: 'Ich fahre mit dem Bus zur Arbeit.', explain: 'Giới từ "mit" luôn đi với Dativ. Der Bus (giống đực) ở Dativ là "dem Bus".',
       hints: ['"mit" là giới từ đi với một cách cố định.', 'mit + Dativ.', 'Giống đực ở Dativ: dem.'] } },
   { pub: dePub({ id: 'de_buy_parsons__001', template_id: 'de_buy_parsons', topic: 'functions', type: 'parsons', tier: 2, grammar: 'v2',
       prompt: 'Sắp xếp các từ thành câu đúng: "Hôm nay tôi mua một quả táo."',
@@ -78,11 +78,6 @@ function mockClip() {
   }
   clipUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
   return clipUrl;
-}
-
-export async function health() {
-  await sleep(40);
-  return { ok: true, puzzles: DE_BANK.length };
 }
 
 function publicCopy(entry, level) {
@@ -147,7 +142,7 @@ function checkDe(entry, body) {
       ? { ok: false, group: 'wrong_line', message: 'Cách sửa này nằm ở từ không sai.' }
       : { ok: false, group: 'wrong_fix', message: 'Đúng từ sai, nhưng cách sửa chưa đúng.' };
   }
-  return { ok: false, group: pub.type === 'fill_blank' ? priv.group : 'wrong_choice', message: 'Câu trả lời chưa đúng.' };
+  return { ok: false, group: priv.group || 'wrong_meaning', message: 'Câu trả lời chưa đúng.' };
 }
 
 export async function submitAnswer(id, body) {

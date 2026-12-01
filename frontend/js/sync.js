@@ -110,6 +110,19 @@ function mergeMistakes(a, b) {
   return out.slice(-40);
 }
 
+/** Seen puzzle ids: union of both lists, remote order first and local last, a repeated id keeps its latest place; last 500. */
+function mergeSeenPuzzles(a, b) {
+  const all = [...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])].filter((id) => typeof id === 'string' && id && id.length <= 80 && !id.startsWith('c-'));
+  const out = [];
+  const seen = new Set();
+  for (let i = all.length - 1; i >= 0; i--) {
+    if (seen.has(all[i])) continue;
+    seen.add(all[i]);
+    out.unshift(all[i]);
+  }
+  return out.slice(-500);
+}
+
 function mergeHighscore(a, b) {
   const n = [a, b].map(Number).filter((x) => Number.isFinite(x) && x > 0);
   return n.length ? String(Math.max(...n)) : undefined;
@@ -122,6 +135,7 @@ export const SYNC_KEYS = [
   { key: 'syntaxstack.grammar', kind: 'json', merge: mergeGrammar },
   { key: 'syntaxstack.reviews', kind: 'json', merge: mergeReviews },
   { key: 'syntaxstack.practice.mistakes', kind: 'json', array: true, merge: mergeMistakes },
+  { key: 'syntaxstack.puzzles.seen', kind: 'json', array: true, merge: mergeSeenPuzzles },
   { key: 'syntaxstack.rows.progress', kind: 'json', merge: mergeRows },
   { key: 'syntaxstack.rescue.highscore', kind: 'string', merge: mergeHighscore },
   { key: 'syntaxstack.pvp.rating', kind: 'string', merge: localOrRemote },

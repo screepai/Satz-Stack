@@ -279,6 +279,7 @@ function startGame(opts, setup, run = null) {
   Ranked.attach(run);
   const rng = run ? mulberry(run.seed) : params.get('demo') ? mulberry(7) : Math.random;
   G = Game.newGame({ ...opts, rng });
+  G.seenIds = store.loadSeenPuzzles(); // puzzles from earlier games stay excluded
   ui = { selected: null, bomb: false };
   busy = false;
   if (setup) setup(G);
@@ -435,6 +436,7 @@ async function fetchPuzzle(p) {
         ...(listenAllowed() && isListening() ? { listen: true } : {}), // the answer comes back as `speech` on sentence-ordering puzzles
       });
       Game.noteSeen(G, puzzle);
+      store.recordSeenPuzzle(puzzle.id);
       if (demoType && puzzle.type !== demoType && ++demoTries < 80) continue;
       demoType = null;
       return puzzle;
