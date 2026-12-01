@@ -60,7 +60,26 @@ export async function rowsLevel(id) {
   return { ...SATZ };
 }
 
+// Stepped feedback (docs/api-contract.md): count = misses so far for this row and group (client-owned), capped at 3.
+// 1 -> the authored hint, 2 -> the rule line plus the card, 3 -> the answer is on offer (a button; never shown on its own).
+const SATZ_COLS = [0, 1, 3, 4, 5];
+function stepped(group, row, message, grammar, counts) {
+  const count = Math.min(((counts && counts[row] && counts[row][group]) || 0) + 1, 3);
+  return { count, stage: count === 1 ? 'hint' : count === 2 ? 'rule' : 'offer_answer', text: count === 1 ? SATZ_HINTS[0] : message, grammar: count >= 2 ? grammar : null, show_answer: count >= 3 };
+}
+
 export async function rowsRun(id, body) {
+  const result = await rowsRunBase(id, body);
+  const row = body.reveal_row;
+  if (row == null) return result;
+  const custom = isCustomId(id);
+  const SOL = custom ? customSolution(customRows(id)) : SATZ_SOLUTION;
+  if (!SOL[row]) throw Object.assign(new Error('Hàng không hợp lệ'), { status: 422 });
+  const tokens = SOL[row].map((tid, i) => ({ id: tid, col: SATZ_COLS[i] }));
+  return { ...result, passed: false, revealed_answer: { row, tokens, sentence: SOL[row].map(satzText).join(' ') + '.' } };
+}
+
+async function rowsRunBase(id, body) {
   await sleep(260);
   const custom = isCustomId(id);
   if (id !== SATZ.id && !custom) throw new Error('Không tìm thấy màn chơi');
@@ -86,8 +105,9 @@ export async function rowsRun(id, body) {
     const passed = rowsPassed.includes(r);
     return { row: r, sentence: text, passed, error_group: null, message: '', phrases: passed ? SATZ_PHRASES[r % 3] : [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
   });
-  if (!bad) return { passed: true, error_group: null, row: null, tile: null, message: (custom ? 'Câu đúng rồi.' : 'Cả ba câu đều đúng.'), rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
-  return { passed: false, error_group: 'wrong_case', grammar: 'wechselpraepositionen', row: bad.row, tile: bad.tile, message: `Mock: hàng ${bad.row + 1} chưa đúng.`, rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };
+  if (!bad) return { passed: true, feedback: null, error_group: null, row: null, tile: null, message: (custom ? 'Câu đúng rồi.' : 'Cả ba câu đều đúng.'), rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
+  const message = `Mock: hàng ${bad.row + 1} chưa đúng.`;
+  return { passed: false, error_group: 'wrong_case', grammar: 'wechselpraepositionen', row: bad.row, tile: bad.tile, message, feedback: stepped('wrong_case', bad.row, message, 'wechselpraepositionen', body.mistake_counts), rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };
 }
 
 const SATZ_HINTS = [

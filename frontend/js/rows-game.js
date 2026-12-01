@@ -1,5 +1,6 @@
 // Satz Rows: pure state and rules. No DOM, no network.
 // A level (from the API) is { id, order, kind: 'satz', title, goal, sentence_goals, rows, cols, tokens: [{id, text, w, topic, pinned?}] }.
+import { bump } from './step-feedback.js';
 export const STAR_BASE = 300;
 export const DISTRACTOR_BONUS = 50;
 export const isPinned = (s, id) => !!tokenOf(s, id)?.pinned;
@@ -13,6 +14,8 @@ export function newState(level) {
     ctxGroup: null, // error group the visible hints belong to
     hintsShown: [], // hint texts for the current context
     lastGroup: null,
+    mistakeCounts: {}, // row -> { error group -> count }: stepped feedback (hint, rule, show answer), sent with every check
+    revealed: false, // a row's answer was shown: the scene still finishes, but earns the minimum star
     errorRow: null,
     passed: false,
     result: null,
@@ -103,6 +106,28 @@ export function payload(s) {
   return { rows };
 }
 
+/** Counts as the server wants them: { "0": { "negation": 1 } } (zero-based rows). Empty rows are left out. */
+export function mistakeCountsPayload(s) {
+  const out = {};
+  for (const [row, groups] of Object.entries(s.mistakeCounts)) if (Object.keys(groups).length) out[row] = { ...groups };
+  return out;
+}
+
+/** A failed row: only its diagnosed group goes up (3 is the last step, so it stops there). */
+export function noteMistake(s, row, group) {
+  if (row == null) return;
+  bump((s.mistakeCounts[row] = s.mistakeCounts[row] || {}), group);
+}
+
+/** Put the revealed answer of one row on the board: its own tiles go there, every other tile in that row goes back to the tray. */
+export function placeRevealed(s, answer) {
+  const ids = new Set(answer.tokens.map((t) => t.id));
+  for (const [id, p] of Object.entries(s.placed)) if (ids.has(id) || (p.row === answer.row && !isPinned(s, id))) delete s.placed[id];
+  let ok = true;
+  for (const t of answer.tokens) ok = place(s, t.id, answer.row, t.col) && ok;
+  return ok;
+}
+
 /** Stars: runs includes the passing check. */
 export function starsFor(runs, hintsMax) {
   if (runs <= 1 && hintsMax === 0) return 3;
@@ -139,6 +164,8 @@ export const GROUP_LABEL = {
   wrong_conjunction: 'Sai liên từ',
   relative_pronoun: 'Đại từ quan hệ',
   wrong_order: 'Sai thứ tự',
+  word_order: 'Sai thứ tự trong câu',
+  negation: 'Sai phủ định',
   missing_element: 'Thiếu thành phần',
   verb_position: 'Sai vị trí động từ',
   extra_word: 'Thừa từ',

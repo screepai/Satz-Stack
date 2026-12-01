@@ -82,6 +82,14 @@ const DE_BANK = [
     priv: { gender_marks: [], answer: 'a', group: 'zu_infinitive', solution: 'Ich versuche, früh aufzustehen.',
       explain: 'aufstehen là động từ tách: zu chèn giữa auf và stehen thành aufzustehen.',
       hints: ['Sau versuchen cần zu.', 'Động từ tách chèn zu vào giữa.', 'aufzustehen.'] } },
+  { grammarOnly: true,
+    pub: dePub({ id: 'de_neg_parsons__001', template_id: 'de_neg_parsons', topic: 'functions', type: 'parsons', tier: 1, grammar: 'negation',
+      prompt: 'Sắp xếp các từ thành câu đúng: "Tôi không có thời gian."',
+      lines: [{ id: 'l1', text: 'habe' }, { id: 'l2', text: 'keine Zeit' }, { id: 'l3', text: 'ich' }] }),
+    priv: { gender_marks: [{ word: 'Zeit', gender: 'f' }], accept: ['ich habe keine zeit'], group: 'negation',
+      message: 'Danh từ không có mạo từ thì phủ định bằng kein: keine Zeit. Nicht không đứng trước danh từ.',
+      solution: 'Ich habe keine Zeit.', explain: 'Danh từ không có mạo từ (Zeit) được phủ định bằng kein, không dùng nicht. Động từ chia vẫn đứng thứ hai.',
+      hints: ['Xem từ phủ định.', 'Kein phủ định danh từ có ein hoặc không có mạo từ.', 'Ich habe keine Zeit.'] } },
 ];
 const GENERAL_BANK = DE_BANK.filter((b) => !b.grammarOnly);
 const DE_ALL = DE_BANK; // nextPuzzleBase shadows the two banks with the listen_disabled view
@@ -109,6 +117,7 @@ const GRAMMAR = [
   ['zu_infinitiv', 'functions', 'Động từ nguyên mẫu với zu: um … zu', 'zu-infinitives', 12], ['konjunktionen', 'functions', 'Nối câu: und, aber, oder, denn, sondern', 'Joining clauses', 10], ['fragen', 'functions', 'Câu hỏi', 'Questions', 15],
   ['imperativ', 'loops', 'Câu mệnh lệnh', 'Imperative', 7], ['praeteritum', 'loops', 'Quá khứ: war, hatte, musste, es gab', 'Past: war, hatte, modals, es gab', 7],
   ['hoeflichkeit', 'loops', 'Nói lịch sự: hätte gern, würde, könnte', 'Polite forms', 9],
+  ['negation', 'functions', 'Phủ định: nicht và kein', 'Negation', 25],
 ];
 
 export async function grammarPoints() {
@@ -220,32 +229,44 @@ export async function submitAnswer(id, body) {
   return result;
 }
 
+// Stepped feedback (docs/api-contract.md): `mistake_counts` holds the counts from before this attempt. 1 -> the authored hint, 2 -> the rule line plus the card,
+// 3 -> the answer is on offer. A run, race or match never gets the answer step or a reveal.
+const scoredBody = (body) => !!(body.run_id || body.run_token || body.match_id || body.match_token);
+function stepped(entry, r, body) {
+  const count = Math.min(((body.mistake_counts || {})[r.group] || 0) + 1, 3);
+  const scored = scoredBody(body);
+  return { count, stage: count === 1 ? 'hint' : count === 2 || scored ? 'rule' : 'offer_answer', text: count === 1 ? entry.priv.hints[0] : r.message,
+    grammar: count >= 2 ? entry.pub.grammar || null : null, show_answer: count >= 3 && !scored };
+}
+
 async function submitAnswerBase(id, body) {
   await sleep(200);
   const entry = byId(id);
   if (!entry) throw new Error('Không tìm thấy câu đố');
   const r = checkDe(entry, body);
+  const reveal = !!body.reveal && !scoredBody(body);
   const listen = entry.pub.type === 'listen'
     ? { listened_text: entry.priv.solution, gloss: entry.priv.gloss[lang()] || entry.priv.gloss.vi, speech_audio: mockClip() } // after any answer, like the real server
     : {};
   const voice = entry.pub.lang === 'de' ? deVoice(entry.priv.solution) : null; // fake ticket: playback fails in the mock, the error text is expected
   if (r.ok) {
-    return { correct: true, error_group: null, message: 'Chính xác!', actual_output: null, solution_code: null, explanation: null,
+    return { correct: true, error_group: null, feedback: null, message: 'Chính xác!', actual_output: null, solution_code: null, explanation: null,
       gender_marks: entry.priv.gender_marks, ...listen,
       ...(voice ? { sentence_voice: voice } : {}) };
   }
   return {
-    ...(body.reveal ? { gender_marks: entry.priv.gender_marks } : {}),
-    ...(voice && body.reveal ? { sentence_voice: voice } : {}),
+    ...(reveal ? { gender_marks: entry.priv.gender_marks } : {}),
+    ...(voice && reveal ? { sentence_voice: voice } : {}),
     ...listen,
     correct: false,
     error_group: r.group,
+    feedback: stepped(entry, r, body),
     grammar: entry.pub.grammar || null, // the real server sends the card of the mistake group; the mock uses the puzzle's own point
 
     message: r.message,
     actual_output: null,
-    solution_code: body.reveal ? entry.priv.solution : null,
-    explanation: body.reveal ? entry.priv.explain : null,
+    solution_code: reveal ? entry.priv.solution : null,
+    explanation: reveal ? entry.priv.explain : null,
   };
 }
 

@@ -439,6 +439,15 @@ export const EN = new Map([
 
   // ---- rows-game.js / rows-board.js ----
   ["Sai thứ tự", "Wrong order"],
+  ["Sai thứ tự trong câu", "Word order in the sentence"],
+  ["Sai phủ định", "Negation"],
+  // stepped feedback: hint, rule, then a button for the answer
+  ["Xem đáp án", "Show answer"],
+  ["Đang lấy đáp án…", "Getting the answer…"],
+  ["Không lấy được đáp án. Hãy thử lại.", "Couldn't get the answer. Try again."],
+  ["Các mảnh đã vào hàng. Bấm Kiểm tra để đi tiếp. Màn này chỉ tính 1 sao.", "The tiles are in the row. Press Check to carry on. This scene now earns 1 star."],
+  ["Đã xem đáp án", "Answer shown"],
+  ["có", "yes"],
 
   // ---- main.js ----
   ["Bắt đầu với động từ.", "Start with verbs."],
@@ -1064,6 +1073,7 @@ const FAIL = [
   ['Không bắt đầu được', "Couldn't start"],
   ['Chưa gửi được kết quả', "Couldn't send the result"],
   ['Không gửi được câu trả lời', "Couldn't send the answer"],
+  ['Không lấy được đáp án', "Couldn't get the answer"],
 ].map(([vi, en]) => [new RegExp('^' + vi + ': ([\\s\\S]+?)(\\. Hãy thử lại\\.|\\. Kiểm tra kết nối rồi thử lại\\.)?$'),
   (m, t) => en + ': ' + t(m[1]) + (m[2] ? (m[2].includes('Hãy') ? '. Try again.' : '. Check your connection and try again.') : '')]);
 
@@ -1149,6 +1159,8 @@ export const EN_PATTERNS = [
   [/^(\d+) lần$/, (m) => `${m[1]} ${pl(m[1], 'time', 'times')}`],
   [/^Màn (\d+)$/, (m) => `Level ${m[1]}`],
   [/^Màn (\d+) · (.+) — Satz Stack$/, (m, t) => `Level ${m[1]} · ${t(m[2])} — Satz Stack`],
+  [/^Xem đáp án hàng (\d+)$/, (m) => `Show the answer for row ${m[1]}`],
+  [/^Đáp án hàng (\d+)$/, (m) => `Answer for row ${m[1]}`],
   [/^Hàng (\d+), cột (\d+)(: [\s\S]+)?$/, (m, t) => `Row ${m[1]}, column ${m[2]}` + (m[3] ? ': ' + t(m[3].slice(2)) : '')],
   [/^(Bom|Xáo khối|Hoàn tác|Soi lỗi): (\d+)\. ([\s\S]+)$/, (m, t) => `${t(m[1])}: ${m[2]}. ${t(m[3])}`],
   [/^Khối (\d+), (.+), (\d+) ô$/, (m, t) => `Block ${m[1]}, ${t(m[2])}, ${m[3]} ${pl(m[3], 'cell', 'cells')}`],

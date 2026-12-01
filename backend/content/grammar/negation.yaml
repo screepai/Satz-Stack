@@ -1,19 +1,21 @@
 key: negation
-title: {vi: "Phủ định: nicht và kein", en: "Negation"}
+title: {vi: "Phủ định: nicht và kein", en: "Negation: nicht and kein"}
 rule:
-  vi: "Kein phủ định danh từ có ein hoặc không có mạo từ. Nicht thường ở cuối, trước tính từ, cụm giới từ hoặc phần động từ cuối."
-  en: "Kein negates nouns with an indefinite or zero article. Nicht goes at the end, before adjectives, prepositional phrases or closing verb parts."
-pattern: "kein + Nomen / nicht + Prädikat"
+  vi: "Kein phủ định danh từ có ein hoặc không mạo từ; nicht phủ định phần còn lại, thường ở cuối câu hoặc trước tính từ, giới từ."
+  en: "Kein negates a noun with ein or no article; nicht negates the rest, at the end or before an adjective or phrase."
+pattern: "kein + Nomen  ·  Verb … nicht"
 examples:
   - {de: "Wir haben keine Fahrräder.", vi: "Chúng tôi không có xe đạp.", en: "We have no bicycles."}
   - {de: "Der Kaffee ist nicht kalt.", vi: "Cà phê không lạnh.", en: "The coffee is not cold."}
+  - {de: "Ich fahre morgen nicht nach Berlin.", vi: "Ngày mai tôi không đi Berlin.", en: "I'm not going to Berlin tomorrow."}
+  - {de: "Doch, ich lerne Deutsch.", vi: "Có chứ, tôi học tiếng Đức.", en: "Yes, I do learn German."}
 mistake:
-  wrong: "Wir nicht kommen."
-  right: "Wir kommen nicht."
+  wrong: "Ich nicht komme."
+  right: "Ich komme nicht."
   note:
-    vi: "Không đặt nicht trước động từ chia như 'không' trong tiếng Việt."
-    en: "Do not put nicht before the finite verb as Vietnamese does with 'không'."
+    vi: "Khác tiếng Việt, nicht không đứng trước động từ chia: động từ luôn ở vị trí thứ hai."
+    en: "Unlike in Vietnamese, nicht does not go before the finite verb; the verb stays second."
 compare_vi:
-  vi: "Tiếng Việt dùng 'không'; tiếng Đức phân biệt nicht và kein. Doch bác lại câu hỏi phủ định."
-  en: "Vietnamese uses 'không'; German distinguishes nicht and kein. Doch contradicts a negative question."
-related: [genus, v2, fragen]
+  vi: "Tiếng Việt chỉ có 'không'; tiếng Đức chọn kein hoặc nicht. Đáp 'có' cho câu hỏi phủ định bằng doch, không dùng ja."
+  en: "Vietnamese has only 'không'; German picks kein or nicht. Answer 'yes' to a negative question with doch, not ja."
+related: [v2, fragen, konjunktionen]

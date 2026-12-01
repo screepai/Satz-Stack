@@ -187,3 +187,23 @@ negation_grammar: negation
 word_order: Thứ tự thành phần câu
 word_order_en: Word order
 word_order_grammar: v2
+
+# Phase L: named mistakes of the negation, word order and viel/viele puzzles.
+nicht_for_kein: "Nicht thay cho kein"
+nicht_for_kein_en: "Nicht instead of kein"
+kein_for_nicht: "Kein thay cho nicht"
+kein_for_nicht_en: "Kein instead of nicht"
+kein_ending: "Sai đuôi của kein"
+kein_ending_en: "Wrong ending on kein"
+nicht_position: "Nicht sai vị trí"
+nicht_position_en: "Nicht in the wrong place"
+nicht_before_verb: "Nicht trước động từ chia"
+nicht_before_verb_en: "Nicht before the finite verb"
+nicht_and_kein: "Dùng cả nicht lẫn kein"
+nicht_and_kein_en: "Nicht and kein together"
+place_before_time: "Nơi chốn trước thời gian"
+place_before_time_en: "Place before time"
+gern_position: "Gern sai vị trí"
+gern_position_en: "Gern in the wrong place"
+viel_viele: "Viel hay viele"
+viel_viele_en: "Viel or viele"

@@ -401,18 +401,80 @@ async function showHint() {
 }
 
 // ---- run ------------------------------------------------------------------------------------------------------------------
+/** The stepped line under the board: hint (the authored hint), rule (rule text + card link), show answer (a button, never automatic). */
 function showValidator(resp) {
+  const fb = resp.feedback || null;
   const row = resp.row != null ? `Hàng ${resp.row + 1}` : '';
+  const message = fb && resp.error_group !== 'empty' ? fb.text : resp.message; // an empty row keeps its own message: the hint is about the verb frame
+  const grammar = fb ? fb.grammar : resp.grammar; // the card link starts at the rule step
+  const offer = canReveal(resp);
   const line = el('div', { class: 'vline', role: 'alert' },
     el('span', { class: 'chip', text: R.GROUP_LABEL[resp.error_group] || 'Lỗi' }),
-    el('span', { text: row ? row + ' · ' + resp.message : resp.message }),
-    resp.grammar ? grammarLink(resp.grammar) : null);
-  if (resp.grammar) line.classList.add('has-grammar');
+    el('span', { text: row ? row + ' · ' + message : message }),
+    grammar ? grammarLink(grammar) : null,
+    offer ? el('button', { class: 'btn rg-reveal', type: 'button', onclick: () => revealRow(resp.row) },
+      icon('eye', { size: 16 }), el('span', { text: `Xem đáp án hàng ${resp.row + 1}` })) : null);
+  if (grammar) line.classList.add('has-grammar');
+  if (offer) line.classList.add('has-reveal');
   G.parts.vwrap.replaceChildren(line);
   anim(line, [
     { transform: 'translateY(-10px)', opacity: 0, clipPath: 'inset(0 0 100% 0)' },
     { transform: 'translateY(0)', opacity: 1, clipPath: 'inset(0 0 0 0)' },
   ], { duration: 200, easing: EASE.out });
+}
+
+/** The answer step is solo only: never in ranked, races, duels or a classroom (the server refuses there as well). */
+const canReveal = (resp) => !!resp.feedback?.show_answer && resp.row != null && !api.inCompetition();
+
+/** The revealed sentence, written out under the board (the tiles go into the row as well). */
+function revealedBlock(ans) {
+  return el('div', { class: 'vreveal-ans', role: 'status' },
+    el('span', { class: 'lbl', text: `Đáp án hàng ${ans.row + 1}` }),
+    el('p', { class: 'vreveal-de', lang: 'de', translate: 'no', text: ans.sentence }),
+    el('p', { class: 'vreveal-note', text: 'Các mảnh đã vào hàng. Bấm Kiểm tra để đi tiếp. Màn này chỉ tính 1 sao.' }));
+}
+
+/** "Show answer": the same check again with reveal_row. Nothing is passed or scored by it. */
+async function revealRow(row) {
+  const game = G;
+  if (!game || game.busy || game.hintBusy || game.state.passed || game.revealBusy) return;
+  game.revealBusy = true;
+  const button = game.parts.vwrap.querySelector('.rg-reveal');
+  if (button) button.disabled = true;
+  let resp;
+  try {
+    resp = await api.rowsRun(game.state.level.id, { ...(game.lastAttempt || R.payload(game.state)), mistake_counts: game.sentCounts || {}, reveal_row: row });
+  } catch (e) {
+    game.revealBusy = false;
+    if (game !== G) return;
+    if (button) button.disabled = false;
+    game.note = 'Không lấy được đáp án: ' + e.message + '. Hãy thử lại.';
+    renderPane();
+    return;
+  }
+  game.revealBusy = false;
+  if (game !== G) return;
+  const ans = resp.revealed_answer;
+  if (!ans || !Array.isArray(ans.tokens)) {
+    if (button) button.disabled = false;
+    game.note = 'Không lấy được đáp án. Hãy thử lại.';
+    renderPane();
+    return;
+  }
+  const s = game.state;
+  s.revealed = true;
+  R.placeRevealed(s, ans);
+  s.errorRow = null;
+  game.lastAttempt = R.payload(s);
+  setTrace(null);
+  board.render(s, { errorRow: null });
+  board.setErrorTile(null);
+  board.setPassedRows([]);
+  renderCode();
+  game.parts.vwrap.replaceChildren(revealedBlock(ans)); // the old error line goes: that row now holds the answer
+  renderPane();
+  renderActions();
+  game.parts.vwrap.querySelector('.vreveal-ans')?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
 function onFail(resp, { local = false } = {}) {
@@ -427,6 +489,7 @@ function onFail(resp, { local = false } = {}) {
   }
   s.errorRow = resp.row ?? null;
   s.lastGroup = resp.error_group;
+  R.noteMistake(s, resp.row, resp.error_group); // stepped feedback: only this row's diagnosed group goes up
   R.setHintContext(s, resp.error_group);
   board.render(s, { errorRow: s.errorRow });
   board.flagError(s.errorRow);
@@ -446,12 +509,12 @@ function onFail(resp, { local = false } = {}) {
 async function onPass(resp) {
   const game = G;
   const s = game.state;
-  const stars = R.starsFor(s.runs, s.hintsMax);
+  const stars = R.starsFor(s.runs, s.revealed ? 3 : s.hintsMax); // a shown answer counts like the last hint: one star
   const score = R.scoreFor(stars, resp.unused_distractors || 0);
   if (!game.returnTo && !game.custom) progress = store.recordRowsResult(s.level.id, stars, score);
   s.passed = true;
   s.errorRow = null;
-  s.result = { stars, score, unused: resp.unused_distractors || 0, runs: s.runs, hints: s.hintsMax };
+  s.result = { stars, score, unused: resp.unused_distractors || 0, runs: s.runs, hints: s.hintsMax, revealed: s.revealed };
   G.view = 'pass';
   try { game.onPass?.(); } catch { /* a caller hook must not break the result */ }
   G.sentences = resp.sentences || null;
@@ -498,7 +561,7 @@ function showResult() {
     return;
   }
   const r = s.result;
-  const receiptRows = [['Sao', `${r.stars}/3`], ['Lần kiểm tra', r.runs], ['Gợi ý đã dùng', r.hints], ['Từ gây nhiễu chưa dùng', r.unused], ['Điểm màn', r.score]];
+  const receiptRows = [['Sao', `${r.stars}/3`], ['Lần kiểm tra', r.runs], ['Gợi ý đã dùng', r.hints], ['Từ gây nhiễu chưa dùng', r.unused], ...(r.revealed ? [['Đã xem đáp án', 'có']] : []), ['Điểm màn', r.score]];
   const stars = el('div', { class: 'rg-stars', role: 'img', 'aria-label': `${r.stars} trên 3 sao` }, starIcons(r.stars, 34));
   const next = G.next;
   const reveal = el('div', { class: 'rg-result' },
@@ -540,9 +603,10 @@ async function run() {
   setStatus('run', { blink: false });
   renderActions();
   const attempt = R.payload(s);
+  const counts = R.mistakeCountsPayload(s); // the counts from before this check
   let resp;
   try {
-    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true });
+    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts });
   } catch (e) {
     if (game !== G) return;
     G.busy = false;
@@ -554,6 +618,7 @@ async function run() {
   }
   if (game !== G) return;
   game.lastAttempt = attempt;
+  game.sentCounts = counts;
   if (!resp.passed) game.previousFailed = attempt;
   R.recordRun(s);
   if (resp.passed) await onPass(resp);

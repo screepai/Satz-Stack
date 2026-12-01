@@ -128,7 +128,9 @@ export async function getHint(id, level, { coach = false } = {}) {
     null, coach ? { timeout: TUTOR_TIMEOUT_MS } : undefined);
 }
 
-export async function explainChoice(id, body, { coach = false, level = 'intermediate' } = {}) {
+// `room: false` (standalone practice) skips the credentials, like submitAnswer.
+export async function explainChoice(id, body, { coach = false, level = 'intermediate', room = true } = {}) {
+  if (room) body = { ...body, ...(roomCtx || {}), ...(runCtx || {}), ...(matchCtx || {}) }; // with a run or match id the server leaves the answer out of the explanation
   if (isMock) {
     if (coach) return (await mock()).coachChoice(id, body, level);
     const result = await (await mock()).submitAnswer(id, { ...body, reveal: true });

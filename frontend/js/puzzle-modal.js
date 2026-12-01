@@ -14,6 +14,7 @@ import { TOPIC_NAMES } from './pieces.js';
 import { titleBar, label, note, tutorNote } from './editor.js';
 import { markedText, genderLegend } from './gender.js';
 import { grammarLink } from './grammar-card.js';
+import { bump } from './step-feedback.js';
 
 // Plain-text sentences. The checker may accept several orders, so nothing here assumes one.
 const cap1 = (t) => (t ? t[0].toLocaleUpperCase('de') + t.slice(1) : t);
@@ -89,6 +90,10 @@ export function openPuzzle(opts) {
       showTr: false, // reply: the bubble's translation is open
       tip: null, // the puzzle type whose first-time tip is showing
       swapping: false, // a Listen swap request is running
+      counts: {}, // stepped feedback: error group -> misses so far on this puzzle (a new puzzle starts empty)
+      sentCounts: {}, // the counts the last check was sent with (the reveal request repeats them)
+      feedback: null, // the feedback of the latest wrong check: { count, stage, text, grammar, show_answer }
+      revealing: false, // the "show answer" request is running
     });
     let st = freshState();
     const maxHint = () => Math.min(3, Math.max(startHint, st.hints.length)); // a 4th listen hint costs like the 3rd
@@ -622,17 +627,23 @@ export function openPuzzle(opts) {
     }
     const complete = () => (puzzle.type === 'parsons' ? true : SPARE_TYPES.has(puzzle.type) ? st.order.length > 0 : !!st.option);
 
+    // The answer is shown only when the player asks for it ("Xem đáp án"), except in a one-try puzzle (nothing left to step through).
+    // Never in ranked, races, duels or a classroom: the server refuses there, and the button is not drawn.
+    const canReveal = (fb) => !!fb?.show_answer && !api.inCompetition();
+
     async function submit() {
       st.attempts++;
       st.errorGrammar = null;
+      st.feedback = null;
       const final = st.attempts >= maxAttempts;
       st.phase = 'sending';
       st.error = '';
       render();
       let res;
-      const answer = payload(final);
+      const answer = payload(final && maxAttempts <= 1);
+      const counts = { ...st.counts }; // the counts from before this attempt
       try {
-        res = await api.submitAnswer(puzzle.id, answer, { room: !standalone }); // standalone practice is never logged to the room
+        res = await api.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts }, { room: !standalone }); // standalone practice is never logged to the room
       } catch (e) {
         st.attempts--;
         st.phase = 'answer';
@@ -641,8 +652,11 @@ export function openPuzzle(opts) {
         return;
       }
       st.lastAnswer = answer;
+      st.sentCounts = counts;
       onAttempt?.(answer, res, puzzle);
       if (!res.correct) {
+        bump(st.counts, res.error_group); // only the diagnosed group goes up
+        st.feedback = res.feedback || null;
         st.wrongAnswer = answer;
         if (!standalone && !api.isMock) recordMistake({ topic, puzzleId: puzzle.id });
         // spaced review: Wort Rescue and standalone practice only (never ranked, PvP, classroom, custom sets or the review session itself)
@@ -660,11 +674,52 @@ export function openPuzzle(opts) {
         body.querySelector('.res')?.scrollIntoView({ block: 'nearest' });
       } else {
         st.phase = 'answer';
-        st.error = res.message || 'Chưa đúng.';
-        st.errorGrammar = res.grammar || null; // a wrong try with attempts left: the card link goes under the message
+        st.error = res.feedback?.text || res.message || 'Chưa đúng.'; // hint step: the authored hint; rule step: the rule line
+        st.errorGrammar = res.feedback ? res.feedback.grammar : res.grammar || null; // the card link comes with the rule step
         render();
         anim(panel, [0, -5, 5, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 260, easing: EASE.out });
       }
+    }
+
+    /** "Xem đáp án": the same answer again with reveal: true. The puzzle is not marked correct and earns nothing. */
+    async function revealAnswer() {
+      if (st.revealing || !st.lastAnswer || st.closing) return;
+      st.revealing = true;
+      st.note = '';
+      render();
+      let res;
+      try {
+        res = await api.submitAnswer(puzzle.id, { ...st.lastAnswer, reveal: true, mistake_counts: st.sentCounts }, { room: !standalone });
+      } catch (e) {
+        st.revealing = false;
+        if (st.closing) return;
+        st.note = 'Không lấy được đáp án: ' + e.message + '. Hãy thử lại.';
+        render();
+        return;
+      }
+      st.revealing = false;
+      if (st.closing) return;
+      if (res.correct) return render(); // cannot happen for an answer that was wrong a moment ago; keep the screen as it is
+      const wasOpen = st.phase !== 'result'; // a wrong try with attempts left: showing the answer ends the puzzle here
+      const oldAudio = audioUrl(st.response?.speech_audio);
+      st.lastAnswer = { ...st.lastAnswer, reveal: true };
+      if (st.wrongAnswer) st.wrongAnswer = { ...st.wrongAnswer, reveal: true };
+      st.response = res;
+      st.correct = false;
+      st.phase = 'result';
+      st.feedback = null;
+      if (oldAudio && oldAudio !== audioUrl(res.speech_audio)) releaseAudio(oldAudio);
+      if (wasOpen) {
+        if (track) noteSkill(puzzle, topic, false);
+        if (onResult) onResult(res);
+      }
+      render();
+      body.querySelector('#pz-continue')?.focus({ preventScroll: true });
+      body.querySelector('.res')?.scrollIntoView({ block: 'nearest' });
+    }
+    function revealButton() {
+      return el('button', { class: 'btn pz-reveal', type: 'button', disabled: st.revealing, onclick: revealAnswer },
+        icon('eye', { size: 16 }), el('span', { text: st.revealing ? 'Đang lấy đáp án…' : 'Xem đáp án' }));
     }
 
     function flashEdge(ok) {
@@ -738,6 +793,7 @@ export function openPuzzle(opts) {
       if (st.info) body.append(el('p', { class: 'cm sub', role: 'status', text: st.info }));
       if (st.error) body.append(el('p', { class: 'msg-err', role: 'alert' }, icon('x', { size: 14 }), st.error));
       if (st.error && st.errorGrammar) body.append(grammarLink(st.errorGrammar));
+      if (st.error && st.phase === 'answer' && canReveal(st.feedback)) body.append(revealButton());
 
       if (st.phase === 'result') body.append(resultPanel());
       else body.append(footer());
@@ -789,6 +845,8 @@ export function openPuzzle(opts) {
     function explainControl() {
       const answer = coachLevel ? st.lastAnswer : st.wrongAnswer;
       if (!answer) return null;
+      // the plain explanation names the right answer, so it waits until the answer has been shown
+      if (!coachLevel && !st.correct && !st.response?.solution_code && !api.inCompetition()) return null;
       const note = el('div', { 'aria-live': 'polite' });
       const button = el('button', { class: 'btn', type: 'button', text: coachLevel ? 'Hỏi Misaki' : 'Vì sao mình sai?' });
       button.addEventListener('click', async () => {
@@ -796,7 +854,7 @@ export function openPuzzle(opts) {
         note.replaceChildren(tutorNote({ loading: true, named: !!coachLevel }));
         try {
           const previous = coachLevel && st.correct ? st.wrongAnswer : undefined;
-          const result = await api.explainChoice(puzzle.id, { ...answer, previous }, { coach: !!coachLevel, level: coachLevel });
+          const result = await api.explainChoice(puzzle.id, { ...answer, previous }, { coach: !!coachLevel, level: coachLevel, room: !standalone });
           note.replaceChildren(tutorNote({ text: result.text, source: result.source, cls: 'explain', named: !!coachLevel }),
             ...(result.follow_up ? [predictionCheck(result.follow_up)] : []));
           button.hidden = true;
@@ -875,6 +933,7 @@ export function openPuzzle(opts) {
         puzzle.type === 'listen' ? null : replayLine(),
         r.explanation ? note(r.explanation, 'explain') : null,
         grammarLink(r.grammar), // wrong answers only (null otherwise)
+        !sol && !api.inCompetition() ? revealButton() : null, // the last try missed and the puzzle is over: the answer waits for a click, it is never shown on its own
         explainControl(),
         enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
     }

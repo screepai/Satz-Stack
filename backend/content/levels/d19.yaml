@@ -1,0 +1,96 @@
+# German sentence scene. Schema: see d1.yaml.
+# No, thanks: three negative sentences. Row 1 negates a noun with kein (keinen Kaffee), row 2 puts nicht at the end of the clause
+# (den Kuchen nicht) and row 3 puts nicht right before a predicate adjective (nicht heiß).
+# Distractors: kein (the wrong ending for Kaffee), keine (the wrong form for a masculine noun, and no negation for a verb or adjective)
+# and einen (an indefinite article instead of a negation).
+id: d19
+kind: satz
+order: 19
+title: "Không, cảm ơn"
+title_en: "No, thanks"
+concept: functions
+goal: "Ghép mỗi hàng thành một câu phủ định. Kein đứng trước danh từ không có mạo từ hoặc có ein; nicht đứng ở cuối câu hoặc ngay trước tính từ."
+goal_en: "Build one negative sentence on each row. Kein goes before a noun with no article or with ein; nicht goes at the end of the sentence or right before an adjective."
+practice: {replace: t3, with: t15}
+rows: 3
+cols: 10
+sentences:
+  - goal: "Tôi không uống cà phê."
+    goal_en: "I don't drink coffee."
+    target: "Ich trinke keinen Kaffee."
+    verb: t2
+    check: {"subj": "ich", "verb": "trinken", "negated": true, "obj": {"noun": "Kaffee", "det": "neg"}}
+  - goal: "Chúng tôi không ăn cái bánh này."
+    goal_en: "We aren't eating the cake."
+    target: "Wir essen den Kuchen nicht."
+    verb: t6
+    check: {"subj": "wir", "verb": "essen", "negated": true, "obj": {"noun": "Kuchen", "det": "def"}}
+  - goal: "Trà không nóng."
+    goal_en: "The tea isn't hot."
+    target: "Der Tee ist nicht heiß."
+    verb: t12
+    check: {"subj": {"noun": "Tee", "det": "def"}, "verb": "sein", "negated": true, "adjective": "heiß"}
+tokens:
+  - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
+  - {id: t2, text: "trinke", w: 2, topic: loops, is_distractor: false}
+  - {id: t3, text: "keinen", w: 2, topic: syntax, is_distractor: false}
+  - {id: t4, text: "Kaffee", w: 2, topic: variables, is_distractor: false}
+  - {id: t5, text: "Wir", w: 1, topic: variables, is_distractor: false}
+  - {id: t6, text: "essen", w: 2, topic: loops, is_distractor: false}
+  - {id: t7, text: "den", w: 1, topic: syntax, is_distractor: false}
+  - {id: t8, text: "Kuchen", w: 2, topic: variables, is_distractor: false}
+  - {id: t9, text: "nicht", w: 2, topic: syntax, is_distractor: false}
+  - {id: t10, text: "Der", w: 1, topic: syntax, is_distractor: false}
+  - {id: t11, text: "Tee", w: 1, topic: variables, is_distractor: false}
+  - {id: t12, text: "ist", w: 1, topic: loops, is_distractor: false}
+  - {id: t13, text: "nicht", w: 2, topic: syntax, is_distractor: false}
+  - {id: t14, text: "heiß", w: 2, topic: variables, is_distractor: false}
+  - {id: t15, text: "kein", w: 2, topic: syntax, is_distractor: true}
+  - {id: t16, text: "keine", w: 2, topic: syntax, is_distractor: true}
+  - {id: t17, text: "einen", w: 2, topic: syntax, is_distractor: true}
+solution:
+  - {indent: 0, tokens: [t1, t2, t3, t4]}
+  - {indent: 0, tokens: [t5, t6, t7, t8, t9]}
+  - {indent: 0, tokens: [t10, t11, t12, t13, t14]}
+hints:
+  - "Màn này có ba câu phủ định: một câu với kein, một câu với nicht ở cuối câu và một câu với nicht đứng trước tính từ."
+  - "Kein đi với danh từ không có mạo từ hoặc có ein, đuôi như ein (keinen Kaffee). Nicht đứng cuối câu (den Kuchen nicht) hoặc ngay trước tính từ (nicht heiß). Không đặt nicht trước động từ chia."
+  - "Hàng 1: keinen Kaffee. Hàng 2: den Kuchen nicht, vì den Kuchen đã có mạo từ xác định. Hàng 3: ist nicht heiß, nicht đứng trước tính từ."
+hints_en:
+  - "This level has three negative sentences: one with kein, one with nicht at the end and one with nicht before an adjective."
+  - "Kein goes with a noun that has no article or ein, and takes ein's endings (keinen Kaffee). Nicht goes at the end (den Kuchen nicht) or right before an adjective (nicht heiß). Never put nicht before the conjugated verb."
+  - "Row 1: keinen Kaffee. Row 2: den Kuchen nicht, because den Kuchen already has a definite article. Row 3: ist nicht heiß, with nicht before the adjective."
+group_hints:
+  negation:
+    - "Từ phủ định chưa đúng hoặc chưa đúng chỗ."
+    - "Kein cho danh từ không có mạo từ hoặc có ein; nicht cho phần còn lại, ở cuối câu hoặc trước tính từ. Đừng dùng cả hai và đừng đặt nicht trước động từ chia."
+    - "Hàng 1: keinen Kaffee. Hàng 2: den Kuchen nicht. Hàng 3: nicht heiß."
+  wrong_article:
+    - "Đuôi của kein chưa khớp với danh từ."
+    - "Kaffee là giống đực, ở Akkusativ nên kein đổi thành keinen."
+    - "Hàng 1: Ich trinke keinen Kaffee."
+  wrong_meaning:
+    - "Câu đúng ngữ pháp nhưng chưa phủ định như yêu cầu."
+    - "Mỗi hàng phải là câu phủ định: dùng kein trước danh từ không có mạo từ hoặc có ein, và nicht cho phần còn lại."
+    - "Hàng 1: keinen Kaffee. Hàng 2: nicht ở cuối câu. Hàng 3: nicht trước heiß."
+  missing_element:
+    - "Câu còn thiếu một phần."
+    - "Đọc lại câu tiếng Việt: mỗi hàng cần chủ ngữ, động từ, phần bổ sung và từ phủ định."
+    - "Hàng 2 cần cả den Kuchen lẫn nicht; hàng 3 cần Der Tee ist nicht heiß."
+group_hints_en:
+  negation:
+    - "The negative word is wrong or in the wrong place."
+    - "Kein goes with a noun that has no article or ein; nicht handles the rest, at the end or before an adjective. Do not use both, and do not put nicht before the conjugated verb."
+    - "Row 1: keinen Kaffee. Row 2: den Kuchen nicht. Row 3: nicht heiß."
+  wrong_article:
+    - "The ending of kein doesn't match the noun."
+    - "Kaffee is masculine and in the accusative, so kein becomes keinen."
+    - "Row 1: Ich trinke keinen Kaffee."
+  wrong_meaning:
+    - "The sentence is grammatical, but it isn't negative as asked."
+    - "Every row must be negative: use kein before a noun with no article or ein, and nicht for the rest."
+    - "Row 1: keinen Kaffee. Row 2: nicht at the end. Row 3: nicht before heiß."
+  missing_element:
+    - "The sentence is missing a part."
+    - "Read the English sentence again: each row needs a subject, a verb, the rest of the sentence and a negative word."
+    - "Row 2 needs both den Kuchen and nicht; row 3 needs Der Tee ist nicht heiß."

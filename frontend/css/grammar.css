@@ -113,3 +113,12 @@
   .gc-say, .gc-chip { transition: none; }
   .gc-say:active, .gc-chip:active { transform: none; }
 }
+
+/* Stepped feedback: the "Xem đáp án" button under a wrong answer (puzzle panel) and in the scene's error line, and the revealed row */
+.pz-reveal { align-self: flex-start; padding-left: 0; padding-right: 0; }
+.vline.has-reveal { flex-wrap: wrap; }
+.vline.has-reveal > span:not(.chip) { flex: 1 1 0; min-width: 0; }
+.vline.has-reveal > .rg-reveal { flex: 1 1 100%; min-height: 36px; padding-top: 4px; padding-bottom: 0; padding-left: 0; }
+.vreveal-ans { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; background: color-mix(in srgb, var(--green) 12%, var(--case)); border-bottom: var(--bw) solid var(--ink); }
+.vreveal-de { margin: 0; color: var(--text); font: 600 16px/1.4 var(--f-ui); overflow-wrap: anywhere; }
+.vreveal-note { margin: 0; color: var(--muted); font: 400 13px/1.45 var(--f-ui); }

@@ -569,6 +569,46 @@ const CARDS = [
       "perfekt",
       "modalverben"
     ]
+  },
+  {
+    "key": "negation",
+    "title": {
+      "vi": "Phủ định: nicht và kein",
+      "en": "Negation"
+    },
+    "rule": {
+      "vi": "Kein phủ định danh từ có ein hoặc không có mạo từ. Nicht thường ở cuối, trước tính từ, cụm giới từ hoặc phần động từ cuối.",
+      "en": "Kein negates nouns with an indefinite or zero article. Nicht goes at the end, before adjectives, prepositional phrases or closing verb parts."
+    },
+    "pattern": "kein + Nomen / nicht + Prädikat",
+    "examples": [
+      {
+        "de": "Wir haben keine Fahrräder.",
+        "vi": "Chúng tôi không có xe đạp.",
+        "en": "We have no bicycles."
+      },
+      {
+        "de": "Der Kaffee ist nicht kalt.",
+        "vi": "Cà phê không lạnh.",
+        "en": "The coffee is not cold."
+      }
+    ],
+    "mistake": {
+      "wrong": "Wir nicht kommen.",
+      "right": "Wir kommen nicht.",
+      "note": {
+        "vi": "Không đặt nicht trước động từ chia như 'không' trong tiếng Việt.",
+        "en": "Do not put nicht before the finite verb as Vietnamese does with 'không'."
+      }
+    },
+    "compare_vi": {
+      "vi": "Tiếng Việt dùng 'không'; tiếng Đức phân biệt nicht và kein. Doch bác lại câu hỏi phủ định.",
+      "en": "Vietnamese uses 'không'; German distinguishes nicht and kein. Doch contradicts a negative question."
+    },
+    "related": [
+      "v2",
+      "fragen"
+    ]
   }
 ];
 
