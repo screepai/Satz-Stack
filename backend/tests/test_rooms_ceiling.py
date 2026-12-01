@@ -22,7 +22,6 @@ from app import rescue_engine as E
 from app import rooms
 
 HARNESS = Path(__file__).resolve().parent / "js_harness" / "play.mjs"
-RATIOS: list[float] = []
 
 
 # --------------------------------------------------------------------------- unit
@@ -53,7 +52,6 @@ def ceiling_of(records):
 
 def check(score, records, label):
     ceiling = ceiling_of(records)
-    RATIOS.append(score / ceiling)
     assert score <= ceiling, f"{label}: score {score} above the ceiling {ceiling}"
 
 
@@ -77,6 +75,7 @@ def facts_of_trace(t):
 
 
 @pytest.mark.parametrize("games,seed0", [(360, 1), (400, 70001)])
+@pytest.mark.slow
 def test_ceiling_bounds_every_game_played_with_the_real_game_js(games, seed0):
     traces = golden(games, seed0)
     assert len(traces) >= 200
@@ -227,13 +226,18 @@ def play_long_game(seed, level, max_steps):
     return g.score, facts, steps
 
 
-def test_ceiling_bounds_long_random_games_played_with_the_engine():
+@pytest.fixture(scope="module")
+def engine_games():
+    return [play_long_game(910_000 + k, E.LEVELS[k % 3], 2500 if k % 4 == 0 else 500)
+            for k in range(240)]
+
+
+@pytest.mark.slow
+def test_ceiling_bounds_long_random_games_played_with_the_engine(engine_games):
     long_games = 0
     best = 0.0
-    for k in range(240):
+    for k, (score, facts, steps) in enumerate(engine_games):
         level = E.LEVELS[k % 3]
-        long_run = k % 4 == 0
-        score, facts, steps = play_long_game(910_000 + k, level, 2500 if long_run else 500)
         check(score, facts, f"engine game {k} ({level})")
         best = max(best, score / ceiling_of(facts))
         long_games += steps >= 400
@@ -241,13 +245,15 @@ def test_ceiling_bounds_long_random_games_played_with_the_engine():
     assert long_games >= 10
 
 
-def test_ratio_report():
-    if not RATIOS:
-        pytest.skip("run together with the game tests")
-    print(f"games checked: {len(RATIOS)}, max score/ceiling: {max(RATIOS):.3f}")
-    assert max(RATIOS) <= 1
+@pytest.mark.slow
+def test_ratio_report(engine_games):
+    # Explicit input keeps this assertion active when xdist schedules it first.
+    ratios = [score / ceiling_of(facts) for score, facts, _ in engine_games]
+    print(f"games checked: {len(ratios)}, max score/ceiling: {max(ratios):.3f}")
+    assert max(ratios) <= 1
 
 
+@pytest.mark.slow
 def test_the_bound_test_notices_a_ceiling_that_is_too_low(monkeypatch):
     """Guards the test itself: a smaller per-answer ceiling (a tier-1 answer worth 150, not 217) is caught."""
     monkeypatch.setattr(rooms, "PER_ANSWER_CEILING", {1: 150, 2: 400, 3: 700})

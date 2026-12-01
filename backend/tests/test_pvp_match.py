@@ -580,6 +580,7 @@ def test_oversized_messages_close_the_socket(duo):
     assert e.value.code == 1009
 
 
+@pytest.mark.slow
 def test_too_many_actions_per_second_are_dropped(duo, monkeypatch):
     a, _ = duo
     monkeypatch.setattr(pvp, "MAX_ACTIONS_PER_S", 5)
@@ -636,6 +637,7 @@ def test_reconnect_within_the_grace_resumes_exactly(duo, tc, monkeypatch):
     a2.close()
 
 
+@pytest.mark.slow
 def test_grace_expiry_is_a_disconnect_loss(duo, tc):
     a, b = duo
     a.close()
@@ -648,6 +650,7 @@ def test_grace_expiry_is_a_disconnect_loss(duo, tc):
     a2.close()
 
 
+@pytest.mark.slow
 def test_both_disconnected_is_a_draw_without_rating_change(duo, tc):
     a, b = duo
     a.close()
@@ -747,6 +750,7 @@ def test_a_full_match_between_two_clients_ends_and_rates_both(duo, tc, monkeypat
 # --------------------------------------------------------------------------- bot matches
 
 
+@pytest.mark.slow
 def test_bot_match_runs_to_the_end_without_rating(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 300.0)
     d = dev()
@@ -766,6 +770,7 @@ def test_bot_match_runs_to_the_end_without_rating(tc, monkeypatch):
     c.close()
 
 
+@pytest.mark.slow
 def test_bot_plays_fairly_with_the_engine(tc, monkeypatch):
     """The bot places pieces, solves locks and fixes bugs through the same server code (and sends lines)."""
     monkeypatch.setattr(pvp, "SPEED", 100.0)

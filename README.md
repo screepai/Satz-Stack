@@ -75,7 +75,7 @@ Open **http://localhost:8000/**. Set `SYNTAX_STACK_API_DOCS=1` to enable the API
 **Run the tests** (from `backend/`):
 
 ```bash
-.venv/bin/python -m pytest -q -p no:cacheprovider    # Windows: .venv\Scripts\python -m pytest -q -p no:cacheprovider
+.venv/bin/python -m pytest -n 4 -m "not slow" -q -p no:cacheprovider   # everyday, ~40 s; drop -m "not slow" for the full run (~2 min)
 ```
 
 The golden tests replay games in the real `game.js` using Node.js and check that the Python engine reaches the same

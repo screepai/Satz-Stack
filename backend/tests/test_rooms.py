@@ -155,6 +155,7 @@ def test_nickname_unicode_and_limit_ok(client):
     assert join(client, room["code"], "y" * 20)["nickname"] == "y" * 20
 
 
+@pytest.mark.slow
 def test_player_cap_is_409(client):
     room = make_room(client)
     for i in range(rooms.MAX_PLAYERS):
@@ -688,6 +689,7 @@ def test_random_mode_is_the_default_and_ignores_a_supplied_nickname(client):
     assert a["nickname"] != b["nickname"]
 
 
+@pytest.mark.slow
 def test_random_names_are_unique_within_a_room(client):
     room = client.post("/api/rooms", json={"level": "beginner"}).json()
     got = [client.post(f"/api/rooms/{room['code']}/join", json={}).json()["nickname"] for _ in range(rooms.MAX_PLAYERS)]

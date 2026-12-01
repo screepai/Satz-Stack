@@ -59,6 +59,7 @@ def template_files():
     return sorted(glob.glob(str(CONTENT / "templates_de" / "*.yaml")))
 
 
+@pytest.mark.slow
 def test_every_template_text_has_an_english_twin_with_the_same_placeholders():
     files = template_files()
     assert len(files) == 16
@@ -85,6 +86,7 @@ def test_every_template_text_has_an_english_twin_with_the_same_placeholders():
                     assert "explanation_en" not in block, (name, tier)
 
 
+@pytest.mark.slow
 def test_no_vietnamese_text_field_is_left_without_a_sibling():
     """Any text key holding Vietnamese letters, anywhere in the templates and levels, has its ``_en`` sibling."""
     text_keys = {"prompt", "explanation", "hints", "goal", "title", "group_hints"}
@@ -123,6 +125,7 @@ def test_every_syntax_rows_level_has_english_text():
                 assert_english(text, code_words, f"{name}:{group}")
 
 
+@pytest.mark.slow
 def test_mistake_notes_and_dashboard_labels_have_english_twins():
     notes, labels = load(CONTENT / "mistakes_de.yaml"), load(CONTENT / "mistake_labels.yaml")
     for table, limit in ((notes, 200), (labels, rooms.LABEL_MAX)):
@@ -212,16 +215,11 @@ def test_every_bank_row_has_english_text_and_no_placeholder_left(all_rows):
             assert bool(d.get("note")) == bool(d.get("note_en")), row["id"]
 
 
-def test_regenerating_the_bank_gives_the_same_vietnamese_and_the_same_english(tmp_path):
+@pytest.mark.slow
+def test_regenerating_the_bank_gives_the_same_vietnamese_and_the_same_english(de_path):
     """The English text is rendered with the same parameters and never touches the random generator: a fresh bank is
     identical to the committed one in every column, Vietnamese and English."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("generate_bank_de", BACKEND / "scripts" / "generate_bank_de.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    out = tmp_path / "puzzles.sqlite"
-    assert mod.main(["--out", str(out)]) == 0
-    a, b = sqlite3.connect(bank.DB_PATH), sqlite3.connect(out)
+    a, b = sqlite3.connect(bank.DB_PATH), sqlite3.connect(de_path)
     try:
         assert a.execute("SELECT * FROM puzzles ORDER BY id").fetchall() == \
             b.execute("SELECT * FROM puzzles ORDER BY id").fetchall()
@@ -247,28 +245,6 @@ def test_a_puzzle_in_both_languages_differs_only_in_text(all_rows, level):
         assert {k: v for k, v in vi.items() if k != "prompt"} == {k: v for k, v in en.items() if k != "prompt"}, row["id"]
 
 
-def test_answers_have_the_same_verdict_and_output_in_both_languages(all_rows):
-    for row in sample(all_rows, 4):
-        full = bank.get_puzzle(row["id"])
-        bodies = []
-        if full["type"] == "parsons":
-            bodies = [answer_body(full, True), answer_body(full, False)]
-        else:
-            bodies = [{"option_id": o["id"]} for o in full["data"]["options"]]
-        allowed = allowed_words(full)
-        for body in bodies:
-            for reveal in (False, True):
-                args = {k: v for k, v in body.items() if k in ("option_id", "order", "line_id")}
-                vi = bank.check_answer(full, **args, reveal=reveal, lang="vi")
-                en = bank.check_answer(full, **args, reveal=reveal, lang="en")
-                for key in ("correct", "error_group", "actual_output", "solution_code"):
-                    assert vi[key] == en[key], (row["id"], key)
-                assert_english(en["message"], allowed, row["id"])
-                if en["explanation"]:
-                    assert_english(en["explanation"], allowed, row["id"])
-                    assert vi["explanation"]
-                    assert_english(en["explanation"],allowed,row["id"])
-                assert vi["message"] != en["message"] or not vi["correct"] and not vi["message"]
 
 
 def test_the_language_never_changes_which_puzzle_is_picked():
@@ -516,6 +492,7 @@ def formatted(kind, lang, **kw):
     return {pvp_coach._format(v, kw.get("n"), kw.get("topic"), lang) for v in pool[kind]}
 
 
+@pytest.mark.slow
 def test_misaki_training_speaks_english_to_a_lang_en_connection(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 5.0)
     etc = LangTC(tc, "en")

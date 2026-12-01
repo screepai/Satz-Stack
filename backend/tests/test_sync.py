@@ -130,6 +130,7 @@ def test_brute_force_lockout_includes_correct_codes(client, monkeypatch, method)
     assert client.get(url).status_code == 200
 
 
+@pytest.mark.slow
 def test_write_limit(client):
     made = create(client)
     url = "/api/sync/" + made["code"]

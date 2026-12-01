@@ -10,6 +10,7 @@ redis>=5
 
 # tests
 fakeredis[lua]>=2.23
+pytest-xdist>=3.8
 
 # Server-side offline German listening voice (GPL-3.0-or-later).
 piper-tts==1.8.0

@@ -1,4 +1,3 @@
-import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -14,13 +13,72 @@ from app import bank  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def ensure_bank():
-    """Generate the puzzle bank if it has not been generated yet."""
-    if not bank.DB_PATH.exists():
-        spec = importlib.util.spec_from_file_location("generate_bank_de", BACKEND / "scripts" / "generate_bank_de.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        assert mod.main(["--out", str(bank.DB_PATH)]) == 0
-    yield
+    """The committed bank is read-only input; tests never regenerate it in place."""
+    assert bank.DB_PATH.exists(), "Generate data/puzzles_de.sqlite before running tests"
+
+
+@pytest.fixture(scope="session")
+def bank_build(tmp_path_factory, request):
+    """One build, shared by xdist workers; publish only a complete result."""
+    import pickle
+    import time
+    from scripts import generate_bank_de as gen
+
+    root = tmp_path_factory.getbasetemp()
+    if hasattr(request.config, "workerinput"):
+        root = root.parent
+    result = root / "bank-build.pickle"
+    lock = root / "bank-build.lock"
+    deadline = time.monotonic() + 300
+    while not result.exists():
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            assert time.monotonic() < deadline, "Timed out waiting for bank generation"
+            time.sleep(0.1)
+            continue
+        try:
+            if not result.exists():
+                built = gen.build()
+                assert built[2] == []
+                out = root / "puzzles_de.sqlite"
+                # Exercise the CLI entry point using the same build and its coverage report.
+                with pytest.MonkeyPatch.context() as patch:
+                    patch.setattr(gen, "build", lambda seed: built)
+                    assert gen.main(["--out", str(out)]) == 0
+                pending = result.with_suffix(".tmp")
+                pending.write_bytes(pickle.dumps(built))
+                pending.replace(result)
+        finally:
+            lock.rmdir()
+    return pickle.loads(result.read_bytes())
+
+
+@pytest.fixture(scope="session")
+def de_path(bank_build, tmp_path_factory, request):
+    root = tmp_path_factory.getbasetemp()
+    if hasattr(request.config, "workerinput"):
+        root = root.parent
+    return root / "puzzles_de.sqlite"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _worker_databases(tmp_path_factory):
+    from app import custom, ranked, rooms, sync
+    root = tmp_path_factory.mktemp("application-databases")
+    with pytest.MonkeyPatch.context() as patch:
+        for module in (custom, ranked, rooms, sync):
+            patch.setattr(module, "DB_PATH", root / (module.__name__.split(".")[-1] + ".sqlite"))
+            patch.setattr(module, "_db_path_cache", None)
+        yield
+
+
+@pytest.fixture(scope="session")
+def de_rows(de_path):
+    import sqlite3
+    with sqlite3.connect(de_path) as con:
+        con.row_factory = sqlite3.Row
+        return [bank._row_to_dict(row) for row in con.execute("SELECT * FROM puzzles ORDER BY id")]
 
 
 @pytest.fixture(autouse=True)
@@ -53,3 +111,4 @@ def all_rows():
         rows.append(d)
     con.close()
     return rows
+

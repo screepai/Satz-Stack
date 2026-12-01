@@ -37,6 +37,7 @@ def test_health(client):
     assert j["ok"] is True and j["puzzles"] >= 16 * 20
 
 
+@pytest.mark.slow
 def test_next_reaches_all_four_types_and_never_leaks(client):
     seen = set()
     for topic in TOPICS:
@@ -163,6 +164,7 @@ def test_fill_blank_wrong_message_has_checked_sentence_rule(client,all_rows):
     assert j["message"] and j["solution_code"] == row["solution_code"]
 
 
+@pytest.mark.slow
 def test_find_bug_wrong_line_and_wrong_fix(client, all_rows):
     seen = set()
     for row in [r for r in all_rows if r["type"] == "find_bug"][:80]:

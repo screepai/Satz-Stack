@@ -146,8 +146,9 @@ def test_tense_goals_and_existing_present_modal_behavior():
     assert not check("Bin ich nach Berlin gefahren.").ok
 
 
-def test_perfekt_bank_blocks_cover_both_topics_all_types_and_tiers():
-    puzzles, report, problems = gen.build()
+@pytest.mark.slow
+def test_perfekt_bank_blocks_cover_both_topics_all_types_and_tiers(bank_build):
+    puzzles, report, problems = bank_build
     assert problems == []
     perfekt = [p for p in puzzles if not p["debug_only"] and p["data"]["goal"].get("tense") == "perfekt"]
     cells = Counter((p["topic"], p["type"], p["tier"]) for p in perfekt)

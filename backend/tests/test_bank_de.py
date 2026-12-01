@@ -17,26 +17,13 @@ from scripts import generate_bank_de as gen
 from .ranked_bot import ApiSource, Bot, answer_body
 
 
-@pytest.fixture(scope="session")
-def de_path(tmp_path_factory):
-    out = tmp_path_factory.mktemp("german-bank") / "puzzles_de.sqlite"
-    assert gen.main(["--out", str(out)]) == 0
-    return out
-
-
-@pytest.fixture(scope="session")
-def de_rows(de_path):
-    with sqlite3.connect(de_path) as con:
-        con.row_factory = sqlite3.Row
-        return [bank._row_to_dict(row) for row in con.execute("SELECT * FROM puzzles ORDER BY id")]
-
-
 @pytest.fixture
 def german_bank(de_path, monkeypatch):
     monkeypatch.setattr(bank, "DB_PATH", de_path)
 
 
-def test_generator_schema_coverage_and_determinism(de_path, de_rows, tmp_path):
+@pytest.mark.slow
+def test_generator_schema_coverage_and_determinism(de_path, de_rows):
     primary = [row for row in de_rows if not row["debug_only"]]
     templates = Counter(row["template_id"] for row in primary)
     cells = Counter((row["topic"], row["tier"]) for row in primary)
@@ -47,11 +34,11 @@ def test_generator_schema_coverage_and_determinism(de_path, de_rows, tmp_path):
     with sqlite3.connect(de_path) as con, sqlite3.connect(bank.DB_PATH) as committed:
         assert con.execute("SELECT sql FROM sqlite_master ORDER BY name").fetchall() == committed.execute(
             "SELECT sql FROM sqlite_master ORDER BY name").fetchall()
-    second = tmp_path / "second.sqlite"
-    assert gen.main(["--out", str(second)]) == 0
-    assert second.read_bytes() == de_path.read_bytes()
+    # Fresh generation reproduces the committed bytes, including deterministic serialization.
+    assert de_path.read_bytes() == bank.DB_PATH.read_bytes()
 
 
+@pytest.mark.slow
 def test_failed_coverage_preserves_existing_bank(tmp_path, monkeypatch, capsys):
     out = tmp_path / "keep.sqlite"
     out.write_bytes(b"existing bank")
@@ -101,8 +88,31 @@ def test_default_bank_and_environment_override(de_path):
     assert subprocess.check_output([sys.executable, "-c", script], env=env, text=True).strip() == str(de_path)
 
 
+@pytest.mark.slow
 def test_every_stored_answer_and_distractor(de_rows, german_bank):
+    from .test_i18n import allowed_words, assert_english
+
     for row in de_rows:
+        bodies = []
+        if row["type"] == "parsons":
+            bodies = [answer_body(row, True), answer_body(row, False)]
+        else:
+            bodies = [{"option_id": o["id"]} for o in row["data"]["options"]]
+        allowed = allowed_words(row)
+        for body in bodies:
+            for reveal in (False, True):
+                args = {k: v for k, v in body.items() if k in ("option_id", "order", "line_id")}
+                vi = bank.check_answer(row, **args, reveal=reveal, lang="vi")
+                en = bank.check_answer(row, **args, reveal=reveal, lang="en")
+                for key in ("correct", "error_group", "actual_output", "solution_code"):
+                    assert vi[key] == en[key], (row["id"], key)
+                assert_english(en["message"], allowed, row["id"])
+                if en["explanation"]:
+                    assert_english(en["explanation"], allowed, row["id"])
+                    assert vi["explanation"]
+                    assert_english(en["explanation"],allowed,row["id"])
+                assert vi["message"] != en["message"] or not vi["correct"] and not vi["message"]
+
         data = row["data"]
         assert check_sentence(sentence_tokens(row["solution_code"]), data["goal"]).ok, row["id"]
         assert bank.check_answer(row, **answer_body(row, True))["correct"], row["id"]
@@ -138,6 +148,7 @@ def keys(node):
 
 @pytest.mark.parametrize("level", bank.LEVELS)
 @pytest.mark.parametrize("lang", ["vi", "en"])
+@pytest.mark.slow
 def test_public_contract_has_no_solution_fields(de_rows, level, lang):
     forbidden = {"correct", "solution", "solution_code", "goal", "bug_line", "bug_span", "sentence",
                  "distractors", "note", "explanation", "hints", "name", "group"}
@@ -208,6 +219,7 @@ def test_parsons_accepts_alternative_order_and_uses_checker_diagnosis(de_rows, g
         bank.check_answer(row, order=solution[:-1])
 
 
+@pytest.mark.slow
 def test_find_bug_wrong_word_and_wrong_fix(de_rows, german_bank):
     wrong_fixes = 0
     for row in (r for r in de_rows if r["type"] == "find_bug"):
@@ -328,6 +340,7 @@ def test_pvp_match_start_and_german_puzzle(de_client):
         player.close()
 
 
+@pytest.mark.slow
 def test_find_bug_decoys_have_unique_text_and_matching_word_class(de_rows):
     lex = gen.load_lexicon()
     for row in (r for r in de_rows if r["type"] == "find_bug"):
@@ -362,5 +375,6 @@ def test_find_bug_decoys_have_unique_text_and_matching_word_class(de_rows):
 
 
 @pytest.mark.parametrize("word", ["heute", "morgen", "nach Hause", "zu Hause"])
+@pytest.mark.slow
 def test_adverbs_and_phrases_have_no_decoys(word):
     assert gen.decoy_replacements(word) == []

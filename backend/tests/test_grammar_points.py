@@ -73,6 +73,7 @@ def test_formal_capitalization():
     assert not check_sentence(sentence_tokens('Ich helfe ihnen.'),goal).ok
 
 @pytest.mark.parametrize('value', [None, 'unknown'])
+@pytest.mark.slow
 def test_generator_rejects_invalid_grammar(tmp_path, monkeypatch, value):
     from scripts import generate_bank_de as gen
     source = gen.load_templates()[0]

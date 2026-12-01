@@ -191,6 +191,7 @@ def test_item_use_follows_the_level():
 # --------------------------------------------------------------------------- strength (bot against bot)
 
 
+@pytest.mark.slow
 def test_each_level_beats_the_one_below_in_a_clear_majority():
     games = 40
     rates = {}
@@ -204,6 +205,7 @@ def test_each_level_beats_the_one_below_in_a_clear_majority():
 # --------------------------------------------------------------------------- suggestions
 
 
+@pytest.mark.slow
 def test_suggestions_are_legal_on_the_current_state():
     seen = set()
     for seed in range(60):
@@ -222,6 +224,7 @@ def test_suggestions_are_legal_on_the_current_state():
     assert {"line", "fit"} <= seen or len(seen) >= 2
 
 
+@pytest.mark.slow
 def test_suggestion_reasons_and_none():
     g = E.RescueGame(5, "intermediate", "pvp")
     for c in range(1, 8):
@@ -389,6 +392,7 @@ def test_locked_levels_are_refused_until_the_level_below_is_beaten(tc):
     start_bot(tc, other, misaki=2, training=True, expect=403)
 
 
+@pytest.mark.slow
 def test_the_lobby_describes_misaki_and_she_needs_no_generated_name(tc, fast):
     assert not nicknames.is_generated("Misaki")
     d = dev()
@@ -414,6 +418,7 @@ def test_the_lobby_describes_misaki_and_she_needs_no_generated_name(tc, fast):
     c3.close()
 
 
+@pytest.mark.slow
 def test_winning_against_misaki_unlocks_the_next_level_and_is_not_rated(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 300.0)
     d = dev()
@@ -427,6 +432,7 @@ def test_winning_against_misaki_unlocks_the_next_level_and_is_not_rated(tc, monk
     c.close()
 
 
+@pytest.mark.slow
 def test_losing_counts_a_game_but_unlocks_nothing(tc, fast):
     d = dev()
     ranked.misaki_record(device_hash(d), 1, True)
@@ -439,6 +445,7 @@ def test_losing_counts_a_game_but_unlocks_nothing(tc, fast):
     c.close()
 
 
+@pytest.mark.slow
 def test_training_matches_never_count_or_unlock(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 300.0)
     d = dev()
@@ -453,6 +460,7 @@ def test_training_matches_never_count_or_unlock(tc, monkeypatch):
 # --------------------------------------------------------------------------- training mode over the socket
 
 
+@pytest.mark.slow
 def test_suggest_outside_training_is_an_error(tc, fast):
     c, _ = go(tc, start_bot(tc, misaki=1))
     c.send(t="suggest")
@@ -468,6 +476,7 @@ def test_suggest_outside_training_is_an_error(tc, fast):
     g.close()
 
 
+@pytest.mark.slow
 def test_training_suggestion_is_legal_and_rate_limited(tc, fast):
     c, _ = go(tc, start_bot(tc, misaki=2, training=True))
     c.send(t="suggest")
@@ -489,6 +498,7 @@ def test_training_suggestion_is_legal_and_rate_limited(tc, fast):
     c.close()
 
 
+@pytest.mark.slow
 def test_suggestion_says_none_when_a_lock_is_open(tc, fast):
     c, _ = go(tc, start_bot(tc, misaki=1, training=True))
     prime_lock(c)
@@ -503,6 +513,7 @@ def coach_messages(c):
     return [m for m in c.log if m["t"] == "coach"]
 
 
+@pytest.mark.slow
 def test_training_coach_reacts_to_a_wrong_answer_and_a_streak_and_is_throttled(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 5.0)
     c, _ = go(tc, start_bot(tc, misaki=1, training=True))
@@ -514,6 +525,7 @@ def test_training_coach_reacts_to_a_wrong_answer_and_a_streak_and_is_throttled(t
     c.close()
 
 
+@pytest.mark.slow
 def test_training_coach_warns_about_danger_with_the_cells(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 5.0)
     c, _ = go(tc, start_bot(tc, misaki=1, training=True))
@@ -529,6 +541,7 @@ def test_training_coach_warns_about_danger_with_the_cells(tc, monkeypatch):
     c.close()
 
 
+@pytest.mark.slow
 def test_no_coach_outside_training(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 5.0)
     c, _ = go(tc, start_bot(tc, misaki=1))

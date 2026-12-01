@@ -482,6 +482,7 @@ def test_finishing_a_race_run_returns_the_race_and_skips_the_leaderboard(client)
     assert client.get("/api/leaderboard", params={"level": "beginner"}).json()["entries"] == []
 
 
+@pytest.mark.slow
 def test_only_the_first_run_of_a_device_counts_later_runs_are_practice(client):
     race = make_race(client, level="advanced")
     dev, rival = device(), device()

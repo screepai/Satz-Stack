@@ -111,8 +111,9 @@ def test_conjunction_loader_validation(tmp_path, change):
         load_lexicon(tmp_path)
 
 
-def test_subordinate_bank_blocks_and_all_reconstructed_answers():
-    puzzles, report, problems = gen.build()
+@pytest.mark.slow
+def test_subordinate_bank_blocks_and_all_reconstructed_answers(bank_build):
+    puzzles, report, problems = bank_build
     assert problems == []
     added = [p for p in puzzles if p['data']['goal'].get('subordinate')]
     primary = [p for p in added if not p['debug_only']]
@@ -308,8 +309,9 @@ def test_subordinate_prompts_fit_the_puzzle_type():
                 assert word not in en.lower().replace('{v.lemma}', ''), (tpl['id'], en)
 
 
-def test_generated_subordinate_sentences_are_coherent_pairs():
-    puzzles, _, problems = gen.build()
+@pytest.mark.slow
+def test_generated_subordinate_sentences_are_coherent_pairs(bank_build):
+    puzzles, _, problems = bank_build
     assert problems == []
     sentences = {p['solution_code'] for p in puzzles
                  if not p['debug_only'] and p['data']['goal'].get('subordinate')}

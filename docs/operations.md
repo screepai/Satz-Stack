@@ -59,14 +59,15 @@ backend/.venv/Scripts/python -m uvicorn app.main:app --port 8000 --app-dir backe
 ```
 
 Then open `http://localhost:8000/`. Also available with `SYNTAX_STACK_API_DOCS=1`: `http://localhost:8000/docs`
-(FastAPI's interactive API page). `GET /api/health` returns `{"ok": true, "puzzles": 448, "tutor": {...}}` with the
-committed German bank (`puzzles: 0` means the database file is missing).
+(FastAPI's interactive API page). `GET /api/health` returns `{"ok": true, "puzzles": 448, "tutor": {...}, "store": "memory"}` with the
+committed German bank (`puzzles: 0` means the database file is missing). `store` is `"redis"` when the optional
+Redis store answers a ping, else `"memory"` (see `SYNTAX_STACK_REDIS_URL`).
 
 The frontend is served from `../frontend` (mounted last so it never shadows `/api`) only if that
 folder exists. All frontend requests use relative URLs, so any port works.
 
 Do not use `--reload` in production: Satz Rows scenes are cached after first use, so edits to
-`content/levels/*.yaml` need a restart anyway. Run uvicorn with **one worker**: 1v1 matches live in the process.
+`content/levels/*.yaml` need a restart anyway. Run uvicorn with **one worker**: 1v1 matches live in the process (Redis does not change that).
 
 ### Environment variables
 
@@ -81,8 +82,9 @@ purpose, so deploy files and the server's `.env` keep working.
 | `SYNTAX_STACK_TUTOR_TOKEN` | `app/tutor.py` (read on every call) | unset | Shared secret, sent as header `X-Syntax-Stack-Token`; also signs speech tickets when n8n is the provider. |
 | `SYNTAX_STACK_GEMINI_API_KEY` | `app/tutor.py` (read on every call) | unset | Enables direct Gemini and streamed Misaki speech. Chat prefers n8n when the pair above is set. The key travels in the `x-goog-api-key` header. |
 | `SYNTAX_STACK_GEMINI_MODEL` | `app/tutor.py` (read on every call) | per task | Override for the direct provider's text model. Defaults to `gemini-3.8-flash` for `coach` and `gemini-3.5-flash-lite` for other text tasks. Speech selects its own TTS models. |
-| `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day, counted in process. `0` turns the tutor and voice off (always canned). An unparsable value falls back to 500. |
+| `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day (counted in Redis when `SYNTAX_STACK_REDIS_URL` is set, else in process). `0` turns the tutor and voice off (always canned). An unparsable value falls back to 500. |
 | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | `app/tutor.py` (read on every call) | `40` | Maximum real tutor calls per device (`X-Device-Id`) per local day, so one visitor cannot use up the daily limit for everyone. A second bucket allows 250 a day per IP when a device id is sent; without a device id the limit counts against the IP. Over either: canned text (reason `client_limit`). |
+| `SYNTAX_STACK_REDIS_URL` | `app/store.py` (read on every call) | unset | Optional Redis URL (for example `redis://127.0.0.1:6379/0`; it may contain a password, so keep it in `.env`). Set: the hourly rate limits (rooms, ranked runs, races, nicknames, 1v1 matchmaking, custom sets, listening audio, sync codes), the tutor daily quotas (global, per device and per IP), the tutor counters behind `/api/health` and the tutor reply cache (24 h) live in Redis, so workers and restarts share them. Unset or unreachable: the same state is kept in process memory, as before. See "Redis store" below. |
 | `SYNTAX_STACK_PUBLIC_URL` | `app/rooms.py` (read on every call) | unset | Public base URL used for classroom, race and duel links and QR codes (e.g. `https://satz.screepai.moe`). Unset: the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else the request host. |
 | `SYNTAX_STACK_CUSTOM_DB` | `app/custom.py`, `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | Path of the custom-sets database (pasted sentences and their puzzles, kept 30 days). Its **folder** is also where `rooms.sqlite`, `ranked.sqlite` and `sync.sqlite` live. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
 | `SYNTAX_STACK_ROOMS_DB` | `app/rooms.py` (read at import) | `rooms.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the live-classroom database (nicknames and answer log, rooms expire 12 h after last activity). |
@@ -109,7 +111,7 @@ only `SYNTAX_STACK_GEMINI_API_KEY` (and optionally `SYNTAX_STACK_GEMINI_MODEL`) 
 n8n pair unset, `app/tutor.py` calls the Gemini REST API directly (`generativelanguage.googleapis.com`, key in a
 header, a 20 s timeout, no proxy settings read from the environment) using the same prompts and chat function
 declarations as `deploy/n8n-tutor.json` (`app/tutor_prompts.py` holds the copy; a test keeps the two identical).
-Quotas, the in-process cache, the concurrency slots and the canned fallback are the same as with n8n. When both
+Quotas, the reply cache, the concurrency slots and the canned fallback are the same as with n8n. When both
 providers are configured, n8n handles text requests. `GET /api/health` reports the text provider as
 `tutor.provider` (`"n8n"`, `"gemini"` or `null`). Keep the key out of git, as with the n8n token.
 
@@ -154,21 +156,26 @@ Coverage OK.
 
 ```bash
 cd backend
-.venv/bin/python -m pytest -q -p no:cacheprovider      # Windows: .venv\Scripts\python -m pytest -q -p no:cacheprovider
+.venv/bin/python -m pytest -n 4 -m "not slow" -q -p no:cacheprovider   # everyday run, about 40 s
+.venv/bin/python -m pytest -n 4 -q -p no:cacheprovider                 # full run before a commit, about 2 min
 ```
 
-The last full run: **1,254 passed, 1 warning in about 134 to 173 s** (`backend/MIGRATION_REPORT.md`). The warning is
-a Starlette deprecation notice about `TestClient` and `httpx`; it does not affect results. Real-time 1v1 tests are
-`tests/test_pvp_rules.py` (golden test of the pvp rules against `game.js`, needs `node`) and
-`tests/test_pvp_match.py` (HTTP + WebSocket matches with an accelerated clock).
+On Windows use `.venv\Scripts\python`. The last full run (2026-12-01): **2,568 passed, 1 skipped**: about 4 minutes
+serially, under 2 minutes with `-n 4`. `-m "not slow"` skips about 60 tests that take a second or more (bank-wide
+sweeps, bot matches, engine games); the full run before a commit still runs them. Keep `-n` at 4: each worker
+loads the lexicon and the puzzle bank, and `-n auto` starts one worker per core and starves the machine.
+`pytest-xdist` is in `requirements.txt`. One known intermittent failure under parallel load:
+`test_ranked.py::test_full_ranked_run_is_replayed_and_scored_by_the_server` (seen once, not reproduced in six reruns).
 
-In Windows environments where pytest's private temp directory is not accessible, opt in to the test-only
-workaround (it creates ordinary temp folders in `backend/.test-temp/` and is never loaded in production):
+The puzzle bank is built once per run in a session fixture (`tests/conftest.py`) and shared by the workers; each
+worker gets its own copies of the room, ranked, custom and sync databases.
 
-```powershell
-$env:PYTEST_ADDOPTS='-p scripts.test_temp'
-.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider
-```
+Real-time 1v1 tests are `tests/test_pvp_rules.py` (golden test of the pvp rules against `game.js`, needs `node`)
+and `tests/test_pvp_match.py` (HTTP + WebSocket matches with an accelerated clock).
+
+In sandboxes where Python's private temp directories are not accessible (Codex on Windows), set
+`SATZ_PYTEST_INHERIT_TEMP_PERMISSIONS=1`; `tests/pytest_windows_temp.py` then creates temp folders with the Temp
+directory's own permissions. It does nothing otherwise.
 
 Configuration: `backend/pytest.ini` (`testpaths = tests`, ignores `DeprecationWarning`).
 `tests/conftest.py` puts `backend/` on `sys.path` and uses the German bank and isolated player databases.
@@ -259,8 +266,30 @@ and is served by the same app, no CORS setup is needed.
   `frontend/index.html` preloads the 400 latin file and links `fonts.css`. The page makes no request to Google
   Fonts, so it also renders the same with no internet access beyond the site. The latin subset covers German
   *ä ö ü ß*. Only `tools/social/og-card.html`, an offline build tool for the share image, still uses Google Fonts.
-- **Several workers.** Rooms, ranked runs and ratings are in SQLite files shared by workers, but live matches, the
-  tutor cache and the tutor quotas are per process. Use one worker.
+- **Several workers.** Rooms, ranked runs and ratings are in SQLite files shared by workers. With
+  `SYNTAX_STACK_REDIS_URL` set, the rate limits, the tutor quotas, the counters and the reply cache are shared too.
+  Live matches and the two tutor slots are still per process. Use one worker.
+- **Redis store (optional).** Set `SYNTAX_STACK_REDIS_URL` to a Redis the server can reach (the host Redis on the
+  loopback address works with `network_mode: host`). Nothing else changes: with it unset the app behaves as
+  before. Details:
+  - **What moves.** The sliding-window rate limits (rooms, ranked, race, nickname, pvp, custom, listen, sync), the
+    tutor daily quotas (global, per device, per IP), the tutor counters shown in `/api/health` and the tutor reply
+    cache. Live 1v1 matches, tickets, the two tutor slots, SQLite data and the leak guard stay in the process.
+  - **Keys.** Every key starts with `satz:`, the device and IP part is a SHA-256 hash, and every key has a TTL: the
+    window length for rate limits, local midnight for daily counters, 24 hours for cached replies. Nothing needs
+    cleaning up by hand, and the Redis can be shared with other apps.
+  - **Atomic check.** A request that counts against several buckets (device and IP, or the global and the client
+    quota) is checked in one Lua script: all buckets have room or none is charged.
+  - **Outage.** Each operation falls back to the in-memory store when Redis raises an error (timeouts are 0.2 s,
+    no retry), and tries Redis again on the next call. One warning, `Redis unavailable; using in-memory store`, is
+    logged at most every 5 minutes; it never contains the URL or the error text, because the URL may hold a
+    password. The memory and Redis histories are separate: while Redis is down, counts restart from zero in the
+    process, and when it returns, the Redis counts (not the memory ones) apply. A short outage can therefore let a
+    few extra calls through; it never blocks play.
+  - **Check it.** `GET /api/health` has `"store": "redis"` or `"memory"`. A server that was set up for Redis but
+    shows `memory` cannot reach it: check the URL, the Redis service and the firewall. The app also probes once at
+    startup.
+  - **Package.** `redis>=5` is in `requirements.txt`; tests use `fakeredis[lua]`.
 - **Abuse limits built in.** Request bodies over 64 KB get `413`, lists in requests are capped (`422` past the
   cap), each device gets `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` AI calls a day (and each IP 250), rooms, runs, races,
   matchmaking, custom sets, listening audio and sync codes have hourly limits per device and per IP, and the API
@@ -271,7 +300,7 @@ and is served by the same app, no CORS setup is needed.
   the repo, so the repo does not show whether it is set. The per-device and per-IP values are in
   [validator-and-safety.md](validator-and-safety.md#6-quotas-and-limits).
 - **`X-Device-Id` header.** The frontend sends it on every API request (a random 32-character id kept in local
-  storage). The server uses it, hashed and in memory only, so that per-client limits count each device and a class
+  storage). The server uses it, hashed, so that per-client limits count each device and a class
   behind one IP does not share them. The header is optional: without it (or if it is longer than 64 characters)
   the limits count the IP alone. A reverse proxy must pass it through.
 - **Timeouts.** The server waits 20 s for the tutor provider. The browser waits 25 s for tutor calls, 45 s for the
@@ -395,7 +424,7 @@ re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR
 | `Malformed: The configured bank must contain German puzzles.` | `SYNTAX_STACK_DB` points at an old non-German bank | Point it at `puzzles_de.sqlite` or rebuild it. |
 | `ModuleNotFoundError: app` when running tests or uvicorn | Wrong working directory | Run from `backend/`, or add `--app-dir backend` from the repository root. |
 | `UnicodeEncodeError` printing Vietnamese or German in a Windows console | Console code page is not UTF-8 | Set `PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8='1'`) or run `chcp 65001`. Relevant to scripts that print text, such as the generator. |
-| pytest cannot create its temp directory on Windows | Directory permissions under impersonation | Use the `PYTEST_ADDOPTS='-p scripts.test_temp'` workaround in section 5. |
+| pytest cannot create its temp directory on Windows | Directory permissions under impersonation | Set `SATZ_PYTEST_INHERIT_TEMP_PERMISSIONS=1` (section 5). |
 | The tutor never shows (MISAKI AI block missing, a plain note instead) | The game is using the canned fallback | Work through the checklist below. |
 | Browser console shows CORS errors | The page is not served by the FastAPI app | See the CORS section below. |
 | `docker compose up` starts but the tutor cannot be reached | `network_mode: host` may not behave like Linux (Docker Desktop), or n8n is not on `127.0.0.1:5678` | Change `SYNTAX_STACK_TUTOR_URL`, or run without Docker. |
