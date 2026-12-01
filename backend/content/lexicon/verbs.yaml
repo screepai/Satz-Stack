@@ -19,6 +19,11 @@
 # Goethe A1-A2 vocabulary added later: headwords from the Goethe-Institut word lists; grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0); glosses and frames written for this game.
 verbs:
   - lemma: sein
+    past: [war, warst, war, waren, wart, waren]
+    polite: [wäre, wärst, wäre, wären, wärt, wären]
+    imperative_du: [sei]
+    imperative_ihr: [seid]
+    imperative_Sie: [seien]
     vi: "thì, là, ở"
     en: "to be"
     present: [bin, bist, ist, sind, seid, sind]
@@ -29,6 +34,8 @@ verbs:
       - {adjective: true}
 
   - lemma: haben
+    past: [hatte, hattest, hatte, hatten, hattet, hatten]
+    polite: [hätte, hättest, hätte, hätten, hättet, hätten]
     zu_infinitive: [Lust, Zeit]
     vi: "có"
     en: "to have"
@@ -39,6 +46,7 @@ verbs:
       - {obj: akk}
 
   - lemma: gehen
+    imperative_du: [geh, gehe]
     vi: "đi (bộ)"
     en: "to go, to walk"
     present: [gehe, gehst, geht, gehen, geht, gehen]
@@ -59,6 +67,7 @@ verbs:
       - {pps: [{role: direction}]}
 
   - lemma: kommen
+    imperative_du: [komm, komme]
     vi: "đến"
     en: "to come"
     present: [komme, kommst, kommt, kommen, kommt, kommen]
@@ -79,6 +88,7 @@ verbs:
       - {pps: [{role: place}]}
 
   - lemma: arbeiten
+    imperative_du: [arbeite]
     vi: "làm việc"
     en: "to work"
     present: [arbeite, arbeitest, arbeitet, arbeiten, arbeitet, arbeiten]
@@ -97,6 +107,7 @@ verbs:
       - {pps: [{role: place}]}
 
   - lemma: stehen
+    imperative_du: [steh, stehe]
     vi: "đứng (ở đâu)"
     en: "to stand, to be standing"
     present: [stehe, stehst, steht, stehen, steht, stehen]
@@ -124,6 +135,7 @@ verbs:
       - {obj: akk, pps: [{role: direction}]}
 
   - lemma: warten
+    imperative_du: [warte]
     vi: "chờ, đợi"
     en: "to wait"
     present: [warte, wartest, wartet, warten, wartet, warten]
@@ -143,6 +155,8 @@ verbs:
       - {pps: [{prep: an, case: akk}]}
 
   - lemma: sprechen
+    imperative_du: [sprich]
+    imperative_e_to_i: true
     vi: "nói chuyện"
     en: "to speak"
     present: [spreche, sprichst, spricht, sprechen, sprecht, sprechen]
@@ -152,6 +166,8 @@ verbs:
       - {pps: [{prep: mit, case: dat}, {prep: über, case: akk}]}
 
   - lemma: helfen
+    imperative_du: [hilf]
+    imperative_e_to_i: true
     vi: "giúp đỡ"
     en: "to help"
     present: [helfe, hilfst, hilft, helfen, helft, helfen]
@@ -206,6 +222,9 @@ verbs:
       - {obj: akk, pps: [{prep: nach, case: dat}]}
 
   - lemma: geben
+    impersonal_past: gab
+    imperative_du: [gib]
+    imperative_e_to_i: true
     vi: "đưa, cho"
     en: "to give"
     present: [gebe, gibst, gibt, geben, gebt, geben]
@@ -243,6 +262,7 @@ verbs:
       - {obj: akk, pps: [{prep: an, case: akk}]}
 
   - lemma: lesen
+    imperative_du: [lies]
     vi: "đọc"
     en: "to read"
     present: [lese, liest, liest, lesen, lest, lesen]
@@ -252,6 +272,7 @@ verbs:
       - {obj: akk}
 
   - lemma: sehen
+    imperative_du: [sieh]
     vi: "nhìn thấy, xem"
     en: "to see"
     present: [sehe, siehst, sieht, sehen, seht, sehen]
@@ -261,6 +282,8 @@ verbs:
       - {obj: akk}
 
   - lemma: essen
+    imperative_du: [iss]
+    imperative_e_to_i: true
     vi: "ăn"
     en: "to eat"
     present: [esse, isst, isst, essen, esst, essen]
@@ -270,6 +293,7 @@ verbs:
       - {obj: akk}
 
   - lemma: trinken
+    imperative_du: [trink, trinke]
     vi: "uống"
     en: "to drink"
     present: [trinke, trinkst, trinkt, trinken, trinkt, trinken]
@@ -279,6 +303,7 @@ verbs:
       - {obj: akk}
 
   - lemma: kaufen
+    imperative_du: [kauf, kaufe]
     vi: "mua"
     en: "to buy"
     present: [kaufe, kaufst, kauft, kaufen, kauft, kaufen]
@@ -325,6 +350,7 @@ verbs:
       - {obj: akk}
 
   - lemma: lernen
+    imperative_du: [lern, lerne]
     vi: "học"
     en: "to learn"
     present: [lerne, lernst, lernt, lernen, lernt, lernen]
@@ -385,6 +411,7 @@ verbs:
       - {}
 
   - lemma: aufstehen
+    imperative_du: [steh, stehe]
     vi: "thức dậy"
     en: "to get up"
     present: [stehe, stehst, steht, stehen, steht, stehen]
@@ -418,6 +445,8 @@ verbs:
   # modal verbs: the frame comes from the infinitive at the end. Frames listed here apply only when
   # the modal stands without an infinitive (Ich möchte einen Kaffee).
   - lemma: können
+    past: [konnte, konntest, konnte, konnten, konntet, konnten]
+    polite: [könnte, könntest, könnte, könnten, könntet, könnten]
     vi: "có thể"
     en: "can, to be able to"
     present: [kann, kannst, kann, können, könnt, können]
@@ -427,6 +456,7 @@ verbs:
     frames: []
 
   - lemma: müssen
+    past: [musste, musstest, musste, mussten, musstet, mussten]
     vi: "phải"
     en: "must, to have to"
     present: [muss, musst, muss, müssen, müsst, müssen]
@@ -436,6 +466,7 @@ verbs:
     frames: []
 
   - lemma: wollen
+    past: [wollte, wolltest, wollte, wollten, wolltet, wollten]
     vi: "muốn"
     en: "to want to"
     present: [will, willst, will, wollen, wollt, wollen]
@@ -456,6 +487,7 @@ verbs:
       - {obj: akk}
 
   - lemma: dürfen
+    past: [durfte, durftest, durfte, durften, durftet, durften]
     vi: "được phép"
     en: "may, to be allowed to"
     present: [darf, darfst, darf, dürfen, dürft, dürfen]
@@ -465,6 +497,7 @@ verbs:
     frames: []
 
   - lemma: sollen
+    past: [sollte, solltest, sollte, sollten, solltet, sollten]
     vi: "nên"
     en: "should, to be supposed to"
     present: [soll, sollst, soll, sollen, sollt, sollen]
@@ -503,6 +536,7 @@ verbs:
       - {obj: akk}
 
   - lemma: machen
+    imperative_du: [mach, mache]
     vi: "làm"
     en: "to do, to make"
     present: [mache, machst, macht, machen, macht, machen]
@@ -512,6 +546,7 @@ verbs:
       - {obj: akk}
 
   - lemma: hören
+    imperative_du: [hör, höre]
     vi: "nghe"
     en: "to hear, to listen"
     present: [höre, hörst, hört, hören, hört, hören]
@@ -566,6 +601,7 @@ verbs:
       - {obj: akk}
 
   - lemma: öffnen
+    imperative_du: [öffne]
     vi: "mở"
     en: "to open"
     present: [öffne, öffnest, öffnet, öffnen, öffnet, öffnen]
@@ -575,6 +611,8 @@ verbs:
       - {obj: akk}
 
   - lemma: nehmen
+    imperative_du: [nimm]
+    imperative_e_to_i: true
     vi: "lấy, cầm"
     en: "to take"
     present: [nehme, nimmst, nimmt, nehmen, nehmt, nehmen]
@@ -603,6 +641,7 @@ verbs:
       - {obj: akk}
 
   - lemma: bringen
+    imperative_du: [bring, bringe]
     vi: "mang đến"
     en: "to bring"
     present: [bringe, bringst, bringt, bringen, bringt, bringen]
@@ -867,6 +906,7 @@ verbs:
       - {pps: [{prep: mit, case: dat}]}
 
   - lemma: aufmachen
+    imperative_du: [mach, mache]
     vi: "mở"
     en: "to open"
     present: [mache, machst, macht, machen, macht, machen]
@@ -2487,6 +2527,7 @@ verbs:
       - {}
 
   - lemma: werden
+    polite: [würde, würdest, würde, würden, würdet, würden]
     vi: "trở nên, trở thành"
     en: "to become"
     present: [werde, wirst, wird, werden, werdet, werden]

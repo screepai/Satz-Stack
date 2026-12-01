@@ -50,7 +50,7 @@ def test_grammar_fallback(all_rows):
 
 def test_pronoun_coverage(all_rows):
     for tier in (1,2,3):
-        for typ in bank.TYPES:
+        for typ in bank.BASE_TYPES:
             count = sum(r['grammar']=='pronomen' and r['tier']==tier and r['type']==typ and not r['debug_only'] for r in all_rows)
             low, high = {1: (12, 16), 2: (16, 20), 3: (20, 24)}[tier]
             assert low <= count <= high
@@ -105,7 +105,7 @@ def test_formal_prepositional_goal():
 
 def test_pronoun_prompts_and_order_coverage(all_rows):
     prefixes = {'fill_blank': ('Điền ', 'Fill in '), 'predict_output': ('Chọn câu đúng:', 'Pick the correct sentence:'), 'parsons': ('Xếp câu:', 'Put the sentence in order:'), 'find_bug': ('Tìm và sửa lỗi trong câu.', 'Find and fix the mistake in the sentence.')}
-    for typ in bank.TYPES:
+    for typ in bank.BASE_TYPES:
         rows = [r for r in all_rows if r['grammar']=='pronomen' and r['type']==typ and not r['debug_only']]
         shapes = set()
         for row in rows:
@@ -127,6 +127,8 @@ def test_pronoun_prompts_and_order_coverage(all_rows):
 def test_pronoun_templates_stay_compact():
     directory = Path(__file__).resolve().parents[1] / 'content/templates_de'
     for path in directory.glob('kasus_*.yaml'):
+        if path.stem.endswith(('_transform', '_reply')):
+            continue
         source = path.read_text(encoding='utf-8')
         start = source.index('  - tier: 1\n    grammar: pronomen')
         assert len(source[start:].splitlines()) < 400

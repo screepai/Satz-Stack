@@ -1,0 +1,51 @@
+id: kasus_transform
+topic: conditions
+type: transform
+lang: de
+hints:
+- Xem yêu cầu.
+- Chọn các mảnh cần thiết.
+- Kiểm tra động từ.
+hints_en:
+- Read the instruction.
+- Choose the chunks you need.
+- Check the verb.
+explanation: 'Câu đúng: {answer}'
+explanation_en: 'Right sentence: {answer}'
+blocks:
+- grammar: pronomen
+  tier: 1
+  count: 1
+  source: Ich sehe heute den Mann.
+  chunks: ich | sehe | heute | ihn
+  goal:
+    subj: ich
+    verb: sehen
+    obj: ihn
+    adverbs:
+    - heute
+  instruction: Thay den Mann bằng đại từ.
+  instruction_en: Replace den Mann with a pronoun.
+  prompt: Thay den Mann bằng đại từ.
+  prompt_en: Replace den Mann with a pronoun.
+  distractors:
+  - den Mann
+  - ihm
+- grammar: pronomen
+  tier: 1
+  count: 1
+  source: Ich helfe morgen dem Mann.
+  chunks: ich | helfe | morgen | ihm
+  goal:
+    subj: ich
+    verb: helfen
+    obj: ihm
+    adverbs:
+    - morgen
+  instruction: Thay dem Mann bằng đại từ.
+  instruction_en: Replace dem Mann with a pronoun.
+  prompt: Thay dem Mann bằng đại từ.
+  prompt_en: Replace dem Mann with a pronoun.
+  distractors:
+  - dem Mann
+  - ihn

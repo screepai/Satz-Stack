@@ -1,0 +1,26 @@
+key: hoeflichkeit
+title:
+  vi: 'Nói lịch sự: hätte gern, würde, könnte'
+  en: Polite forms
+rule:
+  vi: Dùng hätte gern, würde gern với nguyên mẫu, könnte trong câu hỏi và wäre trong
+    cụm cố định.
+  en: Use hätte gern, würde gern + infinitive, könnte in questions, and wäre in fixed
+    phrases.
+pattern: Ich hätte gern … / Könnten Sie …?
+examples:
+- de: Ich hätte gern einen Saft.
+  vi: Tôi muốn một cốc nước ép.
+  en: I would like a juice.
+- de: Könnten Sie mir das Salz geben?
+  vi: Ông/bà có thể đưa muối cho tôi không?
+  en: Could you pass me the salt?
+mistake:
+  wrong: Ich hättest gern einen Saft.
+  right: Ich hätte gern einen Saft.
+  note:
+    vi: Chia hätte theo chủ ngữ ich.
+    en: Match hätte to the subject ich.
+related:
+- fragen
+- modalverben

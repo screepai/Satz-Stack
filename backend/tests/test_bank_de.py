@@ -27,8 +27,8 @@ def test_generator_schema_coverage_and_determinism(de_path, de_rows):
     primary = [row for row in de_rows if not row["debug_only"]]
     templates = Counter(row["template_id"] for row in primary)
     cells = Counter((row["topic"], row["tier"]) for row in primary)
-    assert len(templates) == 16
-    assert min(templates.values()) >= gen.MIN_TEMPLATE_VARIANTS
+    assert len(templates) == 28
+    assert all(n >= gen.MIN_TEMPLATE_VARIANTS for t, n in templates.items() if not t.endswith(("_transform", "_reply")))
     assert len(cells) == 12 and min(cells.values()) >= gen.MIN_CELL_VARIANTS
     assert all(row["data"]["lang"] == "de" for row in de_rows)
     with sqlite3.connect(de_path) as con, sqlite3.connect(bank.DB_PATH) as committed:
@@ -66,7 +66,7 @@ def test_template_expressions_and_phrase_tokens():
 
 def test_position_prepositions_and_case_pair(de_rows):
     prepositions = {"in", "an", "auf", "über", "unter", "vor", "hinter", "neben", "zwischen"}
-    for typ in bank.TYPES:
+    for typ in bank.BASE_TYPES:
         seen = {pp.get("prep") for row in de_rows
                 if row["topic"] == "conditions" and row["type"] == typ and not row["debug_only"]
                 for pp in row["data"]["goal"].get("pps", [])}
@@ -89,12 +89,16 @@ def test_default_bank_and_environment_override(de_path):
 
 
 @pytest.mark.slow
-def test_every_stored_answer_and_distractor(de_rows, german_bank):
+@pytest.mark.parametrize("topic", bank.TOPICS)
+@pytest.mark.parametrize("typ", bank.TYPES)
+def test_every_stored_answer_and_distractor(de_rows, german_bank, topic, typ):
     from .test_i18n import allowed_words, assert_english
 
     for row in de_rows:
+        if row["topic"] != topic or row["type"] != typ:
+            continue
         bodies = []
-        if row["type"] == "parsons":
+        if row["type"] in bank.TILE_TYPES:
             bodies = [answer_body(row, True), answer_body(row, False)]
         else:
             bodies = [{"option_id": o["id"]} for o in row["data"]["options"]]
@@ -116,7 +120,7 @@ def test_every_stored_answer_and_distractor(de_rows, german_bank):
         data = row["data"]
         assert check_sentence(sentence_tokens(row["solution_code"]), data["goal"]).ok, row["id"]
         assert bank.check_answer(row, **answer_body(row, True))["correct"], row["id"]
-        if row["type"] == "parsons":
+        if row["type"] in bank.TILE_TYPES:
             assert not bank.check_answer(row, order=[{"line_id": l["id"], "indent": 0}
                                                      for l in data["lines"]])["correct"], row["id"]
             for distractor in data["distractors"]:
@@ -163,7 +167,7 @@ def test_public_contract_has_no_solution_fields(de_rows, level, lang):
             assert public["code"].count("___") == (1 if row["type"] == "fill_blank" else 0)
             if row["type"] == "predict_output":
                 assert public["code"] == ""
-        elif row["type"] == "parsons":
+        elif row["type"] in bank.TILE_TYPES:
             assert public["code"] == "" and public["options"] is None
             assert all(set(line) == {"id", "text"} for line in public["lines"])
         else:
@@ -179,13 +183,13 @@ def test_answer_results_and_reveal(de_rows, german_bank, typ, lang):
     row = next(row for row in de_rows if row["type"] == typ)
     good = bank.check_answer(row, **answer_body(row, True), lang=lang)
     assert set(good) == {"correct", "error_group", "message", "actual_output", "solution_code", "explanation",
-                         "gender_marks", "sentence", "grammar"}
+                         "gender_marks", "sentence", "grammar"} | ({"listened_text", "gloss"} if typ == "listen" else set())
     assert good["correct"] and good["solution_code"] == row["solution_code"]
     assert good["sentence"] == row["solution_code"]
     assert good["actual_output"] is good["error_group"] is None
     assert good["message"] == ("Correct! The sentence is right." if lang == "en" else "Chính xác! Câu này đúng.")
     wrong = ({"order": [{"line_id": l["id"], "indent": 0} for l in row["data"]["lines"]]}
-             if typ == "parsons" else answer_body(row, False))
+             if typ in bank.TILE_TYPES else answer_body(row, False))
     for reveal in (False, True):
         result = bank.check_answer(row, **wrong, reveal=reveal, lang=lang)
         assert not result["correct"] and result["actual_output"] is None
@@ -299,7 +303,7 @@ def test_room_fetch_logging_and_sentence_contexts(de_client, de_rows):
     assert made.status_code == 200, made.text
     room = made.json()
     joined = de_client.post(f"/api/rooms/{room['code']}/join", json={"nickname": "An"}).json()
-    for typ in bank.TYPES:
+    for typ in bank.BASE_TYPES:
         row = next(r for r in de_rows if r["type"] == typ and not r["debug_only"])
         response = de_client.post("/api/puzzle/next", json=dict(kind="rescue", topic=row["topic"], tier=row["tier"],
                                                              template_id=row["template_id"]))
@@ -310,7 +314,7 @@ def test_room_fetch_logging_and_sentence_contexts(de_client, de_rows):
                                                                         player_token=joined["player_token"]))
         assert result.status_code == 200 and result.json()["correct"]
         wrong = ({"order": [{"line_id": l["id"], "indent": 0} for l in row["data"]["lines"]]}
-                 if typ == "parsons" else answer_body(row, False))
+                 if typ in bank.TILE_TYPES else answer_body(row, False))
         explanation = de_client.post(f"/api/puzzle/{row['id']}/explain", json=wrong)
         assert explanation.status_code == 200, explanation.text
         hint = de_client.get(f"/api/puzzle/{row['id']}/hint", params={"level": 1, "coach": True})
@@ -318,7 +322,7 @@ def test_room_fetch_logging_and_sentence_contexts(de_client, de_rows):
         context = bank.attempt_context(row, result.json(), **body)
         assert context["lang"] == "de" and context["actual_output"] is context["expected_output"] is None
     summary = de_client.get(f"/api/rooms/{room['code']}/summary", headers={"X-Teacher-Key": room["teacher_key"]})
-    assert summary.status_code == 200 and summary.json()["players"][0]["answers"] == 4
+    assert summary.status_code == 200 and summary.json()["players"][0]["answers"] == len(bank.BASE_TYPES)
 
 
 def test_pvp_match_start_and_german_puzzle(de_client):

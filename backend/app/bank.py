@@ -17,7 +17,9 @@ from .checker import gender_marks, check_sentence, sentence_text, sentence_token
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_DB", Path(__file__).resolve().parents[1] / "data" / "puzzles_de.sqlite"))
 
 TOPICS = ("variables", "conditions", "loops", "functions")
-TYPES = ("parsons", "fill_blank", "predict_output", "find_bug")
+BASE_TYPES = ("parsons", "fill_blank", "predict_output", "find_bug")
+TYPES = (*BASE_TYPES, "transform", "listen", "reply")
+TILE_TYPES = ("parsons", "transform", "listen", "reply")
 LEVELS = ("beginner", "intermediate", "advanced")
 
 # Selection weights per level (spec 4.2): advanced favours find_bug / predict_output.
@@ -126,12 +128,25 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
         out["sentence"] = row["sentence"]
     if typ in ("fill_blank", "predict_output"):
         out["options"] = _public_options(data["options"], row["id"], level)
-    elif typ == "parsons":
+    elif typ in TILE_TYPES:
         out["lines"] = [{"id": l["id"], "text": l["text"]} for l in data["lines"]]
     elif typ == "find_bug":
         out["lines"] = [{"id": l["id"], "text": l["text"], "indent": l["indent"]} for l in data["lines"]]
         out["options"] = [{"id": o["id"], "line_id": o["line_id"], "text": o["text"]}
                           for o in _view_options(data["options"], row["id"], level)]
+    if typ == "transform":
+        out["source"] = data["source"]
+        out["instruction"] = i18n.pick(data, "instruction", lang)
+    if typ == "reply":
+        out["bubble"] = data["bubble"]
+        out["bubble_translation"] = i18n.pick(data, "bubble_translation", lang)
+    if typ == "listen":
+        from . import listen_tts
+        out["speech_audio"] = listen_tts.issue(row["solution_code"])
+        out["code"] = ""
+        out["prompt"] = tr("Nghe và xếp câu.", "Listen and build the sentence.", lang)
+    if data.get("goal", {}).get("exclamation") or data.get("goal", {}).get("mood") == "imperative":
+        out["exclamation"] = True
     if data.get("goal", {}).get("question"):
         out["question"] = data["goal"]["question"]
     return out
@@ -142,7 +157,8 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
 
 def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level: str,
                   template_id: Optional[str], exclude_ids: list[str],
-                  exclude_templates: list[str], rng: Optional[random.Random] = None, grammar: Optional[str] = None) -> dict:
+                  exclude_templates: list[str], rng: Optional[random.Random] = None, grammar: Optional[str] = None,
+                  met_grammar: Optional[list[str]] = None, exclude_types: tuple[str, ...] = ()) -> dict:
     """Pick one puzzle. With ``rng`` (ranked runs and races) the pick is reproducible: the candidates are
     put in a fixed order and every random choice comes from ``rng`` instead of the global generator."""
     if grammar is not None and grammar not in KEYS:
@@ -202,11 +218,35 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
                 raise NotFound(tr("Không có câu đố nào khớp với bộ lọc.", "No puzzle matches the filter."))
             preferred = [r for r in rows if r["template_id"] not in excl_tpl]
             pool = preferred or rows  # exclude_templates is only a soft preference
+        if kind != "debug":
+            met = set(met_grammar or [])
+            if excl_ids:
+                marks = ",".join("?" for _ in excl_ids)
+                met.update(r[0] for r in con.execute(f"SELECT grammar FROM puzzles WHERE id IN ({marks})", sorted(excl_ids)))
+            if grammar:
+                met.add(grammar)
+            if template_id:
+                met.update(r[0] for r in con.execute("SELECT DISTINCT grammar FROM puzzles WHERE template_id = ?", (template_id,)))
+            allowed = {r[0] for r in con.execute("SELECT id FROM puzzles WHERE grammar IN (" +
+                       (",".join("?" for _ in met) or "NULL") + ")", sorted(met))}
+            pool = [r for r in pool if r["type"] not in exclude_types and
+                    (r["type"] in BASE_TYPES or r["id"] in allowed)]
+            if not pool:
+                pool = [r for r in rows if r["type"] not in exclude_types and
+                        (r["type"] in BASE_TYPES or r["id"] in allowed)]
+        pool = [r for r in pool if r["type"] not in exclude_types]
+        if not pool:
+            raise NotFound("No puzzle matches the available types and met grammar.")
         if kind == "debug":
             chosen = rand.choice(pool)
         else:
             weights = TYPE_WEIGHTS.get(level, TYPE_WEIGHTS["intermediate"])
-            chosen = rand.choices(pool, weights=[weights[r["type"]] for r in pool], k=1)[0]
+            # Pick a type first: bank volume must not distort the intended mix.
+            types = sorted({r["type"] for r in pool})
+            mix = {**{t: 0.5 * w / sum(weights.values()) for t, w in weights.items()},
+                   "transform": 0.20, "listen": 0.15, "reply": 0.15}
+            typ = rand.choices(types, weights=[mix[t] for t in types], k=1)[0]
+            chosen = rand.choice([r for r in pool if r["type"] == typ])
         r = con.execute("SELECT * FROM puzzles WHERE id = ?", (chosen["id"],)).fetchone()
         return _row_to_dict(r)
     finally:
@@ -276,7 +316,7 @@ def german_answer_sentence(row: dict, *, option_id: Optional[str] = None,
                            order: Optional[list[dict]] = None) -> str:
     """Reconstruct the learner's sentence using server-owned chunks/options only."""
     data = row["data"]
-    if row["type"] == "parsons":
+    if row["type"] in TILE_TYPES:
         texts = {line["id"]: line["text"] for line in data["lines"]}
         return sentence_text([texts[o["line_id"]] for o in order or []], data["goal"])
     opt = _find_option(data, option_id)
@@ -291,6 +331,10 @@ def german_answer_sentence(row: dict, *, option_id: Optional[str] = None,
 def german_context(row: dict, sentence: str, *, reveal: bool = False) -> dict:
     tokens = sentence_tokens(sentence.replace("___", ""))
     goal = row["data"]["goal"]
+    if row["type"] == "listen" and not reveal:
+        # No hidden nouns, forms, gloss or canonical order in provider evidence.
+        return {"lang": "de", "sentence": "", "goal": {}, "phrases": [], "verb_frame": [],
+                "_tutor_guard": {"goal": goal, "phrases": [row["solution_code"]], "hidden": True}}
     checked = check_sentence(tokens, goal)
     return {"lang": "de", **tutor_evidence(tokens, goal, checked, lang=i18n.cur(), reveal=reveal)}
 
@@ -299,9 +343,12 @@ def _check_german(row, option_id, order, reveal, lang):
     typ, data = row["type"], row["data"]
     note = None
     group = None
-    if typ == "parsons":
+    if typ in TILE_TYPES:
         texts = {line["id"]: line["text"] for line in data["lines"]}
-        if not order or sorted(o["line_id"] for o in order) != sorted(texts):
+        ids = [o["line_id"] for o in order or []]
+        valid = (sorted(ids) == sorted(texts) if typ == "parsons" else
+                 bool(ids) and len(ids) == len(set(ids)) and set(ids) <= texts.keys())
+        if not valid:
             raise Malformed(tr("'order' phải chứa mỗi mảnh đúng một lần.",
                                "'order' must contain every chunk exactly once.", lang))
         if any(o["indent"] != 0 for o in order):
@@ -320,7 +367,18 @@ def _check_german(row, option_id, order, reveal, lang):
             group = "wrong_line" if opt["line_id"] != data["bug_line"] else "wrong_fix"
         elif typ not in ("fill_blank", "predict_output"):
             raise Malformed(tr("Loại câu đố không được hỗ trợ.", "This puzzle type is not supported.", lang))
-    diag = check_sentence(sentence_tokens(sentence), data["goal"])
+    if typ in ("transform", "listen", "reply") and len(order) > len(data["solution"]):
+        # Spare chunks are alternatives, never extra constituents. Reject before NP assignment.
+        from .checker import _issue, _result as checker_result
+        diag = checker_result([_issue("extra_word", got=" ".join(texts[o["line_id"]] for o in order))], [])
+    else:
+        diag = check_sentence(sentence_tokens(sentence), data["goal"])
+    if typ == "reply" and not diag.ok and check_sentence(sentence_tokens(sentence)).ok:
+        from .checker import _issue, _result as checker_result
+        diag = checker_result([_issue("wrong_meaning")], diag.phrases)
+    if typ == "transform" and sentence_tokens(sentence.casefold()) == sentence_tokens(data["source"].casefold()):
+        from .checker import _issue, _result as checker_result
+        diag = checker_result([_issue("unchanged_transform")], [])
     message = (tr("Chính xác! Câu này đúng.", "Correct! The sentence is right.", lang)
                if diag.ok else diag.message(lang, reveal))
     if not diag.ok and group == "wrong_line":
@@ -330,6 +388,9 @@ def _check_german(row, option_id, order, reveal, lang):
     result["sentence"] = sentence
     if result["solution_code"] is not None:
         result["gender_marks"] = gender_marks(result["solution_code"], data["goal"])
+    if typ == "listen":
+        result["listened_text"] = row["solution_code"]
+        result["gloss"] = i18n.pick(data, "gloss", lang)
     return result
 
 

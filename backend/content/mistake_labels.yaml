@@ -136,3 +136,11 @@ wrong_meaning_grammar: v2
 zu_infinitive: Thiếu, thừa hoặc sai vị trí zu
 zu_infinitive_en: Missing, extra or misplaced zu
 zu_infinitive_grammar: zu_infinitiv
+
+unchanged_transform: Chưa thay đổi câu
+unchanged_transform_en: Sentence unchanged
+unchanged_transform_grammar: v2
+
+imperative_form: Dạng mệnh lệnh
+imperative_form_en: Imperative form
+imperative_form_grammar: imperativ

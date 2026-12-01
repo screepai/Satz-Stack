@@ -1,0 +1,24 @@
+key: imperativ
+title:
+  vi: Câu mệnh lệnh
+  en: Imperative
+rule:
+  vi: Động từ đứng đầu; du/ihr không có chủ ngữ, Sie cần Sie; phần tách đứng cuối.
+  en: Put the verb first; omit du/ihr, keep Sie, and put a separable particle last.
+pattern: Verb + (Sie) + … + particle!
+examples:
+- de: Öffne bitte das Fenster!
+  vi: Làm ơn mở cửa sổ!
+  en: Please open the window!
+- de: Seid bitte vorsichtig!
+  vi: Hãy cẩn thận nhé!
+  en: Please be careful!
+mistake:
+  wrong: Du öffne das Fenster!
+  right: Öffne das Fenster!
+  note:
+    vi: Không thêm du vào câu mệnh lệnh.
+    en: Do not add du to an imperative.
+related:
+- konjugation
+- trennbare_verben

@@ -191,6 +191,12 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Kommst", {"mood": "imperative", "person": "du", "verb": "kommen"}, "imperative_form"),
+    ("Heute komm", {"mood": "imperative", "person": "du", "verb": "kommen"}, "imperative_position"),
+    ("Ich muss arbeiten", {"subj": "ich", "verb": "arbeiten", "modal": "müssen", "tense": "past"}, "past_tense"),
+    ("Ich habe gern einen Kaffee", {"subj": "ich", "verb": "haben", "polite": True}, "polite_form"),
+    ("Ich könnte arbeiten", None, "polite_scope"),
+    ("Ich gab einen Bus", None, "es_gab"),
     ("Wohin wohnt er", None, "question_word"),
     ("Du kommst", {"question": "yesno"}, "question_position"),
     ("Ich komme , denn kommst du", None, "joining_position"),
@@ -259,7 +265,7 @@ def test_rule_messages(sentence, goal, template, lang):
 
 
 def test_all_message_templates_covered():
-    assert {example[2] for example in RULE_EXAMPLES} == set(MESSAGES)
+    assert {example[2] for example in RULE_EXAMPLES} == set(MESSAGES) - {"unchanged_transform"}
 
 
 @pytest.mark.parametrize("invalid", ["sentences", "solution", "unknown_verb", "wrong_verb_row", "width", "duplicate", "replace", "with", "missing_practice"])

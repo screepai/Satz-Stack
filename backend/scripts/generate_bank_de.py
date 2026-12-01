@@ -315,7 +315,7 @@ def make_variant(tpl, block, ctx, mistakes, rng):
         solution = skeleton.replace("___", answer)
         complete = lambda text: skeleton.replace("___", text)
         field = "frag"
-    elif typ == "parsons":
+    elif typ in ("parsons", "transform", "reply"):
         chunks = [s.strip() for s in render(block["chunks"], ctx).split(" | ")]
         answer = solution = sentence_text(chunks, goal)
         complete = lambda text: sentence_text([text], goal)
@@ -335,8 +335,15 @@ def make_variant(tpl, block, ctx, mistakes, rng):
         raise Drop(f"answer failed: {solution} — {exc}") from exc
     if not diag.ok:
         raise Drop(f"answer failed: {solution} — {diag.error_group}: {diag.message('en')}")
+    if typ in ("transform", "reply"):
+        # New types author spare chunks, rather than complete wrong sentences.
+        authored_tiles = render(block["distractors"], ctx)
+        if not 2 <= len(authored_tiles) <= 3:
+            raise ValueError("tile puzzles require 2?3 distractor chunks")
+        for tile in authored_tiles:
+            check(tile, goal)  # validates vocabulary; fragments need not be grammatical
     ds, seen = [], {answer.casefold()}
-    for authored in block.get("distractors", []):
+    for authored in (block.get("distractors", []) if typ not in ("transform", "reply") else []):
         text = str(render(authored[field], ctx))
         if text.casefold() in seen:
             continue
@@ -364,7 +371,7 @@ def make_variant(tpl, block, ctx, mistakes, rng):
             fixed, buggy, debug_data = bug_data(marked, answer, goal, ds[1:], ds[0]["name"], mistakes, rng)
             debug = dict(type="find_bug", code=buggy, solution_code=fixed, data=debug_data,
                          prompt="Tìm và sửa phần sai trong câu.", prompt_en="Find and fix the mistake in the sentence.")
-    elif typ == "parsons":
+    elif typ in ("parsons", "transform", "reply"):
         # Assign opaque ids after shuffling: ids must not disclose the authored order.
         perm = list(range(len(chunks)))
         for _ in range(80):
@@ -374,8 +381,22 @@ def make_variant(tpl, block, ctx, mistakes, rng):
         else:
             raise Drop("no wrong initial chunk shuffle")
         data["lines"] = [{"id": f"l{j + 1}", "text": chunks[i]} for j, i in enumerate(perm)]
+        if typ in ("transform", "reply"):
+            all_chunks = [*chunks, *authored_tiles]
+            rng.shuffle(all_chunks)
+            data["lines"] = [{"id": f"l{j + 1}", "text": text} for j, text in enumerate(all_chunks)]
+            unused = list(data["lines"])
+            solution_ids = []
+            for chunk in chunks:
+                line = next(l for l in unused if l["text"] == chunk)
+                solution_ids.append(line["id"])
+                unused.remove(line)
         ids = {i: f"l{j + 1}" for j, i in enumerate(perm)}
         data["solution"] = [{"line_id": ids[i], "indent": 0} for i in range(len(chunks))]
+        if typ in ("transform", "reply"):
+            data["solution"] = [{"line_id": key, "indent": 0} for key in solution_ids]
+            fields = ("source", "instruction", "instruction_en") if typ == "transform" else ("bubble", "bubble_translation", "bubble_translation_en")
+            data.update({key: render(block[key], ctx) for key in fields})
         data["distractors"] = ds
         code = ""
     else:
@@ -411,8 +432,8 @@ def build(seed=DEFAULT_SEED):
     templates = load_templates()
     puzzles, report, problems = [], [], []
     combos = Counter((t["topic"], t["type"]) for t in templates)
-    if combos != Counter({(topic, typ): 1 for topic in TOPICS for typ in TYPES}):
-        problems.append("Expected exactly one template per topic/type (16 templates)")
+    if combos != Counter({(topic, typ): 1 for topic in TOPICS for typ in [*TYPES, "transform", "reply"]}):
+        problems.append("Expected exactly one template per topic/type (24 authored templates)")
     for tpl in templates:
         rng = random.Random(f"{seed}:{tpl['id']}")
         primaries, debugs, seen = [], [], set()
@@ -442,8 +463,48 @@ def build(seed=DEFAULT_SEED):
             for i, row in enumerate(rows, 1):
                 row.update(id=f"{tpl['id']}__{prefix}{i:03d}", debug_only=debug_only)
                 puzzles.append(row)
-        if len(primaries) < MIN_TEMPLATE_VARIANTS:
+        if tpl["type"] in ("transform", "reply") and not primaries:
+            problems.append(f"{tpl['id']}: no seed variants survived")
+        if tpl["type"] in TYPES and len(primaries) < MIN_TEMPLATE_VARIANTS:
             problems.append(f"{tpl['id']}: {len(primaries)} variants < {MIN_TEMPLATE_VARIANTS}")
+    # Listening reuses verified Parsons sentences without separate authoring.
+    for source in list(puzzles):
+        if source["type"] != "parsons" or source["debug_only"]:
+            continue
+        row = json.loads(json.dumps(source, ensure_ascii=False))
+        row.update(id=source["id"].replace("_parsons__", "_listen__"),
+                   template_id=source["template_id"].replace("_parsons", "_listen"), type="listen",
+                   prompt="Nghe và xếp câu.", prompt_en="Listen and build the sentence.")
+        row["data"].update(gloss=source["prompt"], gloss_en=source["prompt_en"])
+        # Keep tile play consistent across all three new types.
+        texts = {line["id"]: line["text"] for line in row["data"]["lines"]}
+        chunks = [texts[item["line_id"]] for item in row["data"]["solution"]]
+        decoys = []
+        for i, chunk in enumerate(chunks):
+            words = chunk.split()
+            for j, word in enumerate(words):
+                for replacement in decoy_replacements(word):
+                    tile = " ".join([*words[:j], replacement, *words[j + 1:]])
+                    if tile.casefold() in {t.casefold() for t in [*chunks, *decoys]}:
+                        continue
+                    try:
+                        if check(sentence_text([*chunks[:i], tile, *chunks[i + 1:]], row["data"]["goal"]), row["data"]["goal"]).ok:
+                            continue
+                    except LexiconError:
+                        continue
+                    decoys.append(tile)
+                    if len(decoys) == 2:
+                        break
+                if len(decoys) == 2:
+                    break
+            if len(decoys) == 2:
+                break
+        if len(decoys) != 2:
+            problems.append(f"{row['id']}: cannot generate two listening distractors")
+        for j, tile in enumerate(decoys, len(row["data"]["lines"]) + 1):
+            row["data"]["lines"].append({"id": f"l{j}", "text": tile})
+        random.Random(row["id"]).shuffle(row["data"]["lines"])
+        puzzles.append(row)
     cells = Counter((p["topic"], p["tier"]) for p in puzzles if not p["debug_only"])
     for topic in TOPICS:
         for tier in (1, 2, 3):

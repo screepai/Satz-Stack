@@ -1,0 +1,116 @@
+id: verben_transform
+topic: loops
+type: transform
+lang: de
+hints:
+- Xem yêu cầu.
+- Chọn các mảnh cần thiết.
+- Kiểm tra động từ.
+hints_en:
+- Read the instruction.
+- Choose the chunks you need.
+- Check the verb.
+explanation: 'Câu đúng: {answer}'
+explanation_en: 'Right sentence: {answer}'
+blocks:
+- grammar: perfekt
+  tier: 2
+  count: 1
+  source: Ich kaufe ein Buch.
+  chunks: ich | habe | ein Buch | gekauft
+  goal:
+    subj: ich
+    verb: kaufen
+    tense: perfekt
+    obj:
+      noun: Buch
+      det: indef
+  instruction: Đổi sang Perfekt.
+  instruction_en: Put in the Perfekt.
+  prompt: Đổi sang Perfekt.
+  prompt_en: Put in the Perfekt.
+  distractors:
+  - kaufe
+  - hat
+- grammar: konjugation
+  tier: 1
+  count: 1
+  source: Ich lerne.
+  chunks: ich | lerne | nicht
+  goal:
+    subj: ich
+    verb: lernen
+    adverbs:
+    - nicht
+  instruction: Phủ định với nicht.
+  instruction_en: Negate with nicht.
+  prompt: Phủ định với nicht.
+  prompt_en: Negate with nicht.
+  distractors:
+  - lernst
+  - lernen
+- tier: 1
+  grammar: imperativ
+  count: 1
+  chunks: komm | bitte | heute
+  goal:
+    mood: imperative
+    person: du
+    exclamation: true
+    verb: kommen
+    adverbs:
+    - heute
+  prompt: Bảo bạn đến hôm nay.
+  prompt_en: Tell your friend to come today.
+  distractors:
+  - du
+  - kommst
+  explanation: 'Câu đúng: {answer}'
+  explanation_en: 'Right sentence: {answer}'
+  source: Du kommst bitte heute.
+  instruction: Bảo bạn đến hôm nay.
+  instruction_en: Tell your friend to come today.
+- tier: 2
+  grammar: praeteritum
+  count: 1
+  chunks: ich | musste | gestern | arbeiten
+  goal:
+    subj: ich
+    verb: arbeiten
+    modal: müssen
+    tense: past
+    adverbs:
+    - gestern
+  prompt: Đổi sang quá khứ.
+  prompt_en: Say it in the past.
+  distractors:
+  - muss
+  - musstest
+  explanation: 'Câu đúng: {answer}'
+  explanation_en: 'Right sentence: {answer}'
+  source: Ich muss arbeiten.
+  instruction: Đổi sang quá khứ.
+  instruction_en: Say it in the past.
+- tier: 2
+  grammar: hoeflichkeit
+  count: 1
+  chunks: ich | hätte | gern | einen Kaffee
+  goal:
+    subj: ich
+    verb: haben
+    polite: true
+    adverbs:
+    - gern
+    obj:
+      noun: Kaffee
+      det: indef
+  prompt: Nói lịch sự.
+  prompt_en: Say it politely.
+  distractors:
+  - will
+  - hättest
+  explanation: 'Câu đúng: {answer}'
+  explanation_en: 'Right sentence: {answer}'
+  source: Ich will einen Kaffee.
+  instruction: Nói lịch sự.
+  instruction_en: Say it politely.

@@ -152,12 +152,14 @@ def test_perfekt_bank_blocks_cover_both_topics_all_types_and_tiers(bank_build):
     assert problems == []
     # Blocks of the perfekt grammar point; clause puzzles (nebensaetze, relativsaetze) may use the Perfekt too.
     perfekt = [p for p in puzzles if not p["debug_only"] and p["grammar"] == "perfekt"
-               and p["data"]["goal"].get("tense") == "perfekt"]
+               and p["data"]["goal"].get("tense") == "perfekt" and p["type"] in bank.BASE_TYPES]
     cells = Counter((p["topic"], p["type"], p["tier"]) for p in perfekt)
     assert set(cells) == {(topic, typ, tier) for topic in ("loops", "functions")
-                          for typ in bank.TYPES for tier in (1, 2, 3)}
+                          for typ in bank.BASE_TYPES for tier in (1, 2, 3)}
     assert sum(cells.values()) == 360
     for tpl in gen.load_templates():
+        if tpl["type"] not in bank.BASE_TYPES:
+            continue
         for number, block in enumerate(tpl["blocks"], 1):
             if (not isinstance(block["goal"], dict) or block["goal"].get("tense") != "perfekt"
                     or block.get("grammar") != "perfekt"):
@@ -189,6 +191,8 @@ def test_perfekt_bank_blocks_cover_both_topics_all_types_and_tiers(bank_build):
 def test_perfekt_pools_pair_each_verb_with_a_sensible_phrase():
     lex = load_lexicon()
     for tpl in gen.load_templates():
+        if tpl["type"] not in bank.BASE_TYPES:
+            continue
         for block in tpl["blocks"]:
             if not isinstance(block["goal"], dict) or block["goal"].get("tense") != "perfekt" or block["goal"].get("subordinate"):
                 continue
@@ -219,7 +223,7 @@ def test_pasted_perfekt_creates_a_set_and_rows(client, tmp_path, monkeypatch, se
         assert response.status_code == 200, response.text
         made = response.json()
         assert made["skipped"] == [] and made["topic"] == "functions"
-        assert {p["type"] for p in made["puzzles"]} == set(bank.TYPES)
+        assert {p["type"] for p in made["puzzles"]} == set(bank.BASE_TYPES)
         for public in made["puzzles"]:
             row = custom.get_puzzle(public["id"])
             assert row["data"]["goal"]["tense"] == "perfekt"

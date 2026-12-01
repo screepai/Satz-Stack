@@ -114,11 +114,13 @@ def test_conjunction_loader_validation(tmp_path, change):
 def test_subordinate_bank_blocks_and_all_reconstructed_answers(bank_build):
     puzzles, report, problems = bank_build
     assert problems == []
-    added = [p for p in puzzles if p['grammar'] == 'weil_dass' and p['data']['goal'].get('subordinate')]
+    added = [p for p in puzzles if p['grammar'] == 'weil_dass' and p['data']['goal'].get('subordinate') and p['type'] in bank.BASE_TYPES]
     primary = [p for p in added if not p['debug_only']]
     cells = Counter((p['type'], p['tier'], p['data']['goal']['subordinate']['conjunction']) for p in primary)
-    assert set(cells) == {(typ, tier, c) for typ in bank.TYPES for tier in (1, 2, 3) for c in ('weil', 'dass')}
+    assert set(cells) == {(typ, tier, c) for typ in bank.BASE_TYPES for tier in (1, 2, 3) for c in ('weil', 'dass')}
     for tpl in gen.load_templates():
+        if tpl["type"] not in bank.BASE_TYPES:
+            continue
         for index, block in enumerate(tpl['blocks'], 1):
             if not isinstance(block['goal'], dict) or not block['goal'].get('subordinate'):
                 continue
@@ -266,6 +268,8 @@ def test_custom_set_rejects_dass_after_an_unlicensed_verb():
 
 def _subordinate_blocks():
     for tpl in gen.load_templates():
+        if tpl["type"] not in bank.BASE_TYPES:
+            continue
         for index, block in enumerate(tpl['blocks'], 1):
             if isinstance(block['goal'], dict) and block['goal'].get('subordinate'):
                 yield tpl, index, block

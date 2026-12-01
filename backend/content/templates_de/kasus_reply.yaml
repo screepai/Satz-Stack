@@ -1,0 +1,51 @@
+id: kasus_reply
+topic: conditions
+type: reply
+lang: de
+hints:
+- Xem yêu cầu.
+- Chọn các mảnh cần thiết.
+- Kiểm tra động từ.
+hints_en:
+- Read the instruction.
+- Choose the chunks you need.
+- Check the verb.
+explanation: 'Câu đúng: {answer}'
+explanation_en: 'Right sentence: {answer}'
+blocks:
+- grammar: pronomen
+  tier: 1
+  count: 1
+  bubble: Wem hilfst du?
+  bubble_translation: Bạn giúp ai?
+  bubble_translation_en: Who are you helping?
+  chunks: ich | helfe | ihm | heute
+  goal:
+    subj: ich
+    verb: helfen
+    obj: ihm
+    adverbs:
+    - heute
+  distractors:
+  - ihn
+  - dir
+  prompt: Hôm nay tôi giúp anh ấy.
+  prompt_en: I am helping him today.
+- grammar: pronomen
+  tier: 1
+  count: 1
+  bubble: Wem hilfst du?
+  bubble_translation: Bạn giúp ai?
+  bubble_translation_en: Who are you helping?
+  chunks: wir | helfen | ihm | heute
+  goal:
+    subj: wir
+    verb: helfen
+    obj: ihm
+    adverbs:
+    - heute
+  distractors:
+  - ihn
+  - dir
+  prompt: Hôm nay chúng tôi giúp anh ấy.
+  prompt_en: We are helping him today.

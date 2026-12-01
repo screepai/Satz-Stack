@@ -1,6 +1,6 @@
 # German vocabulary templates (Wort Rescue puzzles)
 
-One file per topic x type (4 x 4 = 16). `scripts/generate_bank_de.py` expands them into
+One file per topic × authored type (the original four plus Transform and Reply). `scripts/generate_bank_de.py` expands them into
 `data/puzzles_de.sqlite`, preserving the existing SQLite schema. Every answer must pass
 `app.checker.check_sentence(tokens, goal)` and every distractor must fail it; a variant where a
 distractor passes is dropped and reported, never shipped.
@@ -75,3 +75,40 @@ Practice `POST /api/puzzle/next` accepts `grammar`; selection falls back to any 
 when the requested tier has no candidates. It cannot accompany custom-set, run, match or room credentials.
 Pronoun tier 3 teaches neutral object order: two nouns Dativ–Akkusativ, two pronouns Akkusativ–Dativ,
 and a pronoun before a noun. Contextual emphasis outside this neutral order is outside these exercises.
+
+## Transform, Listen and Reply
+
+`transform` and `reply` use `chunks` like Parsons, plus `distractors: [chunk, chunk]`
+(two or three spare chunks, from source forms or near misses). The correct order is checker-verified;
+answers may omit spare chunks and use any order satisfying `goal`.
+Transform blocks require `source`, `instruction`, `instruction_en` and the target `goal`.
+Reply blocks require `bubble` (German), `bubble_translation`, `bubble_translation_en`, and
+`prompt` / `prompt_en` describing the intended reply meaning, plus the reply `goal`.
+Do not put a canonical German answer in the meaning prompt. These are bank puzzles only.
+
+Listen has no YAML file: every visible Parsons variant also produces a Listen variant with the
+same grammar, goal and correct chunks, plus near-miss chunks. The original bilingual meaning
+prompt is retained privately as its gloss. All listening hints are built by the server, never the
+Parsons answer-bearing hints. Public payloads contain neither this gloss nor the canonical sentence.
+Seed Transform/Reply families are exempt from the original twenty-variant family minimum;
+the original topic/tier coverage minimums remain mandatory.
+
+## Imperative, past and polite goals
+
+- `mood: imperative`, `person: du | ihr | Sie`, `exclamation: true`: command forms
+  come from verb lexicon `imperative_du` stems/forms and optional `imperative_ihr` /
+  `imperative_Sie` overrides (sein). `imperative_e_to_i` flags the e→i change and
+  registers the unchanged short stem as a correctable tile. No punctuation tile is authored.
+- `tense: past`: sein/haben and the five past modals use lexicon `past` arrays in
+  ich/du/er/wir/ihr/sie order. geben has only `impersonal_past: gab`, with es and an
+  accusative object; ordinary verb Präteritum and Plusquamperfekt are unsupported.
+- `polite: true`: lexicon `polite` arrays for haben, werden, können and sein. Scope is
+  hätte gern, würde gern + infinitive, könnte in questions, and wäre in fixed das/es
+  phrases. Use `modal: werden` for würde + infinitive and `modal: können` for könnte.
+  A plain form against this goal is `wrong_meaning` with the polite-form message.
+
+Public bank puzzles expose `exclamation: true` for commands, alongside the existing
+`question` field. Public levels can expose `sentence_exclamations: [boolean, …]`,
+parallel to `sentence_questions`. The game adds `!` itself. No new scenes are authored here.
+`imperativ`, `praeteritum` and `hoeflichkeit` have starter grammar cards and seed blocks
+in `verben_parsons`; Transform also has a seed for each phase.

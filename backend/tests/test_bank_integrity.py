@@ -11,10 +11,10 @@ def test_bank_shape(all_rows):
     assert len(primary) >= 16 * 20
     assert {r["topic"] for r in primary} == TOPICS
     assert {r["type"] for r in primary} == TYPES
-    assert len({r["template_id"] for r in primary}) == 16
+    assert len({r["template_id"] for r in primary}) == 28
     assert len({r["id"] for r in all_rows}) == len(all_rows)
     for t in {r["template_id"] for r in primary}:
-        assert sum(r["template_id"] == t for r in primary) >= 20
+        assert sum(r["template_id"] == t for r in primary) >= (1 if t.endswith(("_transform", "_reply")) else 20)
     for topic in TOPICS:
         for tier in (1, 2, 3):
             assert sum(r["topic"] == topic and r["tier"] == tier for r in primary) >= 20
@@ -55,11 +55,15 @@ def test_public_views_never_leak(all_rows):
             assert not (banned & set(keys(pub))), r["id"]
             assert set(pub) == {"id", "template_id", "topic", "type", "tier", "prompt", "code",
                                 "expected_output", "lines", "options", "lang", "grammar"} | (
-                                    {"question"} if r["data"]["goal"].get("question") else set())
+                                    {"question"} if r["data"]["goal"].get("question") else set()) | (
+                                    {"exclamation"} if r["data"]["goal"].get("exclamation") else set()) | (
+                                    {"source", "instruction"} if r["type"] == "transform" else
+                                    {"bubble", "bubble_translation"} if r["type"] == "reply" else
+                                    {"speech_audio"} if r["type"] == "listen" else set())
             assert pub["lang"] == "de"
             if r["type"] == "predict_output":
                 assert pub["expected_output"] is None
-            if r["type"] == "parsons":
+            if r["type"] in bank.TILE_TYPES:
                 assert not pub["code"] and pub["options"] is None
                 assert all(set(l) == {"id", "text"} for l in pub["lines"])
             if pub["options"] is not None:

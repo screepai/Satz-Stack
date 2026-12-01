@@ -55,7 +55,7 @@ class ApiSource:
 
 def answer_body(row, correct):
     d = row["data"]
-    if row["type"] == "parsons":
+    if row["type"] in bank.TILE_TYPES:
         if correct:
             return {"order": [{"line_id": s["line_id"], "indent": s["indent"]} for s in d["solution"]]}
         lines = [{"line_id": x["id"], "indent": 0} for x in d["lines"]]

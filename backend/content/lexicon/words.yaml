@@ -75,6 +75,8 @@ phrases:
 # Adverbs: one constituent each, allowed before the verb (Heute gehe ich ...) or after it.
 # The checker does not judge where "nicht" sits in phase 1.
 adverbs:
+  - {lemma: gestern, vi: "hôm qua", en: "yesterday"}
+  - {lemma: bitte, vi: "làm ơn", en: "please"}
   - {lemma: früh, vi: "sớm", en: "early"}
   - {lemma: heute, vi: "hôm nay", en: "today"}
   - {lemma: morgen, vi: "ngày mai", en: "tomorrow"}

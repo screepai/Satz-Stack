@@ -21,7 +21,7 @@ def german(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-@pytest.fixture(params=bank.TYPES)
+@pytest.fixture(params=bank.BASE_TYPES)
 def puzzle(request, monkeypatch):
     typ = request.param
     lines = [{"id": f"w{i}", "text": text, "indent": 0}

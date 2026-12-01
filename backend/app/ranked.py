@@ -399,7 +399,7 @@ def serve_puzzle(run_id: Any, token: Any, *, kind: str, topic: Optional[str], ti
             row = bank.select_puzzle(
                 kind=kind, topic=topic, tier=tier, level=run["level"], template_id=template_id,
                 exclude_ids=[h["puzzle_id"] for h in hist],
-                exclude_templates=[h["template_id"] for h in hist[:HISTORY_TEMPLATES]], rng=rng)
+                exclude_templates=[h["template_id"] for h in hist[:HISTORY_TEMPLATES]], rng=rng, exclude_types=("listen",))
             con.execute("INSERT INTO served (run_id, seq, puzzle_id, kind, req_topic, req_tier, req_template, "
                         "topic, template_id) VALUES (?,?,?,?,?,?,?,?,?)",
                         (run["id"], cnt + 1, row["id"], kind, topic, tier, template_id,

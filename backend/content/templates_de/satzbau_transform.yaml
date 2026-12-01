@@ -1,0 +1,71 @@
+id: satzbau_transform
+topic: functions
+type: transform
+lang: de
+hints:
+- Xem yêu cầu.
+- Chọn các mảnh cần thiết.
+- Kiểm tra động từ.
+hints_en:
+- Read the instruction.
+- Choose the chunks you need.
+- Check the verb.
+explanation: 'Câu đúng: {answer}'
+explanation_en: 'Right sentence: {answer}'
+blocks:
+- grammar: fragen
+  tier: 1
+  count: 1
+  source: Du kommst heute.
+  chunks: kommst | du | heute
+  goal:
+    subj: du
+    verb: kommen
+    question: yesno
+    adverbs:
+    - heute
+  instruction: Đổi thành câu hỏi.
+  instruction_en: Make a question.
+  prompt: Đổi thành câu hỏi.
+  prompt_en: Make a question.
+  distractors:
+  - kommt
+  - ich
+- grammar: weil_dass
+  tier: 2
+  count: 1
+  source: Ich bleibe. Ich lerne.
+  chunks: ich | bleibe | , | weil | ich | lerne
+  goal:
+    subj: ich
+    verb: bleiben
+    subordinate:
+      conjunction: weil
+      subj: ich
+      verb: lernen
+  instruction: Nối với weil.
+  instruction_en: Join with weil.
+  prompt: Nối với weil.
+  prompt_en: Join with weil.
+  distractors:
+  - denn
+  - lernst
+- grammar: weil_dass
+  tier: 2
+  count: 1
+  source: Ich weiß es. Er kommt.
+  chunks: ich | weiß | , | dass | er | kommt
+  goal:
+    subj: ich
+    verb: wissen
+    subordinate:
+      conjunction: dass
+      subj: er
+      verb: kommen
+  instruction: Nối với dass.
+  instruction_en: Join with dass.
+  prompt: Nối với dass.
+  prompt_en: Join with dass.
+  distractors:
+  - ob
+  - kommst

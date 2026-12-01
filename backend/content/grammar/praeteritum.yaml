@@ -1,0 +1,24 @@
+key: praeteritum
+title:
+  vi: 'Quá khứ: war, hatte, musste, es gab'
+  en: 'Past: war, hatte, modals, es gab'
+rule:
+  vi: war, hatte và động từ khuyết thiếu có dạng quá khứ; es gab đi với Akkusativ.
+  en: Use past forms of sein, haben and modals; es gab takes an accusative object.
+pattern: Subject + past modal + … + infinitive
+examples:
+- de: Wir sollten die Zeitung lesen.
+  vi: Chúng tôi đã phải đọc báo.
+  en: We were supposed to read the newspaper.
+- de: Es gab einen Unfall.
+  vi: Đã có một tai nạn.
+  en: There was an accident.
+mistake:
+  wrong: Es gab ein Unfall.
+  right: Es gab einen Unfall.
+  note:
+    vi: es gab cần Akkusativ.
+    en: es gab takes the accusative.
+related:
+- perfekt
+- modalverben
