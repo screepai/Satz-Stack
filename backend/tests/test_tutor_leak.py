@@ -74,6 +74,8 @@ def test_chat(monkeypatch):
 
 
 @pytest.mark.parametrize("sentence,goal,reply", [
+    ("Ich sehe den große Hund.", {"subj": "ich", "verb": "sehen", "obj": {"noun": "Hund"}},
+     "Use den großen Hund."),
     ("Ich habe gegangen.", {"subj": "ich", "verb": "gehen", "tense": "perfekt"}, "Use bin gegangen."),
     ("Ich bleibe, weil ich stehe auf.",
      {"subj": "ich", "verb": "bleiben", "sub": {"subj": "ich", "verb": "aufstehen", "conjunction": "weil"}},

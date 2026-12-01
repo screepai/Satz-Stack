@@ -68,7 +68,7 @@ def _take_slot(key: str) -> None:
     """Record one creation for ``key`` or raise 429 when it already made ``RATE_LIMIT`` in the window."""
     now = _now()
     with _rate_lock:
-        if not client_limits.take(_hits, client_limits.buckets(key, RATE_LIMIT), now, RATE_WINDOW_S):
+        if not client_limits.take(_hits, client_limits.buckets(key, RATE_LIMIT), now, RATE_WINDOW_S, scope="custom"):
             raise CustomError(
                 tr(f"Bạn đã tạo {RATE_LIMIT} bộ câu đố trong một giờ qua, đó là mức tối đa. Hãy thử lại sau.",
                    f"You made {RATE_LIMIT} puzzle sets in the last hour, which is the maximum. Please try again later."),

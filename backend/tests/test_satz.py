@@ -191,6 +191,9 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Ich sehe den große Hund", None, "adjective_ending"),
+    ("Ich sehe den guteren Hund", None, "comparative_form"),
+    ("Der Zug ist schneller wie der Bus", None, "comparison_word"),
     ("Ich gebe ihm es", None, "pronoun_order"),
     ("Ich gebe ihm es", None, "pronoun_order"),
     ("Ich lerne , weil ich habe keine Zeit", None, "sub_verb_position"),

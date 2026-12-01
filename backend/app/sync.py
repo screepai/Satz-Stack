@@ -55,7 +55,7 @@ def _take_slot(action: str, client: str, *, record: bool = True) -> None:
     now = _now()
     buckets = [((action, key), cap) for key, cap in client_limits.buckets(client_limits.keys(client), LIMITS[action])]
     with _rate_lock:
-        if not client_limits.take(_hits, buckets, now, RATE_WINDOW_S, record):
+        if not client_limits.take(_hits, buckets, now, RATE_WINDOW_S, record, scope="sync"):
             raise SyncError(tr("Bạn đã đạt giới hạn đồng bộ trong một giờ. Hãy thử lại sau.",
                                "You reached the hourly sync limit. Please try again later."), 429)
 

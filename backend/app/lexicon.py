@@ -35,6 +35,27 @@ class Noun:
 
 
 @dataclass(frozen=True)
+class Adjective:
+    lemma: str
+    vi: str
+    en: str
+    level: str
+    stem: str | None
+    comparative: str
+    superlative: str
+    adverb_only: bool = False
+    uninflected_comparative: bool = False
+
+    def form(self, degree: str = "positive", ending: str = "") -> str:
+        if degree == "comparative":
+            return self.comparative + ("" if self.uninflected_comparative else ending)
+        if degree == "superlative":
+            return self.superlative + ending
+        # leise/müde retain their final e in the bare form, but never double it.
+        return (self.stem or self.lemma).removesuffix("e") + ending if ending else self.lemma
+
+
+@dataclass(frozen=True)
 class Lexicon:
     nouns: dict[str, Noun]
     verbs: dict[str, dict]
@@ -46,6 +67,8 @@ class Lexicon:
     conjunctions: dict[str, dict]
     noun_forms: dict[str, tuple[tuple[Noun, str], ...]]
     verb_forms: dict[str, tuple[str, ...]]
+    adjectives: dict[str, Adjective]
+    adjective_forms: dict[str, tuple[tuple[Adjective, str], ...]]
 
 
 DEFAULT_PATH = Path(__file__).resolve().parents[1] / "content" / "lexicon"
@@ -79,7 +102,7 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     """Load each directory once; an explicit directory supports authoring tests."""
     path = Path(path)
     documents = {}
-    for name in ("nouns", "verbs", "words"):
+    for name in ("nouns", "verbs", "words", "adjectives"):
         source = path / f"{name}.yaml"
         try:
             data = yaml.safe_load(source.read_text(encoding="utf-8"))
@@ -90,6 +113,24 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
 
     raw_nouns = _entries(documents["nouns"], "nouns", "nouns.yaml")
     verbs = _entries(documents["verbs"], "verbs", "verbs.yaml")
+    adjectives = {}
+    for lemma, row in _entries(documents["adjectives"], "adjectives", "adjectives.yaml").items():
+        loc = f"adjectives.yaml: {lemma}"
+        _require(lemma == lemma.lower() and len(lemma.split()) == 1, loc,
+                 "lemma must be a lowercase single word")
+        for key in ("vi", "en", "comparative", "superlative"):
+            _require(_text(row.get(key)), loc, f"{key} must be a non-empty string")
+        _require(row.get("level") in ("A1", "A2"), loc, "level must be A1 or A2")
+        _require("stem" in row and (row["stem"] is None or _text(row["stem"])), loc,
+                 "stem must be a string or null")
+        for key in ("stem", "comparative", "superlative"):
+            value = row.get(key)
+            _require(value is None or (value == value.lower() and len(value.split()) == 1),
+                     loc, f"{key} must be a lowercase single word")
+        for key in ("adverb_only", "uninflected_comparative"):
+            _require(key not in row or type(row[key]) is bool, loc, f"{key} must be boolean")
+        _require(not (row.keys() - Adjective.__dataclass_fields__.keys()), loc, "unknown adjective field")
+        adjectives[lemma] = Adjective(**row)
     words = documents["words"]
     preps = _entries(words, "prepositions", "words.yaml")
     contractions = _entries(words, "contractions", "words.yaml", "form")
@@ -163,7 +204,9 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
         for index, frame in enumerate(row["frames"]):
             here = f"{loc}.frames[{index}]"
             _require(isinstance(frame, dict), here, "frame must be a mapping")
-            _require(not (frame.keys() - {"obj", "obj2", "pps"}), here, "unknown frame field")
+            _require(not (frame.keys() - {"obj", "obj2", "pps", "adjective"}), here, "unknown frame field")
+            _require("adjective" not in frame or (frame["adjective"] is True and lemma in ("sein", "werden")),
+                     here, "adjective complement requires sein or werden")
             if "obj" in frame:
                 _require(frame["obj"] in ("akk", "dat"), here, "obj must be akk or dat")
             if "obj2" in frame:
@@ -197,7 +240,27 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     for lemma, row in verbs.items():
         for form in dict.fromkeys([lemma, *row["present"]]):
             verb_forms.setdefault(form.casefold(), []).append(lemma)
+    adjective_forms = {}
+    for adjective in adjectives.values():
+        for degree in ("positive", "comparative", "superlative"):
+            for ending in ("", "e", "en", "er", "es", "em"):
+                forms = {adjective.form(degree, ending)}
+                # Recognise regularised comparisons and uncontracted stems as correctable tiles.
+                if degree == "positive" and ending:
+                    forms.add(adjective.lemma.removesuffix("e") + ending)
+                elif degree == "comparative":
+                    forms.add(adjective.lemma.removesuffix("e") + "er" + ending)
+                    forms.add(adjective.comparative + ending)
+                elif degree == "superlative":
+                    forms.add(adjective.lemma.removesuffix("e") + "st" + ending)
+                    forms.add(adjective.lemma.removesuffix("e") + "est" + ending)
+                for form in forms:
+                    reading = (adjective, degree)
+                    bucket = adjective_forms.setdefault(form.casefold(), [])
+                    if reading not in bucket:
+                        bucket.append(reading)
     return Lexicon(nouns, verbs, preps, roles, contractions,
                    {form.casefold(): row for form, row in phrases.items()}, adverbs, conjunctions,
                    {k: tuple(v) for k, v in noun_forms.items()},
-                   {k: tuple(v) for k, v in verb_forms.items()})
+                   {k: tuple(v) for k, v in verb_forms.items()}, adjectives,
+                   {k: tuple(v) for k, v in adjective_forms.items()})

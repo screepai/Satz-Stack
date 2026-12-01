@@ -6,10 +6,10 @@ import yaml
 from app.lexicon import DEFAULT_PATH, LexiconError, load_lexicon
 
 
-def test_loads_and_caches_all_three_files():
+def test_loads_and_caches_all_four_files():
     lex = load_lexicon()
     assert load_lexicon() is lex
-    assert lex.nouns and lex.verbs and lex.prepositions and lex.adverbs
+    assert lex.nouns and lex.verbs and lex.prepositions and lex.adverbs and lex.adjectives
     assert all(noun.gender in ("m", "f", "n") for noun in lex.nouns.values())
     assert all(noun.plural is None or isinstance(noun.plural, str) for noun in lex.nouns.values())
     assert all(len(verb["present"]) == 6 for verb in lex.verbs.values())
@@ -42,6 +42,16 @@ def test_weak_nouns_and_mass_nouns():
 
 
 @pytest.mark.parametrize("file,mutate,message", [
+    ("adjectives", lambda d: d["adjectives"][0].update(vi=""), "vi"),
+    ("adjectives", lambda d: d["adjectives"][0].update(en=None), "en"),
+    ("adjectives", lambda d: d["adjectives"][0].update(level="B2"), "level"),
+    ("adjectives", lambda d: d["adjectives"][0].update(stem=12), "stem"),
+    ("adjectives", lambda d: d["adjectives"][0].update(comparative=None), "comparative"),
+    ("adjectives", lambda d: d["adjectives"][0].update(superlative="two words"), "superlative"),
+    ("adjectives", lambda d: d["adjectives"][0].update(adverb_only="yes"), "adverb_only"),
+    ("adjectives", lambda d: d["adjectives"][0].update(uninflected_comparative=1), "uninflected_comparative"),
+    ("adjectives", lambda d: d["adjectives"].append(d["adjectives"][0]), "duplicate"),
+    ("verbs", lambda d: next(v for v in d["verbs"] if v["lemma"] == "haben").update(frames=[{"adjective": True}]), "requires sein or werden"),
     ("nouns", lambda d: d["nouns"][0].update(gender="x"), "gender"),
     ("nouns", lambda d: d["nouns"][0].update(plural=7), "plural"),
     ("nouns", lambda d: d["nouns"].append(d["nouns"][0]), "duplicate"),

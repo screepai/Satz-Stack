@@ -261,6 +261,7 @@ def test_label_rules():
 def test_every_checker_group_has_a_dashboard_label():
     from app.checker import PRIORITY
     assert set(PRIORITY) <= set(rooms.GROUP_LABELS)
+    assert set(PRIORITY) <= set(rooms.GROUP_LABELS_EN)
     # hand-written short labels win over notes
     assert rooms.mistake_label("wrong_gender") == "Sai giống của danh từ"
     assert rooms.mistake_label("dat_for_akk") == "Cần Akkusativ"

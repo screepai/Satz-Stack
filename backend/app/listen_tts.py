@@ -74,7 +74,7 @@ def read_token(token):
 def _take_slot(client):
     now = time.time()
     with _rate_lock:
-        if not client_limits.take(_hits, client_limits.buckets(client_limits.keys(client), RATE_LIMIT), now, 3600):
+        if not client_limits.take(_hits, client_limits.buckets(client_limits.keys(client), RATE_LIMIT), now, 3600, scope="listen"):
             raise HTTPException(429, 'Listening synthesis limit reached')
 
 

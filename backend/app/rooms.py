@@ -63,6 +63,8 @@ _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "p
 
 # Dashboard labels for the checker's error groups (checker.PRIORITY) and the two Wort Rescue groups.
 GROUP_LABELS = {
+    "adjective_ending": "Sai đuôi tính từ", "comparative_form": "Sai dạng so sánh",
+    "comparison_word": "Nhầm als và wie",
     "empty": "Chưa có từ", "missing_comma": "Thiếu dấu phẩy", "dass_needs_verb": "Động từ không đi với dass",
     "split_particle_in_sub": "Động từ tách phải viết liền", "sub_verb_position": "Động từ chưa đứng cuối mệnh đề phụ",
     "missing_element": "Thiếu thành phần", "verb_position": "Sai vị trí động từ",
@@ -73,6 +75,8 @@ GROUP_LABELS = {
     "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ", "other": "Lỗi khác",
 }
 GROUP_LABELS_EN = {
+    "adjective_ending": "Wrong adjective ending", "comparative_form": "Wrong comparison form",
+    "comparison_word": "als and wie mixed up",
     "empty": "No words placed", "missing_comma": "Missing comma", "dass_needs_verb": "Verb can't take dass",
     "split_particle_in_sub": "Separable verb must be joined", "sub_verb_position": "Verb not last in the clause",
     "missing_element": "Missing part", "verb_position": "Wrong verb position",
@@ -191,7 +195,7 @@ def reset_rate_limits() -> None:
 def _take_slot(key: str) -> None:
     now = _now()
     with _rate_lock:
-        if not client_limits.take(_hits, client_limits.buckets(key, RATE_LIMIT), now, RATE_WINDOW_S):
+        if not client_limits.take(_hits, client_limits.buckets(key, RATE_LIMIT), now, RATE_WINDOW_S, scope="rooms"):
             raise RoomError(
                 tr(f"Bạn đã mở {RATE_LIMIT} phòng học trong một giờ qua, đó là mức tối đa. Hãy thử lại sau.",
                    f"You opened {RATE_LIMIT} classrooms in the last hour, which is the maximum. Please try again later."),

@@ -1,7 +1,7 @@
 """Satz Stack backend: FastAPI app. API under /api, static frontend at / (if ../frontend exists)."""
 from __future__ import annotations
 
-from . import client_limits
+from . import client_limits, store
 
 import base64
 import hashlib
@@ -31,6 +31,7 @@ from . import listen_tts
 _DOCS = os.getenv("SYNTAX_STACK_API_DOCS", "").strip() in ("1", "true", "yes")
 @asynccontextmanager
 async def _lifespan(_app):
+    store.kind()
     yield
     pvp.shutdown()  # a deploy / restart ends every live 1v1 match (reason server_restart, no rating change)
 
@@ -392,7 +393,7 @@ TOPIC_NAMES_EN = {"variables": "Articles", "conditions": "Cases & prepositions",
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "puzzles": bank.count_puzzles(), "tutor": tutor.stats()}
+    return {"ok": True, "puzzles": bank.count_puzzles(), "tutor": tutor.stats(), "store": store.kind()}
 
 
 @app.get("/api/drill/articles")

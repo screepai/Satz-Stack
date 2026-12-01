@@ -1,5 +1,7 @@
-"""In-memory hashed device and IP buckets shared by existing limiter seams."""
+"""Hashed device and IP buckets shared by existing limiter seams."""
 import hashlib
+
+from . import store
 
 
 def identity(client, device=None):
@@ -26,13 +28,5 @@ def buckets(key, limit, ip_limit=None):
     return [(k, limit if i == 0 else (ip_limit or limit * 10)) for i, k in enumerate(keys_)]
 
 
-def take(hits, buckets_, now, window, record=True):
-    for old in [k for k, v in hits.items() if not v or v[-1] <= now - window]:
-        del hits[old]
-    recent = [(key, cap, [t for t in hits.get(key, []) if t > now - window]) for key, cap in buckets_]
-    if any(len(values) >= cap for _, cap, values in recent):
-        return False
-    if record:
-        for key, _, values in recent:
-            hits[key] = values + [now]
-    return True
+def take(hits, buckets_, now, window, record=True, *, scope="client"):
+    return store.take(scope, hits, buckets_, now, window, record)

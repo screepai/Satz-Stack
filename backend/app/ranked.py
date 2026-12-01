@@ -76,9 +76,10 @@ def _now() -> float:
 
 
 class _Limiter:
-    def __init__(self, limit: int, message: tuple[str, str], window_s: int = RATE_WINDOW_S):
+    def __init__(self, limit: int, message: tuple[str, str], window_s: int = RATE_WINDOW_S, *, scope="ranked"):
         """``message`` is the ``(Vietnamese, English)`` text of the 429."""
         self.limit, self.message, self.window_s = limit, message, window_s
+        self.scope = scope
         self._lock = threading.Lock()
         self._hits: dict[str, list[float]] = {}
 
@@ -90,7 +91,7 @@ class _Limiter:
         key = rooms.client_key(client)
         now = _now()
         with self._lock:
-            if not client_limits.take(self._hits, client_limits.buckets(key, self.limit), now, self.window_s):
+            if not client_limits.take(self._hits, client_limits.buckets(key, self.limit), now, self.window_s, scope=self.scope):
                 raise RankedError(tr(*self.message), 429)
 
 
@@ -100,14 +101,14 @@ _run_limiter = _Limiter(RUN_RATE_LIMIT, (
     f"You started {RUN_RATE_LIMIT} ranked games in the last hour, which is the maximum. Please try again later."))
 _race_limiter = _Limiter(RACE_RATE_LIMIT, (
     f"Bạn đã tạo {RACE_RATE_LIMIT} cuộc đua trong một giờ qua, đó là mức tối đa. Hãy thử lại sau.",
-    f"You created {RACE_RATE_LIMIT} races in the last hour, which is the maximum. Please try again later."))
+    f"You created {RACE_RATE_LIMIT} races in the last hour, which is the maximum. Please try again later."), scope="race")
 
 
 _nickname_limiter = _Limiter(60, ("Bạn đã xin quá nhiều tên trong một phút. Hãy thử lại sau.",
-                                  "You asked for too many names in a minute. Please try again later."), 60)
+                                  "You asked for too many names in a minute. Please try again later."), 60, scope="nickname")
 _pvp_limiter = _Limiter(PVP_RATE_LIMIT, (
     f"Bạn đã tìm trận đối kháng {PVP_RATE_LIMIT} lần trong một giờ qua, đó là mức tối đa. Hãy thử lại sau.",
-    f"You searched for a duel {PVP_RATE_LIMIT} times in the last hour, which is the maximum. Please try again later."))
+    f"You searched for a duel {PVP_RATE_LIMIT} times in the last hour, which is the maximum. Please try again later."), scope="pvp")
 
 
 def take_nickname_slot(client: Optional[str]) -> None:

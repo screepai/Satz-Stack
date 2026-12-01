@@ -6,7 +6,7 @@ built in ``tutor_prompts.py`` exactly as the n8n flow builds it), else nothing (
 ``_run`` core below, so quotas, slots, cache, logging and the canned fallback behave identically.
 
 Every tutor attempt ends in exactly one outcome: ``ai`` (fresh reply), ``cached`` (reply served from
-the in-process cache, no outbound call) or ``canned:<reason>`` with reason ``not_configured``,
+the reply cache, no outbound call) or ``canned:<reason>`` with reason ``not_configured``,
 ``busy``, ``limit``, ``client_limit``, ``leak``, ``blocked`` or ``error``. One INFO line is logged per attempt (task,
 outcome, latency in ms); the context, the reply text and the client are never logged.
 
@@ -14,11 +14,11 @@ Daily quotas count real outbound calls (cache hits are free): a global one
 (``SYNTAX_STACK_TUTOR_DAILY_LIMIT``, protects cost) and a per-client one
 (``SYNTAX_STACK_TUTOR_CLIENT_LIMIT``, stops one visitor from using up the global quota for everyone),
 plus a 250-call IP ceiling when a device id is present. Both providers time out after 20 seconds.
-Clients are identified by hashes of their device and IP that are kept in memory only and forgotten at midnight.
+Clients are identified by hashes of their device and IP, forgotten at local midnight.
 """
 from __future__ import annotations
 
-from . import client_limits
+from . import client_limits, store
 
 import base64
 import copy
@@ -194,16 +194,22 @@ def _roll_day() -> None:
         _leaks = _blocked = 0
 
 
-def stats() -> dict:
+def stats(*, include_store: bool = False) -> dict:
+    """Keep the original default schema; health also exposes the active store."""
     with _lock:
         _roll_day()
-        return {"configured": configured(), "provider": provider(), "calls_today": _calls, "ai_today": _ai,
-                "fallback_today": _fallback, "leak_today": _leaks, "blocked_today": _blocked, "limit": daily_limit(),
-                "client_limit": client_limit()}
+        counters = store.daily_stats(_day, {"calls_today": _calls, "ai_today": _ai,
+                                           "fallback_today": _fallback, "leak_today": _leaks,
+                                           "blocked_today": _blocked})
+        result = {"configured": configured(), "provider": provider(), **counters,
+                  "limit": daily_limit(), "client_limit": client_limit()}
+        if include_store:
+            result["store"] = store.kind()
+        return result
 
 
 def reset() -> None:
-    """Clear cache and counters (used by tests)."""
+    """Clear process-local cache and counters (used by tests)."""
     global _day, _calls, _ai, _fallback, _leaks, _blocked
     with _lock:
         _cache.clear()
@@ -223,12 +229,17 @@ def _finish(task: str, started: float, outcome: str, value: Any, fallback: Any) 
                 _blocked += 1
             if outcome == "canned:leak":
                 _leaks += 1
+            names = ["fallback_today"]
+            if outcome in {"canned:blocked", "canned:leak"}:
+                names.append("blocked_today" if outcome == "canned:blocked" else "leak_today")
+            store.daily_increment(_day, names)
         value, source = fallback, "canned"
     else:
         source = "ai"
         if outcome == "ai":
             with _lock:
                 _ai += 1
+                store.daily_increment(_day, ["ai_today"])
     logger.info("tutor task=%s outcome=%s latency_ms=%d", task, outcome, ms)
     return value, source
 
@@ -245,14 +256,19 @@ def _call_slot(client: Optional[str]):
         with _lock:
             _roll_day()
             buckets = client_limits.buckets(who, per_client, 250) if who else []
-            if _calls >= limit:
-                over = "canned:limit"
-            elif any(_per_client.get(k, 0) >= cap or (k not in _per_client and len(_per_client) >= MAX_TRACKED_CLIENTS) for k, cap in buckets):
-                over = "canned:client_limit"
-            else:
-                over, _calls = "", _calls + 1
+
+            def memory():
+                global _calls
+                if _calls >= limit:
+                    return "canned:limit"
+                if any(_per_client.get(k, 0) >= cap or (k not in _per_client and len(_per_client) >= MAX_TRACKED_CLIENTS) for k, cap in buckets):
+                    return "canned:client_limit"
+                _calls += 1
                 for k, _ in buckets:
                     _per_client[k] = _per_client.get(k, 0) + 1
+                return ""
+
+            over = store.daily_take(_day, limit, buckets, memory)
         yield over
     finally:
         _slots.release()
@@ -345,9 +361,7 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
         return _finish(task, started, "canned:error", None, fallback)
     key = (url, lang, payload)
     with _lock:
-        hit = _cache.get(key) if cache else None
-        if hit is not None:
-            _cache.move_to_end(key)
+        hit = store.cache_get(key, _cache) if cache else None
     if hit is not None:
         value, outcome = hit
         # Different private goals can share the trimmed provider cache key.
@@ -369,10 +383,7 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
             reply = fallback
         if cache:
             with _lock:
-                _cache[key] = (copy.deepcopy(reply), outcome)
-                _cache.move_to_end(key)
-                while len(_cache) > CACHE_SIZE:
-                    _cache.popitem(last=False)
+                store.cache_set(key, (copy.deepcopy(reply), outcome), _cache, CACHE_SIZE)
         return _finish(task, started, outcome, reply, fallback)
 
 

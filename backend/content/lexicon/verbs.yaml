@@ -25,6 +25,7 @@ verbs:
     aux: sein
     frames:
       - {pps: [{role: place}]}
+      - {adjective: true}
 
   - lemma: haben
     vi: "có"
@@ -2486,6 +2487,7 @@ verbs:
     aux: sein
     frames:
       - {}
+      - {adjective: true}
 
   - lemma: wiederholen
     vi: "lặp lại, ôn lại"
