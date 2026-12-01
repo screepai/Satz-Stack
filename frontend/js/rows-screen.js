@@ -12,6 +12,7 @@ import { setLevelTitle } from './title.js';
 import { sfx } from './sound.js';
 import { sentenceListen } from './sentence-voice.js';
 import { rowMarks } from './gender.js';
+import { grammarLink } from './grammar-card.js';
 
 const $ = (id) => document.getElementById(id);
 let nav = { show: () => {}, home: () => {} };
@@ -346,6 +347,7 @@ function renderPane() {
       const ai = h.source === 'ai';
       const context = ai ? `gợi ý ${i + 1}${h.step ? ` · bước ${h.step}` : ''}` : `Gợi ý ${i + 1}${h.step ? ` (bước ${h.step})` : ''}`;
       hl.append(tutorNote({ text: h.text, source: h.source, context, named: true }));
+      if (h.grammar) hl.append(grammarLink(h.grammar)); // the hint is about a checker group that has a card
     });
     nodes.push(hl);
   }
@@ -387,7 +389,8 @@ async function showHint() {
     : { ...current, preview: JSON.stringify(current.rows) !== JSON.stringify(game.lastAttempt?.rows) };
   try {
     const h = await api.rowsHint(s.level.id, n, s.lastGroup, attempt);
-    R.addHint(s, { ...h, step });
+    // the hint names the error group of the last failed run: that run's grammar card goes with it
+    R.addHint(s, { ...h, step, grammar: h.grammar || (s.lastGroup ? game.resp?.grammar : null) || null });
   } catch (e) {
     game.note = 'Không tải được gợi ý: ' + e.message;
   }
@@ -402,7 +405,9 @@ function showValidator(resp) {
   const row = resp.row != null ? `Hàng ${resp.row + 1}` : '';
   const line = el('div', { class: 'vline', role: 'alert' },
     el('span', { class: 'chip', text: R.GROUP_LABEL[resp.error_group] || 'Lỗi' }),
-    el('span', { text: row ? row + ' · ' + resp.message : resp.message }));
+    el('span', { text: row ? row + ' · ' + resp.message : resp.message }),
+    resp.grammar ? grammarLink(resp.grammar) : null);
+  if (resp.grammar) line.classList.add('has-grammar');
   G.parts.vwrap.replaceChildren(line);
   anim(line, [
     { transform: 'translateY(-10px)', opacity: 0, clipPath: 'inset(0 0 100% 0)' },

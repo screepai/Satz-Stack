@@ -87,7 +87,7 @@ export async function rowsRun(id, body) {
     return { row: r, sentence: text, passed, error_group: null, message: '', phrases: passed ? SATZ_PHRASES[r % 3] : [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
   });
   if (!bad) return { passed: true, error_group: null, row: null, tile: null, message: (custom ? 'Câu đúng rồi.' : 'Cả ba câu đều đúng.'), rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
-  return { passed: false, error_group: 'wrong_case', row: bad.row, tile: bad.tile, message: `Mock: hàng ${bad.row + 1} chưa đúng.`, rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };
+  return { passed: false, error_group: 'wrong_case', grammar: 'wechselpraepositionen', row: bad.row, tile: bad.tile, message: `Mock: hàng ${bad.row + 1} chưa đúng.`, rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };
 }
 
 const SATZ_HINTS = [

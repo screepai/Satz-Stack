@@ -8,7 +8,7 @@ import sqlite3
 from pathlib import Path
 from typing import Optional
 
-from .grammar_cards import GROUP_CARDS
+from .grammar_cards import feedback_card
 from .grammar import POINTS, KEYS
 from . import i18n
 from .i18n import tr
@@ -215,7 +215,7 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
 
 
 def _result(row: dict, correct: bool, reveal: bool, group: Optional[str], message: str,
-            actual: Optional[str], note: Optional[str] = None, lang: Optional[str] = None) -> dict:
+            actual: Optional[str], note: Optional[str] = None, lang: Optional[str] = None, issue=None) -> dict:
     show = correct or reveal
     explanation = None
     if show:
@@ -224,7 +224,7 @@ def _result(row: dict, correct: bool, reveal: bool, group: Optional[str], messag
     return {
         "correct": correct,
         "error_group": None if correct else group,
-        "grammar": None if correct else GROUP_CARDS.get(group),
+        "grammar": None if correct else feedback_card(group, issue),
         "message": message,
         "actual_output": actual,
         "solution_code": row["solution_code"] if show else None,
@@ -323,7 +323,8 @@ def _check_german(row, option_id, order, reveal, lang):
                if diag.ok else diag.message(lang, reveal))
     if not diag.ok and group == "wrong_line":
         message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
-    result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang)
+    result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang,
+                     diag.issues[0] if diag.issues else None)
     result["sentence"] = sentence
     if result["solution_code"] is not None:
         result["gender_marks"] = gender_marks(result["solution_code"], data["goal"])

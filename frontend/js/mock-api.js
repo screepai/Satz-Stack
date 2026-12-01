@@ -169,6 +169,8 @@ async function submitAnswerBase(id, body) {
     ...(voice && body.reveal ? { sentence_voice: voice } : {}),
     correct: false,
     error_group: r.group,
+    grammar: entry.pub.grammar || null, // the real server sends the card of the mistake group; the mock uses the puzzle's own point
+
     message: r.message,
     actual_output: null,
     solution_code: body.reveal ? entry.priv.solution : null,
@@ -282,6 +284,10 @@ export async function misakiChat(body) {
   if (MK_MISTAKES.test(f) && body.context?.recent_mistakes) {
     return { text: 'Mình thấy bạn vừa sai vài câu. Mình viết một bộ câu đố mới từ chính những lỗi đó nhé. Bấm nút bên dưới để mình bắt đầu.', source: 'canned', mood: 'happy',
       action: { type: 'make_puzzle', topic: 'variables', idea: '', from_mistakes: true } };
+  }
+  if (/\b(weil|dass)\b/.test(f)) {
+    return { text: 'Sau weil và dass, động từ chia đứng ở cuối mệnh đề. Mình mở thẻ ngữ pháp cho bạn xem nhé.', source: 'canned', mood: 'happy',
+      action: { type: 'open_grammar_card', key: 'weil_dass' } };
   }
   if (MK_DRILL.test(f)) {
     return { text: 'Nhớ giống của danh từ là bước đầu tiên. Thử một lượt 60 giây: chọn der, die hoặc das cho từng danh từ nhé.', source: 'canned', mood: 'excited',
@@ -397,6 +403,7 @@ export async function articleDrill(level, n = 20) {
 }
 
 // Satz Rows mock lives in mock-rows.js
+export { grammarCards } from './mock-grammar.js';
 export { rowsLevels, rowsLevel, rowsRun, rowsHint, rowsPractice } from './mock-rows.js';
 export { createRoom, getRoom, joinRoom, roomSummary, roomExport, closeRoom, deleteRoom, kickPlayer } from './mock-rooms.js';
 export { syncCreate, syncGet, syncPut, syncDelete } from './mock-sync.js';

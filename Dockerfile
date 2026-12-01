@@ -1,8 +1,8 @@
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 WORKDIR /app
-COPY backend/requirements.txt backend/
-RUN pip install --no-cache-dir -r backend/requirements.txt
+COPY backend/requirements.lock backend/
+RUN pip install --no-cache-dir -r backend/requirements.lock
 
 # Immutable CC0 Thorsten voice; verify both downloads before using them.
 RUN python - <<'PY'
@@ -51,3 +51,7 @@ ENV SYNTAX_STACK_CUSTOM_DB=/var/lib/syntax-stack/custom.sqlite
 
 ENV PYTHONDONTWRITEBYTECODE=1
 USER 10001
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/health', timeout=3).close()"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", "8001"]

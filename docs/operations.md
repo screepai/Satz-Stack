@@ -6,13 +6,11 @@ something goes wrong. Related: [architecture.md](architecture.md), [puzzle-bank.
 
 ## 1. Requirements
 
-- **Python 3.12 or newer** (`backend/requirements.txt` says so and the Dockerfile uses `python:3.12-slim`). The
-  limit came from the old Python validator; the current code was not tested on older versions. The local
-  virtual environment used for these docs runs a newer Python.
-- Packages (`backend/requirements.txt`, unpinned minimums): `fastapi>=0.115`, `uvicorn>=0.30`,
-  `PyYAML>=6.0`, `pytest>=8.0`, `httpx>=0.27`, `segno>=1.6` (QR codes), `websockets>=13` (1v1) and
-  `piper-tts==1.8.0` (the German listening voice, pinned; GPL-3.0-or-later, used on the server only). `httpx` is
-  needed at run time by the tutor client; `pytest` is only for tests but lives in the same file.
+- **Python 3.14** for development, tests and the Docker image (`python:3.14-slim`).
+- Runtime dependencies are declared in `backend/requirements.txt` and pinned, including transitive dependencies,
+  in `backend/requirements.lock`. They include `httpx` for the tutor, `redis` for the optional shared store and
+  `piper-tts==1.8.0` (the German listening voice; GPL-3.0-or-later, used on the server only).
+  `backend/requirements-dev.txt` includes the runtime set plus `pytest`, `pytest-xdist` and `fakeredis[lua]`.
 - A browser. No build step. Node.js is only needed for the golden tests of the game rules (`tests/js_harness/play.mjs`).
 - The tutor needs an n8n webhook or a Gemini key. The browser needs no internet access beyond the site itself:
   the font is served from `frontend/vendor/fonts/`. The Docker build also downloads the German voice (about 63 MB, from Hugging Face, checksum-verified), so it
@@ -27,7 +25,7 @@ Run these from the repository root.
 ```powershell
 cd backend
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements-dev.txt -c requirements.lock
 ```
 
 Call `.venv\Scripts\python` directly; there is no need to activate the environment (which avoids the
@@ -38,10 +36,24 @@ PowerShell execution-policy prompt).
 ```bash
 cd backend
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements-dev.txt -c requirements.lock
 ```
 
 (In Git Bash on Windows the interpreter is `.venv/Scripts/python`.)
+
+### Runtime lock
+
+The pip-tools-style lock targets Linux x86-64 and Python 3.14, matching production. From `backend/`,
+install the resolver and regenerate it (on Windows use `.venv\Scripts\python`):
+
+```bash
+.venv/bin/python -m pip install uv==0.13.10
+.venv/bin/python -m uv pip compile requirements.txt --python-version 3.14 --python-platform x86_64-unknown-linux-gnu --output-file requirements.lock --no-emit-index-url --no-emit-find-links
+```
+
+Existing pins are retained when compatible. Add `--upgrade` only for an intentional dependency update.
+Review the lock diff, install `requirements-dev.txt -c requirements.lock`, run the full suite, and rebuild the
+image after updating the lock. The initial pins match the tested local environment; dev tools stay out of the image.
 
 ## 3. Running
 
@@ -164,7 +176,7 @@ On Windows use `.venv\Scripts\python`. The last full run (2026-12-01): **2,568 p
 serially, under 2 minutes with `-n 4`. `-m "not slow"` skips about 60 tests that take a second or more (bank-wide
 sweeps, bot matches, engine games); the full run before a commit still runs them. Keep `-n` at 4: each worker
 loads the lexicon and the puzzle bank, and `-n auto` starts one worker per core and starves the machine.
-`pytest-xdist` is in `requirements.txt`. One known intermittent failure under parallel load:
+`pytest-xdist` is in `requirements-dev.txt`. One known intermittent failure under parallel load:
 `test_ranked.py::test_full_ranked_run_is_replayed_and_scored_by_the_server` (seen once, not reproduced in six reruns).
 
 The puzzle bank is built once per run in a session fixture (`tests/conftest.py`) and shared by the workers; each
@@ -202,7 +214,7 @@ deploy and no separate web server is required.
 
 ### What has to be on the server
 
-- `backend/app/*.py`, `backend/requirements.txt`
+- `backend/app/*.py`, `backend/requirements.lock`
 - `backend/content/levels/*.yaml` (needed at run time), `backend/content/lexicon/*.yaml`,
   `backend/content/templates_de/` (the generator reads them), `mistakes_de.yaml`, `mistake_labels.yaml`,
   `misaki_coach.yaml`, `nickname_words.yaml`, `name_blocklist.yaml`
@@ -218,10 +230,14 @@ whitelist only lets the file into the build context.
 
 ### With Docker (as configured in the repository)
 
-`Dockerfile`: `python:3.12-slim`, installs `backend/requirements.txt`, **downloads and verifies the Piper voice**
+`Dockerfile`: `python:3.14-slim`, installs only runtime packages from `backend/requirements.lock`, **downloads and verifies the Piper voice**
 (`de_DE-thorsten-medium.onnx` and its `.json`, pinned to one Hugging Face commit, about 63 MB, into the read-only
 `/opt/satz-tts`; the build fails on a checksum mismatch and needs network access), copies the files above, runs
-`generate_bank_de.py`, runs as user `10001`. It has **no `CMD`**; the command comes from `compose.yaml`.
+`generate_bank_de.py`, runs as user `10001`. Its default command is
+`python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8001`.
+Its health check uses Python's `urllib.request` to GET `/api/health` every 30 s (3 s request timeout,
+5 s check timeout, 30 s start period, three retries). Compose overrides the command and health-check URL
+with the configured bind address and port below.
 
 `compose.yaml`: project name `satz-stack`, one service `game`, `network_mode: host` (so it can reach n8n on the
 loopback address), `restart: unless-stopped`, a named volume mounted at `/var/lib/syntax-stack` (rooms, ranked runs and ratings, custom sets, `sync.sqlite`
@@ -238,6 +254,22 @@ export SYNTAX_STACK_TUTOR_TOKEN='<shared secret>'     # omit to run without the 
 export SYNTAX_STACK_BIND=192.168.1.20                  # optional: allow LAN access
 docker compose up -d --build
 ```
+
+Build and verify a separate image before updating the live compose service. From the repository root on Linux:
+
+```bash
+docker build -t satz-stack:verify .
+docker run -d --name satz-stack-verify satz-stack:verify
+docker exec satz-stack-verify python -c "import json, urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8001/api/health', timeout=3)); assert d['ok'] and d['puzzles'] > 0, d; print(d)"
+docker inspect --format '{{json .State.Health}}' satz-stack-verify
+docker rm -f satz-stack-verify
+docker compose config --quiet
+```
+
+Wait for startup before the HTTP check and for health status `healthy` before removing the container.
+This checks the image's default command in a temporary container without publishing a host port,
+so the live service on 8001 keeps running. The health request runs inside the container.
+Docker builds and container health must be verified by the owner; Docker cannot run in the agent sandbox.
 
 Notes: `network_mode: host` works as intended on a Linux host; on Docker Desktop (Windows, macOS) host networking
 may not behave the same way (not tested), so use the plain Python route there or change the networking. With the
@@ -513,10 +545,6 @@ supported today.
 
 ## 9. Open questions
 
-- `requirements.txt` has no upper bounds or lock file; a future FastAPI or Starlette release could change
-  behaviour (the Starlette `TestClient` warning is an early sign).
-- The Docker image installs `pytest` and `httpx` together with the runtime packages and has no health check or
-  `CMD`.
 - `compose.yaml` and the Dockerfile use `SYNTAX_STACK_CUSTOM_DB` (the custom-sets database, whose folder also holds
   the other databases) and the volume name `custom-sets` for the data directory. Under the `satz-stack` project the volume is new and empty; nothing from the
   older site is shared.

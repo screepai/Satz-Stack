@@ -13,6 +13,7 @@ import { speechSupported, isListening, setListening, canSpeak, speak, stopSpeaki
 import { TOPIC_NAMES } from './pieces.js';
 import { titleBar, label, note, tutorNote } from './editor.js';
 import { markedText, genderLegend } from './gender.js';
+import { grammarLink } from './grammar-card.js';
 
 // Plain-text sentences. The checker may accept several orders, so nothing here assumes one.
 const cap1 = (t) => (t ? t[0].toLocaleUpperCase('de') + t.slice(1) : t);
@@ -435,6 +436,7 @@ export function openPuzzle(opts) {
 
     async function submit() {
       st.attempts++;
+      st.errorGrammar = null;
       const final = st.attempts >= maxAttempts;
       st.phase = 'sending';
       st.error = '';
@@ -471,6 +473,7 @@ export function openPuzzle(opts) {
       } else {
         st.phase = 'answer';
         st.error = res.message || 'Chưa đúng.';
+        st.errorGrammar = res.grammar || null; // a wrong try with attempts left: the card link goes under the message
         render();
         anim(panel, [0, -5, 5, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 260, easing: EASE.out });
       }
@@ -533,6 +536,7 @@ export function openPuzzle(opts) {
       }
       if (st.note) body.append(el('p', { class: 'msg-err', role: 'alert', text: st.note }));
       if (st.error) body.append(el('p', { class: 'msg-err', role: 'alert' }, icon('x', { size: 14 }), st.error));
+      if (st.error && st.errorGrammar) body.append(grammarLink(st.errorGrammar));
 
       if (st.phase === 'result') body.append(resultPanel());
       else body.append(footer());
@@ -668,6 +672,7 @@ export function openPuzzle(opts) {
         listenLine(r.sentence_voice, sol, false),
         replayLine(),
         r.explanation ? note(r.explanation, 'explain') : null,
+        grammarLink(r.grammar), // wrong answers only (null otherwise)
         explainControl(),
         enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
     }

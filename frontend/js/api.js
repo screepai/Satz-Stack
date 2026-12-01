@@ -128,6 +128,12 @@ export async function grammarPoints() {
   return request('GET', '/api/grammar-points');
 }
 
+/** -> [{ key, title{vi,en}, rule{vi,en}, pattern, examples[{ de, alt?, vi, en }], mistake{ wrong, right, note{vi,en} }, compare_vi?{vi,en}, related[keys] }]. All cards, both languages. */
+export async function grammarCards() {
+  if (isMock) return (await mock()).grammarCards();
+  return request('GET', '/api/grammar');
+}
+
 // ---- Satz Rows ----
 export async function rowsLevels() {
   if (isMock) return (await mock()).rowsLevels();

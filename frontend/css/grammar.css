@@ -1,0 +1,115 @@
+/* Grammar card (js/grammar-card.js): bottom sheet on phones, centred modal from 720px. Same window look as the puzzle panel (.editor). */
+.gc-layer { position: fixed; inset: 0; z-index: 75; display: flex; align-items: flex-end; justify-content: center; }
+.gc-scrim { position: absolute; inset: 0; background: rgba(20, 18, 16, 0.45); }
+.gc-panel { position: relative; z-index: 1; width: 100%; max-height: 92vh; max-height: 92dvh; border-radius: var(--r-case) var(--r-case) 0 0; padding-bottom: env(safe-area-inset-bottom); background-clip: padding-box; }
+.gc-grab { display: flex; justify-content: center; padding: 8px 0 2px; background: var(--plate); flex: none; }
+.gc-grab i { width: 36px; height: 4px; border-radius: 2px; background: var(--faint); }
+.gc-bar { flex: none; }
+.gc-close { margin-left: 0; margin-right: -10px; }
+.gc-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.gc-body > * { flex-shrink: 0; }
+@media (min-width: 720px) {
+  .gc-layer { align-items: center; padding: 16px; }
+  .gc-panel { width: min(560px, 100%); max-height: min(88vh, 820px); max-height: min(88dvh, 820px); border-radius: var(--r-panel); padding-bottom: 0; }
+  .gc-grab { display: none; }
+  .gc-body { padding: 16px 20px 20px; gap: 14px; }
+}
+
+.gc-head { display: flex; align-items: flex-start; gap: 8px; }
+.gc-head-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gc-eyebrow { display: block; }
+.gc-close-inline { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: -8px -10px -8px 0; border: 0; border-radius: var(--r-ctl); background: none; color: var(--text); cursor: pointer; }
+.gc-close-inline:active { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) { .gc-close-inline:hover { background: var(--case-hi); } }
+.gc-title { margin: 0; font: 800 24px/1.2 var(--f-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.gc-title:focus-visible { outline: none; }
+.gc-rule { font: 400 15px/1.5 var(--f-ui); color: var(--text); }
+.gc-pattern { align-self: flex-start; max-width: 100%; margin: 0; padding: 5px 8px; font: 600 13px/1.45 ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; background: var(--plate); color: var(--text); border: 2px solid var(--ink); border-radius: 3px; overflow-wrap: anywhere; }
+.gc-h { margin: 0; }
+
+/* examples: German bold, gloss below; a second correct order sits beside (desktop) or under (phone) the first */
+.gc-examples { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.gc-ex { padding-left: 10px; border-left: 3px solid var(--line-2); min-width: 0; }
+.gc-line { display: flex; align-items: flex-start; gap: 4px; }
+.gc-de { flex: 1 1 auto; min-width: 0; margin: 0; font: 700 16px/1.45 var(--f-ui); color: var(--text); overflow-wrap: anywhere; }
+.gc-gloss { margin: 2px 0 0; font: 400 14px/1.45 var(--f-ui); color: var(--muted); }
+.gc-orders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.gc-order { min-width: 0; }
+.gc-alt-l { display: block; font: 800 11px/1.3 var(--f-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--green-text); }
+.gc-alt-spacer { display: none; }
+.gc-or { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font: 700 11px/1 var(--f-ui); letter-spacing: 0.02em; color: var(--muted); }
+.gc-or::before, .gc-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
+.gc-say { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -8px -10px 0; border: 0; border-radius: var(--r-ctl); background: none; color: var(--blue-text); cursor: pointer; }
+.gc-say:active { transform: translateY(1px); }
+.gc-say.is-on { background: color-mix(in srgb, var(--blue) 16%, var(--case)); }
+@media (hover: hover) and (pointer: fine) { .gc-say:hover { background: var(--case-hi); } }
+@media (min-width: 720px) {
+  .gc-orders { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
+  .gc-alt-spacer { display: block; visibility: hidden; }
+  .gc-or { display: none; }
+  .gc-order-alt { padding-left: 14px; border-left: 2px solid var(--line-2); }
+}
+
+/* the common mistake: wrong (red, struck through) then right (green) */
+.gc-mistake { display: flex; flex-direction: column; gap: 6px; }
+.gc-diff { display: flex; flex-direction: column; border-radius: var(--r-ctl); overflow: hidden; border: 2px solid var(--ink); }
+.gc-wrong, .gc-right { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 6px 10px; font: 400 15px/1.45 var(--f-ui); overflow-wrap: anywhere; }
+.gc-wrong > span:not(.sr-only), .gc-right > span:not(.sr-only), .gc-wrong > s { min-width: 0; }
+.gc-wrong { background: color-mix(in srgb, var(--red) 14%, var(--case)); color: var(--red-text); }
+.gc-wrong s { text-decoration-thickness: 2px; }
+.gc-right { background: color-mix(in srgb, var(--green) 16%, var(--case)); color: var(--green-text); font-weight: 600; }
+.gc-wrong .ico, .gc-right .ico { flex: none; margin-top: 3px; }
+.gc-note { margin: 0; font: 400 14px/1.45 var(--f-ui); color: var(--text); }
+.gc-compare { margin: 0; font: 400 13px/1.5 var(--f-ui); color: var(--muted); }
+.gc-compare b { font-weight: 700; }
+
+/* related cards */
+.gc-related { display: flex; flex-direction: column; gap: 6px; }
+.gc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gc-chip { min-height: 44px; padding: 6px 12px; font: 700 13px/1.25 var(--f-ui); color: var(--text); background: var(--case-hi); border: 2px solid var(--ink); border-radius: var(--r-ctl); cursor: pointer; text-align: left; }
+.gc-chip:active { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) { .gc-chip:hover { background: var(--plate); } }
+
+/* "Xem ngữ pháp" link under feedback */
+.gc-link { align-self: flex-start; padding-left: 0; padding-right: 0; color: var(--blue-text); }
+.gc-link .ico { color: var(--blue-text); }
+.vline.has-grammar { flex-wrap: wrap; }
+.vline.has-grammar > span:not(.chip) { flex: 1 1 0; min-width: 0; }
+.vline.has-grammar > .gc-link { flex: 1 1 100%; min-height: 36px; padding-top: 4px; padding-bottom: 0; color: var(--blue-text); }
+.hints .gc-link { margin: -2px 0 2px 2px; }
+
+/* Skills rows: the card button, with a "new" dot until the card has been opened */
+.sk-gp-btns { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.sk-gp-btns .sk-gp-go { margin-left: 0; }
+.sk-gp-card { min-width: 0; padding-left: 6px; padding-right: 6px; color: var(--blue-text); }
+.sk-gp-card .ico { color: var(--blue-text); }
+.gc-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--red); border: 2px solid var(--ink); }
+
+/* phone (<720px): no header bar, tighter rhythm, one-line related row */
+@media (max-width: 719.98px) {
+  .gc-bar { display: none; }
+  .gc-body { padding: 8px 16px 12px; gap: 12px; }
+  .gc-title { line-height: 1.15; }
+  .gc-rule { line-height: 1.45; }
+  .gc-compare { line-height: 1.4; }
+  .gc-examples { gap: 8px; }
+  .gc-de { line-height: 1.3; }
+  .gc-gloss { margin-top: 1px; line-height: 1.35; }
+  .gc-say { width: 40px; height: 40px; margin: -8px -6px -8px 0; }
+  .gc-alt-l { display: none; }
+  .gc-or { margin: 4px 0 2px; }
+  .gc-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: thin; }
+  .gc-chip:focus-visible { outline-offset: -4px; } /* inside the chip: the scrolling row would clip an outer ring */
+  .gc-chip { flex: none; white-space: nowrap; min-height: 36px; padding: 4px 10px; }
+  .gc-wrong, .gc-right { padding: 6px 8px; }
+}
+@media (min-width: 720px) {
+  .gc-eyebrow, .gc-close-inline { display: none; }
+  .gc-title { font-size: 22px; }
+  .gc-or { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-say, .gc-chip { transition: none; }
+  .gc-say:active, .gc-chip:active { transform: none; }
+}

@@ -21,6 +21,7 @@ const JS_DIR = join(ROOT, 'js');
 const WHITELIST = [
   { file: 'index.html', re: /^(Satz Stack: học tiếng Đức bằng cách xếp khối từ|Nhóm Le Rouge|Web \(trình duyệt\)|Tiếng Đức A1-A2)/, reason: 'JSON-LD / social-card metadata for crawlers (not rendered UI)' },
   { file: 'index.html', re: /^Language \/ Ngôn ngữ$/, reason: 'the language toggle label is bilingual on purpose, so it reads right in either language' },
+  { file: 'mock-grammar.js', re: /./, reason: 'Vietnamese card text of the mock GET /api/grammar (English mode shows the `en` field instead)' },
   { file: 'i18n.js', re: /./, reason: 'i18n runtime (contains Vietnamese character classes only)' },
   { file: 'i18n-core.js', re: /./, reason: 'i18n core (contains Vietnamese character classes only)' },
   { file: 'index.html', re: /^Satz Stack cần JavaScript để chạy/, reason: '<noscript> text: only shown when JavaScript is off, so no script can translate it' },

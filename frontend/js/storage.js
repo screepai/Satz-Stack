@@ -162,6 +162,32 @@ export function recordGrammar(key, correct) {
   }
 }
 
+// ---- Grammar cards the learner has opened (keys only): drives the "new" dot on the Skills rows. Local only, never synced. ----
+const GRAMMAR_SEEN_KEY = 'syntaxstack.grammar.seen';
+
+/** Returns a Set of opened card keys, or null when storage cannot be read (then no dots are shown). */
+export function loadGrammarSeen() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GRAMMAR_SEEN_KEY));
+    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+  } catch {
+    return null;
+  }
+}
+
+export function markGrammarSeen(key) {
+  if (!key || typeof key !== 'string') return;
+  try {
+    const seen = loadGrammarSeen();
+    if (!seen) return;
+    if (seen.has(key)) return;
+    seen.add(key);
+    localStorage.setItem(GRAMMAR_SEEN_KEY, JSON.stringify([...seen]));
+  } catch {
+    /* storage blocked: no dots at all, so nothing to keep */
+  }
+}
+
 /** Mastery levels shown the last time the map was opened: { 'topic:type': 0..3 }. */
 export function loadSkillsSeen() {
   try {

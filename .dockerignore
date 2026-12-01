@@ -2,9 +2,12 @@
 !Dockerfile
 !backend/
 !backend/requirements.txt
+!backend/requirements.lock
 !backend/app/
 !backend/app/*.py
 !backend/content/
+!backend/content/grammar/
+!backend/content/grammar/*.yaml
 !backend/content/levels/
 !backend/content/levels/*.yaml
 !backend/content/templates_de/

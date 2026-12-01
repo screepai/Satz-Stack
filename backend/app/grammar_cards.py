@@ -3,6 +3,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .grammar import KEYS
+from .lexicon import load_lexicon
 
 CONTENT = Path(__file__).resolve().parents[1] / "content"
 
@@ -63,6 +64,22 @@ GROUP_CARDS = {key.removesuffix("_grammar"): value
                if key.endswith("_grammar")}
 if any(value not in KEYS for value in GROUP_CARDS.values()):
     raise ValueError("unknown grammar point in mistake labels")
+
+
+def feedback_card(group, issue=None):
+    """Prefer the diagnosed case and its governing rule to the group fallback."""
+    if group in ("wrong_meaning", "empty", "extra_word"):
+        return None
+    if group == "wrong_case" and issue is not None:
+        if issue._template == "fixed_case":
+            return "verb_praeposition"
+        prep = issue._values.get("prep")
+        if load_lexicon().prepositions.get(prep, {}).get("case") == "wechsel":
+            return "wechselpraepositionen"
+        case_card = {"akk": "akkusativ", "dat": "dativ", "gen": "genitiv"}.get(issue._values.get("case"))
+        if case_card:
+            return case_card
+    return GROUP_CARDS.get(group)
 
 
 def summaries(context, lang):

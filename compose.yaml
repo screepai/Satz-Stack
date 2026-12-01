@@ -5,6 +5,16 @@ services:
     build: .
     network_mode: host
     restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://${SYNTAX_STACK_BIND:-127.0.0.1}:${SYNTAX_STACK_PORT:-8001}/api/health', timeout=3).close()"
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
     volumes:
       # Classroom rooms and ranked player data; the legacy volume name preserves existing data.
       - custom-sets:/var/lib/syntax-stack

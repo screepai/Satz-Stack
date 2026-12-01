@@ -226,3 +226,25 @@ def test_goal_preposition_selects_the_verb_frame():
     result = check("Ich freue mich auf dem Wochenende", goal)
     assert (result.error_group, result.expected) == ("wrong_case", "das")
     assert check("Ich freue mich auf das Wochenende", goal).ok
+
+
+@pytest.mark.parametrize("sentence", ["Sie liebt ihr Mann", "Ich warte für den Bus"])
+def test_ambiguous_sentences_without_goal_stay_accepted(sentence):
+    assert check(sentence).ok
+
+
+def test_goal_selects_subject_position_for_possessive_case():
+    goal = {"subj": "sie", "verb": "lieben", "obj": {"noun": "Mann", "det": "poss"}}
+    result = check("Sie liebt ihr Mann", goal)
+    assert (result.error_group, result.expected, result.tile) == ("wrong_case", "ihren", 2)
+    assert check("Sie liebt ihren Mann", goal).ok
+    assert check("Ihren Mann liebt sie", goal).ok
+    assert check("Sie liebt ihr Mann", {"subj": {"noun": "Mann", "det": "poss"},
+                                        "verb": "lieben", "obj": "sie"}).ok
+
+
+def test_goal_requires_fixed_preposition_instead_of_adjunct():
+    result = check("Ich warte für den Bus", WAIT_GOAL)
+    assert (result.error_group, result.expected, result.tile) == ("wrong_preposition", "auf", 2)
+    assert check("Ich warte auf den Bus", WAIT_GOAL).ok
+    assert check("Auf den Bus warte ich", WAIT_GOAL).ok

@@ -34,9 +34,9 @@ Items marked *stale* are already answered by the current code or docs; the fix i
 - **Done:** F12. Be Vietnam Pro (400, 600, 800; latin and vietnamese, about 99 KB) is in `frontend/vendor/fonts/`
   with its OFL licence; the CSP allows fonts only from the site. `tools/social/og-card.html` still uses Google
   Fonts, which is fine for an offline build tool.
-- **Queued:** F8 and F9 move the Docker image to Python 3.14 (it was 3.12 while the tests ran on 3.14), add a
-  pip-tools `requirements.lock`, split `requirements-dev.txt` and add a compose health check, after the Redis job.
-  F11 is part of phase A.
+- **Done:** F8 and F9: Python 3.14 image, pinned runtime `requirements.lock`, separate `requirements-dev.txt`,
+  default uvicorn command and image/compose health checks. `httpx` remains a runtime dependency for the tutor.
+- **Queued:** F11 is part of phase A.
 
 ## External
 

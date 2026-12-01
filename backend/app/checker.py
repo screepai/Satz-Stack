@@ -911,7 +911,13 @@ def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense):
         if same_role is None and pps:
             same_role = pps[0]
         if same_role:
-            issues.append(_issue("wrong_meaning", same_role.phrase.start))
+            if (same_role.phrase.prep != spec.get("prep")
+                    and any(pp.get("prep") == spec.get("prep") for pp in frame.get("pps", [])
+                            if "prep" in pp)):
+                issues.append(_issue("wrong_preposition", same_role.phrase.start, spec["prep"],
+                                     verb=main, got=same_role.phrase.prep))
+            else:
+                issues.append(_issue("wrong_meaning", same_role.phrase.start))
             pps.remove(same_role)
         else:
             prep = spec.get("prep")
@@ -1295,7 +1301,15 @@ def _relative_clause(tokens, lex, goal, commas):
 def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=None):
     """Share agreement, valency and meaning checks across the two clause orders."""
     best = None
-    for analysis in _analyses(tokens, lex, goal, subordinate, fronted, relative):
+    analyses = _analyses(tokens, lex, goal, subordinate, fronted, relative)
+    if goal and "subj" in goal:
+        analyses = list(analyses)
+        # Bind the subject across tokenisations, retaining ambiguous readings at that position.
+        positions = {c.phrase.start for a in analyses for c in a[2]
+                     if c.phrase.role == "subject" and not c.issues and _matches(c, goal["subj"])}
+        analyses = [a for a in analyses if any(c.phrase.role == "subject" and c.phrase.start in positions
+                                              for c in a[2])] or analyses
+    for analysis in analyses:
         errors, phrases, choices, main, modal, finite_index, frame, tense = analysis
         objects = sorted((p for p in phrases if p.role in ("object", "object2")), key=lambda p: p.start)
         if len(objects) == 2 and objects[0].start > finite_index:

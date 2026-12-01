@@ -8,7 +8,8 @@ import { el, anim, EASE, toast, confirmDialog } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
-import { lang } from './i18n.js';
+import { lang, t } from './i18n.js';
+import { loadGrammarCards, cachedGrammarCard, openGrammarCard, isGrammarNew } from './grammar-card.js';
 import { runPuzzles } from './puzzle-run.js';
 
 const $ = (id) => document.getElementById(id);
@@ -171,19 +172,24 @@ function grammarRow(p, rec) {
   const st = grammarStats(rec);
   const label = gLabel(p);
   const pips = el('span', { class: 'sk-pips l' + st.level, role: 'img', 'aria-label': 'Mức: ' + LEVEL_WORD[st.level] }, el('i'), el('i'), el('i'));
-  const go = el('button', { class: 'btn sk-gp-go', type: 'button', 'aria-label': 'Luyện: ' + label, text: 'Luyện' });
-  go.disabled = running;
-  go.addEventListener('click', () => practiceGrammar(p));
+  const hasPuzzles = p.count > 0;
+  const go = hasPuzzles ? el('button', { class: 'btn sk-gp-go', type: 'button', 'aria-label': 'Luyện: ' + label, text: 'Luyện' }) : null;
+  if (go) {
+    go.disabled = running;
+    go.addEventListener('click', () => practiceGrammar(p));
+  }
+  const card = cardButton(p.key, label);
   return el('li', { class: 'sk-gp-row', dataset: { gp: p.key } },
     el('span', { class: 'sk-gp-name', text: label }),
-    el('span', { class: 'sk-gp-acc' + (st.n ? '' : ' none'), 'aria-label': st.n ? `${st.right} đúng trong ${st.n} lần gần nhất` : null, text: st.n ? `${st.right}/${st.n}` : 'Chưa luyện' }),
-    el('span', { class: 'sk-gp-lv' }, pips, st.level ? el('span', { class: 'sk-state l' + st.level, text: LEVEL_WORD[st.level] }) : null),
-    go);
+    el('span', { class: 'sk-gp-acc' + (st.n ? '' : ' none'), 'aria-label': st.n ? `${st.right} đúng trong ${st.n} lần gần nhất` : null, text: st.n ? `${st.right}/${st.n}` : hasPuzzles ? 'Chưa luyện' : '' }),
+    el('span', { class: 'sk-gp-lv' }, hasPuzzles ? pips : null, st.level ? el('span', { class: 'sk-state l' + st.level, text: LEVEL_WORD[st.level] }) : null),
+    el('span', { class: 'sk-gp-btns' }, card, go));
 }
 
 function renderGrammar() {
   const sec = $('sk-grammar');
-  const list = (points || []).filter((p) => p && p.count > 0 && TOPICS.includes(p.topic));
+  // a point shows when it has puzzles, or (no puzzles yet) when it has a grammar card to read
+  const list = (points || []).filter((p) => p && TOPICS.includes(p.topic) && (p.count > 0 || cachedGrammarCard(p.key)));
   sec.hidden = !list.length;
   if (!list.length) return;
   const rec = store.loadGrammar();
@@ -191,6 +197,28 @@ function renderGrammar() {
     el('section', { class: 'sk-gp t-' + t, 'aria-label': TOPIC_NAMES[t] },
       el('div', { class: 'sk-gp-head' }, el('span', { class: 'chip', text: TOPIC_NAMES[t] })),
       el('ul', { class: 'sk-gp-list' }, ...list.filter((p) => p.topic === t).map((p) => grammarRow(p, rec[p.key]))))));
+}
+
+/** "Ngữ pháp" button of a row: opens the card; a dot marks a card that was never opened. No card loaded: no button. */
+function cardButton(key, label) {
+  if (!cachedGrammarCard(key)) return null;
+  const fresh = isGrammarNew(key);
+  const b = el('button', { class: 'btn sk-gp-card', type: 'button', dataset: { card: key } }, icon('book', { size: 16 }), el('span', { text: 'Ngữ pháp' }), fresh ? el('i', { class: 'gc-dot', 'aria-hidden': 'true' }) : null);
+  b.setAttribute('aria-label', `${t('Xem ngữ pháp')}: ${label}${fresh ? ' · ' + t('Mới') : ''}`);
+  b.addEventListener('click', async () => {
+    await openGrammarCard(key, { opener: b });
+    refreshDots(); // the card (and any related card opened from it) is now seen
+  });
+  return b;
+}
+
+/** Drops the dot from every card button whose card has been opened, without redrawing the rows (focus stays put). */
+function refreshDots() {
+  for (const b of document.querySelectorAll('#sk-grammar-list .sk-gp-card')) {
+    if (isGrammarNew(b.dataset.card)) continue;
+    b.querySelector('.gc-dot')?.remove();
+    b.setAttribute('aria-label', (b.getAttribute('aria-label') || '').replace(' · ' + t('Mới'), ''));
+  }
 }
 
 const rowGo = (key) => $('sk-grammar-list').querySelector(`[data-gp="${key}"] .sk-gp-go`);
@@ -284,6 +312,10 @@ export function openSkills({ sample = null } = {}) {
     view.stars = R.totals(lv, store.loadRowsProgress());
     renderSummary();
   }).catch(() => {});
+  loadGrammarCards().then(() => {
+    if (mine !== token || $('screen-skills').hidden) return;
+    renderGrammar();
+  }).catch(() => {}); // no cards: rows simply have no card button
   api.grammarPoints().then((list) => {
     if (mine !== token || $('screen-skills').hidden || !Array.isArray(list)) return;
     points = list;

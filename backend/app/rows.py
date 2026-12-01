@@ -8,7 +8,7 @@ from typing import Optional
 
 import yaml
 
-from .grammar_cards import GROUP_CARDS
+from .grammar_cards import feedback_card
 from . import i18n
 from .checker import check_sentence, sentence_text, tutor_evidence
 from .i18n import tr
@@ -191,7 +191,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
         if checked.ok:
             result["rows_passed"].append(i)
         elif result["passed"]:
-            result.update(passed=False, grammar=GROUP_CARDS.get(checked.error_group), error_group=checked.error_group, row=i,
+            result.update(passed=False, grammar=feedback_card(checked.error_group, checked.issues[0]), error_group=checked.error_group, row=i,
                           tile=line.token_ids[checked.tile] if checked.tile is not None else None,
                           message=checked.message(lang, reveal=False))
         if include_trace:
