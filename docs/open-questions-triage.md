@@ -184,11 +184,46 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
       missing, and about 450 nouns and 180 verbs are in the lexicon but in no puzzle or scene.
     - Plain vocabulary (adjectives, nouns, verbs, adverbs) is added after phase B, with glosses written for the game;
       the teacher review covers it.
-    - Words that need grammar get their own checker phases after C (decided 2026-12-01; details still to be
-      grilled): **E. Joining clauses** with *und, aber, oder, denn* and **F. Questions** (W-questions, yes/no
-      questions with the verb first, *ja/nein*).
+    - Words that need grammar get their own checker phases after D: E and F below. E and F add their own words
+      (joining words, question words, *ja/nein*); the plain vocabulary step skips them.
     - Every phase's new blocks and scenes use unused lexicon words. One extra pass fills the thinnest grammar
       points: `possessiv`, `trennbare_verben`, `akkusativ`, `modalverben`.
+  - **E. Joining clauses** (decided 2026-12-01):
+    - *und, aber, oder, denn*, and *sondern* only after *nicht*/*kein*.
+    - Two main clauses. The repeated subject may be left out after *und/oder/aber* (*Ich gehe nach Hause und
+      esse*); after *denn* a missing subject is `missing_element`.
+    - Two nouns or pronouns in one slot; a joined subject takes a plural verb (*Anna und ich gehe* is
+      `wrong_conjugation`).
+    - Same-kind joins only: two adjectives (attributive with their own endings, or predicative), two participles
+      or infinitives sharing one auxiliary or modal (*hat gekocht und gegessen*), two prepositional phrases with
+      the same role. No mixed kinds.
+    - Lists of up to three nouns or adjectives (*Brot, Milch und Käse*); clauses and verb forms join only two.
+    - Commas: required before *aber/denn/sondern* (`missing_comma`); optional between clauses joined by
+      *und/oder*; in lists between items but not before *und*; a comma between two joined words is `extra_word`.
+    - Word order: the joining word sits outside the clause, so the verb stays second; mistakes stay
+      `verb_position` with a joining-word message. *weil* with the verb second stays `sub_verb_position`.
+    - *denn/weil* and *aber/sondern* mix-ups, and a joining word that contradicts the goal, reuse
+      `wrong_conjunction` from phase C.
+    - At most two main clauses and one subordinate clause per row.
+    - Grammar point `konjunktionen` (vi "Nối câu: und, aber, oder, denn, sondern", en "Joining clauses"), blocks
+      in `satzbau_*`, at least 25 puzzles.
+    - Scenes d12 "Kế hoạch cuối tuần / Weekend plans" and d13 "Không phải cái này mà là cái kia / Not this but
+      that", 12 columns, checked at 375 px before shipping.
+  - **F. Questions** (decided 2026-12-01):
+    - W-questions with *wer, was, wo, wohin, woher, wann, warum, wie, wie viel, welcher*; yes/no questions with
+      the verb first. Out: statement order with a question mark (*Du kommst?* is `verb_position`),
+      *was für ein*, the *doch* answer.
+    - The game adds the question mark itself, like the full stop; there is no *?* tile.
+    - *wer/wen/wem* follow the case rules (`pronoun_case`). *wo/wohin/woher* checked against the verb's frame
+      (place, direction, origin): new group `question_word`, right after `wrong_preposition`.
+    - *Ja,* / *Nein,* before a statement, outside the clause; the comma is required (`missing_comma`).
+    - Indirect W-questions (*Ich weiß nicht, wo er wohnt*) after *wissen, fragen, sagen, verstehen*, built on
+      phase C's subordinate clauses.
+    - Grammar point `fragen` (vi "Câu hỏi", en "Questions"), blocks in `satzbau_*`, at least 25 puzzles.
+    - Scenes d14 "Ở quầy thông tin / At the information desk" and d15 "Làm quen / Getting to know you",
+      10 columns.
+  - **Known gaps** (A2 topics with no phase yet; grill after F): the imperative (*Komm!*), the past tense beyond
+    *war/hatte*, polite forms (*hätte gern, würde, könnte*).
   - **Order** (decided 2026-12-01): finish A, speed up the test suite, B, plain vocabulary, C, D, E, F, then the
     teacher review (E1).
   - **Who:**

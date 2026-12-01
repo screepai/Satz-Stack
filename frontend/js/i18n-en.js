@@ -141,6 +141,7 @@ export const EN = new Map([
   ["Sai chia động từ", "Wrong verb form"],
   ["Sai nghĩa", "Wrong meaning"],
   ["Đuôi tính từ", "Adjective ending"],
+  ["Đuôi sở hữu cách", "Genitive ending"],
   ["Dạng so sánh", "Comparison form"],
   ["Từ so sánh (als/wie)", "Comparison word (als/wie)"],
   ["Ở trạm xe buýt", "At the bus stop"],

@@ -1,0 +1,392 @@
+# Genitive singular; first form is canonical, lists include accepted variants.
+# From English Wiktionary via kaikki.org (CC BY-SA 4.0). Needs teacher review. Glosses to be written by hand.
+genitive:
+  Mann: [Mannes, Manns]
+  Kind: [Kindes, Kinds]
+  Junge: Jungen
+  Mädchen: Mädchens
+  Vater: Vaters
+  Bruder: Bruders
+  Opa: Opas
+  Freund: [Freundes, Freunds]
+  Lehrer: Lehrers
+  Arzt: [Arztes, Arzts]
+  Student: Studenten
+  Herr: [Herrn, Herren]
+  Kollege: Kollegen
+  Nachbar: [Nachbarn, Nachbars]
+  Mensch: Menschen
+  Hund: [Hundes, Hunds]
+  Haus: Hauses
+  Zimmer: Zimmers
+  Tisch: [Tisches, Tischs]
+  Stuhl: [Stuhles, Stuhls]
+  Bett: [Bettes, Betts]
+  Fenster: Fensters
+  Buch: [Buches, Buchs]
+  Heft: [Heftes, Hefts]
+  Stift: [Stiftes, Stifts]
+  Handy: Handys
+  Computer: Computers
+  Büro: Büros
+  Problem: Problems
+  Bus: Busses
+  Zug: [Zuges, Zugs]
+  Auto: Autos
+  Fahrrad: [Fahrrads, Fahrrades]
+  Bahnhof: [Bahnhofs, Bahnhofes]
+  Flughafen: Flughafens
+  Ticket: Tickets
+  # Berlin: proper noun, no article genitive (Berlins); left out
+  Park: [Parks, Parkes]
+  Kino: Kinos
+  Supermarkt: [Supermarktes, Supermarkts]
+  Restaurant: Restaurants
+  Café: Cafés
+  Krankenhaus: Krankenhauses
+  Tag: [Tages, Tags]
+  Monat: [Monates, Monats]
+  Jahr: [Jahres, Jahrs]
+  Wochenende: Wochenendes
+  Termin: [Termines, Termins]
+  Geburtstag: [Geburtstages, Geburtstags]
+  Urlaub: [Urlaubes, Urlaubs]
+  Geschenk: [Geschenkes, Geschenks]
+  Brief: [Briefes, Briefs]
+  Film: [Filmes, Films]
+  Spiel: [Spiels, Spieles]
+  Ball: [Balles, Balls]
+  Wetter: Wetters
+  Kaffee: Kaffees
+  Tee: Tees
+  Wasser: Wassers
+  Brot: [Brotes, Brots]
+  Apfel: Apfels
+  Essen: Essens
+  Geld: [Geldes, Gelds]
+  Sofa: Sofas
+  Schrank: [Schrankes, Schranks]
+  Regal: [Regals, Regales]
+  Boden: Bodens
+  Bild: [Bildes, Bilds]
+  Kühlschrank: [Kühlschrankes, Kühlschranks]
+  Teppich: [Teppiches, Teppichs]
+  Garten: Gartens
+  Sessel: Sessels
+  Baum: [Baumes, Baums]
+  Teller: Tellers
+  Schlüssel: Schlüssels
+  Kuchen: Kuchens
+  Käse: Käses
+  Ei: [Eies, Eis]
+  Salat: [Salats, Salates]
+  Reis: Reises
+  Fleisch: [Fleisches, Fleischs]
+  Obst: [Obstes, Obsts]
+  Gemüse: Gemüses
+  Saft: [Saftes, Safts]
+  Bier: [Bieres, Biers]
+  Wein: [Weines, Weins]
+  Zucker: Zuckers
+  Hotel: Hotels
+  Museum: Museums
+  Markt: [Marktes, Markts]
+  Zoo: Zoos
+  Strand: [Strandes, Strands]
+  Berg: [Berges, Bergs]
+  See: Sees
+  Meer: [Meeres, Meers]
+  Land: [Landes, Lands]
+  Dorf: [Dorfes, Dorfs]
+  Bad: [Bades, Bads]
+  Wohnzimmer: Wohnzimmers
+  Schlafzimmer: Schlafzimmers
+  Kleid: [Kleides, Kleids]
+  Schuh: [Schuhes, Schuhs]
+  Hemd: [Hemdes, Hemds]
+  Pullover: Pullovers
+  Mantel: Mantels
+  Klavier: [Klavieres, Klaviers]
+  Foto: Fotos
+  Lied: [Liedes, Lieds]
+  Fernseher: Fernsehers
+  Fußball: [Fußballs, Fußballes]
+  Fisch: [Fisches, Fischs]
+  Vogel: Vogels
+  Pferd: [Pferdes, Pferds]
+  Onkel: Onkels
+  Baby: Babys
+  Kellner: Kellners
+  Verkäufer: Verkäufers
+  Chef: Chefs
+  Polizist: Polizisten
+  Kunde: Kunden
+  Abend: Abends
+  Sommer: Sommers
+  Winter: Winters
+  Abflug: [Abfluges, Abflugs]
+  Absender: Absenders
+  Alter: Alters
+  Anfang: [Anfanges, Anfangs]
+  Angebot: [Angebots, Angebotes]
+  Anruf: [Anrufes, Anrufs]
+  Anschluss: Anschlusses
+  Anzug: [Anzuges, Anzugs]
+  Apartment: Apartments
+  Apparat: [Apparates, Apparats]
+  Appetit: [Appetites, Appetits]
+  Arbeitsplatz: Arbeitsplatzes
+  Arm: [Armes, Arms]
+  Artikel: Artikels
+  Aufzug: [Aufzuges, Aufzugs]
+  Auge: Auges
+  Ausflug: [Ausfluges, Ausflugs]
+  Ausgang: [Ausganges, Ausgangs]
+  Ausland: [Auslandes, Auslands]
+  Ausländer: Ausländers
+  Ausweis: Ausweises
+  Automat: Automaten
+  Babysitter: Babysitters
+  Bahnsteig: [Bahnsteiges, Bahnsteigs]
+  Balkon: Balkons
+  Basketball: [Basketballes, Basketballs]
+  Bauch: [Bauches, Bauchs]
+  Bein: [Beines, Beins]
+  Beispiel: [Beispieles, Beispiels]
+  Beruf: [Berufes, Berufs]
+  Bescheid: Bescheides
+  Besuch: [Besuches, Besuchs]
+  Blatt: [Blattes, Blatts]
+  Bleistift: [Bleistiftes, Bleistifts]
+  Blick: [Blickes, Blicks]
+  Blog: Blogs
+  Bogen: Bogens
+  Brötchen: Brötchens
+  Buchstabe: [Buchstabens, Buchstaben]
+  Club: Clubs
+  Comic: Comics  # set by hand: des Comics is standard; kaikki listed Comic first
+  Dank: [Dankes, Danks]
+  Datum: Datums
+  Ding: [Dinges, Dings]
+  Doktor: Doktors
+  Doppelzimmer: Doppelzimmers
+  Drucker: Druckers
+  Durst: [Durstes, Dursts]
+  E-Book: [E-Books, E-Book]
+  Ehemann: [Ehemannes, Ehemanns]
+  Ehepartner: Ehepartners
+  Eingang: [Einganges, Eingangs]
+  Eintritt: [Eintrittes, Eintritts]
+  Einzelzimmer: Einzelzimmers
+  Eis: Eises
+  Empfänger: Empfängers
+  Ende: Endes
+  Erdgeschoss: Erdgeschosses
+  Ergebnis: Ergebnisses
+  Fach: [Faches, Fachs]
+  Fahrer: Fahrers
+  Fahrplan: [Fahrplanes, Fahrplans]
+  Familienname: Familiennamens
+  Familienstand: [Familienstandes, Familienstands]
+  Fan: Fans
+  Fax: [Faxes, Fax]
+  Fehler: Fehlers
+  Fest: [Festes, Fests]
+  Festival: Festivals
+  Feuer: Feuers
+  Fieber: Fiebers
+  Flohmarkt: [Flohmarktes, Flohmarkts]
+  Flug: [Fluges, Flugs]
+  Flugzeug: [Flugzeuges, Flugzeugs]
+  Fluss: Flusses
+  Formular: Formulars
+  Fotoapparat: [Fotoapparates, Fotoapparats]
+  Frühstück: [Frühstücks, Frühstückes]
+  Fuß: Fußes
+  Gast: [Gastes, Gasts]
+  Geburtsjahr: [Geburtsjahres, Geburtsjahrs]
+  Geburtsort: [Geburtsortes, Geburtsorts]
+  Gegenteil: [Gegenteiles, Gegenteils]
+  Gehalt: [Gehalts, Gehaltes]
+  Gepäck: [Gepäcks, Gepäckes]
+  Gericht: [Gerichtes, Gerichts]
+  Gerät: [Gerätes, Geräts]
+  Geschirr: [Geschirres, Geschirrs]
+  Geschäft: [Geschäftes, Geschäfts]
+  Gesicht: [Gesichtes, Gesichts]
+  Gespräch: [Gespräches, Gesprächs]
+  Getränk: [Getränkes, Getränks]
+  Gewicht: [Gewichtes, Gewichts]
+  Gewitter: Gewitters
+  Glas: Glases
+  Gleis: Gleises
+  Glück: [Glückes, Glücks]
+  Glückwunsch: [Glückwunsches, Glückwunschs]
+  Großvater: Großvaters
+  Gruß: Grußes
+  Haar: [Haares, Haars]
+  Hals: Halses
+  Hamburger: Hamburgers
+  Handtuch: [Handtuches, Handtuchs]
+  Haushalt: [Haushaltes, Haushalts]
+  Hausmann: [Hausmannes, Hausmanns]
+  Herd: [Herdes, Herds]
+  Himmel: Himmels
+  Hobby: Hobbys
+  Hunger: Hungers
+  Hähnchen: Hähnchens
+  Instrument: [Instrumentes, Instruments]
+  Interesse: Interesses
+  Internet: [Internets, Internet]
+  Interview: Interviews
+  Job: Jobs
+  Kalender: Kalenders
+  Kaufhaus: Kaufhauses
+  Keller: Kellers
+  Kindergarten: Kindergartens
+  Kiosk: [Kiosks, Kioskes, Kiosk]
+  Koffer: Koffers
+  Kontakt: [Kontaktes, Kontakts]
+  Konto: Kontos
+  Konzert: [Konzertes, Konzerts]
+  Kopf: [Kopfes, Kopfs]
+  Kredit: [Kredites, Kredits]
+  Krimi: Krimis
+  Kugelschreiber: Kugelschreibers
+  Kurs: Kurses
+  Körper: Körpers
+  Laden: Ladens
+  Laptop: Laptops
+  Leben: Lebens
+  Licht: [Lichtes, Lichts]
+  Link: Links
+  Lokal: [Lokales, Lokals]
+  Löffel: Löffels
+  Magen: Magens
+  Medikament: [Medikamentes, Medikaments]
+  Messer: Messers
+  Mitarbeiter: Mitarbeiters
+  Mittagessen: Mittagessens
+  Mittel: Mittels
+  Moment: [Momentes, Moments]
+  Motor: Motors
+  Motorroller: Motorrollers
+  Mund: [Mundes, Munds]
+  Müll: [Mülles, Mülls]
+  Name: Namens
+  Ohr: [Ohres, Ohrs]
+  Ort: [Ortes, Orts]
+  Paar: [Paares, Paars]
+  Paket: [Paketes, Pakets]
+  Papier: [Papieres, Papiers]
+  Parfüm: Parfüms
+  Partner: Partners
+  Pass: Passes
+  Passwort: [Passwortes, Passworts]
+  Plakat: [Plakates, Plakats]
+  Plan: [Planes, Plans]
+  Platz: Platzes
+  Poster: Posters
+  Praktikum: Praktikums
+  Preis: Preises
+  Produkt: [Produktes, Produkts]
+  Programm: [Programmes, Programms]
+  Projekt: [Projektes, Projekts]
+  Prospekt: [Prospektes, Prospekts]
+  Quiz: Quiz
+  Radio: Radios
+  Rathaus: Rathauses
+  Raum: [Raumes, Raums]
+  Regen: Regens
+  Reifen: Reifens
+  Reisebüro: Reisebüros
+  Reiseführer: Reiseführers
+  Rentner: Rentners
+  Rest: [Restes, Rests]
+  Rezept: [Rezeptes, Rezepts]
+  Rind: [Rindes, Rinds]
+  Ring: [Ringes, Rings]
+  Rock: [Rockes, Rocks]
+  Rucksack: [Rucksackes, Rucksacks]
+  Rundgang: [Rundganges, Rundgangs]
+  Rätsel: Rätsels
+  Rücken: Rückens
+  Salz: Salzes
+  Satz: Satzes
+  Schalter: Schalters
+  Schiff: [Schiffes, Schiffs]
+  Schild: [Schilds, Schildes]
+  Schinken: Schinkens
+  Schirm: [Schirmes, Schirms]
+  Schloss: Schlosses
+  Schluss: Schlusses
+  Schmerz: Schmerzes
+  Schnee: Schnees
+  Schwein: [Schweines, Schweins]
+  Schwimmbad: [Schwimmbads, Schwimmbades]
+  Schüler: Schülers
+  Service: Service
+  Ski: Skis
+  Sohn: [Sohnes, Sohns]
+  Spaß: Spaßes
+  Sport: [Sports, Sportes]
+  Sportplatz: Sportplatzes
+  Stadtplan: [Stadtplanes, Stadtplans]
+  Star: [Stars, Stares, Staren]
+  Stiefel: Stiefels
+  Stipendium: [Stipendiums, Stipendii, Stipendi, Stipendij]
+  Stock: [Stockes, Stocks]
+  Stockwerk: [Stockwerkes, Stockwerks]
+  Stress: Stresses
+  Studium: [Studiums, Studium]
+  Stück: [Stückes, Stücks]
+  T-Shirt: T-Shirts
+  Tablet: Tablets
+  Taschengeld: [Taschengeldes, Taschengelds]
+  Taxi: [Taxis, Taxi]
+  Team: Teams
+  Teil: [Teiles, Teils]
+  Telefon: Telefons
+  Tennis: Tennis
+  Test: [Tests, Testes]
+  Text: [Textes, Texts]
+  Theater: Theaters
+  Thema: Themas
+  Tier: [Tieres, Tiers]
+  Tipp: Tipps
+  Titel: Titels
+  Topf: [Topfes, Topfs]
+  Tourist: Touristen
+  Training: Trainings
+  Traum: [Traumes, Traums]
+  Umzug: [Umzuges, Umzugs]
+  Unfall: [Unfalles, Unfalls]
+  Unterricht: [Unterrichtes, Unterrichts]
+  Unterschied: [Unterschiedes, Unterschieds]
+  Verein: [Vereines, Vereins]
+  Verkehr: [Verkehres, Verkehrs]
+  Vermieter: Vermieters
+  Vertrag: [Vertrages, Vertrags]
+  Volleyball: [Volleyballes, Volleyballs]
+  Vorname: Vornamens
+  Vorschlag: [Vorschlages, Vorschlags]
+  Wagen: Wagens
+  Wald: [Waldes, Walds]
+  Weg: [Weges, Wegs]
+  Wettbewerb: [Wettbewerbes, Wettbewerbs]
+  Wiederhören: Wiederhörens
+  Wiedersehen: Wiedersehens
+  Wind: [Windes, Winds]
+  Witz: Witzes
+  Workshop: Workshops
+  Wort: [Wortes, Worts]
+  Wunsch: [Wunsches, Wunschs]
+  Zahn: [Zahnes, Zahns]
+  Zelt: [Zeltes, Zelts]
+  Zentrum: Zentrums
+  Zettel: Zettels
+  Zeugnis: Zeugnisses
+  Ziel: [Zieles, Ziels]
+  Zirkus: [Zirkus, Zirkusses]
+  Zoll: [Zolles, Zolls]
+  Öl: [Öles, Öls]

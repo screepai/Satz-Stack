@@ -191,6 +191,9 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Ich sehe das Auto des Vater", None, "genitive_ending"),
+    ("Ich sehe das Auto dem Vaters", None, "genitive_case"),
+    ("Ich bleibe wegen dem Wetter", None, "pp_genitive_case"),
     ("Ich sehe den große Hund", None, "adjective_ending"),
     ("Ich sehe den guteren Hund", None, "comparative_form"),
     ("Der Zug ist schneller wie der Bus", None, "comparison_word"),

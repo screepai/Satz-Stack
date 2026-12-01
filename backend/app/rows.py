@@ -160,6 +160,7 @@ def assemble(lv: dict, rows: list[dict]) -> list[AsmLine]:
 
 
 PHRASE_ROLES = {
+    "genitive": ("cụm sở hữu cách", "genitive attribute"),
     "subject": ("chủ ngữ", "subject"), "verb": ("động từ", "verb"),
     "object": ("tân ngữ", "object"), "object2": ("tân ngữ thứ hai", "second object"),
     "reflexive": ("đại từ phản thân", "reflexive pronoun"), "pp": ("cụm giới từ", "prepositional phrase"),
@@ -196,7 +197,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
             for phrase in checked.phrases:
                 bindings = {tr("vai trò", "role", lang): tr(*PHRASE_ROLES[phrase.role], lang)}
                 if phrase.case:
-                    bindings[tr("cách", "case", lang)] = {"nom": "Nominativ", "akk": "Akkusativ", "dat": "Dativ"}[phrase.case]
+                    bindings[tr("cách", "case", lang)] = {"nom": "Nominativ", "akk": "Akkusativ", "dat": "Dativ", "gen": "Genitiv"}[phrase.case]
                 if phrase.gender:
                     bindings[tr("giống", "gender", lang)] = {"m": "der", "f": "die", "n": "das", "pl": "die"}[phrase.gender]
                 if phrase.number:

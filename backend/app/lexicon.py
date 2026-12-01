@@ -21,6 +21,7 @@ class Noun:
     mass: bool = False
     vi: str = ""
     en: str = ""
+    genitive: tuple[str, ...] = ()
 
     @property
     def dative_plural(self) -> str | None:
@@ -31,6 +32,8 @@ class Noun:
     def form(self, case: str, number: str = "sg") -> str:
         if number == "pl":
             return self.dative_plural if case == "dat" else self.plural
+        if case == "gen" and self.genitive:
+            return self.genitive[0]
         return self.oblique if case != "nom" and self.oblique else self.lemma
 
 
@@ -102,7 +105,7 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     """Load each directory once; an explicit directory supports authoring tests."""
     path = Path(path)
     documents = {}
-    for name in ("nouns", "verbs", "words", "adjectives"):
+    for name in ("nouns", "verbs", "words", "adjectives", "nouns_genitive"):
         source = path / f"{name}.yaml"
         try:
             data = yaml.safe_load(source.read_text(encoding="utf-8"))
@@ -112,6 +115,16 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
         documents[name] = data
 
     raw_nouns = _entries(documents["nouns"], "nouns", "nouns.yaml")
+    genitives = documents["nouns_genitive"].get("genitive")
+    _require(isinstance(genitives, dict), "nouns_genitive.yaml", "genitive must be a mapping")
+    for lemma, forms in genitives.items():
+        loc = f"nouns_genitive.yaml: {lemma}"
+        _require(lemma in raw_nouns, loc, "unknown noun")
+        forms = [forms] if isinstance(forms, str) else forms
+        _require(isinstance(forms, list) and bool(forms)
+                 and all(_text(f) and f[0].isupper() and len(f.split()) == 1 for f in forms),
+                 loc, "genitive must be a capitalised form or a non-empty list of forms")
+        genitives[lemma] = tuple(forms)
     verbs = _entries(documents["verbs"], "verbs", "verbs.yaml")
     adjectives = {}
     for lemma, row in _entries(documents["adjectives"], "adjectives", "adjectives.yaml").items():
@@ -156,11 +169,13 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                          f"{field} must be a capitalised string")
         _require("oblique" not in row or _text(row["oblique"]), loc, "oblique must be a string")
         _require("mass" not in row or type(row["mass"]) is bool, loc, "mass must be boolean")
-        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""))
+        _require(row["gender"] == "f" or lemma in genitives or row.get("mass"), loc,
+                 "missing genitive singular")
+        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""), genitives.get(lemma, ()))
 
     for lemma, row in preps.items():
-        _require(row.get("case") in ("akk", "dat", "wechsel"), f"words.yaml: {lemma}",
-                 "preposition case must be akk, dat or wechsel")
+        _require(row.get("case") in ("akk", "dat", "gen", "wechsel"), f"words.yaml: {lemma}",
+                 "preposition case must be akk, dat, gen or wechsel")
     roles = words.get("roles")
     _require(isinstance(roles, dict), "words.yaml", "roles must be a mapping")
     for role, case in (("place", "dat"), ("direction", "akk")):
@@ -220,8 +235,8 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                              here, "invalid pp role")
                 else:
                     _require(set(pp) == {"prep", "case"} and _text(pp.get("prep"))
-                             and pp["prep"] in preps and pp.get("case") in ("akk", "dat"),
-                             here, "pp needs a known prep and case akk or dat")
+                             and pp["prep"] in preps and pp.get("case") in ("akk", "dat", "gen"),
+                             here, "pp needs a known prep and case akk, dat or gen")
                     prep_case = preps[pp["prep"]]["case"]
                     _require(prep_case == "wechsel" or prep_case == pp["case"], here,
                              "pp case contradicts its preposition")
@@ -231,9 +246,15 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
         for number in ("sg", "pl"):
             if number == "pl" and noun.plural is None:
                 continue
-            for case in ("nom", "akk", "dat"):
+            forms = [noun.form(case, number) for case in ("nom", "akk", "dat", "gen")]
+            if number == "sg":
+                forms += list(noun.genitive)
+                # Regularised endings remain known tiles so weak/wrong endings are correctable.
+                if noun.gender in ("m", "n") and noun.genitive:
+                    forms += [noun.lemma + "s", noun.lemma + "es"]
+            for form in forms:
                 reading = (noun, number)
-                bucket = noun_forms.setdefault(noun.form(case, number), [])
+                bucket = noun_forms.setdefault(form, [])
                 if reading not in bucket:
                     bucket.append(reading)
     verb_forms = {}

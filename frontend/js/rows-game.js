@@ -134,6 +134,7 @@ export const GROUP_LABEL = {
   wrong_conjugation: 'Sai chia động từ',
   wrong_meaning: 'Sai nghĩa',
   adjective_ending: 'Đuôi tính từ',
+  genitive_ending: 'Đuôi sở hữu cách',
   comparative_form: 'Dạng so sánh',
   comparison_word: 'Từ so sánh (als/wie)',
   empty: 'Chưa có từ',

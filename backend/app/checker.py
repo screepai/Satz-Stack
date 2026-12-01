@@ -35,6 +35,7 @@ CASES = {
     "nom": ("Nominativ (cách 1)", "nominative"),
     "akk": ("Akkusativ (cách 4)", "accusative"),
     "dat": ("Dativ (cách 3)", "dative"),
+    "gen": ("Genitiv (sở hữu cách)", "genitive"),
 }
 GENDERS = {
     "m": ("giống đực (der)", "masculine (der)"),
@@ -46,20 +47,20 @@ PRIORITY = {group: i for i, group in enumerate((
     "empty", "missing_comma", "dass_needs_verb", "split_particle_in_sub", "sub_verb_position",
     "missing_element", "verb_position", "wrong_auxiliary", "participle_position",
     "participle_form", "extra_word", "wrong_preposition", "comparison_word", "wrong_case",
-    "pronoun_case", "pronoun_order", "wrong_article", "adjective_ending", "comparative_form",
+    "pronoun_case", "pronoun_order", "wrong_article", "adjective_ending", "genitive_ending", "comparative_form",
     "wrong_conjugation", "wrong_meaning",
 ), 1)}
-DEFINITE = {"m": ("der", "den", "dem"), "f": ("die", "die", "der"),
-            "n": ("das", "das", "dem"), "pl": ("die", "die", "den")}
-EIN_ENDINGS = {"m": ("", "en", "em"), "f": ("e", "e", "er"),
-               "n": ("", "", "em"), "pl": ("e", "e", "en")}
+DEFINITE = {"m": ("der", "den", "dem", "des"), "f": ("die", "die", "der", "der"),
+            "n": ("das", "das", "dem", "des"), "pl": ("die", "die", "den", "der")}
+EIN_ENDINGS = {"m": ("", "en", "em", "es"), "f": ("e", "e", "er", "er"),
+               "n": ("", "", "em", "es"), "pl": ("e", "e", "en", "er")}
 ADJECTIVE_ENDINGS = {
-    "weak": {"m": ("e", "en", "en"), "f": ("e", "e", "en"),
-             "n": ("e", "e", "en"), "pl": ("en", "en", "en")},
-    "mixed": {"m": ("er", "en", "en"), "f": ("e", "e", "en"),
-              "n": ("es", "es", "en"), "pl": ("en", "en", "en")},
-    "strong": {"m": ("er", "en", "em"), "f": ("e", "e", "er"),
-               "n": ("es", "es", "em"), "pl": ("e", "e", "en")},
+    "weak": {"m": ("e", "en", "en", "en"), "f": ("e", "e", "en", "en"),
+             "n": ("e", "e", "en", "en"), "pl": ("en", "en", "en", "en")},
+    "mixed": {"m": ("er", "en", "en", "en"), "f": ("e", "e", "en", "en"),
+              "n": ("es", "es", "en", "en"), "pl": ("en", "en", "en", "en")},
+    "strong": {"m": ("er", "en", "em", "en"), "f": ("e", "e", "er", "er"),
+               "n": ("es", "es", "em", "en"), "pl": ("e", "e", "en", "er")},
 }
 DECLENSIONS = {"weak": ("yếu", "weak"), "mixed": ("hỗn hợp", "mixed"),
                "strong": ("mạnh", "strong"), "predicative": ("vị ngữ không có đuôi", "uninflected predicative")}
@@ -90,8 +91,10 @@ PRONOUNS = (
 REFLEXIVES = {"akk": ("mich", "dich", "sich", "uns", "euch", "sich"),
               "dat": ("mir", "dir", "sich", "uns", "euch", "sich")}
 MESSAGES = {
-    "adjective_ending": ("Với '{det}', '{noun}' ({gender_vi}, {case_vi}) dùng dạng tính từ {declension_vi}: '{expected}'.",
-                         "With '{det}', '{noun}' ({gender_en}, {case_en}) takes the {declension_en} adjective form: '{expected}'."),
+    "adjective_ending": ("Với {det_label}, '{noun}' ({gender_vi}, {case_vi}) dùng dạng tính từ {declension_vi}: '{expected}'.",
+                         "With {det_label}, '{noun}' ({gender_en}, {case_en}) takes the {declension_en} adjective form: '{expected}'."),
+    "genitive_ending": ("Ở sở hữu cách, '{noun}' dùng dạng '{expected}', không phải '{got}'.",
+                        "In the genitive, '{noun}' takes the form '{expected}', not '{got}'."),
     "comparative_form": ("Xem dạng so sánh của '{got}': dùng '{expected}'.",
                          "Check the comparison form of '{got}': use '{expected}'."),
     "comparison_word": ("Với '{got}', cấu trúc so sánh này dùng '{expected}'.",
@@ -134,10 +137,14 @@ MESSAGES = {
                    "'{verb} {prep}' takes the {case_en}: use '{expected}', not '{got}'."),
     "pp_case": ("Sau '{prep}' dùng {case_vi}: '{expected}', không phải '{got}'.",
                 "After '{prep}' use the {case_en}: '{expected}', not '{got}'."),
+    "pp_genitive_case": ("Sau '{prep}' dùng {case_vi}: '{expected}', không phải '{got}'. Dativ thường gặp trong văn nói; bài này dùng sở hữu cách.",
+                         "After '{prep}' use the {case_en}: '{expected}', not '{got}'. The dative is common in speech; this exercise uses the genitive."),
     "object_case": ("'{verb}' cần {case_vi}: '{expected}', không phải '{got}'.",
                     "'{verb}' takes the {case_en}: '{expected}', not '{got}'."),
     "subject_case": ("Chủ ngữ ở {case_vi}: '{expected}', không phải '{got}'.",
                      "The subject is in the {case_en}: '{expected}', not '{got}'."),
+    "genitive_case": ("Cụm bổ nghĩa sở hữu dùng {case_vi}: '{expected}', không phải '{got}'.",
+                      "A genitive attribute takes the {case_en}: '{expected}', not '{got}'."),
     "wrong_article": ("'{noun}' là {gender_vi}, nên dùng '{expected}', không phải '{got}'.",
                       "'{noun}' is {gender_en}, so use '{expected}', not '{got}'."),
     "wrong_conjugation": ("Với '{subj}', động từ chia là '{expected}', không phải '{got}'.",
@@ -150,8 +157,10 @@ MESSAGES = {
 
 
 RULE_MESSAGES = {
-    "adjective_ending": ("Với '{det}', '{noun}' ({gender_vi}, {case_vi}): xem lại dạng tính từ {declension_vi} ở mảnh '{got}'.",
-                         "With '{det}', '{noun}' ({gender_en}, {case_en}): check the {declension_en} adjective rule at tile '{got}'."),
+    "adjective_ending": ("Với {det_label}, '{noun}' ({gender_vi}, {case_vi}): xem lại dạng tính từ {declension_vi} ở mảnh '{got}'.",
+                         "With {det_label}, '{noun}' ({gender_en}, {case_en}): check the {declension_en} adjective rule at tile '{got}'."),
+    "genitive_ending": ("Ở sở hữu cách, danh từ giống đực/trung thường thêm -s/-es; danh từ yếu dùng dạng biến cách. Hãy xem lại '{got}'.",
+                        "In the genitive, masculine/neuter nouns usually add -s/-es; weak nouns use their oblique form. Check '{got}' again."),
     "comparative_form": ("Xem quy tắc dạng so sánh và mảnh '{got}'; so sánh nhất cần mạo từ xác định hoặc cấu trúc với am.",
                          "Check the comparison form rule and tile '{got}'; a superlative needs a definite determiner or the am construction."),
     "comparison_word": ("Xem quy tắc từ nối so sánh bằng và so sánh hơn ở mảnh '{got}'.",
@@ -176,10 +185,14 @@ RULE_MESSAGES = {
                    "'{verb} {prep}' takes the {case_en}: check '{got}' again."),
     "pp_case": ("Sau '{prep}' ở đây cần {case_vi}: hãy xem lại '{got}'.",
                 "After '{prep}' here you need the {case_en}: check '{got}' again."),
+    "pp_genitive_case": ("Sau '{prep}' ở đây cần {case_vi}: hãy xem lại '{got}'. Dativ thường gặp trong văn nói; bài này dùng sở hữu cách.",
+                         "After '{prep}' here you need the {case_en}: check '{got}' again. The dative is common in speech; this exercise uses the genitive."),
     "object_case": ("'{verb}' cần {case_vi}: hãy xem lại '{got}'.",
                     "'{verb}' takes the {case_en}: check '{got}' again."),
     "subject_case": ("Chủ ngữ phải ở {case_vi}: hãy xem lại '{got}'.",
                      "The subject must be in the {case_en}: check '{got}' again."),
+    "genitive_case": ("Cụm bổ nghĩa sở hữu cần {case_vi}: hãy xem lại '{got}'.",
+                      "A genitive attribute needs the {case_en}: check '{got}' again."),
     "wrong_article": ("'{noun}' là {gender_vi}: hãy xem lại '{got}'.",
                       "'{noun}' is {gender_en}: check '{got}' again."),
     "wrong_conjugation": ("Động từ chưa hợp với chủ ngữ '{subj}': hãy xem lại '{got}'.",
@@ -199,6 +212,9 @@ class Issue:
 
     def message(self, lang: str = "vi", reveal: bool = True) -> str:
         values = dict(self._values, expected=self.expected)
+        if "det" in values:
+            values["det_label"] = (f"'{values['det']}'" if values["det"] else
+                                   tr("không có mạo từ", "no article", resolve(lang)))
         if "case" in values:
             values["case_vi"], values["case_en"] = CASES[values["case"]]
         if "gender" in values:
@@ -286,7 +302,7 @@ def _corrected_phrases(tokens: list[str], checked: CheckResult, verb: dict) -> l
         if not issue.expected:
             continue
         expected = issue.expected
-        if issue._values.get("noun"):
+        if issue._values.get("noun") and issue.group != "genitive_ending":
             phrases.append(f"{expected} {issue._values['noun']}")
         if len(expected.split()) > 1:
             phrases.append(expected)
@@ -299,7 +315,7 @@ def _corrected_phrases(tokens: list[str], checked: CheckResult, verb: dict) -> l
                     words[adjective_tile - phrase.start] = issue._values["adjective_form"]
                 if len(" ".join(words).split()) > 1:
                     phrases.append(" ".join(words))
-                    if phrase.lemma in load_lexicon().nouns:
+                    if phrase.lemma in load_lexicon().nouns and issue.group != "genitive_ending":
                         phrases.append(f"{expected} {words[-1]}")
         if issue.group == "wrong_auxiliary" and verb.get("participle"):
             # The issue stores the auxiliary lemma; the reply uses its inflected form.
@@ -359,6 +375,7 @@ class _Node:
     adjective_tiles: tuple[int, ...] = ()
     marker: str | None = None
     comparison: _Node | None = None
+    gen: _Node | None = None
 
 
 @dataclass
@@ -368,6 +385,7 @@ class _Choice:
     person: int = 2
     det_kind: str | None = None
     adjectives: tuple[str, ...] = ()
+    gen: _Choice | None = None
 
 
 def _pronouns(surface):
@@ -496,6 +514,23 @@ def _det_form(stem, kind, gender, case):
     return ("eur" if stem == "euer" and ending else stem) + ending
 
 
+def _genitive_parses(nodes):
+    """Keep independent objects and one-level attributes as competing readings."""
+    if not nodes:
+        yield []
+        return
+    first, *rest = nodes
+    for tail in _genitive_parses(rest):
+        yield [first, *tail]
+    if (rest and first.kind in ("np", "pp", "comparison")
+            and any(r.noun for r in first.readings)
+            and rest[0].kind == "np" and first.end == rest[0].start
+            and any(r.noun for r in rest[0].readings)):
+        # Case belongs to the reading, so even a wrong article remains correctable.
+        for tail in _genitive_parses(rest[1:]):
+            yield [replace(first, end=rest[0].end, gen=rest[0]), *tail]
+
+
 def _attributive_issues(node, noun, number, kind, case, tokens, lex):
     gender = "pl" if number == "pl" else noun.gender
     declension = "weak" if kind == "def" else "mixed" if kind else "strong"
@@ -516,7 +551,7 @@ def _attributive_issues(node, noun, number, kind, case, tokens, lex):
                 group = ("comparative_form" if degree != "positive" and
                          (got not in canonical or adjective.uninflected_comparative) else "adjective_ending")
                 current.append(_issue(group, tile, expected, got=tokens[tile], noun=noun.lemma,
-                                      gender=gender, case=case, det=node.det or "∅", declension=declension))
+                                      gender=gender, case=case, det=node.det, declension=declension))
             if degree == "superlative" and kind != "def":
                 article = DEFINITE[gender][tuple(CASES).index(case)]
                 definite_form = adjective.form(degree, ADJECTIVE_ENDINGS["weak"][gender][tuple(CASES).index(case)])
@@ -583,6 +618,8 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
     template = context.pop("template", "subject_case" if role == "subject" else "object_case")
     choices = []
     for reading in node.readings:
+        if case == "gen" and not reading.noun:
+            continue
         issues = []
         gender = "pl" if reading.number == "pl" else reading.gender
         kinds = [(None, None)] if node.det is None else list(dict.fromkeys(
@@ -593,7 +630,8 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
                 return _issue("wrong_case" if reading.noun else "pronoun_case", tile, expected, template, verb=verb, case=case, got=got, **context)
             if reading.noun:
                 noun = reading.noun
-                if kind is None and not node.contraction and reading.number == "sg" and not noun.mass:
+                if (kind is None and not node.contraction and reading.number == "sg" and not noun.mass
+                        and not (case == "gen" and node.adjective_tiles)):
                     current.append(_issue("missing_element", node.head_tile, DEFINITE[gender][tuple(CASES).index(case)],
                                           "article", noun=noun.lemma))
                 if kind:
@@ -614,19 +652,26 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
                             current.append(_issue("wrong_article", node.det_tile, expected, noun=noun.lemma,
                                                   gender=gender, got=got))
                 expected_noun = noun.form(case, reading.number)
-                if tokens[node.head_tile] != expected_noun:
-                    current.append(case_error(node.head_tile, expected_noun, tokens[node.head_tile]))
+                accepted = noun.genitive if case == "gen" and reading.number == "sg" else (expected_noun,)
+                if tokens[node.head_tile] not in (accepted or (expected_noun,)):
+                    current.append(_issue("genitive_ending", node.head_tile, expected_noun,
+                                          noun=noun.lemma, got=tokens[node.head_tile])
+                                   if case == "gen" and reading.number == "sg" and noun.gender in ("m", "n") else
+                                   case_error(node.head_tile, expected_noun, tokens[node.head_tile]))
                 current += _attributive_issues(node, noun, reading.number, kind, case, tokens, lex)
             else:
                 expected = reading.forms[tuple(CASES).index(case)]
                 if (tokens[node.head_tile] != expected if reading.lemma == "Sie" else
                         tokens[node.head_tile].casefold() != expected.casefold()):
                     current.append(case_error(node.head_tile, expected, tokens[node.head_tile]))
-            phrase = Phrase(node.start, node.end, role, reading.lemma, case,
+            phrase = Phrase(node.start, node.gen.start if node.gen else node.end, role, reading.lemma, case,
                             reading.gender, reading.number, node.prep)
-            choices.append(_Choice(phrase, current, reading.person, kind,
-                                   tuple(a.lemma for tile in node.adjective_tiles
-                                         for a, _ in lex.adjective_forms[tokens[tile].casefold()])))
+            genitives = (_np_choices(node.gen, "gen", "genitive", verb, tokens, lex,
+                                     {"template": "genitive_case"}) if node.gen else [None])
+            for gen in genitives:
+                choices.append(_Choice(phrase, current + (gen.issues if gen else []), reading.person, kind,
+                                       tuple(a.lemma for tile in node.adjective_tiles
+                                             for a, _ in lex.adjective_forms[tokens[tile].casefold()]), gen))
     return choices
 
 
@@ -647,7 +692,7 @@ def _pp_choice(node, slot, verb, tokens, lex):
     case = (slot["case"] if fixed else
             lex.roles[slot["role"]]["wechsel"] if slot and prep_case == "wechsel" else
             "dat" if prep_case == "wechsel" else prep_case)
-    context = {"template": "fixed_case" if fixed else "pp_case",
+    context = {"template": "pp_genitive_case" if prep_case == "gen" else "fixed_case" if fixed else "pp_case",
                "prep": slot["prep"] if fixed else node.prep}
     choices = _np_choices(node, case, "pp", verb, tokens, lex, context)
     if not choices:
@@ -764,7 +809,8 @@ def _hint(spec, case, lex):
     kind = spec.get("det", "def")
     stem = {"indef": "ein", "neg": "kein", "poss": "mein"}.get(kind, "der")
     article = _det_form(stem, "def" if stem == "der" else kind, noun.gender, case)
-    return f"{article} {noun.form(case)}"
+    hint = f"{article} {noun.form(case)}"
+    return hint + " " + _hint(spec["gen"], "gen", lex) if "gen" in spec else hint
 
 
 def _matches(choice, spec):
@@ -781,7 +827,8 @@ def _matches(choice, spec):
         return choice.phrase.lemma in lemmas
     return (choice.phrase.lemma == spec.get("noun", spec.get("phrase"))
             and ("adjective" not in spec or spec["adjective"] in choice.adjectives)
-            and (spec.get("det", "any") == "any" or choice.det_kind == spec["det"]))
+            and (spec.get("det", "any") == "any" or choice.det_kind == spec["det"])
+            and ("gen" not in spec or choice.gen is not None and _matches(choice.gen, spec["gen"])))
 
 
 def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense):
@@ -804,8 +851,9 @@ def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense):
             issues.append(_issue("wrong_meaning", finite_index))
     elif goal.get("modal", modal) != modal:
         issues.append(_issue("wrong_meaning", finite_index))
-    if "adjective" in goal and not any(goal["adjective"] in c.adjectives for c in choices):
-        issues.append(_issue("wrong_meaning", next((c.phrase.start for c in choices if c.adjectives), finite_index)))
+    adjective_choices = choices + [c.gen for c in choices if c.gen]
+    if "adjective" in goal and not any(goal["adjective"] in c.adjectives for c in adjective_choices):
+        issues.append(_issue("wrong_meaning", next((c.phrase.start for c in adjective_choices if c.adjectives), finite_index)))
     pps = [c for c in choices if c.phrase.role == "pp"]
     for spec in goal.get("pps", []):
         exact = next((c for c in pps if _matches(c, spec) and c.phrase.prep == spec.get("prep")), None)
@@ -906,73 +954,73 @@ def _analyses(tokens, lex, goal, subordinate=False):
                     endings = [None]
                 for particle_index in endings:
                     removed = {i for i in (finite_index, infinitive_index, particle_index) if i is not None}
-                    nodes = _parse(tokens, removed, lex)
-                    common = []
-                    before_finite = sum(node.end <= finite_index for node in nodes)
-                    if tense == "perfekt" and infinitive_index < finite_index:
-                        before_finite += 1
-                    if subordinate and finite_index != len(tokens) - 1:
-                        common.append(_issue("sub_verb_position", finite_index, got=surface))
-                    elif not subordinate and before_finite != 1:
-                        common.append(_issue("verb_position", finite_index, None, "v2", got=surface))
-                    if subordinate and particle:
-                        common.append(_issue("split_particle_in_sub", finite_index,
-                                             particle + surface.casefold()))
-                    elif particle and particle_index is None:
-                        common.append(_issue("missing_element", None, particle, "particle", verb=main_lemma, particle=particle))
-                    for end_index in (particle_index, infinitive_index):
-                        expected_end = len(tokens) - (2 if subordinate else 1)
-                        if end_index is not None and end_index != expected_end and not (subordinate and particle):
-                            common.append(_issue("participle_position" if tense == "perfekt" else "verb_position",
-                                                 end_index, None, "participle_position" if tense == "perfekt" else "end",
-                                                 got=tokens[end_index]))
-                    if tense == "perfekt":
-                        if finite_lemma != main["aux"]:
-                            common.append(_issue("wrong_auxiliary", finite_index, main["aux"],
-                                                 verb=main_lemma, got=finite_lemma))
-                        if tokens[infinitive_index].casefold() != main["participle"].casefold():
-                            common.append(_issue("participle_form", infinitive_index, main["participle"],
+                    for nodes in _genitive_parses(_parse(tokens, removed, lex)):
+                        common = []
+                        before_finite = sum(node.end <= finite_index for node in nodes)
+                        if tense == "perfekt" and infinitive_index < finite_index:
+                            before_finite += 1
+                        if subordinate and finite_index != len(tokens) - 1:
+                            common.append(_issue("sub_verb_position", finite_index, got=surface))
+                        elif not subordinate and before_finite != 1:
+                            common.append(_issue("verb_position", finite_index, None, "v2", got=surface))
+                        if subordinate and particle:
+                            common.append(_issue("split_particle_in_sub", finite_index,
+                                                 particle + surface.casefold()))
+                        elif particle and particle_index is None:
+                            common.append(_issue("missing_element", None, particle, "particle", verb=main_lemma, particle=particle))
+                        for end_index in (particle_index, infinitive_index):
+                            expected_end = len(tokens) - (2 if subordinate else 1)
+                            if end_index is not None and end_index != expected_end and not (subordinate and particle):
+                                common.append(_issue("participle_position" if tense == "perfekt" else "verb_position",
+                                                     end_index, None, "participle_position" if tense == "perfekt" else "end",
+                                                     got=tokens[end_index]))
+                        if tense == "perfekt":
+                            if finite_lemma != main["aux"]:
+                                common.append(_issue("wrong_auxiliary", finite_index, main["aux"],
+                                                     verb=main_lemma, got=finite_lemma))
+                            if tokens[infinitive_index].casefold() != main["participle"].casefold():
+                                common.append(_issue("participle_form", infinitive_index, main["participle"],
+                                                     got=tokens[infinitive_index]))
+                        elif infinitive_index is not None and tokens[infinitive_index].casefold() != main_lemma.casefold():
+                            common.append(_issue("wrong_conjugation", infinitive_index, main_lemma, "infinitive",
                                                  got=tokens[infinitive_index]))
-                    elif infinitive_index is not None and tokens[infinitive_index].casefold() != main_lemma.casefold():
-                        common.append(_issue("wrong_conjugation", infinitive_index, main_lemma, "infinitive",
-                                             got=tokens[infinitive_index]))
-                    subjects = [(i, choice) for i, node in enumerate(nodes) if node.kind == "np"
-                                for choice in _np_choices(node, "nom", "subject", main_lemma, tokens, lex)]
-                    if not subjects:
-                        subjects = [(-1, _Choice(Phrase(0, 0, "subject", "ich", "nom", number="sg"),
-                                                 [_issue("missing_element", None, None, "subject")], 0))]
-                    for subject_index, subject in subjects:
-                        agreement = []
-                        expected = finite["present"][subject.person]
-                        if joined:
-                            expected = finite["particle"] + expected
-                        if surface.casefold() != expected.casefold():
-                            label = " ".join(tokens[subject.phrase.start:subject.phrase.end]) or "ich"
-                            agreement.append(_issue("wrong_conjugation", finite_index, expected,
-                                                    subj=label, got=surface))
-                        frames = _goal_frames(main, goal)
-                        if any(n.kind == "adjective" and any(not a.adverb_only for a, _ in
-                               lex.adjective_forms[tokens[n.adjective_tiles[0]].casefold()]) for n in nodes):
-                            # A recognised complement selects its valency frame; another frame must
-                            # not replace a correctable adjective with a cheaper extra-word error.
-                            frames = [f for f in frames if f.get("adjective")] or frames
-                        for frame in frames:
-                            errors, choices = _assign(nodes, subject_index, subject, frame, main, tokens, lex, goal)
-                            choices = ([subject] if subject_index >= 0 else []) + choices
-                            position = []
-                            if subordinate and subject_index >= 0 and subject.phrase.start != 0:
-                                position.append(_issue("verb_position", subject.phrase.start,
-                                                       "subject", "goal"))
-                            errors = common + position + subject.issues + agreement + errors
-                            phrases = [c.phrase for c in choices]
-                            phrases.append(Phrase(finite_index, finite_index + 1, "verb", finite_lemma))
-                            if infinitive_index is not None:
-                                phrases.append(Phrase(infinitive_index, infinitive_index + 1,
-                                                      "participle" if tense == "perfekt" else "infinitive", main_lemma))
-                            if particle_index is not None:
-                                phrases.append(Phrase(particle_index, particle_index + 1, "particle", particle))
-                            modal = finite_lemma if infinitive_index is not None and tense == "present" else None
-                            yield errors, phrases, choices, main_lemma, modal, finite_index, frame, tense
+                        subjects = [(i, choice) for i, node in enumerate(nodes) if node.kind == "np"
+                                    for choice in _np_choices(node, "nom", "subject", main_lemma, tokens, lex)]
+                        if not subjects:
+                            subjects = [(-1, _Choice(Phrase(0, 0, "subject", "ich", "nom", number="sg"),
+                                                     [_issue("missing_element", None, None, "subject")], 0))]
+                        for subject_index, subject in subjects:
+                            agreement = []
+                            expected = finite["present"][subject.person]
+                            if joined:
+                                expected = finite["particle"] + expected
+                            if surface.casefold() != expected.casefold():
+                                label = " ".join(tokens[subject.phrase.start:subject.phrase.end]) or "ich"
+                                agreement.append(_issue("wrong_conjugation", finite_index, expected,
+                                                        subj=label, got=surface))
+                            frames = _goal_frames(main, goal)
+                            if any(n.kind == "adjective" and any(not a.adverb_only for a, _ in
+                                   lex.adjective_forms[tokens[n.adjective_tiles[0]].casefold()]) for n in nodes):
+                                # A recognised complement selects its valency frame; another frame must
+                                # not replace a correctable adjective with a cheaper extra-word error.
+                                frames = [f for f in frames if f.get("adjective")] or frames
+                            for frame in frames:
+                                errors, choices = _assign(nodes, subject_index, subject, frame, main, tokens, lex, goal)
+                                choices = ([subject] if subject_index >= 0 else []) + choices
+                                position = []
+                                if subordinate and subject_index >= 0 and subject.phrase.start != 0:
+                                    position.append(_issue("verb_position", subject.phrase.start,
+                                                           "subject", "goal"))
+                                errors = common + position + subject.issues + agreement + errors
+                                phrases = [p for c in choices for p in ([c.phrase, c.gen.phrase] if c.gen else [c.phrase])]
+                                phrases.append(Phrase(finite_index, finite_index + 1, "verb", finite_lemma))
+                                if infinitive_index is not None:
+                                    phrases.append(Phrase(infinitive_index, infinitive_index + 1,
+                                                          "participle" if tense == "perfekt" else "infinitive", main_lemma))
+                                if particle_index is not None:
+                                    phrases.append(Phrase(particle_index, particle_index + 1, "particle", particle))
+                                modal = finite_lemma if infinitive_index is not None and tense == "present" else None
+                                yield errors, phrases, choices, main_lemma, modal, finite_index, frame, tense
 
 
 def check_sentence(tokens: list[str], goal: dict | None = None) -> CheckResult:

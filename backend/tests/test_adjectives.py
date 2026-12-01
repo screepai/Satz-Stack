@@ -123,7 +123,7 @@ def test_article_precedes_ending_error_and_cheapest_reading_is_retained():
     assert check("Ich sehe den kleinen Jungen").ok  # oblique singular beats a plural case error
     groups = list(PRIORITY)
     assert groups[groups.index("wrong_article") + 1:groups.index("wrong_article") + 3] == [
-        "adjective_ending", "comparative_form"]
+        "adjective_ending", "genitive_ending"]
     assert groups[groups.index("wrong_preposition") + 1] == "comparison_word"
 
 

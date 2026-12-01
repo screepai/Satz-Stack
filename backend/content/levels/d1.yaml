@@ -1,4 +1,6 @@
 # German sentence scene. Schema: see docs/deutsch-plan.md section 3.
+# check: subj/obj/obj2 and pps noun specs allow gen: {noun: Vater, det: poss}, one attribute level only.
+# det: def | indef | neg | poss | any; adjective names its lemma (also within gen).
 # kind: satz -> each board row is one sentence, checked by app/checker.py against sentences[i].check.
 # sentences[i].verb is the token id of the verb given to the learner: it starts in row i and cannot leave it.
 # Colour slots follow the German topics: verbs loops (Verben), nouns/pronouns variables (Artikel),

@@ -63,6 +63,7 @@ _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "p
 
 # Dashboard labels for the checker's error groups (checker.PRIORITY) and the two Wort Rescue groups.
 GROUP_LABELS = {
+    "genitive_ending": "Đuôi sở hữu cách",
     "adjective_ending": "Sai đuôi tính từ", "comparative_form": "Sai dạng so sánh",
     "comparison_word": "Nhầm als và wie",
     "empty": "Chưa có từ", "missing_comma": "Thiếu dấu phẩy", "dass_needs_verb": "Động từ không đi với dass",
@@ -75,6 +76,7 @@ GROUP_LABELS = {
     "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ", "other": "Lỗi khác",
 }
 GROUP_LABELS_EN = {
+    "genitive_ending": "Genitive ending",
     "adjective_ending": "Wrong adjective ending", "comparative_form": "Wrong comparison form",
     "comparison_word": "als and wie mixed up",
     "empty": "No words placed", "missing_comma": "Missing comma", "dass_needs_verb": "Verb can't take dass",

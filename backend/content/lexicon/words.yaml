@@ -1,12 +1,16 @@
 # Closed word classes the checker needs besides nouns and verbs. Articles, possessives and pronouns are
 # declension tables in backend/app/checker.py, not data.
 #
-# prepositions.case: akk | dat | wechsel (two-way: wo? -> Dat., wohin? -> Akk.)
+# prepositions.case: akk | dat | gen | wechsel (two-way: wo? -> Dat., wohin? -> Akk.)
 conjunctions:
   - {lemma: weil, vi: "bởi vì", en: "because"}
   - {lemma: dass, vi: "rằng", en: "that"}
 
 prepositions:
+  - {lemma: wegen, case: gen, vi: "vì", en: "because of"}
+  - {lemma: trotz, case: gen, vi: "mặc dù", en: "despite"}
+  - {lemma: während, case: gen, vi: "trong lúc", en: "during"}
+  - {lemma: statt, case: gen, vi: "thay vì", en: "instead of"}
   - {lemma: für, case: akk, vi: "cho, vì", en: "for"}
   - {lemma: durch, case: akk, vi: "xuyên qua", en: "through"}
   - {lemma: gegen, case: akk, vi: "chống lại, khoảng (giờ)", en: "against; around (time)"}
