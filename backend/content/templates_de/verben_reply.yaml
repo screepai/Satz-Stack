@@ -1,0 +1,49 @@
+id: verben_reply
+topic: loops
+type: reply
+lang: de
+hints:
+- Xem yêu cầu.
+- Chọn các mảnh cần thiết.
+- Kiểm tra động từ.
+hints_en:
+- Read the instruction.
+- Choose the chunks you need.
+- Check the verb.
+explanation: 'Câu đúng: {answer}'
+explanation_en: 'Right sentence: {answer}'
+blocks:
+- grammar: konjugation
+  tier: 1
+  count: 1
+  bubble: Was machst du?
+  bubble_translation: Bạn làm gì?
+  bubble_translation_en: What are you doing?
+  chunks: ich | lerne | Deutsch
+  goal:
+    subj: ich
+    verb: lernen
+    obj:
+      noun: Deutsch
+  distractors:
+  - Englisch
+  - lernst
+  prompt: Tôi học tiếng Đức.
+  prompt_en: I am learning German.
+- grammar: konjugation
+  tier: 1
+  count: 1
+  bubble: Was machst du?
+  bubble_translation: Bạn làm gì?
+  bubble_translation_en: What are you doing?
+  chunks: wir | lernen | Deutsch
+  goal:
+    subj: wir
+    verb: lernen
+    obj:
+      noun: Deutsch
+  distractors:
+  - Englisch
+  - lernst
+  prompt: Chúng chúng tôi học tiếng Đức.
+  prompt_en: We are learning German.

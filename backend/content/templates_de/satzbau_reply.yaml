@@ -1,0 +1,49 @@
+id: satzbau_reply
+topic: functions
+type: reply
+lang: de
+hints:
+- Xem yêu cầu.
+- Chọn các mảnh cần thiết.
+- Kiểm tra động từ.
+hints_en:
+- Read the instruction.
+- Choose the chunks you need.
+- Check the verb.
+explanation: 'Câu đúng: {answer}'
+explanation_en: 'Right sentence: {answer}'
+blocks:
+- grammar: v2
+  tier: 1
+  count: 1
+  bubble: Wann kommst du?
+  bubble_translation: Khi nào bạn đến?
+  bubble_translation_en: When are you coming?
+  chunks: ich | komme | heute
+  goal:
+    subj: ich
+    verb: kommen
+    adverbs:
+    - heute
+  distractors:
+  - morgen
+  - kommst
+  prompt: Hôm nay tôi đến.
+  prompt_en: I am coming today.
+- grammar: v2
+  tier: 1
+  count: 1
+  bubble: Wann kommst du?
+  bubble_translation: Khi nào bạn đến?
+  bubble_translation_en: When are you coming?
+  chunks: wir | kommen | heute
+  goal:
+    subj: wir
+    verb: kommen
+    adverbs:
+    - heute
+  distractors:
+  - morgen
+  - kommst
+  prompt: Hôm nay chúng tôi đến.
+  prompt_en: We are coming today.

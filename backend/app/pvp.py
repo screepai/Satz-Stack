@@ -642,7 +642,7 @@ class Match:
                 row = bank.select_puzzle(
                     kind=kind, topic=topic, tier=tier, level=self.level, template_id=template,
                     exclude_ids=excluded,
-                    exclude_templates=[h[1] for h in reversed(hist[-HISTORY_TEMPLATES:])], rng=rng)
+                    exclude_templates=[h[1] for h in reversed(hist[-HISTORY_TEMPLATES:])], rng=rng, exclude_types=("listen",))
                 break
             except bank.NotFound:
                 # A long match can exhaust a small family. Reuse completed puzzles oldest first;

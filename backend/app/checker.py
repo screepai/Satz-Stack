@@ -10,14 +10,16 @@ from .lexicon import Lexicon, LexiconError, Noun, load_lexicon
 class SentenceTokens(list):
     """Punctuation metadata without introducing a question-mark tile."""
     question = False
+    exclamation = False
 
 
 def sentence_tokens(sentence: str) -> list[str]:
     """Split bank sentences, preserving authored lexicon phrases as single tiles."""
-    words = sentence.strip().rstrip(".?").replace(",", " , ").split()
+    words = sentence.strip().rstrip(".?!").replace(",", " , ").split()
     phrases = sorted(load_lexicon().phrases, key=lambda p: len(p.split()), reverse=True)
     tokens = SentenceTokens()
     tokens.question = sentence.strip().endswith("?")
+    tokens.exclamation = sentence.strip().endswith("!")
     i = 0
     while i < len(words):
         for phrase in phrases:
@@ -37,7 +39,7 @@ def sentence_text(chunks: list[str], goal: dict | None = None) -> str:
     as typed; every other word is lower-case (Hause stays capital in zu/nach Hause)."""
     lex = load_lexicon()
     source = " ".join(chunks).strip()
-    words = source.rstrip(".?").replace(",", " , ").split()
+    words = source.rstrip(".?!").replace(",", " , ").split()
     question = bool((goal or {}).get("question")) or source.endswith("?") or bool(
         words and (words[0].casefold() in QUESTION_WORDS or
                    words[0].casefold().startswith("welch")))
@@ -48,7 +50,7 @@ def sentence_text(chunks: list[str], goal: dict | None = None) -> str:
     text = " ".join(words).replace(" ,", ",")
     if not text:
         return ""
-    return text[:1].upper() + text[1:] + ("?" if question else ".")
+    return text[:1].upper() + text[1:] + ("!" if (goal or {}).get("mood") == "imperative" or (goal or {}).get("exclamation") or source.endswith("!") else "?" if question else ".")
 
 
 CASES = {
@@ -68,7 +70,7 @@ PRIORITY = {group: i for i, group in enumerate((
     "zu_infinitive", "missing_element", "verb_position", "wrong_auxiliary", "participle_position",
     "participle_form", "extra_word", "wrong_preposition", "question_word", "wrong_conjunction", "comparison_word", "wrong_case",
     "pronoun_case", "relative_pronoun", "pronoun_order", "wrong_article", "adjective_ending", "genitive_ending", "comparative_form",
-    "wrong_conjugation", "wrong_meaning",
+    "wrong_conjugation", "imperative_form", "wrong_meaning", "unchanged_transform",
 ), 1)}
 DEFINITE = {"m": ("der", "den", "dem", "des"), "f": ("die", "die", "der", "der"),
             "n": ("das", "das", "dem", "des"), "pl": ("die", "die", "den", "der")}
@@ -110,8 +112,8 @@ PRONOUNS = (
 )
 REFLEXIVES = {"akk": ("mich", "dich", "sich", "uns", "euch", "sich"),
               "dat": ("mir", "dir", "sich", "uns", "euch", "sich")}
-PAST = {"sein": ("war", "warst", "war", "waren", "wart", "waren"),
-        "haben": ("hatte", "hattest", "hatte", "hatten", "hattet", "hatten")}
+PAST = {lemma: tuple(v.get("past", [v["impersonal_past"]] * 6 if "impersonal_past" in v else []))
+        for lemma, v in load_lexicon().verbs.items() if "past" in v or "impersonal_past" in v}
 JOINERS = {"und", "aber", "oder", "denn", "sondern"}
 QUESTION_WORDS = {"wer", "wen", "wem", "was", "wo", "wohin", "woher", "wann", "warum", "wie", "wie viel"}
 INTENSIFIERS = {"sehr", "ziemlich", "zu", "so", "ganz", "wirklich"}
@@ -120,6 +122,13 @@ for _gender, _endings in {"m": ("er", "en", "em", "es"), "f": ("e", "e", "er", "
     for _case, _ending in zip(CASES, _endings):
         DETERMINERS.setdefault("welch" + _ending, []).append(("question", "welch", _gender, _case))
 MESSAGES = {
+    "imperative_form": ("Với mệnh lệnh cho {person}, dùng '{expected}'; không thêm chủ ngữ du/ihr.", "For an imperative addressed to {person}, use '{expected}'; do not add du/ihr as a subject."),
+    "imperative_position": ("Trong câu mệnh lệnh, động từ đứng đầu; phần tách đứng cuối.", "In an imperative, the verb goes first and the separable particle goes last."),
+    "past_tense": ("Câu này cần dạng quá khứ.", "Use a past-tense form for this goal."),
+    "polite_form": ("Hãy dùng dạng lịch sự để nói ý này.", "Use a polite form for this goal."),
+    "polite_scope": ("Dùng hätte gern, würde gern với nguyên mẫu, könnte trong câu hỏi hoặc wäre trong cụm cố định.", "Use hätte gern, würde gern with an infinitive, könnte in a question, or wäre in a fixed phrase."),
+    "es_gab": ("Trong mẫu quá khứ này, dùng es gab với Akkusativ.", "This past pattern uses es gab with an accusative object."),
+    "unchanged_transform": ("Bạn chưa thay đổi câu.", "You haven't changed it yet."),
     "question_word": ("Động từ '{verb}' hỏi về {role_vi}: dùng '{expected}', không phải '{got}'.",
                       "The verb '{verb}' asks about {role_en}: use '{expected}', not '{got}'."),
     "question_position": ("Câu hỏi có/không bắt đầu bằng động từ; câu hỏi W đặt động từ ngay sau cụm từ hỏi.",
@@ -206,6 +215,7 @@ MESSAGES = {
 
 
 RULE_MESSAGES = {
+    "imperative_form": ("Kiểm tra dạng mệnh lệnh '{got}' cho {person}; không thêm chủ ngữ du/ihr.", "Check the imperative form '{got}' for {person}; do not add du/ihr as a subject."),
     "question_word": ("Xem từ hỏi '{got}': nơi chốn, hướng đi hay nguồn gốc?",
                       "Check '{got}': a place, a destination or an origin?"),
     "joining_conjunction": ("Xem từ nối '{got}': nguyên nhân, tương phản hay sửa lại ý đã phủ định?",
@@ -1056,10 +1066,12 @@ def _matches(choice, spec):
             and ("gen" not in spec or choice.gen is not None and _matches(choice.gen, spec["gen"])))
 
 
-def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense):
+def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense, polite=False):
     issues = []
     if goal.get("tense", tense) != tense:
-        issues.append(_issue("wrong_meaning", finite_index))
+        issues.append(_issue("wrong_meaning", finite_index, template="past_tense" if goal.get("tense") == "past" else "wrong_meaning"))
+    if goal.get("polite") and not polite:
+        issues.append(_issue("wrong_meaning", finite_index, template="polite_form"))
     for role, phrase_role in (("subj", "subject"), ("obj", "object"), ("obj2", "object2")):
         if role not in goal:
             continue
@@ -1145,17 +1157,19 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                 # Only a goal can distinguish "kaufe" from an intended "kaufe ... ein".
                 continue
             past = surface.casefold() in PAST.get(finite_lemma, ())
-            if not joined and not past and surface.casefold() not in [f.casefold() for f in finite["present"]]:
+            polite = surface.casefold() in finite.get("polite", ())
+            polite_modal = polite and finite_lemma == "werden"
+            if not joined and not past and not polite and surface.casefold() not in [f.casefold() for f in finite["present"]]:
                 # An infinitive in the finite slot is still correctable to the subject's form.
                 if surface.casefold() != finite_lemma.casefold():
                     continue
             mains = [(None, finite_lemma, "past" if past else "present")]
-            if finite.get("modal"):
+            if finite.get("modal") or polite_modal:
                 other_verbs = [(i, lemma) for i, token in enumerate(tokens) if i != finite_index
                                for lemma in lex.verb_forms.get(token.casefold(), ())
                                if not lex.verbs[lemma].get("modal")]
-                mains += [(i, lemma, "present") for i, lemma in other_verbs]
-            if finite_lemma in ("haben", "sein"):
+                mains += [(i, lemma, "past" if past else "present") for i, lemma in other_verbs]
+            if finite_lemma in ("haben", "sein") and not past and not polite:
                 # An authored participle belongs to the auxiliary's bracket, not an extra noun tile.
                 if any(i != finite_index and token == token.lower() and token in participles
                        for i, token in enumerate(tokens)):
@@ -1195,6 +1209,12 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                     removed |= extra_zu
                     for nodes in _genitive_parses(_parse(tokens, removed, lex, relative), tokens):
                         common = [_issue("zu_infinitive", i, main_lemma, got="zu") for i in extra_zu]
+                        if polite_modal and infinitive_index is None:
+                            common.append(_issue("verb_position", finite_index, template="end", got=surface))
+                        if polite and ((finite_lemma == "können" and not question) or
+                                       (finite_lemma in ("haben", "werden") and not any(t.casefold() == "gern" for t in tokens)) or
+                                       (finite_lemma == "sein" and (subordinate or not any(t.casefold() in ("das", "es", "dies") for t in tokens)))):
+                            common.append(_issue("wrong_meaning", finite_index, template="polite_scope"))
                         before_finite = sum(node.end <= finite_index for node in nodes)
                         if tense == "perfekt" and infinitive_index < finite_index:
                             before_finite += 1
@@ -1239,14 +1259,18 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                                      [_issue("missing_element", None, None, "subject")], 0))]
                         for subject_index, subject in subjects:
                             agreement = []
-                            expected = (PAST[finite_lemma] if past else finite["present"])[subject.person]
+                            expected = (PAST[finite_lemma] if past else finite["polite"] if polite else finite["present"])[subject.person]
                             if joined:
                                 expected = finite["particle"] + expected
                             if surface.casefold() != expected.casefold():
                                 label = " ".join(tokens[subject.phrase.start:subject.phrase.end]) or "ich"
                                 agreement.append(_issue("wrong_conjugation", finite_index, expected,
                                                         subj=label, got=surface))
-                            frames = _goal_frames(main, goal)
+                            if past and finite_lemma == "geben" and subject.phrase.lemma != "es":
+                                agreement.append(_issue("wrong_meaning", finite_index, template="es_gab"))
+                            frames = [{"obj": "akk"}] if past and finite_lemma == "geben" else _goal_frames(main, goal)
+                            if finite_lemma == "geben" and subject.phrase.lemma == "es" and not past:
+                                frames = [{"obj": "akk"}, *frames]
                             if (main_lemma == "sein" and subject.phrase.lemma in ("das", "dies")
                                     and any(i != subject_index and n.kind == "np" and any(r.noun for r in n.readings)
                                             for i, n in enumerate(nodes))):
@@ -1264,7 +1288,7 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                                   and c.phrase.case == "nom"), None)
                                 if (finite_lemma == "sein" and subject.phrase.lemma in ("das", "dies")
                                         and predicate and predicate.number != subject.phrase.number):
-                                    expected = (PAST["sein"] if past else finite["present"])[
+                                    expected = (PAST["sein"] if past else finite["polite"] if polite else finite["present"])[
                                         5 if predicate.number == "pl" else 2]
                                     position.append(_issue("wrong_conjugation", finite_index, expected,
                                                            subj=tokens[subject.phrase.start], got=surface))
@@ -1290,8 +1314,8 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                                           "participle" if tense == "perfekt" else "infinitive", main_lemma))
                                 if particle_index is not None:
                                     phrases.append(Phrase(particle_index, particle_index + 1, "particle", particle))
-                                modal = finite_lemma if infinitive_index is not None and tense == "present" else None
-                                yield errors, phrases, choices, main_lemma, modal, finite_index, frame, tense
+                                modal = finite_lemma if infinitive_index is not None and tense != "perfekt" else None
+                                yield errors, phrases, choices, main_lemma, modal, finite_index, frame, tense, polite
 
 
 INFINITIVE_INTRODUCERS = {"um", "ohne", "statt", "anstatt"}
@@ -1586,6 +1610,7 @@ def check_sentence(tokens: list[str], goal: dict | None = None, *, _join_cache=N
     """Choose the least-corrected grammatical reading, then check the requested meaning."""
     lex = load_lexicon()
     marked = getattr(tokens, "question", False)
+    imperative = getattr(tokens, "exclamation", False) or (goal or {}).get("mood") == "imperative"
     tokens = list(tokens)
     if tokens and tokens[-1] == ".":
         tokens.pop()
@@ -1604,6 +1629,8 @@ def check_sentence(tokens: list[str], goal: dict | None = None, *, _join_cache=N
     for index, token in enumerate(tokens):
         if not isinstance(token, str) or (token not in lex.noun_forms and token.casefold() not in known):
             raise LexiconError(f"Unknown tile {index}: {token!r}")
+    if imperative:
+        return _imperative(tokens, lex, goal)
     if tokens[0].casefold() in ("ja", "nein"):
         start = 2 if len(tokens) > 1 and tokens[1] == "," else 1
         checked = _remap(check_sentence(tokens[start:], goal), list(range(start, len(tokens))))
@@ -1692,6 +1719,46 @@ def check_sentence(tokens: list[str], goal: dict | None = None, *, _join_cache=N
         return _result(checked.issues + [_issue("missing_element", None,
                                               required.get("conjunction", "relative clause"), "goal")], checked.phrases)
     return checked
+
+
+def _imperative(tokens, lex, goal):
+    """Normalize the implicit subject for the existing clause/valency checker."""
+    candidates = []
+    persons = [(goal or {}).get("person")] if (goal or {}).get("person") else ["du", "ihr", "Sie"]
+    please = {i for i, t in enumerate(tokens) if t.casefold() == "bitte"}
+    for index, surface in enumerate(tokens):
+        for lemma in lex.verb_forms.get(surface.casefold(), ()):
+            verb = lex.verbs[lemma]
+            if "imperative" not in verb:
+                continue
+            for person in persons:
+                if person not in verb["imperative"]:
+                    continue
+                p = {"du": 1, "ihr": 4, "Sie": 5}[person]
+                forms = verb["imperative"][person]
+                explicit = next((i for i, t in enumerate(tokens) if i != index and
+                    (t.casefold() == "du" or i < index and t.casefold() in ("ich", "er", "sie", "es", "wir", "ihr") or t == "Sie" and person == "Sie" or
+                     t.casefold() == "ihr" and not any(f.get("obj") == "dat" for f in verb["frames"]))), None)
+                removed = please | {index} | ({explicit} if explicit is not None else set())
+                rest = [i for i in range(len(tokens)) if i not in removed]
+                normalized = [person, verb["present"][p], *[tokens[i] for i in rest]]
+                target = {k: v for k, v in (goal or {}).items() if k not in ("mood", "person", "exclamation")}
+                target["subj"] = person
+                checked = _check_clause(normalized, lex, target)
+                checked.phrases = [phrase for phrase in checked.phrases if phrase.start != 0]
+                checked = _remap(checked, [index, index, *rest])
+                issues = list(checked.issues)
+                position_removed = please | ({explicit} if person != "Sie" and explicit is not None else set())
+                if index != next((i for i in range(len(tokens)) if i not in position_removed), -1):
+                    issues.append(_issue("verb_position", index, template="imperative_position"))
+                if surface.casefold() not in forms or person != "Sie" and explicit is not None:
+                    issues.append(_issue("imperative_form", index, forms[0], person=person, got=surface))
+                if person == "Sie" and explicit is None:
+                    issues.append(_issue("missing_element", None, "Sie", "goal"))
+                candidates.append(replace(_result(issues, checked.phrases), main_verb=checked.main_verb))
+    if not candidates:
+        return _result([_issue("missing_element", None, (goal or {}).get("verb", "Verb"), "goal")], [])
+    return min(candidates, key=lambda result: _score(result.issues))
 
 
 def _remap(checked, indices):
@@ -1834,7 +1901,7 @@ def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=
         analyses = [a for a in analyses if any(c.phrase.role == "subject" and c.phrase.start in positions
                                               for c in a[2])] or analyses
     for analysis in analyses:
-        errors, phrases, choices, main, modal, finite_index, frame, tense = analysis
+        errors, phrases, choices, main, modal, finite_index, frame, tense, polite = analysis
         objects = sorted((p for p in phrases if p.role in ("object", "object2")), key=lambda p: p.start)
         if len(objects) == 2 and objects[0].role != objects[1].role and objects[0].start > finite_index:
             a, b = objects
@@ -1849,7 +1916,7 @@ def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=
                                         for p in phrases)
                                 for i in errors)
         grammar_score = (len(errors) + 2 * orphan_attributes, _score(errors))
-        goal_errors = _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense) if not errors and goal else []
+        goal_errors = _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense, polite) if not errors and goal else []
         score = (grammar_score, _score(goal_errors))
         if best is None or score < best[0]:
             best = (score, errors + goal_errors, phrases, main)

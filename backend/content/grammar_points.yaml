@@ -87,3 +87,16 @@
   topic: functions
   vi: "Động từ nguyên mẫu với zu: um … zu"
   en: zu-infinitives
+
+- key: imperativ
+  topic: loops
+  vi: Câu mệnh lệnh
+  en: Imperative
+- key: praeteritum
+  topic: loops
+  vi: 'Quá khứ: war, hatte, musste, es gab'
+  en: 'Past: war, hatte, modals, es gab'
+- key: hoeflichkeit
+  topic: loops
+  vi: 'Nói lịch sự: hätte gern, würde, könnte'
+  en: Polite forms

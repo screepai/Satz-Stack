@@ -367,7 +367,7 @@ def test_phase_c_grammar_points_have_enough_puzzles(de_rows):
     for key in ("nebensaetze", "relativsaetze"):
         visible = [r for r in de_rows if r["grammar"] == key and not r["debug_only"]]
         assert len(visible) >= 25
-        assert {r["type"] for r in visible} == {"fill_blank", "find_bug", "predict_output", "parsons"}
+        assert {r["type"] for r in visible} == {"fill_blank", "find_bug", "predict_output", "parsons", "listen"}
         assert {r["tier"] for r in visible} == {1, 2, 3}
     ends = [r for r in de_rows if r["grammar"] == "relativsaetze" and not r["debug_only"]
             and r["solution_code"].count(",") == 2]

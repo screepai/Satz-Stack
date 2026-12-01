@@ -52,7 +52,8 @@ def test_next_reaches_all_four_types_and_never_leaks(client):
                     question = bank.get_puzzle(p["id"])["data"]["goal"].get("question")
                     assert set(p) == {"id", "template_id", "topic", "type", "tier", "prompt", "code",
                                       "expected_output", "lines", "options", "lang", "grammar"} | (
-                                          {"question"} if question else set())
+                                          {"question"} if question else set()) | (
+                                          {"exclamation"} if bank.get_puzzle(p["id"])["data"]["goal"].get("exclamation") else set())
                     assert p.get("question") == question
                     assert p["lang"] == "de"
                     text = r.text

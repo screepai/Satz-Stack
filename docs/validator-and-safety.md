@@ -305,8 +305,8 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 - **The tutor is a one-way text helper.** Its output is length-limited, stripped of URLs, shown as text,
   and never changes a verdict. Buttons come from a whitelist.
 - **Cost.** Daily, per-device and per-IP caps, two slots, a cache, and authored fallbacks.
-- **Listening audio** is made from text the server chose: the `speech_audio` URL carries the sentence and an
-  HMAC signature (`SATZ_LISTEN_SECRET`), so a client cannot get the server voice to read other text.
+- **Listening audio** is made from text the server chose: the `speech_audio` URL carries an opaque HMAC handle (`SATZ_LISTEN_SECRET`), so it neither discloses
+  the hidden sentence nor lets a client get the server voice to read other text.
 - **Sync codes** are bearer secrets with no account behind them; the server stores only a SHA-256 hash and
   validates and size-limits the opaque progress object (`sync.py`). Whoever holds a code can read and replace
   that progress, and the browser warns about it.
@@ -381,3 +381,66 @@ frontend, a live AI provider, or real pronunciation audio (no AI key was availab
   spot-checked live replies on 2026-12-01 and they looked good.
 - A German teacher or mentor should review the lexicon, the 16 templates and the five scenes (planned
   for later).
+
+## K, H–J backend acceptance
+
+This work adds three bank types, then imperative, past modals / es gab and polite forms,
+then grammar example audio and hint card links. Acceptance is observable: all generated solutions
+pass their goals; wrong forms and off-topic replies fail; unchanged transforms have their own issue;
+Listen public payloads and provider evidence contain no canonical sentence or gloss; audio tickets
+are opaque; the four listening hints reveal only replay advice, a count, a first word and a verb.
+Transform and Reply participate in ranked replay, Listen is excluded. The full suite uses four
+workers, bank generation reports Coverage OK, and n8n tool declarations match Python.
+
+Scope deliberately excludes frontend changes, new scenes, the full launch 40/30 authored sets,
+ordinary verb Präteritum, Plusquamperfekt, wir/lass-uns imperatives and conditional clauses.
+Seed content exercises the existing generator, checker, hints, mistake labels and tutor paths.
+
+New tile types submit the existing `order: [{line_id, indent: 0}]` to
+`POST /api/puzzle/{id}/answer`. Each submitted id must belong to the puzzle, appear once,
+and have zero indentation. Spare chunks may be omitted. The target goal, rather than a stored
+order, determines correctness. Transform carries `source` and localized `instruction`;
+Reply carries `bubble` and localized `bubble_translation`, while `prompt` gives the reply meaning.
+An unchanged transform uses `unchanged_transform` and its own bilingual message.
+
+Listen is cloned from verified Parsons blocks. Its public `code` is empty, and its prompt contains
+no translation. Only shuffled chunks and an opaque `speech_audio` URL are exposed. Answer responses
+include `listened_text` and localized `gloss`, even on an unsuccessful attempt, plus `speech_audio`.
+Normal `solution_code` / explanation reveal rules still apply. Before an answer, tutor evidence strips
+the goal, phrase breakdown and verb frames; private guard data holds the hidden sentence and checker
+goal and is removed at the provider boundary. All tutor replies still pass the answer leak guard.
+
+Listening tickets are server-held HMAC handles, bounded to 4096 entries and four hours, so decoding
+URLs cannot recover text. A process restart invalidates them. Existing synthesis slots, cache and
+per-client quotas apply. Playback speed is a client audio control and replays are unlimited.
+
+`met_grammar` on next-puzzle requests is the client’s list of encountered card keys; bank history
+in `exclude_ids`, an explicit grammar filter or a deliberate template selection also establishes
+encountered grammar. New types are restricted to those points. Selection chooses a type first:
+20% Transform, 15% Listen, 15% Reply, with existing difficulty weights sharing the other 50%.
+Unavailable types are renormalized. Ranked and live duels exclude Listen.
+`POST /api/puzzle/{id}/cant-listen` accepts the next-puzzle request fields and returns
+`{puzzle, listen_disabled: true, no_penalty: true}` without recording an answer. The client retains
+`listen_disabled` for that session and sends it on subsequent next-puzzle requests, preserving
+score and streak. Missing server audio also excludes Listen at selection.
+
+## H–J checker invariants
+
+Imperatives normalize an implicit du/ihr or explicit Sie into the existing clause checker;
+objects, cases, complements and separable particles retain their shared validation.
+The original positions are restored for feedback and tutor evidence. `imperative_form`
+sits immediately after `wrong_conjugation`; verb-first and particle-last failures remain
+`verb_position`, and a missing formal Sie is `missing_element`. Both reveal and rule-only
+messages exist in vi/en, and the group maps to the `imperativ` card. A public `exclamation`
+flag (or per-level `sentence_exclamations`) requests client punctuation, without a `!` tile.
+
+Past conjugations live in the lexicon, including the existing war/hatte. Modal infinitives
+stay last. Only impersonal es gab is added for geben, using accusative valency. A present
+form against `tense: past` is `wrong_meaning` with a past-tense message. Past auxiliaries
+cannot introduce Perfekt, so Plusquamperfekt remains outside scope.
+
+Polite goals use `polite: true`, with the scoped haben/werden/können/sein forms. A plain
+form is `wrong_meaning` with a polite-form message; agreement and infinitive position
+still take precedence. These special meaning messages link to `praeteritum` or
+`hoeflichkeit`, while ordinary meaning mismatches keep the existing behavior.
+Each new card key is present in the n8n open_grammar_card enum and Python CHAT_TOOLS.

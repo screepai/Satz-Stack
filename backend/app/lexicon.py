@@ -205,6 +205,19 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
         forms = row.get("present")
         _require(isinstance(forms, list) and len(forms) == 6 and all(_text(f) for f in forms),
                  loc, "present must contain exactly six non-empty forms")
+        for field in ("past", "polite"):
+            if field in row:
+                _require(isinstance(row[field], list) and len(row[field]) == 6 and all(_text(f) for f in row[field]), loc, f"{field} needs six forms")
+                _require(lemma in ({"sein", "haben", "können", "müssen", "wollen", "dürfen", "sollen"} if field == "past" else {"sein", "haben", "können", "werden"}), loc, f"unsupported {field} verb")
+        if "impersonal_past" in row:
+            _require(lemma == "geben" and row["impersonal_past"] == "gab", loc, "only es gab is supported")
+        if "imperative_du" in row:
+            for field in ("imperative_du", "imperative_ihr", "imperative_Sie"):
+                if field in row:
+                    _require(isinstance(row[field], list) and bool(row[field]) and all(_text(f) for f in row[field]), loc, f"{field} needs forms")
+            row["imperative"] = {"du": row["imperative_du"], "ihr": row.get("imperative_ihr", [forms[4]]),
+                                 "Sie": row.get("imperative_Sie", [forms[5]])}
+        _require("imperative_e_to_i" not in row or (type(row["imperative_e_to_i"]) is bool and "imperative_du" in row), loc, "imperative_e_to_i requires imperative_du")
         for flag in ("modal", "motion"):
             _require(flag not in row or type(row[flag]) is bool, loc, f"{flag} must be boolean")
         _require("participle" in row and "aux" in row, loc, "participle and aux are required")
@@ -271,7 +284,11 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                     bucket.append(reading)
     verb_forms = {}
     for lemma, row in verbs.items():
-        for form in dict.fromkeys([lemma, *row["present"]]):
+        extra = [*row.get("past", []), *row.get("polite", []), *([row["impersonal_past"]] if "impersonal_past" in row else [])]
+        extra += [f for fs in row.get("imperative", {}).values() for f in fs]
+        if row.get("imperative_e_to_i"):
+            extra.append(row["present"][0].removesuffix("e"))
+        for form in dict.fromkeys([lemma, *row["present"], *extra]):
             verb_forms.setdefault(form.casefold(), []).append(lemma)
     adjective_forms = {}
     for adjective in adjectives.values():

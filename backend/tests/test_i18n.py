@@ -62,7 +62,7 @@ def template_files():
 @pytest.mark.slow
 def test_every_template_text_has_an_english_twin_with_the_same_placeholders():
     files = template_files()
-    assert len(files) == 16
+    assert len(files) == 24
     for f in files:
         tpl, name = load(f), Path(f).name
         assert len(tpl["hints_en"]) == len(tpl["hints"]) == 3, name
@@ -242,7 +242,7 @@ def test_a_puzzle_in_both_languages_differs_only_in_text(all_rows, level):
         vi, en = bank.public_puzzle(full, level, "vi"), bank.public_puzzle(full, level, "en")
         assert vi["prompt"] == full["prompt"] and en["prompt"] == full["prompt_en"]
         assert vi["prompt"] != en["prompt"]
-        assert {k: v for k, v in vi.items() if k != "prompt"} == {k: v for k, v in en.items() if k != "prompt"}, row["id"]
+        assert {k: v for k, v in vi.items() if k not in ("prompt", "instruction", "bubble_translation")} == {k: v for k, v in en.items() if k not in ("prompt", "instruction", "bubble_translation")}, row["id"]
 
 
 

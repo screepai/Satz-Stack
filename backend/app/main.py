@@ -171,6 +171,8 @@ class NextRequest(BaseModel):
     grammar: Optional[str] = Field(default=None, max_length=80)
     set_id: Optional[str] = Field(default=None, max_length=80)
     listen: bool = False
+    listen_disabled: bool = False
+    met_grammar: list[str] = Field(default_factory=list, max_length=80)
     topic: Optional[Topic] = None
     tier: Optional[Literal[1, 2, 3]] = None
     level: Level = "intermediate"
@@ -443,7 +445,9 @@ def puzzle_next(req: NextRequest):
     def pick(exclude_ids):
         return bank.select_puzzle(
             kind=req.kind, topic=req.topic, tier=req.tier, level=req.level, template_id=req.template_id,
-            exclude_ids=exclude_ids, exclude_templates=req.exclude_templates, grammar=req.grammar)
+            exclude_ids=exclude_ids, exclude_templates=req.exclude_templates, grammar=req.grammar,
+            met_grammar=req.met_grammar, exclude_types=("listen",) if req.listen_disabled or not listen_tts.available() or
+            any((req.room, req.player_token, req.run_id, req.run_token, req.match_id, req.match_token)) else ())
     try:
         row = pick(req.exclude_ids)
     except bank.NotFound:
@@ -459,6 +463,17 @@ def puzzle_next(req: NextRequest):
         if audio_url := listen_tts.issue(public["speech"]):
             public["speech_audio"] = audio_url
     return public
+
+
+@app.post("/api/puzzle/{puzzle_id}/cant-listen")
+def cant_listen(puzzle_id: str, req: NextRequest):
+    row = bank.get_puzzle(puzzle_id)
+    if row["type"] != "listen" or any((req.run_id, req.run_token, req.match_id, req.match_token, req.room, req.player_token, req.set_id)):
+        raise HTTPException(422, "Only an unscored listening puzzle can be swapped.")
+    replacement = req.model_copy(update={"topic": row["topic"], "tier": row["tier"], "kind": "rescue",
+                                        "template_id": None, "listen_disabled": True,
+                                        "exclude_ids": [*req.exclude_ids, puzzle_id]})
+    return {"puzzle": puzzle_next(replacement), "listen_disabled": True, "no_penalty": True}
 
 
 @app.get("/api/listen/{token}.wav")
@@ -489,17 +504,22 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
     if result["solution_code"] and not custom.is_custom_id(puzzle_id):
         if voice := misaki_voice.issue(row["solution_code"], "de"):
             result["sentence_voice"] = voice
+    if row["type"] == "listen":
+        result["speech_audio"] = listen_tts.issue(row["solution_code"])
     return result
 
 
 @app.get("/api/puzzle/{puzzle_id}/hint")
-def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, le=3), coach: bool = False,
+def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, le=4), coach: bool = False,
                 run_id: Optional[str] = Query(default=None, max_length=32),
                 run_token: Optional[str] = Query(default=None, max_length=64),
                 match_id: Optional[str] = Query(default=None, max_length=32),
                 match_token: Optional[str] = Query(default=None, max_length=64)):
     puzzle = _get_puzzle(puzzle_id)
+    if level == 4 and puzzle["type"] != "listen":
+        raise HTTPException(422, "Only listening puzzles have four hints.")
     hint = hints.puzzle_hint(puzzle, level)
+    hint["grammar"] = puzzle.get("grammar")
     if run_id and run_token and not custom.is_custom_id(puzzle_id):
         ranked.record_hint(run_id, run_token, puzzle_id, level)  # never raises
     if match_id and match_token and not custom.is_custom_id(puzzle_id):
@@ -509,7 +529,7 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
         context = {**bank.german_context(puzzle, public["code"] if public["type"] != "parsons" else ""),
                    "prompt": public["prompt"], "type": public["type"], "hint_level": level,
                    "reference": hint["text"]}
-        return {"level": level, **tutor.feedback("coach", context, hint["text"], client=_client_ip(request))}
+        return {"level": level, "grammar": puzzle.get("grammar"), **tutor.feedback("coach", context, hint["text"], client=_client_ip(request))}
     return hint
 
 

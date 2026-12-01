@@ -151,3 +151,10 @@ joining_position: Động từ sau từ nối ở vị trí hai
 joining_position_en: Verb stays second after a joiner
 question_verb_position: Sai vị trí động từ trong câu hỏi
 question_verb_position_en: Wrong verb position in a question
+unchanged_transform: Chưa thay đổi câu
+unchanged_transform_en: Sentence unchanged
+unchanged_transform_grammar: v2
+
+imperative_form: Dạng mệnh lệnh
+imperative_form_en: Imperative form
+imperative_form_grammar: imperativ

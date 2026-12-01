@@ -38,7 +38,7 @@ def test_requested_sets_and_all_answers_over_http(client, sentence, topic):
     assert made["text"] == sentence
     assert made["topic"] == topic
     assert made["skipped"] == []
-    assert {p["type"] for p in made["puzzles"]} == set(bank.TYPES)
+    assert {p["type"] for p in made["puzzles"]} == set(bank.BASE_TYPES)
     for n, public in enumerate(made["puzzles"], 1):
         pid = public["id"]
         assert pid == f"c-{made['id']}-{n}"

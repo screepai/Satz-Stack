@@ -55,7 +55,7 @@ def of_type(all_rows, typ, topic=None):
 
 def correct_body(row):
     d = row["data"]
-    if row["type"] == "parsons":
+    if row["type"] in bank.TILE_TYPES:
         return {"order": [{"line_id": s["line_id"], "indent": s["indent"]} for s in d["solution"]]}
     return {"option_id": next(o["id"] for o in d["options"] if o["correct"])}
 
@@ -68,7 +68,7 @@ def wrong_option(row, named=None):
 
 
 def wrong_body(row, **kw):
-    if row["type"] == "parsons":
+    if row["type"] in bank.TILE_TYPES:
         return {"order": [{"line_id": l["id"], "indent": 0} for l in row["data"]["lines"]]}
     return {"option_id": wrong_option(row, **kw)["id"]}
 
@@ -367,13 +367,13 @@ def test_custom_puzzle_ids_are_not_logged(client, monkeypatch):
 def test_all_four_types_land_in_their_grid_column(client, all_rows):
     room = make_room(client)
     p = join(client, room["code"])
-    for typ in rooms.TYPES:
+    for typ in bank.BASE_TYPES:
         row = of_type(all_rows, typ)[0]
         assert row["template_id"].rsplit("_", 1)[-1] == {"fill_blank": "fill", "predict_output": "context",
-                                                         "parsons": "parsons", "find_bug": "bug"}[typ]
+                                                         "parsons": "parsons", "find_bug": "bug", "transform": "transform", "listen": "listen", "reply": "reply"}[typ]
         answer(client, row["id"], correct_body(row), room, p["player_token"])
     s = summary(client, room)
-    for typ in rooms.TYPES:
+    for typ in bank.BASE_TYPES:
         assert sum(t[typ]["answers"] for t in s["grid"].values()) == 1
     assert s["totals"] == {"players": 1, "answers": 4, "correct": 4}
 

@@ -149,6 +149,21 @@ _provider: HintProvider = CannedHintProvider()
 
 
 def puzzle_hint(puzzle: dict, level: int, lang: Optional[str] = None) -> dict:
+    if puzzle["type"] == "listen":
+        from .checker import sentence_tokens, check_sentence
+        tokens = sentence_tokens(puzzle["solution_code"])
+        en = i18n.resolve(lang) == "en"
+        if level == 1:
+            text = "Replay slowly." if en else "Nghe lại chậm hơn."
+        elif level == 2:
+            count = len([w for t in tokens for w in t.split() if w != ","])
+            text = f"Word count: {count}." if en else f"Số từ: {count}."
+        elif level == 3:
+            text = f"First word: {tokens[0].split()[0]}." if en else f"Từ đầu tiên: {tokens[0].split()[0]}."
+        else:
+            verb = next(p for p in check_sentence(tokens, puzzle["data"]["goal"]).phrases if p.role == "verb")
+            text = ("Verb: " if en else "Động từ: ") + tokens[verb.start] + "."
+        return Hint(level, text).as_dict()
     return _provider.puzzle_hint(puzzle, level, lang).as_dict()
 
 

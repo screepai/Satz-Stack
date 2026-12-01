@@ -215,3 +215,266 @@ blocks:
       sentence: '{cap(PRON[P])} {V.participle} {H} {R}.'
     - name: wrong_auxiliary
       sentence: '{cap(PRON[P])} {W} {R} {V.participle}.'
+
+  - tier: 1
+    grammar: imperativ
+    count: 1
+    chunks: komm | bitte | heute
+    goal:
+      mood: imperative
+      person: du
+      exclamation: true
+      verb: kommen
+      adverbs:
+      - heute
+    prompt: Bảo bạn đến hôm nay.
+    prompt_en: Tell your friend to come today.
+    distractors:
+    - name: wrong_person
+      sentence: Du komm bitte heute!
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 1
+    grammar: imperativ
+    count: 1
+    chunks: mach | die Tür | auf
+    goal:
+      mood: imperative
+      person: du
+      exclamation: true
+      verb: aufmachen
+      obj:
+        noun: Tür
+        det: def
+    prompt: Bảo bạn mở cửa.
+    prompt_en: Tell your friend to open the door.
+    distractors:
+    - name: wrong_person
+      sentence: Mach auf die Tür!
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 1
+    grammar: imperativ
+    count: 1
+    chunks: sei | leise
+    goal:
+      mood: imperative
+      person: du
+      exclamation: true
+      verb: sein
+      adjective: leise
+    prompt: Bảo bạn giữ yên lặng.
+    prompt_en: Tell your friend to be quiet.
+    distractors:
+    - name: wrong_person
+      sentence: Bist leise!
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 2
+    grammar: praeteritum
+    count: 1
+    chunks: ich | musste | gestern | arbeiten
+    goal:
+      subj: ich
+      verb: arbeiten
+      modal: müssen
+      tense: past
+      adverbs:
+      - gestern
+    prompt: Hôm qua tôi phải làm việc.
+    prompt_en: Yesterday I had to work.
+    distractors:
+    - name: wrong_person
+      sentence: Ich musstest gestern arbeiten.
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 2
+    grammar: praeteritum
+    count: 1
+    chunks: wir | konnten | Deutsch | lernen
+    goal:
+      subj: wir
+      verb: lernen
+      modal: können
+      tense: past
+      obj:
+        noun: Deutsch
+    prompt: Chúng tôi đã có thể học tiếng Đức.
+    prompt_en: We could learn German.
+    distractors:
+    - name: wrong_person
+      sentence: Wir konnten lernen Deutsch.
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 2
+    grammar: praeteritum
+    count: 1
+    chunks: es | gab | einen Bus
+    goal:
+      subj: es
+      verb: geben
+      tense: past
+      obj:
+        noun: Bus
+        det: indef
+    prompt: Đã có một chiếc xe buýt.
+    prompt_en: There was a bus.
+    distractors:
+    - name: wrong_person
+      sentence: Es gab ein Bus.
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 2
+    grammar: hoeflichkeit
+    count: 1
+    chunks: ich | hätte | gern | einen Kaffee
+    goal:
+      subj: ich
+      verb: haben
+      polite: true
+      adverbs:
+      - gern
+      obj:
+        noun: Kaffee
+        det: indef
+    prompt: Tôi muốn gọi một cốc cà phê (lịch sự).
+    prompt_en: Politely order a coffee.
+    distractors:
+    - name: wrong_person
+      sentence: Ich habe gern einen Kaffee.
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 2
+    grammar: hoeflichkeit
+    count: 1
+    chunks: ich | würde | gern | Deutsch | lernen
+    goal:
+      subj: ich
+      verb: lernen
+      modal: werden
+      polite: true
+      adverbs:
+      - gern
+      obj:
+        noun: Deutsch
+    prompt: Tôi muốn học tiếng Đức (lịch sự).
+    prompt_en: Politely say you would like to learn German.
+    distractors:
+    - name: wrong_person
+      sentence: Ich würde gern lernen Deutsch.
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 2
+    grammar: hoeflichkeit
+    count: 1
+    chunks: könnten | Sie | mir | helfen
+    goal:
+      subj: Sie
+      verb: helfen
+      modal: können
+      polite: true
+      question: yesno
+      obj: mir
+    prompt: Nhờ ông/bà giúp tôi (lịch sự).
+    prompt_en: Politely ask for help.
+    distractors:
+    - name: wrong_person
+      sentence: Können Sie mir helfen?
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+  - tier: 2
+    grammar: hoeflichkeit
+    count: 1
+    chunks: das | wäre | schön
+    goal:
+      subj: das
+      verb: sein
+      polite: true
+      adjective: schön
+    prompt: Điều đó sẽ thật tốt.
+    prompt_en: That would be nice.
+    distractors:
+    - name: wrong_person
+      sentence: Das ist schön.
+    hints:
+    - Xem dạng động từ và yêu cầu.
+    - Kiểm tra vị trí của động từ.
+    - 'Một câu đúng: {answer}'
+    hints_en:
+    - Check the verb form and the goal.
+    - Check the verb position.
+    - 'One right sentence: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'

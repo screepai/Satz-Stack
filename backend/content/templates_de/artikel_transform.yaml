@@ -1,0 +1,51 @@
+id: artikel_transform
+topic: variables
+type: transform
+lang: de
+hints:
+- Xem yêu cầu.
+- Chọn các mảnh cần thiết.
+- Kiểm tra động từ.
+hints_en:
+- Read the instruction.
+- Choose the chunks you need.
+- Check the verb.
+explanation: 'Câu đúng: {answer}'
+explanation_en: 'Right sentence: {answer}'
+blocks:
+- grammar: genus
+  tier: 1
+  count: 1
+  source: Ich kaufe einen Apfel.
+  chunks: ich | kaufe | keinen Apfel
+  goal:
+    subj: ich
+    verb: kaufen
+    obj:
+      noun: Apfel
+      det: neg
+  instruction: Phủ định với kein.
+  instruction_en: Negate with kein.
+  prompt: Phủ định với kein.
+  prompt_en: Negate with kein.
+  distractors:
+  - einen Apfel
+  - kauft
+- grammar: genus
+  tier: 1
+  count: 1
+  source: Er kauft einen Apfel.
+  chunks: er | kauft | keinen Apfel
+  goal:
+    subj: er
+    verb: kaufen
+    obj:
+      noun: Apfel
+      det: neg
+  instruction: Phủ định với kein.
+  instruction_en: Negate with kein.
+  prompt: Phủ định với kein.
+  prompt_en: Negate with kein.
+  distractors:
+  - einen Apfel
+  - kaufe

@@ -56,13 +56,15 @@ CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_LEN = 5
 
 TOPICS = ("variables", "conditions", "loops", "functions")
-TYPES = ("fill_blank", "predict_output", "parsons", "find_bug")
+TYPES = bank.TYPES
 STATUSES = ("playing", "crash", "nofit")
 _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "predict_output",
-                "parsons": "parsons", "bug": "find_bug"}
+                "parsons": "parsons", "bug": "find_bug", "transform": "transform", "listen": "listen", "reply": "reply"}
 
 # Dashboard labels for the checker's error groups (checker.PRIORITY) and the two Wort Rescue groups.
 GROUP_LABELS = {
+    "imperative_form": "Dạng mệnh lệnh",
+    "unchanged_transform": "Chưa thay đổi câu",
     "question_word": "Sai từ hỏi",
     "genitive_ending": "Đuôi sở hữu cách",
     "adjective_ending": "Sai đuôi tính từ", "comparative_form": "Sai dạng so sánh",
@@ -79,6 +81,8 @@ GROUP_LABELS = {
     "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ", "other": "Lỗi khác",
 }
 GROUP_LABELS_EN = {
+    "imperative_form": "Imperative form",
+    "unchanged_transform": "Sentence unchanged",
     "question_word": "Wrong question word",
     "genitive_ending": "Genitive ending",
     "adjective_ending": "Wrong adjective ending", "comparative_form": "Wrong comparison form",
@@ -479,7 +483,7 @@ def log_answer(room_code: str, token: str, puzzle: dict, option_id: Optional[str
         ptype = puzzle["type"]
         mistake = None
         if not result["correct"]:
-            if ptype != "parsons":
+            if ptype not in bank.TILE_TYPES:
                 opt = next((o for o in puzzle["data"]["options"] if o["id"] == option_id), None)
                 mistake = (opt or {}).get("name")
             mistake = mistake or result.get("error_group") or "other"

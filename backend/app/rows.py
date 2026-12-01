@@ -102,6 +102,8 @@ def public_level(lv: dict, lang: Optional[str] = None) -> dict:
         "title": i18n.pick(lv, "title", lang), "concept": lv["concept"],
         "goal": i18n.pick(lv, "goal", lang),
         "sentence_goals": [i18n.pick(s, "goal", lang) for s in lv["sentences"]],
+        **({"sentence_exclamations": [bool(s["check"].get("exclamation") or s["check"].get("mood") == "imperative") for s in lv["sentences"]]}
+           if any(s["check"].get("exclamation") or s["check"].get("mood") == "imperative" for s in lv["sentences"]) else {}),
         **({"sentence_questions": [s["check"].get("question") for s in lv["sentences"]]}
            if any(s["check"].get("question") for s in lv["sentences"]) else {}),
         "expected_output": None, "twist_output": None, "predictions": [],

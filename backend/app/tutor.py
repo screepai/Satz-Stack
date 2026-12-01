@@ -285,7 +285,7 @@ def _provider_context(value: Any, guards: list[dict]) -> Any:
     result = {key: _provider_context(item, guards) for key, item in value.items()
               if key != "_tutor_guard"}
     if guard and "goal" in result:
-        goal = guard["goal"]
+        goal = {} if guard.get("hidden") else guard["goal"]
         result["goal"] = {key: goal[key] for key in ("subj", "verb") if key in goal}
         result["goal"].update({key: ([{} for _ in item] if isinstance(item, list) else {})
                                for key, item in goal.items() if key in ("obj", "obj2", "pps")})

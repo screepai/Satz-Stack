@@ -1,7 +1,6 @@
 """Signed listening audio, with a bounded persistent Piper cache."""
 from . import client_limits
 
-import base64
 import hashlib
 import hmac
 import logging
@@ -50,25 +49,33 @@ def available():
         return _voice is not None
 
 
+# Opaque, expiring tickets: the URL must not encode a listening answer.
+_tickets = {}
+_ticket_lock = threading.Lock()
+TICKET_TTL = 4 * 3600
+MAX_TICKETS = 4096
+
+
 def issue(text):
     if not available():
         return None
-    payload = base64.urlsafe_b64encode(text.encode()).rstrip(b'=')
-    signature = hmac.new(_secret, payload, hashlib.sha256).hexdigest()
-    return '/api/listen/' + payload.decode() + '.' + signature + '.wav'
+    now = time.time()
+    token = hmac.new(_secret, text.encode(), hashlib.sha256).hexdigest()
+    with _ticket_lock:
+        for old in [key for key, (_, expiry) in _tickets.items() if expiry <= now]:
+            del _tickets[old]
+        if token not in _tickets and len(_tickets) >= MAX_TICKETS:
+            del _tickets[next(iter(_tickets))]
+        _tickets[token] = (text, now + TICKET_TTL)
+    return '/api/listen/' + token + '.wav'
 
 
 def read_token(token):
-    try:
-        if len(token) > 16000:
-            raise ValueError()
-        payload, signature = token.rsplit('.', 1)
-        expected = hmac.new(_secret, payload.encode('ascii'), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(signature, expected):
-            raise ValueError()
-        return base64.b64decode(payload + '=' * (-len(payload) % 4), altchars=b'-_', validate=True).decode()
-    except (ValueError, UnicodeError, TypeError):
-        raise HTTPException(404, 'Audio not found') from None
+    with _ticket_lock:
+        entry = _tickets.get(token)
+        if entry and entry[1] > time.time():
+            return entry[0]
+    raise HTTPException(404, 'Audio not found')
 
 
 def _take_slot(client):
