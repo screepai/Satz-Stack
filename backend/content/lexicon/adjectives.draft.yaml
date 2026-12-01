@@ -1,0 +1,52 @@
+# Draft from English Wiktionary via kaikki.org (CC BY-SA 4.0). Needs teacher review. Glosses to be written by hand.
+adjectives:
+  - {lemma: groß, vi: "to, cao", en: "big, tall", level: A1, stem: null, comparative: größer, superlative: größt}  # superlative also: größest; stems seen: groß, gross
+  - {lemma: klein, vi: "nhỏ, bé", en: "small, little", level: A1, stem: null, comparative: kleiner, superlative: kleinst}
+  - {lemma: neu, vi: "mới", en: "new", level: A1, stem: null, comparative: neuer, superlative: neuest}  # superlative also: neust
+  - {lemma: alt, vi: "già, cũ", en: "old", level: A1, stem: null, comparative: älter, superlative: ältest}
+  - {lemma: jung, vi: "trẻ", en: "young", level: A1, stem: null, comparative: jünger, superlative: jüngst}
+  - {lemma: gut, vi: "tốt, giỏi", en: "good", level: A1, stem: null, comparative: besser, superlative: best}
+  - {lemma: schlecht, vi: "xấu, tồi", en: "bad", level: A1, stem: null, comparative: schlechter, superlative: schlechtest}
+  - {lemma: schön, vi: "đẹp", en: "beautiful, nice", level: A1, stem: null, comparative: schöner, superlative: schönst}
+  - {lemma: hässlich, vi: "xấu xí", en: "ugly", level: A2, stem: null, comparative: hässlicher, superlative: hässlichst}
+  - {lemma: lang, vi: "dài", en: "long", level: A1, stem: null, comparative: länger, superlative: längst}
+  - {lemma: kurz, vi: "ngắn", en: "short", level: A1, stem: null, comparative: kürzer, superlative: kürzest}
+  - {lemma: hoch, vi: "cao", en: "high", level: A1, stem: hoh, comparative: höher, superlative: höchst}
+  - {lemma: teuer, vi: "đắt", en: "expensive", level: A1, stem: teur, comparative: teurer, superlative: teuerst}
+  - {lemma: billig, vi: "rẻ", en: "cheap", level: A1, stem: null, comparative: billiger, superlative: billigst}
+  - {lemma: warm, vi: "ấm", en: "warm", level: A1, stem: null, comparative: wärmer, superlative: wärmst}
+  - {lemma: kalt, vi: "lạnh", en: "cold", level: A1, stem: null, comparative: kälter, superlative: kältest}
+  - {lemma: heiß, vi: "nóng", en: "hot", level: A1, stem: null, comparative: heißer, superlative: heißest}
+  - {lemma: rot, vi: "đỏ", en: "red", level: A1, stem: null, comparative: röter, superlative: rötest}  # comparative also: roter; superlative also: rotest
+  - {lemma: blau, vi: "xanh dương", en: "blue", level: A1, stem: null, comparative: blauer, superlative: blauest}  # superlative also: blaust
+  - {lemma: grün, vi: "xanh lá", en: "green", level: A1, stem: null, comparative: grüner, superlative: grünst}
+  - {lemma: schwarz, vi: "đen", en: "black", level: A1, stem: null, comparative: schwärzer, superlative: schwärzest}  # comparative also: schwarzer; superlative also: schwarzest
+  - {lemma: weiß, vi: "trắng", en: "white", level: A1, stem: null, comparative: weißer, superlative: weißest}
+  - {lemma: gelb, vi: "vàng", en: "yellow", level: A1, stem: null, comparative: gelber, superlative: gelbst}
+  - {lemma: dunkel, vi: "tối", en: "dark", level: A1, stem: dunkl, comparative: dunkler, superlative: dunkelst}  # stems seen: dunkl, dunkel
+  - {lemma: hell, vi: "sáng", en: "bright, light", level: A1, stem: null, comparative: heller, superlative: hellst}
+  - {lemma: schnell, vi: "nhanh", en: "fast, quick", level: A1, stem: null, comparative: schneller, superlative: schnellst}
+  - {lemma: langsam, vi: "chậm", en: "slow", level: A1, stem: null, comparative: langsamer, superlative: langsamst}
+  - {lemma: laut, vi: "ồn, to", en: "loud", level: A2, stem: null, comparative: lauter, superlative: lautest}
+  - {lemma: leise, vi: "khẽ, nhỏ tiếng", en: "quiet, soft", level: A2, stem: null, comparative: leiser, superlative: leisest}
+  - {lemma: leicht, vi: "nhẹ, dễ", en: "light, easy", level: A1, stem: null, comparative: leichter, superlative: leichtest}
+  - {lemma: schwer, vi: "nặng, khó", en: "heavy, difficult", level: A1, stem: null, comparative: schwerer, superlative: schwerst}
+  - {lemma: früh, vi: "sớm", en: "early", level: A1, stem: null, comparative: früher, superlative: frühest}  # superlative also: frühst
+  - {lemma: spät, vi: "muộn", en: "late", level: A1, stem: null, comparative: später, superlative: spätest}
+  - {lemma: nah, vi: "gần", en: "near, close", level: A1, stem: null, comparative: näher, superlative: nächst}
+  - {lemma: viel, vi: "nhiều", en: "much, many", level: A1, stem: null, comparative: mehr, superlative: meist, uninflected_comparative: true}  # set by hand: mehr never takes an ending; viel itself is uninflected before mass nouns (viel Zeit), inflected in the plural (viele Leute)
+  - {lemma: gern, vi: "thích, vui lòng", en: "gladly, like to", level: A1, stem: null, comparative: lieber, superlative: liebst, adverb_only: true}
+  - {lemma: voll, vi: "đầy", en: "full", level: A1, stem: null, comparative: voller, superlative: vollst}
+  - {lemma: leer, vi: "trống, rỗng", en: "empty", level: A2, stem: null, comparative: leerer, superlative: leerst}
+  - {lemma: frisch, vi: "tươi", en: "fresh", level: A2, stem: null, comparative: frischer, superlative: frischest}  # superlative also: frischst
+  - {lemma: müde, vi: "mệt", en: "tired", level: A1, stem: null, comparative: müder, superlative: müdest}
+  - {lemma: nett, vi: "tử tế, dễ mến", en: "nice, kind", level: A1, stem: null, comparative: netter, superlative: nettest}
+  - {lemma: freundlich, vi: "thân thiện", en: "friendly", level: A2, stem: null, comparative: freundlicher, superlative: freundlichst}
+  - {lemma: interessant, vi: "thú vị", en: "interesting", level: A2, stem: null, comparative: interessanter, superlative: interessantest}
+  - {lemma: wichtig, vi: "quan trọng", en: "important", level: A2, stem: null, comparative: wichtiger, superlative: wichtigst}
+  - {lemma: einfach, vi: "đơn giản, dễ", en: "simple, easy", level: A2, stem: null, comparative: einfacher, superlative: einfachst}
+  - {lemma: krank, vi: "ốm, bệnh", en: "sick, ill", level: A1, stem: null, comparative: kränker, superlative: kränkst}  # comparative also: kranker; superlative also: kränkest, krankst, krankest
+  - {lemma: gesund, vi: "khỏe mạnh", en: "healthy", level: A2, stem: null, comparative: gesünder, superlative: gesündest}
+  - {lemma: glücklich, vi: "hạnh phúc, vui", en: "happy", level: A2, stem: null, comparative: glücklicher, superlative: glücklichst}
+  - {lemma: traurig, vi: "buồn", en: "sad", level: A2, stem: null, comparative: trauriger, superlative: traurigst}
+  - {lemma: lecker, vi: "ngon", en: "tasty, delicious", level: A2, stem: null, comparative: leckerer, superlative: leckerst}  # set by hand (kaikki lists none); attributive stem drops the e only optionally: leckere, leckre

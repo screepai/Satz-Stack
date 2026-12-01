@@ -381,7 +381,7 @@ tested; the generator relies on `random.Random(str)` seeding with `shuffle` and 
 - **Content review.** The 16 templates, the lexicon and the notes are drafted for A1 to A2 and have not
   been reviewed by a German teacher or mentor yet. That review is planned for later.
 - **`kasus_fill` block 1** asks for at most five variants but has only four parameter combinations.
-- **Spec says 30 to 50 variants per template.** The counts come from each block's `count`: 24 to 159 playable
+- **Variants per template.** The early spec asked for 30 to 50; the real counts come from each block's `count`: 24 to 159 playable
   variants per template (plus debug forms for the fill templates).
 - **Seen variants are not remembered across games.** Seen ids live only in the current game (`seenIds`).
 - **Debug puzzle tier.** The difficulty of a debug puzzle is not tied to the failed puzzle.

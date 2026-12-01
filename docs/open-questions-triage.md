@@ -1,0 +1,180 @@
+# Open questions: triage
+
+This sorts every item from the "Open questions", "What is not protected" and "Limits of the trust model" sections
+across `docs/` into three groups. Snapshot of 2026-12-01; the source sections stay where they are.
+
+- **Fix**: a clear change with no real choice in it. Just do it (a bug fix or a doc edit).
+- **External**: waits on a person, a key or a step outside the code. Nothing to decide here; it needs scheduling.
+- **Decide**: a real trade-off. These are the ones to run through `/grilling`, one topic per session.
+
+Items marked *stale* are already answered by the current code or docs; the fix is to delete or update the line.
+
+## Fix
+
+| # | Item | Source | Note |
+| --- | --- | --- | --- |
+| F1 | `rooms.GROUP_LABELS` only has Python-era groups; every checker group shows as "Lỗi khác" on the dashboard | validator-and-safety §9 | Checked: still true (`rooms.py:62`). Add labels for the 18 checker groups (the Vietnamese labels already exist in the §2 table and `MESSAGES`). |
+| F2 | *Stale:* name and domain of the German version | deutsch-plan §8 | Answered: Satz Stack, `satz.screepai.moe`. |
+| F3 | *Stale:* `deutsch-misaki-report.md` mentions satz teach-back, which was removed | syntax-rows §10 | Mark the report as history at its top. |
+| F4 | n8n prompts still say "Satz Stack" after the workflow rename | ai-tutor §10 | Check whether this is wrong at all; the product is still called Satz Stack. Probably *stale*. |
+| F5 | `api.health` is defined but unused in the UI | frontend §15 | Checked: still unused. Remove it or leave it; not worth a discussion. |
+| F6 | `kasus_fill` block 1 asks for five variants but has only four combinations | puzzle-bank §9 | Set `count` to 4. |
+| F7 | Spec says 30 to 50 variants per template; real counts are 24 to 159 | puzzle-bank §9 | Update the spec line to match. |
+| F8 | Dockerfile installs `pytest` and `httpx` at runtime and has no `CMD` or health check | operations §9 | Checked: still true. Split dev requirements, add `CMD` and a `HEALTHCHECK` on `/api/health`. |
+| F9 | `requirements.txt` has no upper bounds or lock file | operations §9 | Add a lock file (or upper bounds) so a Starlette release can't change behaviour. |
+| F10 | No check that the committed `puzzles_de.sqlite` equals a fresh generation | operations §9 | Add a test that regenerates and compares. |
+| F11 | Satz Rows mock has only scene `d1`; practice items hard-code `d1` to `d5` in `main.js` | frontend §15 | Small hygiene work; do it when the rows screen is next touched. |
+| F12 | Fonts from `fonts.googleapis.com` never tested offline | frontend §15 | One manual check with the network off. |
+| F13 | Tutor markdown backticks render as emphasised German words | ai-tutor §10 | Doc says this is probably wanted. Confirm and drop the open question. |
+
+**Status 2026-12-01:**
+- **Done:** F1 (labels for every checker group; the Python-era group keys are deleted, not kept), F5, F6, F7,
+  F10 (`tests/test_bank_fresh.py`).
+- **Closed:** F2, F3 (the report already says it is historical), F4, F13.
+- **Done:** F12. Be Vietnam Pro (400, 600, 800; latin and vietnamese, about 99 KB) is in `frontend/vendor/fonts/`
+  with its OFL licence; the CSP allows fonts only from the site. `tools/social/og-card.html` still uses Google
+  Fonts, which is fine for an offline build tool.
+- **Queued:** F8 and F9 move the Docker image to Python 3.14 (it was 3.12 while the tests ran on 3.14), add a
+  pip-tools `requirements.lock`, split `requirements-dev.txt` and add a compose health check, after the Redis job.
+  F11 is part of phase A.
+
+## External
+
+| # | Item | Source | Waits on |
+| --- | --- | --- | --- |
+| E1 | German teacher review of the lexicon, 16 templates, five scenes, hints and notes | validator §9, deutsch-plan §8, puzzle-bank §9, syntax-rows §10 | A teacher. Four docs list the same thing; track it once. |
+| E2 | Live AI replies and real speech output never heard or reviewed | validator §9, ai-tutor §10 | Live replies spot-checked by the owner (2026-12-01) and look good. Still open: speech output and a systematic review. |
+| E3 | Live2D model files not in git; copy to the server once | operations §9 | A deploy step. |
+| E4 | What the model provider retains | validator §7 | The provider's terms. Outside the repo. |
+| E5 | Deadline for the German version | deutsch-plan §8 | The owner. |
+| E6 | Visual redesign (Bauhaus look, new share image, icons, gender colours) | frontend §15 | Already planned in `satz-redesign-spec.md`. |
+
+## Decide (candidates for `/grilling`)
+
+Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward are product scope.
+
+| # | Decision | Source | Why it is a real trade-off |
+| --- | --- | --- | --- |
+| D1 | ~~**Does the server or the prompt keep the answer back from Misaki?**~~ **Decided 2026-12-01**, see below. | validator §7, §9; ai-tutor §10; syntax-rows §10 | |
+| D2 | ~~**Should `reveal: true` and the hint endpoints stay open to anyone?**~~ **Decided 2026-12-01**, see below. | validator §7; ranked-and-race §7; tournament §10; D1 | |
+| D3 | ~~**Should the chat UI warn learners not to type personal details?**~~ **Decided 2026-12-01**, see below. | ai-tutor §10; validator §7 | |
+| D4 | ~~**Is prompt injection in chat covered well enough?**~~ **Decided 2026-12-01**, see below. | validator §7 | |
+| D5 | ~~**One process for everything** and no general rate limit~~ **Decided 2026-12-01**, see below. | validator §7; ai-tutor §10 | |
+| D6 | **Remember seen puzzles across games?** | puzzle-bank §9 | Checked: `seenIds` resets each game. Better variety vs. more stored state (local storage or sync). |
+| D7 | **Tie a debug puzzle's difficulty to the failed puzzle?** | puzzle-bank §9 | Pedagogy choice. |
+| D8 | **Remove the Python-era field names** (`expected_output`, `code`, `actual_output`, `trace.scope` ...) | puzzle-bank §9; syntax-rows §10 | Cleaner contract vs. a breaking API change. |
+| D9 | **Twist rule:** up to two changed tiles, or one tile and fewer twist levels | deutsch-plan §8 | Content design. |
+| D10 | **Adjective endings:** phase 2 or later? | deutsch-plan §8 | Scope. They are in "out of scope for phase 1" already; the question is when. |
+| D11 | **Slow tutor call** keeps the loading state up to 45 s | frontend §15 | Shorter timeout with an authored fallback vs. more real answers. |
+
+### D1 decision
+
+- **"The answer"** is the full corrected sentence or the right form of the wrong tile. Naming the rule and the
+  tile to look at is allowed (the same line as the checker's rule-only messages).
+- **Trimming the goal is not a guarantee** on its own: the model knows German. The guarantee is a server check
+  of Misaki's reply.
+- **Reply check:** before a reveal or pass, a reply is replaced with the authored text (`canned:leak`) if any
+  sentence in it passes the checker against the goal (any word order; every unsolved row in Satz Rows), or if it
+  contains the corrected phrase (*den Bus*). A bare *den* or *mit* is allowed. It runs once in `tutor._run`, for
+  both providers and every call, chat included.
+- **Trimmed goal:** before a reveal or pass Misaki gets the subject, the verb and the role shape, not the
+  preposition or noun. `verb_frame` and the learner-language goal stay.
+- AI coach hints stay in ranked runs and races. The prompt rule stays as the first line of defence.
+- The browser-set `reveal` flag in chat moved to D2.
+
+### D2 decision
+
+- **The bar for every mode is a classroom fair-play deterrent, not anti-cheat.** A learner can always paste the
+  sentence into an outside AI, so server secrecy can't do better than that.
+- **Solo play:** `reveal: true` stays open. Solo scores live in the browser; there is nothing to protect.
+- **Scored modes:** a second tab can call the answer API without a `run_id` and with `reveal: true` for the puzzle
+  being played. Accepted for now (it needs devtools). Revisit with the tournament: run-scoped puzzle aliases, so
+  the browser never sees the bank id in a run and the alias refuses a reveal until the first answer is recorded.
+- **Hint endpoints** (free authored hints from a second tab) and **the browser-set `reveal` flag in chat**:
+  accepted on the same grounds. Without the flag, the D1 reply check stops leaks.
+
+### D3 decision
+
+- A one-line notice, always visible under the chat input: "Đừng nhập thông tin cá nhân (tên thật, số điện thoại,
+  địa chỉ)." / "Don't type personal details (real name, phone number, address)."
+- Chat messages have emails and phone numbers replaced with `[đã ẩn]` on the server, after the crisis check and
+  before the provider call. Names and addresses are not matched. Chat only: pasted custom-set sentences go
+  through the lexicon, which already rejects them.
+
+### D4 decision
+
+- The remaining gap is inappropriate content for minors; leaks (D1), cost (quotas) and hijacking (whitelisted
+  actions, plain text, no URLs) are covered.
+- Set the provider's safety settings explicitly at the strictest threshold (harassment, hate, sexual, dangerous),
+  on direct Gemini and in the n8n flow. A blocked or empty reply shows the authored line (`canned:blocked`). The
+  crisis check stays first.
+- No word filter of our own for now (false positives across three languages). Revisit after a systematic E2 review.
+
+### D5 decision
+
+- **Shared school IPs:** every per-client limit is keyed on IP, so a class behind one IP shares 40 Misaki calls a
+  day and 30 ranked runs an hour. Key limits on IP plus device id, with a higher ceiling per IP (for example
+  Misaki 40 a day per device and 250 per IP; runs 30 an hour per device and 300 per IP). The per-IP Misaki ceiling
+  stays below the global daily cap (500), so one class can't use up the site's tutor for the day. Raise the global
+  cap only after the real cost per call is known.
+- **Redis** (already on the server): counters, limits and the tutor reply cache move to Redis, through
+  `SYNTAX_STACK_REDIS_URL`, keys prefixed `satz:`, a TTL on every key. Unset or unreachable: in-memory as today, one
+  warning. Tests use a fake Redis.
+- **Still one worker:** live 1v1 matches stay in the process. Move them out (pub/sub, sticky routing) when one of
+  these happens: more than about 3 classrooms at once, CPU sustained above 70% in a lesson, or a second instance
+  for uptime. Record the trigger in `architecture.md`.
+- **Cloudflare:** a rate-limiting rule for `/api/*` sized for a shared school IP (about 600 requests a minute per
+  IP), WebSocket upgrades excluded. Owner's dashboard step.
+
+### D6 to D11 decisions
+
+- **D6:** keep the last 500 seen puzzle ids in localStorage and in the sync-code progress, and send them as
+  `exclude_ids`. The server falls back to seen puzzles when a topic and tier run out (to confirm in code).
+- **D7:** debug puzzles stay at tier 1 on purpose: easier practice of the same pattern right after a mistake.
+  Closed.
+- **D8:** remove the always-null or unused fields (`expected_output`, `actual_output`, `twist_output`,
+  `predictions`, `prediction`, `indent_cols`, `trace.scope`); keep `code` and `solution_code`. Update
+  `api-contract.md`.
+- **D9:** stale; the twist feature was removed. Closed.
+- **D10:** extend the checker now, in three phases, each ending with the full suite green and an approved commit.
+  The teacher review (E1) follows phase C and covers everything.
+  - **A. Adjectives:**
+    - Attributive endings: weak, mixed and strong (strong reuses the existing `mass` flag, plus bare plurals).
+    - Predicative after *sein* and *werden*, with no ending.
+    - Several adjectives in one phrase.
+    - Comparatives and superlatives: *als* / *so … wie* / *am -sten*, attributive with endings, and irregular and
+      umlaut forms in the lexicon.
+    - About 40 A1–A2 adjectives, with a `stem` field where the stem changes.
+    - New groups: `adjective_ending` (ranked right after `wrong_article`), `comparative_form`, `comparison_word`.
+    - New grammar point `adjektivendungen`; blocks in `artikel_*` and `kasus_*`; scenes d6 "Shopping" and
+      d7 "Describing".
+    - Report the bank variants dropped because a distractor now passes.
+  - **B. Genitive:**
+    - Articles with the noun's *-s* / *-es* ending; weak nouns use `oblique`.
+    - A genitive attribute after a noun.
+    - *wegen, trotz, während, statt*.
+    - Works with adjectives. No names with *-s*.
+  - **C. Subordinate clauses:**
+    - *wenn, ob, als, obwohl, damit, bevor*.
+    - The subordinate clause first, with the main clause starting with its verb.
+    - Relative clauses last.
+  - **Who:**
+    - Codex sol / high: checker, lexicon schema, generator, checker tests.
+    - Codex luna / low: kaikki.org extraction.
+    - Claude sonnet / high: content and scenes.
+    - frontend-designer: labels, the scene list in `main.js` (F11), mocks.
+    - Director: review and docs.
+- **D11:** provider timeout 20 s, frontend tutor timeout 25 s. After a week of traffic, set it to about 1.5× the
+  p95 latency from the tutor log lines.
+
+### Not open yet
+
+`tournament.md` is a design that has not been built (no `tournament.py` or tests). Its trust limits (teacher key on
+the projector, the 5 s grace) and its own open decisions (§12) belong in the grilling for that feature, not here.
+
+## Suggested order
+
+1. Do F1 to F13 in one small cleanup pass. Most are doc edits; F1, F8 and F10 are code.
+2. Grill D1 first, then D2 and D3 together (both are about what learners and the public can reach), then D4 and D5.
+3. D6 to D11 can wait for the next content or product planning round.
+4. Record each decision in the source doc and remove the item from this file.
