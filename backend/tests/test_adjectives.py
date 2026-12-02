@@ -163,7 +163,7 @@ def test_word_orders_keep_the_same_goal():
 
 def test_every_adjective_has_derivable_forms():
     lex = load_lexicon()
-    assert len(lex.adjectives) == 172
+    assert len(lex.adjectives) == 173
     for adjective in lex.adjectives.values():
         for degree in ("positive", "comparative", "superlative"):
             for ending in ("", "e", "en", "er", "es", "em"):

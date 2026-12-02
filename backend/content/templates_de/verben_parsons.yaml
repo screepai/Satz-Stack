@@ -96,6 +96,7 @@ blocks:
     goal:
       subj: '{PRON[P]}'
       verb: '{V.lemma}'
+      focus: [participle_form]
       tense: perfekt
     hints:
     - Perfekt = haben/sein chia theo chủ ngữ + Partizip II.

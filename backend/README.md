@@ -18,7 +18,7 @@ python -m venv .venv
 The generator expands the 16 authored templates in content/templates_de/, checks every sentence and
 distractor, and requires at least 20 primary variants per template and per topic/tier cell. Every template
 block names one of the 26 grammar points in content/grammar_points.yaml (`grammar`), and the bank stores it.
-The committed bank has 2,426 playable puzzles and 512 debug-only forms.
+The committed bank has 2,440 playable puzzles and 512 debug-only forms.
 It writes a temporary bank and atomically replaces data/puzzles_de.sqlite only after coverage passes.
 See [the template format](content/templates_de/README.md) for authoring instructions.
 

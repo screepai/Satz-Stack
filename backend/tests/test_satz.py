@@ -192,6 +192,8 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Du kommst", {"subj": "Sie", "verb": "kommen"}, "address"),
+    ("Ich habe ein Auto schon", None, "word_order_adverb"),
     ("Ich habe nicht Zeit", None, "negation"),
     ("Ich komme nicht morgen", None, "negation_position"),
     ("Ich nicht komme", None, "negation_vietnamese"),

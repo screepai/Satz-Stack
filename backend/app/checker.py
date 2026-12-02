@@ -125,6 +125,8 @@ for _gender, _endings in {"m": ("er", "en", "em", "es"), "f": ("e", "e", "er", "
     for _case, _ending in zip(CASES, _endings):
         DETERMINERS.setdefault("welch" + _ending, []).append(("question", "welch", _gender, _case))
 MESSAGES = {
+    "address": ("Câu này nói với {person}; hãy dùng cách xưng hô đó (du thân mật, Sie lịch sự).", "This is addressed to {person}; use that form (du is informal, Sie is polite)."),
+    "word_order_adverb": ("Auch/schon đứng trước tân ngữ có ein hoặc không có mạo từ; schon đứng trước nơi chốn.", "Put auch/schon before an indefinite or bare object, and schon before a place phrase."),
     "negation": ("Dùng kein với danh từ có ein hoặc không có mạo từ; dùng nicht cho phần còn lại.", "Use kein for a noun with an indefinite or zero article; use nicht for the rest."),
     "negation_position": ("Nicht thường đứng cuối câu, trước tính từ vị ngữ, cụm giới từ hoặc phần động từ ở cuối.", "Nicht usually goes at the end, before a predicate adjective, prepositional phrase or closing verb part."),
     "negation_vietnamese": ("Tiếng Việt đặt 'không' trước động từ; tiếng Đức không đặt nicht trước động từ chia.", "Vietnamese puts 'không' before the verb; German does not put nicht before the finite verb."),
@@ -135,7 +137,7 @@ MESSAGES = {
     "word_order_gern": ("Gern đứng ngay sau động từ chia và chủ ngữ đại từ, trước tân ngữ.", "Gern goes just after the finite verb and pronoun subject, before the object."),
     "word_order_nouns": ("Khi cả hai tân ngữ là danh từ, Dativ đứng trước Akkusativ.", "When both objects are nouns, dative comes before accusative."),
     "missing_sein": ("Tiếng Việt nói 'Tôi là sinh viên' hoặc lược 'là'; tiếng Đức cần động từ sein đã chia, và danh từ thường cần mạo từ.", "German needs a finite sein even where Vietnamese omits 'là'; a noun usually also needs an article."),
-    "quantity": ("Viel dùng với danh từ không đếm được số ít; viele dùng với danh từ đếm được số nhiều.", "Use viel with singular mass nouns and inflect viele with plural count nouns."),
+    "quantity": ("Viel/wenig dùng với danh từ không đếm được số ít; viele/wenige dùng với danh từ đếm được số nhiều.", "Use viel/wenig with singular mass nouns and inflect viele/wenige with plural count nouns."),
     "imperative_form": ("Với mệnh lệnh cho {person}, dùng '{expected}'; không thêm chủ ngữ du/ihr.", "For an imperative addressed to {person}, use '{expected}'; do not add du/ihr as a subject."),
     "imperative_position": ("Trong câu mệnh lệnh, động từ đứng đầu; phần tách đứng cuối.", "In an imperative, the verb goes first and the separable particle goes last."),
     "past_tense": ("Câu này cần dạng quá khứ.", "Use a past-tense form for this goal."),
@@ -445,8 +447,10 @@ def _issue(group, tile=None, expected=None, template=None, **values):
     return Issue(group, tile, expected, template or group, values)
 
 
-def _ordered(issues):
-    return sorted(issues, key=lambda i: (PRIORITY[i.group], i.tile if i.tile is not None else -1))
+def _ordered(issues, goal=None):
+    focus, quiet = ((goal or {}).get(key, []) for key in ("focus", "quiet"))
+    return sorted(issues, key=lambda i: (0 if i.group in focus else 2 if i.group in quiet else 1,
+                                       PRIORITY[i.group], i.tile if i.tile is not None else -1))
 
 
 def _score(issues):
@@ -653,6 +657,10 @@ def _parse(tokens, removed, lex, relative=None):
                     and _adjective_head(tokens, i + 1, removed, lex, after_determiner=True) is not None):
                 det, det_tile = tokens[i].casefold(), i
                 i += 1
+        if (i + 2 < len(tokens) and tokens[i].casefold() == "ein"
+                and tokens[i + 1].casefold() == "bisschen"
+                and any(r.noun and r.noun.mass and r.number == "sg" for r in _readings(tokens[i + 2], lex))):
+            i += 2
         adjective_start = i
         head = _adjective_head(tokens, i, removed, lex, after_determiner=det is not None)
         if head is not None:
@@ -774,14 +782,14 @@ def _attributive_issues(node, noun, number, kind, case, tokens, lex):
             if adjective.adverb_only:
                 continue
             expected = adjective.form(degree, ending)
-            if adjective.lemma == "viel" and degree == "positive" and noun.mass and number == "sg" and kind is None:
+            if adjective.lemma in ("viel", "wenig") and degree == "positive" and noun.mass and number == "sg" and kind is None:
                 expected = adjective.lemma
             current = []
             if got != expected.casefold():
                 canonical = {adjective.form(degree, e).casefold() for e in ("", "e", "en", "er", "es", "em")}
                 group = ("comparative_form" if degree != "positive" and
                          (got not in canonical or adjective.uninflected_comparative) else "adjective_ending")
-                current.append(_issue(group, tile, expected, template="quantity" if adjective.lemma == "viel" else group, got=tokens[tile], noun=noun.lemma,
+                current.append(_issue(group, tile, expected, template="quantity" if adjective.lemma in ("viel", "wenig") else group, got=tokens[tile], noun=noun.lemma,
                                       gender=gender, case=case, det=node.det, declension=declension))
             if degree == "superlative" and kind != "def":
                 article = DEFINITE[gender][tuple(CASES).index(case)]
@@ -1117,7 +1125,10 @@ def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense, po
             case = "nom" if role == "subj" else frame.get(role, "akk")
             issues.append(_issue("missing_element", None, _hint(goal[role], case, lex), "goal"))
         elif not _matches(found, goal[role]):
-            issues.append(_issue("wrong_meaning", found.phrase.start))
+            address = role == "subj" and goal[role] in ("du", "ihr", "Sie") and (found.phrase.lemma in ("du", "ihr", "Sie") or (found.phrase.lemma == "sie" and found.phrase.number == "pl"
+                                                                                  and tokens[found.phrase.start] == "Sie"))
+            issues.append(_issue("wrong_meaning", found.phrase.start,
+                                 template="address" if address else "wrong_meaning", person=goal[role]))
     if goal.get("verb", main) != main:
         if modal is None and lex.verbs[main].get("modal") and goal.get("modal") == main:
             issues.append(_issue("missing_element", None, goal["verb"], "goal"))
@@ -1657,6 +1668,19 @@ def _questions(tokens, lex, goal, marked):
 
 
 def check_sentence(tokens: list[str], goal: dict | None = None, *, _join_cache=None) -> CheckResult:
+    for key in ("focus", "quiet"):
+        groups = (goal or {}).get(key, [])
+        if not isinstance(groups, list) or any(not isinstance(g, str) or g not in PRIORITY for g in groups):
+            raise ValueError(f"{key} must be a list of checker groups")
+    result = _check_sentence(tokens, goal, _join_cache=_join_cache)
+    issues = _ordered(result.issues, goal)
+    if not issues:
+        return result
+    primary = issues[0]
+    return replace(result, issues=issues, error_group=primary.group, tile=primary.tile, expected=primary.expected)
+
+
+def _check_sentence(tokens: list[str], goal: dict | None = None, *, _join_cache=None) -> CheckResult:
     """Choose the least-corrected grammatical reading, then check the requested meaning."""
     lex = load_lexicon()
     marked = getattr(tokens, "question", False)
@@ -1980,7 +2004,7 @@ def _negation_issues(tokens, phrases, choices, finite_index, lex, subordinate=Fa
     return issues
 
 
-def _middle_field_issues(phrases, finite_index, lex, frame):
+def _middle_field_issues(phrases, finite_index, lex, frame, choices):
     issues = []
     middle = [p for p in phrases if p.start > finite_index]
     fixed_preps = {pp["prep"] for pp in frame.get("pps", []) if "prep" in pp}
@@ -1990,6 +2014,15 @@ def _middle_field_issues(phrases, finite_index, lex, frame):
                        or p.lemma.casefold() in lex.phrases) or p.role == "adverb" and p.lemma in ("hier", "dort"))), None)
         if place:
             issues.append(_issue("word_order", place.start, template="word_order_time"))
+    for adverb in (p for p in middle if p.lemma in ("auch", "schon")):
+        if adverb.end != max(p.end for p in phrases):
+            continue
+        preceding = next((p for p in middle if p.end == adverb.start), None)
+        if preceding and ((preceding.role in ("object", "object2") and preceding.lemma in lex.nouns
+                           and any(c.phrase == preceding and c.det_kind in (None, "indef") for c in choices))
+                          or (adverb.lemma == "schon" and preceding.role == "pp"
+                              and preceding.prep in ("in", "an", "auf", "nach", "zu", "bei", "aus", "von"))):
+            issues.append(_issue("word_order", adverb.start, template="word_order_adverb"))
     for gern in (p for p in middle if p.lemma == "gern"):
         if gern.end == max(p.end for p in phrases) and any(
                 p.role in ("object", "object2", "pp") and finite_index < p.start < gern.start for p in phrases):
@@ -2026,7 +2059,7 @@ def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=
                        and any(n.tile < i.tile for n in negation_errors))]
             errors = [i for i in errors if not (i.group == "extra_word" and any(
                 n.tile == i.tile and n._template == "negation" for n in negation_errors))]
-        errors = errors + negation_errors + _middle_field_issues(phrases, finite_index, lex, frame)
+        errors = errors + negation_errors + _middle_field_issues(phrases, finite_index, lex, frame, choices)
         # An adjacent possessed NP is an attribute reading, not a cheaper discarded phrase.
         orphan_attributes = sum(i.group == "extra_word" and i.tile is not None
                                 and tokens[i.tile].casefold() in DETERMINERS

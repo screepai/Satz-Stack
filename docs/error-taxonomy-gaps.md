@@ -10,7 +10,7 @@ D to L; the rows that changed were tried with `check_sentence` (some examples sh
 Springer (Heift 2016), the Darmstadt PDF and the SFU thesis refused automated fetching, and the ACL PDF was a scan
 with no text layer. What follows on Heift comes from the SFU research page and search-result abstracts, so treat
 the details as second-hand. The MERLIN tag list below was read from the annotation scheme PDF. I found no study
-specific to Vietnamese A1-A2 learners of German, only one on B1 (see Sources).
+I could open on Vietnamese A1-A2 learners of German, only one on B1; one A1-A2 study is cited but not found (see Sources).
 
 ## How Heift ranks and words feedback
 
@@ -29,13 +29,12 @@ specific to Vietnamese A1-A2 learners of German, only one on B1 (see Sources).
 What we could adopt:
 
 1. **Stepped feedback** (built in phase L, per puzzle or scene row): the hint on the first miss of a group, the rule and
-   card link on the second, a "Show answer" button on the third (`hints.stepped_feedback`). A per-learner history
-   across puzzles, as in Heift's student model, is not built.
-2. **Pedagogic rank, not only structural rank.** Heift ranks by what the learner can fix first. Ours already puts
-   structure (commas, verb position) before agreement. Keep it, but let an exercise override the order, for example
-   a Perfekt puzzle ranking `participle_form` first.
-3. **Suppression.** Allow a puzzle or grammar point to mute groups it is not teaching (a case drill need not
-   report a comma).
+   card link on the second, a "Show answer" button on the third (`hints.stepped_feedback`). A learner's
+   repeated groups (3 of the last 40 mistakes, kept in the browser) skip straight to the rule.
+2. **Pedagogic rank, not only structural rank.** Built: a goal may carry `focus`, a list of groups to report first. Only
+   the Perfekt blocks use it so far (`participle_form` first).
+3. **Suppression.** Built in a weaker form: `quiet` reports the listed groups last but never hides them. No puzzle uses
+   it yet.
 
 ## Coverage table
 
@@ -46,12 +45,12 @@ pragmatics, `S_` style) plus the Heift classes. Falko was not read directly.
 | --- | --- | --- | --- |
 | G_Art: article choice, gender | `wrong_article`, `wrong_gender` | covered | *Ich sehe der Mann.* |
 | G_Art: missing article | `missing_element` (article message for Vietnamese speakers) | covered | *Ich habe Hund.* |
-| G_Inflect_noun: plural, weak noun, dative -n | `plural_form`, `weak_noun`, `dat_plural_n` | covered | *Ich habe zwei Kind.* |
+| G_Inflect_noun: plural, weak noun, dative -n | `wrong_case` (`plural_form`, `weak_noun` and `dat_plural_n` only name authored wrong options) | partly: caught, but with the general case message | *Ich spiele mit den Kinder.* |
 | G_Inflect_adj: adjective endings | `adjective_ending` + weak/mixed/strong | covered | *Ich habe ein klein Hund.* |
 | G_Inflect_verb: person, stem change, irregular | `wrong_conjugation`, `wrong_person` | covered | *Er fahrt nach Hanoi.* |
 | G_Agr: subject-verb, noun-adjective | `wrong_conjugation`, `plural_verb`, `adjective_ending` | covered | *Wir geht heim.* |
 | Case government, nominative/accusative/dative | `wrong_case` | covered | *Ich helfe dich.* |
-| G_Prep: wrong preposition, case after preposition | `wrong_preposition`, `wrong_case` | covered | *Ich warte für den Bus.* |
+| G_Prep: wrong preposition, case after preposition | `wrong_preposition`, `wrong_case` | covered (a wrong preposition only with a goal) | *Ich warte für den Bus.* |
 | G_Verb_compl: auxiliary, participle form, position | `wrong_auxiliary`, `participle_form`, `participle_position` | covered | *Ich habe nach Hause gegangen.* |
 | G_Verb_compl: modal + infinitive | `verb_position` | covered | *Ich kann schwimmt.* |
 | G_Wo main clause: V2, inversion | `verb_position` | covered | *Heute ich gehe zur Schule.* |
@@ -61,20 +60,20 @@ pragmatics, `S_` style) plus the Heift classes. Falko was not read directly.
 | G_Neg: *nicht* versus *kein* | `negation` | covered | *Ich habe nicht Geld.* |
 | G_Conj: connectors, conjunction type | `wrong_conjunction`, `joining_word` | covered | *Ich bleibe, weil es regnet nicht.* |
 | G_Refl: reflexive pronoun | `missing_element` + reflexive slot | covered | *Ich freue mich auf Urlaub.* |
-| G_Valency: missing or extra complement | `missing_element`, `extra_word` | covered | *Ich besuche.* |
+| G_Valency: missing or extra complement | `missing_element`, `extra_word` | covered when the goal names the complement | *Ich besuche.* |
 | Omitted copula or subject (isolating-language transfer) | `missing_element` (`missing_sein` message) | covered for *sein*; a missing subject is still generic | *Ich Student.* |
 | Tense choice: present for past, Perfekt for present | `wrong_meaning` (`past_tense` message) | covered when the goal names the past | *Gestern ich gehe ins Kino.* |
 | Imperative forms | `imperative_form`, `verb_position` | covered | *Du komm her!* |
 | Modal past, *es gab* | `wrong_conjugation`, `verb_position`, `wrong_case`, `wrong_meaning` (`es_gab`) | covered | *Es gab gestern ein Unfall.* |
 | P_Request, politeness | `wrong_meaning` (`polite_form`, `polite_scope`) | covered when the goal is polite | *Ich will einen Kaffee.* |
-| S_Form: address *du* vs *Sie* | `wrong_meaning` (goal person), `imperative_form` | partly (no message of its own) | *Können du mir helfen?* to a stranger |
-| Quantity words (*viel/viele*, *ein bisschen*) | `adjective_ending` (`quantity` message) | partly: *viel/viele* covered; *wenig* is not in the lexicon and *ein bisschen Zeit* is rejected as `extra_word` | *Ich habe viel Freunde.* |
+| S_Form: address *du* vs *Sie* | `wrong_meaning` (`address`), `imperative_form` | covered (`address` message) when the goal names the person | *Kannst du mir helfen?* to a stranger |
+| Quantity words (*viel/viele*, *ein bisschen*) | `adjective_ending` (`quantity` message) | covered | *Ich habe viel Freunde.* |
 | Questions: W-word, verb position | `question_word`, `question_verb_position` | covered | *Wo du wohnst?* |
 | Comparison | `comparative_form`, `comparison_word` | covered | *Er ist größer wie ich.* |
 | O_Capit: noun capitalisation | none | not applicable (tiles are fixed) | *ich habe einen hund* |
 | O_Graph / O_Punct: spelling, commas | comma groups only | not applicable except commas | |
 | V_: wrong word, collocation, false friend | `wrong_meaning` | partly (only inside a puzzle's goal) | *Ich mache einen Kaffee.* |
-| Adverb placement: *gern*, *auch*, *schon* | `verb_position`, `word_order` | partly: *gern* covered; *auch* and *schon* only before the verb; *es* placement not checked | *Ich gern spiele Fußball.* |
+| Adverb placement: *gern*, *auch*, *schon* | `verb_position`, `word_order` | partly: *gern*, and *auch* and *schon* at the end of the clause after an object (*schon* also after a place); *es* placement not checked | *Ich gern spiele Fußball.* |
 
 ## Vietnamese and isolating-language learners
 
@@ -97,15 +96,20 @@ Done (2026-12-02): negation and middle-field order (phase L), tense and polite m
 *sein* message, *viel/viele*, and stepped feedback (the old ranks 1, 2 and 7, and most of 3, 4 and 6). Imperative (H),
 modal past and *es gab* (I) and polite forms (J), which match the MERLIN pragmatics and verb-form tags, are built too.
 
-Still open:
+Also done (2026-12-02): *ein bisschen* and *wenig* before a noun, *auch* and *schon* after the object (clear mistakes
+only), the *du*/*ihr*/*Sie* message, `focus` and `quiet` lists on a goal (reporting order only; they never accept a wrong
+sentence), and a per-learner history of mistake groups kept in the browser.
 
-| Rank | Gap | Effort | Phase |
-| --- | --- | --- | --- |
-| 1 | *ein bisschen* and *wenig* before a noun | Small checker change, lexicon entry, a few puzzles | Not planned |
-| 2 | Placement of *auch* and *schon* in the middle field | Checker change | Not planned |
-| 3 | A message of its own for *du* versus *Sie* | Content only if the goal carries the person | Not planned |
-| 4 | Per-puzzle suppression and rank override | Checker change | Not planned |
-| 5 | Per-learner history across puzzles | Frontend/progress change | Not planned |
+Still open (tried with `check_sentence` on 2026-12-02):
+
+- *ein bisschen* before an adjective (*Ich bin ein bisschen müde.*) or alone is rejected as `extra_word`.
+- *es* placement: *Ich kaufe heute es.* is accepted.
+- Number words (*zwei*, *drei*) are not in the lexicon, so count phrases cannot be checked.
+- *auch* or *schon* in sentences with a verb part at the end are not checked.
+- Vocabulary, collocations, tense, politeness and address, and some complements (*Ich besuche.*) are only checked when a
+  goal names them.
+- A weak noun or dative plural without *-n* gets the general case message.
+- The message for a missing subject is generic, and *quiet* is not used by any puzzle.
 
 Orthography tags do not apply to a tile game.
 
@@ -119,7 +123,10 @@ Orthography tags do not apply to a tile game.
   https://journal.equinoxpub.com/Calico/article/view/17072
 - MERLIN annotation scheme: https://lt.eurac.edu/merlin/docs/MERLIN-annotation-scheme.pdf
 - Boyd et al. 2014, MERLIN and Falko error annotation (LREC): https://ufal.mff.cuni.cz/~hana/bib/boyd-etal-2014-lrec.pdf
-  (found, not read)
-- Nguyen, Intralingual interferences, Vietnamese learners of German at B1:
-  https://so03.tci-thaijo.org/index.php/jletters/article/view/158844 (abstract only)
+  (read by Codex 2026-12-02: 2,290 texts, German A1-C1, no first-language breakdown for the beginner texts noted)
+- Nguyen Thi Oanh 2018, Intralingual interferences, Vietnamese learners of German at B1:
+  https://so03.tci-thaijo.org/index.php/jletters/article/download/158844/118784 (full text read by Codex 2026-12-02: it
+  separates first-language transfer from overgeneralisation, regularisation and simplification)
+- Hồ 2019, connector errors of Vietnamese students at A1 and A2 (ULIS-VNU): the one A1-A2 study found, known only
+  from a citation in https://js.vnu.edu.vn/FS/article/download/4680/4253 (full text not found)
 - Errors with inflected adjectives, VNU-ULIS students: https://vjol.info.vn/NCNN/article/view/113556 (abstract only)

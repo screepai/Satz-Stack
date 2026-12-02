@@ -175,3 +175,5 @@ adjectives:
   - {lemma: weich, vi: "mềm", en: "soft", level: A2, stem: null, comparative: weicher, superlative: weichst}
   - {lemma: windig, vi: "có gió", en: "windy", level: A2, stem: null, comparative: windiger, superlative: windigst}
   - {lemma: witzig, vi: "hài hước", en: "funny, witty", level: A2, stem: null, comparative: witziger, superlative: witzigst}
+
+  - {lemma: wenig, stem: null, vi: "ít", en: "little, few", level: A1, comparative: weniger, superlative: wenigst, uninflected_comparative: true}  # set by hand, like viel: weniger never takes an ending

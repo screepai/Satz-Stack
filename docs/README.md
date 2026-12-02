@@ -55,7 +55,7 @@ Outside `docs/`:
 - A claim in these documents was checked in the code (or the tests) when they were written. Where the
   code, the contract or the specs disagree, or something looks unfinished, it is listed under an
   "Open questions" heading at the end of the relevant document instead of being guessed.
-- Counts are from the repository state at the time of writing: 2,426 playable puzzles plus 512 debug-only
+- Counts are from the repository state at the time of writing: 2,440 playable puzzles plus 512 debug-only
   forms in the bank, 26 grammar points, 24 templates, 19 Satz Rows scenes, a lexicon of 650 nouns and 276 verbs.
   The full test count was not refreshed (see [validator-and-safety.md](validator-and-safety.md#8-how-the-tests-cover-it)).
 - The environment variables still start with `SYNTAX_STACK_`, and so do the browser storage keys
@@ -73,7 +73,7 @@ Outside `docs/`:
 | **Satz Rows** | Mode 2: each board row is one German sentence; the verb is given and the learner adds the rest. |
 | **Misaki** | The AI tutor and chat character. She explains and suggests; the checker decides. |
 | **Checker** | `backend/app/checker.py`: the deterministic German grammar checker. The only judge of German. |
-| **Lexicon** | The nouns, verbs and word classes the checker knows (`backend/content/lexicon/`): 650 nouns, 276 verbs, 172 adjectives, 28 prepositions, 98 adverbs, with Vietnamese and English glosses. |
+| **Lexicon** | The nouns, verbs and word classes the checker knows (`backend/content/lexicon/`): 650 nouns, 276 verbs, 173 adjectives, 28 prepositions, 98 adverbs, with Vietnamese and English glosses. |
 | **Topic** | One of four keys with a colour: `variables` = Mạo từ (Matcha), `conditions` = Cách & giới từ (Mustard), `loops` = Động từ (Coral), `functions` = Trật tự câu (Ice). The puzzle topic is the majority colour in the locked line. |
 | **Type** (puzzle type) | `fill_blank` (Điền chỗ trống, fill the gap), `predict_output` (Chọn câu đúng, pick the right sentence), `parsons` (Sắp xếp câu, put the words in order), `find_bug` (Sửa lỗi, fix the mistake). |
 | **Chunk** | One tile of a word-order puzzle; it can be several words (*mit dem Bus*). |

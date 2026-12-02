@@ -171,3 +171,6 @@ gern_position: "Gern đứng ngay sau động từ (và đại từ chủ ngữ)
 gern_position_en: "Gern goes right after the verb (and a pronoun subject), before the object: Ich spiele gern Fußball."
 viel_viele: "Viel đi với danh từ không đếm được ở số ít (viel Zeit), viele đi với danh từ số nhiều (viele Bücher)."
 viel_viele_en: "Viel goes with a singular mass noun (viel Zeit), viele with a plural noun (viele Bücher)."
+
+adverb_position: "Auch/schon đứng trước tân ngữ có ein hoặc không có mạo từ; schon đứng trước nơi chốn."
+adverb_position_en: "Put auch/schon before an indefinite or bare object; put schon before a place phrase."

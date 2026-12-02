@@ -1208,3 +1208,172 @@ blocks:
     distractors:
     - name: verb_not_second
       sentence: Sie gern tanzt heute.
+  - grammar: v2
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: haben
+      obj:
+        noun: Zeit
+    prompt: 'Xếp thành câu: Tôi có một chút thời gian.'
+    prompt_en: 'Put in order: I have a little time.'
+    chunks: ich | habe | ein bisschen Zeit
+    hints:
+    - Động từ chia đứng thứ hai.
+    - Từ chỉ lượng đứng trước danh từ.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - The finite verb is second.
+    - Quantity words go before the noun.
+    - 'One right order: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+    distractors: []
+  - grammar: v2
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: haben
+      obj:
+        noun: Wasser
+    prompt: 'Xếp thành câu: Tôi có một chút nước.'
+    prompt_en: 'Put in order: I have a little water.'
+    chunks: ich | habe | ein bisschen Wasser
+    hints:
+    - Động từ chia đứng thứ hai.
+    - Từ chỉ lượng đứng trước danh từ.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - The finite verb is second.
+    - Quantity words go before the noun.
+    - 'One right order: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+    distractors: []
+  - grammar: v2
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: haben
+      obj:
+        noun: Zeit
+    prompt: 'Xếp thành câu: Tôi có ít thời gian.'
+    prompt_en: 'Put in order: I have little time.'
+    chunks: ich | habe | wenig Zeit
+    hints:
+    - Động từ chia đứng thứ hai.
+    - Từ chỉ lượng đứng trước danh từ.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - The finite verb is second.
+    - Quantity words go before the noun.
+    - 'One right order: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+    distractors: []
+  - grammar: v2
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: haben
+      obj:
+        noun: Freund
+        num: pl
+    prompt: 'Xếp thành câu: Tôi có ít bạn.'
+    prompt_en: 'Put in order: I have few friends.'
+    chunks: ich | habe | wenige Freunde
+    hints:
+    - Động từ chia đứng thứ hai.
+    - Từ chỉ lượng đứng trước danh từ.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - The finite verb is second.
+    - Quantity words go before the noun.
+    - 'One right order: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+    distractors: []
+  - grammar: v2
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: spielen
+      obj:
+        noun: Fußball
+      adverbs:
+      - auch
+    prompt: 'Xếp thành câu: Tôi cũng chơi bóng đá.'
+    prompt_en: 'Put in order: I also play football.'
+    chunks: ich | spiele | auch | Fußball
+    hints:
+    - Động từ chia đứng thứ hai.
+    - Auch và schon đứng trước tân ngữ có ein hoặc không có mạo từ.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - The finite verb is second.
+    - Auch and schon go before an object with ein or no article.
+    - 'One right order: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+    distractors:
+    - name: adverb_position
+      sentence: Ich spiele Fußball auch
+  - grammar: v2
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: haben
+      obj:
+        noun: Auto
+        det: indef
+      adverbs:
+      - schon
+    prompt: 'Xếp thành câu: Tôi đã có một chiếc ô tô.'
+    prompt_en: 'Put in order: I already have a car.'
+    chunks: ich | habe | schon | ein Auto
+    hints:
+    - Động từ chia đứng thứ hai.
+    - Auch và schon đứng trước tân ngữ có ein hoặc không có mạo từ.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - The finite verb is second.
+    - Auch and schon go before an object with ein or no article.
+    - 'One right order: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+    distractors:
+    - name: adverb_position
+      sentence: Ich habe ein Auto schon
+  - grammar: v2
+    tier: 1
+    count: 1
+    goal:
+      subj: ich
+      verb: wohnen
+      pps:
+      - prep: in
+        noun: Berlin
+      adverbs:
+      - schon
+    prompt: 'Xếp thành câu: Tôi đã sống ở Berlin rồi.'
+    prompt_en: 'Put in order: I already live in Berlin.'
+    chunks: ich | wohne | schon | in Berlin
+    hints:
+    - Động từ chia đứng thứ hai.
+    - Schon đứng trước cụm từ chỉ nơi chốn.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - The finite verb is second.
+    - Schon goes before a place phrase.
+    - 'One right order: {answer}'
+    explanation: 'Câu đúng: {answer}'
+    explanation_en: 'Right sentence: {answer}'
+    distractors:
+    - name: adverb_position
+      sentence: Ich wohne in Berlin schon

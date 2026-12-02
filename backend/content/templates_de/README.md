@@ -112,3 +112,9 @@ Public bank puzzles expose `exclamation: true` for commands, alongside the exist
 parallel to `sentence_questions`. The game adds `!` itself. No new scenes are authored here.
 `imperativ`, `praeteritum` and `hoeflichkeit` have starter grammar cards and seed blocks
 in `verben_parsons`; Transform also has a seed for each phase.
+
+Goals in template blocks and scene rows may carry `focus: [participle_form]` and
+`quiet: [wrong_case]`. Both accept only checker group names. Focus groups are
+reported first, quiet groups last; all issues still fail the answer, even if only
+quiet issues remain. Existing priority and tile order break ties. If a group is
+in both lists, focus wins. These fields stay private and never enter public puzzles.

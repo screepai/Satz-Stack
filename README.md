@@ -194,7 +194,7 @@ sextax-deutsch/
 
 ## Credits and licences
 
-- **Vocabulary.** The A1 to A2 lexicon (`backend/content/lexicon/`, 650 nouns, 276 verbs, 172 adjectives, 28 prepositions, 98 adverbs,
+- **Vocabulary.** The A1 to A2 lexicon (`backend/content/lexicon/`, 650 nouns, 276 verbs, 173 adjectives, 28 prepositions, 98 adverbs,
   2 conjunctions and 8 contractions) was extended with the Goethe-Institut A1 to A2 word lists as headwords. Its
   grammar facts (gender, plural, verb forms, participles) come from English Wiktionary via
   [kaikki.org](https://kaikki.org), licensed **CC BY-SA 4.0**; the Vietnamese and English glosses and the verb frames
