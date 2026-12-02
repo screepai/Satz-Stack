@@ -269,6 +269,7 @@
 
 /* reply: a chat message from someone else (neutral plate, tail bottom-left); tap it for the meaning */
 .rp { display: flex; align-items: flex-end; gap: 8px; }
+.rp .ls-speak { flex: none; }
 .rp-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: var(--bw) solid var(--ink); border-radius: 50%; background: var(--plate); color: var(--text); font: 800 11px/1 var(--f-mono); }
 .rp-bubble { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; max-width: min(100%, 340px); min-height: 44px; padding: 10px 14px; border: var(--bw) solid var(--ink); border-radius: 16px 16px 16px 3px; background: var(--case-hi); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .rp-bubble:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

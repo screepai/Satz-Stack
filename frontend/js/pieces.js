@@ -64,9 +64,11 @@ export function makePiece(rng = Math.random, weights = null) {
   return { id: 'p' + uid++, shape: key, cells, w, h, topic: pickTopic(rng, weights) };
 }
 
-// Puzzle types: stable order = column order of the skill map.
+// The base puzzle types: stable order = column order of the classroom heatmap.
 export const PUZZLE_TYPES = ['fill_blank', 'predict_output', 'parsons', 'find_bug'];
 export const TYPE_NAMES = { fill_blank: 'Điền chỗ trống', predict_output: 'Chọn câu đúng', parsons: 'Sắp xếp câu', find_bug: 'Sửa lỗi',
-  transform: 'Đổi câu', listen: 'Nghe và xếp câu', reply: 'Trả lời' }; // the newer types are not in PUZZLE_TYPES (no skill-map column yet)
+  transform: 'Đổi câu', listen: 'Nghe và xếp câu', reply: 'Trả lời' };
 export const typeName = (type) => TYPE_NAMES[type] || type;
-export const TYPE_SHORT = { fill_blank: 'Điền', predict_output: 'Đoán', parsons: 'Xếp', find_bug: 'Sửa' };
+export const TYPE_SHORT = { fill_blank: 'Điền', predict_output: 'Đoán', parsons: 'Xếp', find_bug: 'Sửa', transform: 'Đổi', listen: 'Nghe', reply: 'Đáp' };
+// Column order of the skill map.
+export const SKILL_TYPES = [...PUZZLE_TYPES, 'transform', 'listen', 'reply'];

@@ -10,7 +10,7 @@ const merge = (lk, rk) => mergeBlobs(blob(lk), blob(rk)).keys;
 
 test('allowlist holds exactly the progress keys', () => {
   assert.deepEqual(SYNC_KEYS.map((s) => s.key).sort(), [
-    'satz-theme', 'syntaxstack.grammar', 'syntaxstack.practice.listen', 'syntaxstack.practice.mistakes', 'syntaxstack.pvp.rating',
+    'satz-theme', 'syntaxstack.grammar', 'syntaxstack.grammar.met', 'syntaxstack.tips.seen', 'syntaxstack.practice.listen', 'syntaxstack.practice.mistakes', 'syntaxstack.pvp.rating',
     'syntaxstack.puzzles.seen', 'syntaxstack.reviews', 'syntaxstack.rescue.highscore', 'syntaxstack.rescue.prefs', 'syntaxstack.rows.progress', 'syntaxstack.skills',
     'syntaxstack.skills.seen', 'syntaxstack.sound',
   ].sort());
@@ -115,6 +115,18 @@ test('seen puzzles: union, remote first and local last, no c- ids, last 500', ()
   assert.equal(many.length, 500);
   assert.equal(many.at(-1), 'l399');
   assert.equal(many[0], 'r300');
+});
+
+test('met grammar and seen tips: union without junk, capped; opened cards stay local', () => {
+  const k = 'syntaxstack.grammar.met';
+  assert.deepEqual(merge({ [k]: ['v2', 'negation'] }, { [k]: ['dativ', 'v2', 5, '<b>', '__PROTO__'] })[k], ['dativ', 'v2', 'negation']);
+  assert.deepEqual(merge({ 'syntaxstack.tips.seen': ['reply'] }, { 'syntaxstack.tips.seen': ['listen'] })['syntaxstack.tips.seen'], ['listen', 'reply']);
+  const a = { [k]: Array.from({ length: 60 }, (_, i) => 'a' + i) };
+  const b = { [k]: Array.from({ length: 60 }, (_, i) => 'b' + i) };
+  const m = merge(a, b);
+  assert.equal(m[k].length, 80);
+  assert.deepEqual(merge(m, b)[k], m[k]);
+  assert.equal(merge({ 'syntaxstack.grammar.seen': ['v2'] }, {})['syntaxstack.grammar.seen'], undefined);
 });
 
 test('prefs, theme, sound, listen: local wins when set, otherwise remote', () => {

@@ -123,6 +123,10 @@ function mergeSeenPuzzles(a, b) {
   return out.slice(-500);
 }
 
+/** A list of short keys: union (remote first, so every device converges on one order), the last `max`. */
+const mergeKeyList = (max) => (a, b) => [...new Set([...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])]
+  .filter((k) => typeof k === 'string' && /^[a-z0-9_]{1,80}$/.test(k)))].slice(-max);
+
 function mergeHighscore(a, b) {
   const n = [a, b].map(Number).filter((x) => Number.isFinite(x) && x > 0);
   return n.length ? String(Math.max(...n)) : undefined;
@@ -133,6 +137,8 @@ export const SYNC_KEYS = [
   { key: 'syntaxstack.skills', kind: 'json', merge: byUpdated },
   { key: 'syntaxstack.skills.seen', kind: 'json', merge: mergeSkillsSeen },
   { key: 'syntaxstack.grammar', kind: 'json', merge: mergeGrammar },
+  { key: 'syntaxstack.grammar.met', kind: 'json', array: true, merge: mergeKeyList(80) }, // opened cards (grammar.seen) stay on the device
+  { key: 'syntaxstack.tips.seen', kind: 'json', array: true, merge: mergeKeyList(20) },
   { key: 'syntaxstack.reviews', kind: 'json', merge: mergeReviews },
   { key: 'syntaxstack.practice.mistakes', kind: 'json', array: true, merge: mergeMistakes },
   { key: 'syntaxstack.puzzles.seen', kind: 'json', array: true, merge: mergeSeenPuzzles },

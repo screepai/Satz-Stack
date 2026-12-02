@@ -140,6 +140,8 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
     if typ == "reply":
         out["bubble"] = data["bubble"]
         out["bubble_translation"] = i18n.pick(data, "bubble_translation", lang)
+        from . import listen_tts
+        out["speech_audio"] = listen_tts.issue(data["bubble"])  # the bubble, never the answer
     if typ == "listen":
         from . import listen_tts
         out["speech_audio"] = listen_tts.issue(row["solution_code"])

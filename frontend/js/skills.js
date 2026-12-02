@@ -1,9 +1,9 @@
-// Skill map ("Bản đồ kỹ năng"): 4 topics x 4 puzzle types laid out as a keyboard section.
+// Skill map ("Bản đồ kỹ năng"): 4 topics x 7 puzzle types laid out as a keyboard section.
 // Reads the outcomes puzzle-modal.js records in storage. Network: the optional Satz Rows stars, the grammar point list, and the puzzles of a grammar practice run.
 import * as api from './api.js';
 import * as store from './storage.js';
 import * as R from './rows-game.js';
-import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, SKILL_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
 import { el, anim, EASE, toast, confirmDialog } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
@@ -23,7 +23,7 @@ const RUN_LENGTH = 5;
 let token = 0;
 
 const LEVEL_WORD = ['chưa có dữ liệu', 'đang học', 'khá tốt', 'thành thạo'];
-const TYPE_GLYPH = { fill_blank: '___', predict_output: '?', parsons: '≡', find_bug: '!' };
+const TYPE_GLYPH = { fill_blank: '___', predict_output: '?', parsons: '≡', find_bug: '!', transform: '⇄', listen: '♪', reply: '„' };
 
 export function initSkills(n) {
   nav = { ...nav, ...n };
@@ -42,7 +42,7 @@ export function masteryOf(a) {
 /** Folds the per-template records into one record per (topic, type). Recent outcomes are merged oldest-template-first. */
 export function aggregate(skills) {
   const map = {};
-  for (const t of TOPICS) for (const ty of PUZZLE_TYPES) map[`${t}:${ty}`] = { topic: t, type: ty, attempts: 0, correct: 0, recent: [], lastWrongPrompt: '', lastWrongAt: 0 };
+  for (const t of TOPICS) for (const ty of SKILL_TYPES) map[`${t}:${ty}`] = { topic: t, type: ty, attempts: 0, correct: 0, recent: [], lastWrongPrompt: '', lastWrongAt: 0 };
   const entries = Object.values(skills || {})
     .filter((e) => e && map[`${e.topic}:${e.type}`])
     .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
@@ -99,9 +99,9 @@ function select(topic, type) {
 }
 
 function buildCase(map) {
-  const grid = el('div', { class: 'sk-grid', role: 'group', 'aria-label': 'Bản đồ 16 kỹ năng: 4 chủ đề, mỗi chủ đề 4 dạng câu đố' });
+  const grid = el('div', { class: 'sk-grid sk-map', role: 'group', 'aria-label': 'Bản đồ 28 kỹ năng: 4 chủ đề, mỗi chủ đề 7 dạng câu đố' });
   grid.append(el('span', { class: 'sk-corner', 'aria-hidden': 'true' }));
-  for (const ty of PUZZLE_TYPES) {
+  for (const ty of SKILL_TYPES) {
     grid.append(el('span', { class: 'pv-label sk-colh', 'aria-hidden': 'true' },
       el('span', { class: 'full', text: TYPE_NAMES[ty] }), el('span', { class: 'short', text: TYPE_SHORT[ty] })));
   }
@@ -109,7 +109,7 @@ function buildCase(map) {
     const lab = keycap({ topic: t, legend: el('span', {}, el('span', { class: 'full', text: TOPIC_NAMES[t] }), el('span', { class: 'short', text: TOPIC_GLYPH[t] })), legendClass: 'sk-lab', cls: 'sk-labkey' });
     lab.setAttribute('aria-hidden', 'true');
     grid.append(lab);
-    for (const ty of PUZZLE_TYPES) {
+    for (const ty of SKILL_TYPES) {
       const m = map[`${t}:${ty}`];
       grid.append(el('div', { class: 'sk-cell' }, skillKey(m),
         el('span', { class: 'sk-count', 'aria-hidden': 'true', text: m.attempts ? `${m.correct}/${m.attempts}` : '–' })));
@@ -154,7 +154,7 @@ function renderDetail() {
 function renderSummary() {
   const { mastered, stars } = view;
   const p = $('sk-summary');
-  p.replaceChildren(el('span', { class: 'stat' }, icon('check', { size: 14 }), el('b', { text: `${mastered}/16` }), ' kỹ năng thành thạo'));
+  p.replaceChildren(el('span', { class: 'stat' }, icon('check', { size: 14 }), el('b', { text: `${mastered}/${Object.keys(view.map).length}` }), ' kỹ năng thành thạo'));
   if (stars) p.append(el('span', { class: 'stat' }, icon('star', { size: 14, fill: true }), el('b', { text: `${stars.stars}/${stars.max}` }), ' sao Satz Rows'));
 }
 

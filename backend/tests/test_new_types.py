@@ -86,6 +86,15 @@ def test_listen_privacy_hint_ladder_and_ticket(client, all_rows, monkeypatch):
     assert tutor._leaks_answer(row["solution_code"], guards)
 
 
+def test_reply_audio_reads_the_bubble_only(all_rows, monkeypatch):
+    row = next(r for r in all_rows if r["type"] == "reply")
+    monkeypatch.setattr(listen_tts, "available", lambda: True)
+    url = bank.public_puzzle(row)["speech_audio"]
+    assert listen_tts.read_token(url.split("/")[-1][:-4]) == row["data"]["bubble"]
+    monkeypatch.setattr(listen_tts, "available", lambda: False)
+    assert bank.public_puzzle(row)["speech_audio"] is None
+
+
 def test_cant_listen_swap_and_session_flag(client, all_rows):
     row = next(r for r in all_rows if r["type"] == "listen")
     result = client.post(f"/api/puzzle/{row['id']}/cant-listen", json={}).json()

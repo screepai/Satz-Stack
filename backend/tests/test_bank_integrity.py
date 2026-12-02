@@ -58,7 +58,7 @@ def test_public_views_never_leak(all_rows):
                                     {"question"} if r["data"]["goal"].get("question") else set()) | (
                                     {"exclamation"} if r["data"]["goal"].get("exclamation") else set()) | (
                                     {"source", "instruction"} if r["type"] == "transform" else
-                                    {"bubble", "bubble_translation"} if r["type"] == "reply" else
+                                    {"bubble", "bubble_translation", "speech_audio"} if r["type"] == "reply" else
                                     {"speech_audio"} if r["type"] == "listen" else set())
             assert pub["lang"] == "de"
             if r["type"] == "predict_output":

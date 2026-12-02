@@ -36,7 +36,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang` and `X-Device-Id` (the device id from `identity.js`, so per-client limits count each device); a 15 s deadline, 25 s for tutor calls (`TUTOR_TIMEOUT_MS`), 45 s for the Misaki puzzle call (`MISAKI_PUZZLE_TIMEOUT_MS`); `?mock=1` routes to the mocks. | no | yes |
 | `mock-api.js`, `mock-rows.js`, `mock-pvp.js`, `mock-rooms.js`, `mock-ranked.js` | In-browser stand-ins for the API. Used only with `?mock=1`. | no | no |
 | `storage.js` | `localStorage` wrappers (all in try/catch). | no | no |
-| `skills.js` | The skill map: 4 topics x 4 puzzle types, read from what `puzzle-modal.js` recorded; below it the **"Điểm ngữ pháp"** section: one row per grammar point (from `GET /api/grammar-points`, points with puzzles only) with the right answers of the last 10 and a "Luyện" button that runs 5 puzzles with the `grammar` filter. | yes | `api.js` |
+| `skills.js` | The skill map: 4 topics x 7 puzzle types (below 720 px the types run down and the topics across), read from what `puzzle-modal.js` recorded; below it the **"Điểm ngữ pháp"** section: one row per grammar point (from `GET /api/grammar-points`, points with puzzles only) with the right answers of the last 10 and a "Luyện" button that runs 5 puzzles with the `grammar` filter. | yes | `api.js` |
 | `puzzle-run.js` | `runPuzzles()`: runs a short sequence of puzzles in the standalone puzzle panel without penalties and counts right answers. Shared by the review session and the grammar practice run. | yes | via `puzzle-modal.js` |
 | `drill.js` | The der/die/das drill (`screen-drill`): a 60-second round, 3 answer keys (keys 1/2/3 or D/I/A), streak bonus, a summary of missed nouns. Nouns come in batches of 20 from `GET /api/drill/articles`. Practice only: nothing is posted. | yes | `api.js` |
 | `reviews.js` | Spaced review of mistakes ("Ôn tập"): the schedule and its storage (`syntaxstack.reviews`). A wrong answer in Wort Rescue or practice schedules the puzzle for tomorrow; each correct review moves it to 3, 7 and then 14 days, after which it is retired; a wrong review sends it back to tomorrow. At most 200 items, 10 reviews per day, a bank puzzle only (never a custom `c-` one, a mock, or a competition). Retired ids stay as tombstones for 60 days so a sync cannot bring them back. | no | no |
@@ -481,6 +481,8 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 | `syntaxstack.rows.progress` | JSON `{ "d1": {"stars": 3, "score": 400}, ... }`, best values | `recordRowsResult` on a normal pass |
 | `syntaxstack.skills`, `syntaxstack.skills.seen` | per-template outcomes for the skill map; which scenes the map has shown | `recordSkill` in `puzzle-modal.js` |
 | `syntaxstack.grammar` | JSON `{ "v": 1, "points": { "<key>": { "recent": [1, 0, ...], "updatedAt": ms } } }`: the last 10 outcomes per grammar point | `recordGrammar` in `puzzle-modal.js` (not for custom puzzles) |
+| `syntaxstack.grammar.met` | JSON array of the grammar keys met, oldest first, at most 80; sent as `met_grammar` | `recordMetGrammar` |
+| `syntaxstack.tips.seen` | JSON array of the puzzle types whose first-time tip was shown | `markTipSeen` |
 | `syntaxstack.reviews` | JSON `{ v: 1, items: { "<puzzleId>": { topic, templateId, tier, step, due, added, lastSeen } }, retired: { "<puzzleId>": "YYYY-MM-DD" }, day: { date, done }, misakiDay }`; dates are local `YYYY-MM-DD` | `reviews.js` |
 | `syntaxstack.practice.listen` | `1` when the practice "Nghe" switch is on | `speech.js` via `storage.js` |
 | `syntaxstack.sync` | JSON `{ code, version, at }`: the code this device is linked to (never part of what is synced) | `sync-ui.js` |
@@ -499,11 +501,11 @@ The mistake history includes the player's board (`rows`) so "Sửa lỗi trên b
 is sent to the server, except the topic labels derived from it (`weak_topics`), the list of finished scenes
 (`rows_completed`), the seen puzzle ids (`exclude_ids`, at most 500), the device id (the `X-Device-Id` header), the ids of recent mistakes (`from_puzzles`, only when the learner asks Misaki for a set from
 their mistakes), and, once a sync code is linked, the allowlisted keys below as one opaque object. The sync
-allowlist (`sync.js`) is: `skills`, `skills.seen`, `grammar`, `reviews`, `practice.mistakes`, `puzzles.seen`, `rows.progress`,
+allowlist (`sync.js`) is: `skills`, `skills.seen`, `grammar`, `grammar.met`, `tips.seen`, `reviews`, `practice.mistakes`, `puzzles.seen`, `rows.progress`,
 `rescue.highscore`, `pvp.rating`, `rescue.prefs`, `practice.listen`, `sound` and `satz-theme`. Device ids,
-nicknames, tokens, tickets, room and run state, the Misaki chat and the sync link itself are never in it.
+nicknames, tokens, tickets, room and run state, opened grammar cards (`grammar.seen`), the Misaki chat and the sync link itself are never in it.
 Merge rules: newer entry per skill and per grammar point, the better stars and score per scene, the union of the
-mistake history (last 40), the union of the seen puzzle ids (remote order first and local last, a repeated id keeps its latest place, no `c-` ids, last 500), the larger high score, for reviews the entry seen later (a tombstone wins unless the
+mistake history (last 40), the union of the met grammar keys (last 80) and of the seen tips (last 20), the union of the seen puzzle ids (remote order first and local last, a repeated id keeps its latest place, no `c-` ids, last 500), the larger high score, for reviews the entry seen later (a tombstone wins unless the
 item was missed again after it), and the local value for plain settings.
 
 ## The practice screen

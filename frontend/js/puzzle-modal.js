@@ -37,7 +37,7 @@ function sentence(text, { slot = null, label = 'Câu tiếng Đức' } = {}) {
   return wrap;
 }
 // Skill map: the puzzle type comes from the template id suffix (falls back to the public `type`).
-const SKILL_SUFFIX = { _fill: 'fill_blank', _predict: 'predict_output', _parsons: 'parsons', _bug: 'find_bug' }; // transform / listen / reply have no skill-map column yet: the map skips unknown types
+const SKILL_SUFFIX = { _fill: 'fill_blank', _predict: 'predict_output', _parsons: 'parsons', _bug: 'find_bug' };
 function noteSkill(puzzle, topic, correct) {
   if (puzzle.grammar) recordGrammar(puzzle.grammar, correct); // custom sets carry `grammar: null`: skipped
   const tpl = puzzle.template_id;
@@ -553,7 +553,7 @@ export function openPuzzle(opts) {
         render();
         body.querySelector('.rp-bubble')?.focus({ preventScroll: true });
       });
-      // audio only when the payload carries it (the bank has none for reply yet)
+      // audio only when the payload carries it (the server voice may be off)
       const hear = clipUrl ? speakerKey('Nghe', 'Nghe câu của bạn kia', false, 'rp-play') : null;
       return el('div', { class: 'rp' }, el('span', { class: 'rp-av', 'aria-hidden': 'true' }, 'DE'), bubble, hear);
     }

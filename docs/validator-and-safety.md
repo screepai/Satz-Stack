@@ -437,7 +437,8 @@ New tile types submit the existing `order: [{line_id, indent: 0}]` to
 `POST /api/puzzle/{id}/answer`. Each submitted id must belong to the puzzle, appear once,
 and have zero indentation. Spare chunks may be omitted. The target goal, rather than a stored
 order, determines correctness. Transform carries `source` and localized `instruction`;
-Reply carries `bubble` and localized `bubble_translation`, while `prompt` gives the reply meaning.
+Reply carries `bubble` and localized `bubble_translation`, while `prompt` gives the reply meaning;
+its `speech_audio` ticket (null without a server voice) reads the bubble only, never the answer.
 An unchanged transform uses `unchanged_transform` and its own bilingual message.
 
 Listen is cloned from verified Parsons blocks. Its public `code` is empty, and its prompt contains

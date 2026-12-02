@@ -814,6 +814,9 @@ function demoSkills() {
     vars_a_parsons: mk('variables', 'parsons', [true, false, true, false]),
     cond_a_bug: mk('conditions', 'find_bug', [false, true], 'Với chủ ngữ ich, động từ kết thúc bằng -e.'),
     func_a_fill: mk('functions', 'fill_blank', [true, true, true]),
+    func_a_transform: mk('functions', 'transform', [false, true, true]),
+    loops_a_listen: mk('loops', 'listen', [true, true, true]),
+    cond_a_reply: mk('conditions', 'reply', [true, false, false]),
   };
 }
 

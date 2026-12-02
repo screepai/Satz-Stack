@@ -10,7 +10,8 @@ Backend scope only; no frontend files were edited.
   `unchanged_transform` is its own answer issue (“You haven't changed it yet”).
 - Reply: show `bubble` in German, `bubble_translation` on tap, and `prompt` as
   the desired reply meaning. Grade only by the answer endpoint. A grammatical reply
-  with a different meaning returns `wrong_meaning`.
+  with a different meaning returns `wrong_meaning`. `speech_audio` plays the bubble
+  (null when the server voice is unavailable: no button).
 - Listen: show the generic `prompt` and shuffled `lines`, with play and slow-play
   controls using `speech_audio` (`GET /api/listen/{opaque-ticket}.wav`). Use client
   playback speed for slow playback; replays are unlimited. Never synthesize or
