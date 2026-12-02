@@ -15,6 +15,7 @@ explanation_en: "The right sentence is: {answer}"
 blocks:
   - tier: 1
     grammar: akkusativ
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 9
     nouns: [N]
     params:
@@ -32,6 +33,7 @@ blocks:
       - {name: wrong_prep, sentence: "Ich kaufe ein Geschenk {'für' if X.p == 'mit' else 'mit'} {art('mein', N, X.c)} {nf(N, X.c)}."}
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 5
     nouns: [N]
     params:
@@ -47,6 +49,7 @@ blocks:
       - {name: akk_for_dat, sentence: "Ich gehe {contr('in', art('def', N, 'dat'))} {N.lemma}."}
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 5
     nouns: [N]
     params:
@@ -62,6 +65,7 @@ blocks:
       - {name: dat_for_akk, sentence: "Ich bin {contr('in', art('def', N, 'akk'))} {N.lemma}."}
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 5
     nouns: [N, S]
     params:
@@ -78,6 +82,7 @@ blocks:
       - {name: liegen_legen, sentence: "{cap(art('def', N, 'nom'))} {N.lemma} legt auf {art('def', S, 'dat')} {S.lemma}."}
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 5
     nouns: [N, S]
     params:
@@ -96,6 +101,7 @@ blocks:
   # Position: paired Wo?/Wohin? scenes, all nine two-way prepositions.
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -174,6 +180,7 @@ blocks:
       art(''def'', noun(X.n), ''dat'', X.num))} {nf(noun(X.n), ''dat'', X.num)}.'
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -252,6 +259,7 @@ blocks:
       art(''def'', noun(X.n), ''dat'', X.num))} {nf(noun(X.n), ''dat'', X.num)}.'
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -322,6 +330,7 @@ blocks:
       art(''def'', noun(X.n), ''dat'', X.num))} {nf(noun(X.n), ''dat'', X.num)}.'
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -401,6 +410,7 @@ blocks:
       art('def', noun(X.n), 'akk', X.num))} {nf(noun(X.n), 'akk', X.num)}.
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -480,6 +490,7 @@ blocks:
       art('def', noun(X.n), 'akk', X.num))} {nf(noun(X.n), 'akk', X.num)}.
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -552,6 +563,7 @@ blocks:
 
   - tier: 1
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -587,6 +599,7 @@ blocks:
       - {name: genitive_position, sentence: "Des {nf(XN, 'gen')} {art('def', P, 'nom')} {P.lemma} ist neu."}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -625,6 +638,7 @@ blocks:
       - {name: genitive_ending, sentence: "Ich sehe {art('def', P, 'akk')} {P.lemma} {art(K.k, XN, 'gen')} {XN.lemma}."}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [P]
     derived:
@@ -652,6 +666,7 @@ blocks:
       - {name: genitive_position, sentence: "Wir suchen des {nf(WN, 'gen')} {art('def', P, 'akk')} {P.lemma}."}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [N]
     params:
@@ -675,6 +690,7 @@ blocks:
       - {name: genitive_case, sentence: "Wir bleiben {Q.p} {art('def', N, 'akk')} {N.lemma} zu Hause."}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [N]
     params:
@@ -693,6 +709,7 @@ blocks:
       - {name: genitive_case, sentence: "Während {art('def', N, 'akk')} {N.lemma} lese ich ein Buch."}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     derived:
       N: "noun(Z.n)"
@@ -723,6 +740,7 @@ blocks:
       - {name: genitive_ending, sentence: "Wir bleiben {Q.p} {art('def', N, 'gen')} {A.s}en {N.lemma} zu Hause."}
   - tier: 1
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 14
     params:
       S: &id001
@@ -810,6 +828,7 @@ blocks:
     goal:
       subj: '{S.g}'
       verb: '{V.v}'
+      quiet: [missing_comma]
     prompt: 'Chọn câu đúng: “{meaning_vi}.”'
     prompt_en: 'Pick the correct sentence: “{meaning_en}.”'
     hints:
@@ -828,6 +847,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -882,6 +902,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -928,6 +949,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -976,6 +998,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001

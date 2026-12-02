@@ -15,6 +15,7 @@ explanation_en: "Right sentence: {answer}"
 blocks:
   - tier: 1
     grammar: dativ
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 9
     nouns: [N, S]
     params:
@@ -28,6 +29,7 @@ blocks:
       - {name: verb_not_second, sentence: "ich mit {art('def', N, 'dat')} {N.lemma} fahre {contr('zu', art('def', S, 'dat'))} {S.lemma}"}
   - tier: 2
     grammar: dativ
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 9
     nouns: [N]
     params:
@@ -42,6 +44,7 @@ blocks:
       - {name: verb_not_second, sentence: "{A.de} {PRON[P]} {pres(verb('fahren'), P)} mit {art('def', N, 'dat')} {N.lemma} nach Hause"}
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 9
     nouns: [N, S]
     params:
@@ -59,6 +62,7 @@ blocks:
   # Position: paired Wo?/Wohin? scenes, all nine two-way prepositions.
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -137,6 +141,7 @@ blocks:
       art(''def'', noun(X.n), ''dat'', X.num))} {nf(noun(X.n), ''dat'', X.num)}'
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -215,6 +220,7 @@ blocks:
       art(''def'', noun(X.n), ''dat'', X.num))} {nf(noun(X.n), ''dat'', X.num)}'
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -285,6 +291,7 @@ blocks:
       art(''def'', noun(X.n), ''dat'', X.num))} {nf(noun(X.n), ''dat'', X.num)}'
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -364,6 +371,7 @@ blocks:
       art('def', noun(X.n), 'akk', X.num))} {nf(noun(X.n), 'akk', X.num)}
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -443,6 +451,7 @@ blocks:
       art('def', noun(X.n), 'akk', X.num))} {nf(noun(X.n), 'akk', X.num)}
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -515,6 +524,7 @@ blocks:
 
   - tier: 1
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -551,6 +561,7 @@ blocks:
       - {name: genitive_position, sentence: "ich sehe {art('def', XN, 'gen')} {nf(XN, 'gen')} {art('def', P, 'akk')} {P.lemma}"}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -575,6 +586,7 @@ blocks:
       - {name: genitive_position, sentence: "ich sehe {art(K.k, XN, 'gen')} {nf(XN, 'gen')} {art('def', P, 'akk')} {P.lemma}"}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [P]
     derived:
@@ -600,6 +612,7 @@ blocks:
       - {name: genitive_position, sentence: "wir suchen des {nf(WN, 'gen')} {art('def', P, 'akk')} {P.lemma}"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [N]
     params:
@@ -621,6 +634,7 @@ blocks:
       - {name: verb_not_second, sentence: "wir {Q.p} {art('def', N, 'gen')} {nf(N, 'gen')} bleiben zu Hause"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [N]
     params:
@@ -637,6 +651,7 @@ blocks:
       - {name: verb_not_second, sentence: "während {art('def', N, 'gen')} {nf(N, 'gen')} ich lese ein Buch"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     derived:
       N: "noun(Z.n)"
@@ -665,6 +680,7 @@ blocks:
       - {name: verb_not_second, sentence: "wir {Q.p} {art('def', N, 'gen')} {A.s}en {nf(N, 'gen')} bleiben zu Hause"}
   - tier: 1
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 14
     params:
       S: &id001
@@ -752,6 +768,7 @@ blocks:
     goal:
       subj: '{S.g}'
       verb: '{V.v}'
+      quiet: [missing_comma]
     prompt: 'Xếp câu: “{meaning_vi}.”'
     prompt_en: 'Put the sentence in order: “{meaning_en}.”'
     hints:
@@ -770,6 +787,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -824,6 +842,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -870,6 +889,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -918,6 +938,7 @@ blocks:
       sentence: '{wrong}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001

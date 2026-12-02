@@ -125,6 +125,12 @@ for _gender, _endings in {"m": ("er", "en", "em", "es"), "f": ("e", "e", "er", "
     for _case, _ending in zip(CASES, _endings):
         DETERMINERS.setdefault("welch" + _ending, []).append(("question", "welch", _gender, _case))
 MESSAGES = {
+    "word_order_es": ("Đại từ tân ngữ es không nhấn mạnh đứng trước trạng từ thời gian trong phần giữa câu.", "Put the unstressed object pronoun es before a time adverb in the middle field."),
+    "word_order_bracket_adverb": ("Auch/schon đứng sau động từ chia và trước phần động từ đóng câu.", "Put auch/schon after the finite verb and before the closing verb part."),
+    "plural_form": ("Sau từ chỉ số lượng này cần danh từ số nhiều: '{expected}', không phải '{got}'.", "This quantity requires a plural noun: '{expected}', not '{got}'."),
+    "weak_noun": ("Danh từ yếu ngoài Nominativ số ít cần -n/-en: '{expected}', không phải '{got}'.", "A weak noun outside the nominative singular needs -n/-en: '{expected}', not '{got}'."),
+    "dat_plural_n": ("Danh từ Dativ số nhiều thường thêm -n: '{expected}', không phải '{got}'.", "A dative plural noun usually adds -n: '{expected}', not '{got}'."),
+    "object_required": ("Động từ '{verb}' cần tân ngữ; hãy nói rõ ai hoặc cái gì.", "The verb '{verb}' needs an object; say who or what."),
     "address": ("Câu này nói với {person}; hãy dùng cách xưng hô đó (du thân mật, Sie lịch sự).", "This is addressed to {person}; use that form (du is informal, Sie is polite)."),
     "word_order_adverb": ("Auch/schon đứng trước tân ngữ có ein hoặc không có mạo từ; schon đứng trước nơi chốn.", "Put auch/schon before an indefinite or bare object, and schon before a place phrase."),
     "negation": ("Dùng kein với danh từ có ein hoặc không có mạo từ; dùng nicht cho phần còn lại.", "Use kein for a noun with an indefinite or zero article; use nicht for the rest."),
@@ -191,7 +197,7 @@ MESSAGES = {
     "empty": ("Hàng này còn trống. Hãy kéo các mảnh từ lên.", "This row is empty. Drag word tiles onto it."),
     "preposition": ("'{verb}' cần giới từ '{prep}': {verb} {prep} + {case_vi}.",
                     "'{verb}' needs the preposition '{prep}': {verb} {prep} + {case_en}."),
-    "subject": ("Câu còn thiếu chủ ngữ (ai làm việc này?).", "The sentence has no subject (who is doing this?)."),
+    "subject": ("Tiếng Việt có thể lược chủ ngữ; câu trần thuật tiếng Đức cần chủ ngữ (ai làm việc này?).", "Vietnamese may omit the subject; a German statement needs a subject (who is doing this?)."),
     "article": ("Tiếng Việt thường không cần mạo từ; trong tiếng Đức, '{noun}' thường cần mạo từ, ví dụ '{expected}'.",
                 "Vietnamese often omits articles; in German, '{noun}' needs an article in front of it, such as '{expected}'."),
     "reflexive": ("'sich {verb}' cần đại từ phản thân, ví dụ '{expected}'.",
@@ -231,6 +237,9 @@ MESSAGES = {
 
 
 RULE_MESSAGES = {
+    "plural_form": ("Từ chỉ số lượng này cần danh từ số nhiều; kiểm tra '{got}'.", "This quantity needs a plural noun; check '{got}'."),
+    "weak_noun": ("Danh từ yếu ngoài Nominativ số ít cần -n/-en; kiểm tra '{got}'.", "A weak noun outside the nominative singular needs -n/-en; check '{got}'."),
+    "dat_plural_n": ("Danh từ Dativ số nhiều thường thêm -n; kiểm tra '{got}'.", "A dative plural noun usually adds -n; check '{got}'."),
     **{key: MESSAGES[key] for key in ("negation", "negation_position", "negation_vietnamese", "negation_double", "negation_goal", "negation_reply", "word_order_time", "word_order_gern", "word_order_nouns", "missing_sein", "quantity")},
     "imperative_form": ("Kiểm tra dạng mệnh lệnh '{got}' cho {person}; không thêm chủ ngữ du/ihr.", "Check the imperative form '{got}' for {person}; do not add du/ihr as a subject."),
     "question_word": ("Xem từ hỏi '{got}': nơi chốn, hướng đi hay nguồn gốc?",
@@ -489,6 +498,7 @@ class _Node:
     gen: _Node | None = None
     joined: tuple[_Node, ...] = ()
     join_issues: tuple[Issue, ...] = ()
+    number_tile: int | None = None
 
 
 @dataclass
@@ -528,6 +538,8 @@ def _pronouns(surface):
 
 
 def _readings(surface, lex):
+    if surface.casefold() in lex.numbers:
+        return (_Reading(surface.casefold(), None, "pl", 5, forms=(surface.casefold(),) * 4),)
     return tuple(_Reading(n.lemma, n.gender, num, 5 if num == "pl" else 2, noun=n)
                  for n, num in lex.noun_forms.get(surface, ())) + _pronouns(surface)
 
@@ -552,6 +564,9 @@ def _list_issues(tokens, separators, count, kind):
 
 def _adjective_head(tokens, index, removed, lex, *, after_determiner=False):
     """Look ahead within one contiguous noun phrase, never across a verb tile."""
+    if (after_determiner and index < len(tokens) and index not in removed
+            and tokens[index].casefold() in lex.numbers):
+        index += 1
     while index < len(tokens) and index not in removed:
         if tokens[index] in lex.noun_forms:
             return index
@@ -582,6 +597,30 @@ def _parse(tokens, removed, lex, relative=None):
             i += 1
             continue
         start, word = i, tokens[i].casefold()
+        clock = i + 1 if word in ("um", "gegen") else i
+        if (clock + 1 < len(tokens) and not {clock, clock + 1} & removed
+                and tokens[clock].casefold() in lex.numbers and tokens[clock + 1] == "Uhr"):
+            nodes.append(_Node(start, clock + 2, "adverb", lemma=" ".join(tokens[start:clock + 2])))
+            i = clock + 2
+            continue
+        if (word in lex.numbers and i + 2 < len(tokens) and not {i + 1, i + 2} & removed
+                and tokens[i + 1:i + 3] == ["Jahre", "alt"]):
+            nodes.append(_Node(i, i + 3, "adjective", adjective_tiles=(i + 2,)))
+            i += 3
+            continue
+        if (word == "ein" and i + 1 < len(tokens) and i + 1 not in removed
+                and tokens[i + 1].casefold() == "bisschen"):
+            following = _readings(tokens[i + 2], lex) if i + 2 < len(tokens) and i + 2 not in removed else ()
+            if not any(r.noun for r in following):
+                if (i + 2 < len(tokens) and i + 2 not in removed
+                        and tokens[i + 2].casefold() in lex.adjective_forms
+                        and _adjective_head(tokens, i + 2, removed, lex) is None):
+                    nodes.append(_Node(i, i + 3, "adjective", adjective_tiles=(i + 2,)))
+                    i += 3
+                else:
+                    nodes.append(_Node(i, i + 2, "adverb", lemma="ein bisschen"))
+                    i += 2
+                continue
         if word in QUESTION_WORDS - {"wer", "wen", "wem", "was"}:
             if word == "wie" and i + 1 < len(tokens) and tokens[i + 1].casefold() == "viel":
                 head = _adjective_head(tokens, i + 1, removed, lex)
@@ -657,6 +696,13 @@ def _parse(tokens, removed, lex, relative=None):
                     and _adjective_head(tokens, i + 1, removed, lex, after_determiner=True) is not None):
                 det, det_tile = tokens[i].casefold(), i
                 i += 1
+        number_tile = None
+        if (i < len(tokens) and i not in removed and tokens[i].casefold() in lex.numbers
+                and _adjective_head(tokens, i + 1, removed, lex, after_determiner=True) is not None):
+            number_tile = i
+            if det is None:
+                det, det_tile = tokens[i].casefold(), i
+            i += 1
         if (i + 2 < len(tokens) and tokens[i].casefold() == "ein"
                 and tokens[i + 1].casefold() == "bisschen"
                 and any(r.noun and r.noun.mass and r.number == "sg" for r in _readings(tokens[i + 2], lex))):
@@ -673,7 +719,8 @@ def _parse(tokens, removed, lex, relative=None):
             if readings:
                 nodes.append(_Node(start, i + 1, "comparison" if comparison else "pp" if prep else "np", readings,
                                    det, det_tile, i, prep, contraction, adjective_tiles=adjective_tiles,
-                                   marker=tokens[start].casefold() if comparison else None))
+                                   marker=tokens[start].casefold() if comparison else None,
+                                   number_tile=number_tile))
                 i += 1
                 continue
             if tokens[i].casefold() == "sich":
@@ -771,7 +818,7 @@ def _genitive_parses(nodes, tokens):
 
 def _attributive_issues(node, noun, number, kind, case, tokens, lex):
     gender = "pl" if number == "pl" else noun.gender
-    declension = "weak" if kind in ("def", "question") else "mixed" if kind else "strong"
+    declension = "weak" if kind in ("def", "question") else "mixed" if kind and kind != "number" else "strong"
     ending = ADJECTIVE_ENDINGS[declension][gender][tuple(CASES).index(case)]
     separators = [i for i in range(node.start, node.head_tile) if tokens[i].casefold() in JOINERS | {","}]
     issues = _list_issues(tokens, separators, len(node.adjective_tiles), "adjective") if separators else []
@@ -873,14 +920,20 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
     context = dict(context or {})
     template = context.pop("template", "subject_case" if role == "subject" else "object_case")
     choices = []
-    for reading in node.readings:
+    quantity_plural = node.number_tile is not None or node.det in lex.numbers or any(
+        tokens[t].casefold() in ("viele", "vielen", "vieler", "wenige", "wenigen", "weniger")
+        and any(degree == "positive" for _, degree in lex.adjective_forms[tokens[t].casefold()])
+        for t in node.adjective_tiles)
+    readings = tuple(replace(r, number="pl", person=5) if quantity_plural and r.noun
+                     and not r.noun.mass and r.noun.plural else r for r in node.readings)
+    for reading in dict.fromkeys(readings):
         if reading.lemma in ("das", "dies") and (role != "subject" or verb != "sein"):
             continue
         if case == "gen" and not reading.noun:
             continue
         issues = []
         gender = "pl" if reading.number == "pl" else reading.gender
-        kinds = [(None, None)] if node.det is None else list(dict.fromkeys(
+        kinds = [("number", node.det)] if node.det in lex.numbers else [(None, None)] if node.det is None else list(dict.fromkeys(
             (kind, stem) for kind, stem, _, _ in DETERMINERS[node.det]))
         for kind, stem in kinds:
             current = list(issues)
@@ -894,7 +947,7 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
                         and not (case == "gen" and node.adjective_tiles)):
                     current.append(_issue("missing_element", node.head_tile, DEFINITE[gender][tuple(CASES).index(case)],
                                           "article", noun=noun.lemma))
-                if kind:
+                if kind and kind != "number":
                     expected = (DEFINITE[gender][tuple(CASES).index(case)]
                                 if kind == "indef" and reading.number == "pl" else
                                 _det_form(stem, kind, gender, case))
@@ -917,7 +970,10 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
                     current.append(_issue("genitive_ending", node.head_tile, expected_noun,
                                           noun=noun.lemma, got=tokens[node.head_tile])
                                    if case == "gen" and reading.number == "sg" and noun.gender in ("m", "n") else
-                                   case_error(node.head_tile, expected_noun, tokens[node.head_tile]))
+                                   _issue("wrong_case", node.head_tile, expected_noun,
+                                          "plural_form" if quantity_plural and tokens[node.head_tile] == noun.lemma and reading.number == "pl" else
+                                          "dat_plural_n" if reading.number == "pl" and case == "dat" else "weak_noun" if noun.oblique and reading.number == "sg" and case != "nom" else template,
+                                          noun=noun.lemma, verb=verb, case=case, got=tokens[node.head_tile], **context))
                 current += _attributive_issues(node, noun, reading.number, kind, case, tokens, lex)
             else:
                 expected = reading.forms[tuple(CASES).index(case)]
@@ -977,7 +1033,7 @@ def _pp_choice(node, slot, verb, tokens, lex):
     return choice
 
 
-def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal):
+def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal, *, require_object=False):
     """DP over occupied slots: O(nodes * slots * 2**slots), not a reading product."""
     slots = [(role, frame[role]) for role in ("obj", "obj2") if role in frame]
     slots += [("pp", pp) for pp in frame.get("pps", [])]
@@ -995,6 +1051,11 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal):
             if node.kind == "adverb":
                 children = tuple(_Choice(Phrase(n.start, n.end, "adverb", n.lemma), []) for n in node.joined)
                 alternatives.append((mask, _Choice(Phrase(node.start, node.end, "adverb", node.lemma), list(node.join_issues), joined=children)))
+                if node.lemma == "ein bisschen":
+                    for j, (role, case) in enumerate(slots):
+                        if role == "obj" and not mask & (1 << j):
+                            alternatives.append((mask | (1 << j), _Choice(
+                                Phrase(node.start, node.end, "object", node.lemma, case), [])))
             elif node.kind == "adjective":
                 for j, (role, _) in enumerate(slots):
                     if role == "adjective" and not mask & (1 << j):
@@ -1021,7 +1082,13 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal):
                         alternatives.append((mask | (1 << j), _pp_choice(node, slot, verb["lemma"], tokens, lex)))
                 # A matching frame owns a PP's case; optional slots cannot turn direction into place.
                 if not compatible:
-                    alternatives.append((mask, _pp_choice(node, None, verb["lemma"], tokens, lex)))
+                    # shortcut: only transport targets of warten + für are unambiguous here;
+                    # other free PPs (including a human beneficiary) need no inferred intention.
+                    wrong_wait_target = (verb["lemma"] == "warten" and node.prep == "für"
+                                         and any(r.lemma in ("Bus", "Zug", "Taxi", "Straßenbahn", "U-Bahn", "S-Bahn")
+                                                 for r in node.readings))
+                    if not wrong_wait_target:
+                        alternatives.append((mask, _pp_choice(node, None, verb["lemma"], tokens, lex)))
             elif node.kind == "np":
                 for j, (role, slot) in enumerate(slots):
                     if mask & (1 << j):
@@ -1064,6 +1131,8 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal):
         states = next_states
     candidates = []
     for mask, (issues, choices) in states.items():
+        if require_object and not any(c.phrase.role in ("object", "object2") for c in choices):
+            issues = issues + [_issue("missing_element", template="object_required", verb=verb["lemma"])]
         for j, (role, case) in enumerate(slots):
             if role == "reflexive" and not mask & (1 << j):
                 issues = issues + [_issue("missing_element", None, REFLEXIVES[case][subject.person],
@@ -1180,6 +1249,9 @@ def _goal_frames(verb, goal):
     frames = verb["frames"] or [{}]
     if verb["lemma"] in ("sein", "werden"):
         frames = frames + [{"obj": "nom"}]
+    named_objects = {role for role in ("obj", "obj2") if goal and role in goal}
+    if named_objects:
+        frames = [f for f in frames if named_objects <= f.keys()] or frames
     wanted = {spec.get("prep") for spec in (goal or {}).get("pps", [])} - {None}
     fixed = [f for f in frames if wanted & {pp.get("prep") for pp in f.get("pps", [])}]
     return fixed or frames
@@ -1290,8 +1362,10 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                 expected_end = len(tokens) - 1
                             negation_after_end = (not subordinate and tokens[-1].casefold() == "nicht"
                                                   and end_index == len(tokens) - 2)
+                            adverb_after_end = (not subordinate and tokens[-1].casefold() in ("auch", "schon")
+                                                and end_index == len(tokens) - 2)
                             if (end_index is not None and end_index != expected_end
-                                    and not (subordinate and particle) and not negation_after_end):
+                                    and not (subordinate and particle) and not negation_after_end and not adverb_after_end):
                                 common.append(_issue("participle_position" if tense == "perfekt" else "verb_position",
                                                      end_index, None, "participle_position" if tense == "perfekt" else "end",
                                                      got=tokens[end_index]))
@@ -1307,6 +1381,13 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                                  got=tokens[infinitive_index]))
                         subjects = [(i, choice) for i, node in enumerate(nodes) if node.kind == "np"
                                     for choice in _np_choices(node, "nom", "subject", main_lemma, tokens, lex)]
+                        if past and finite_lemma == "geben" and any(
+                                c.phrase.lemma == "es" and c.phrase.start in (0, finite_index + 1)
+                                for _, c in subjects):
+                            # In es gab, a following noun is the accusative object, not a
+                            # cheaper nominative subject with es reassigned as its object.
+                            subjects = [(i, c) for i, c in subjects
+                                        if c.phrase.lemma not in lex.nouns or c.phrase.start < finite_index]
                         if not subjects:
                             subjects = [(-1, _Choice(Phrase(0, 0, "subject", "ich", "nom", number="sg"),
                                                      [_issue("missing_element", None, None, "subject")], 0))]
@@ -1333,8 +1414,19 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                                 # A recognised complement selects its valency frame; another frame must
                                 # not replace a correctable adjective with a cheaper extra-word error.
                                 frames = [f for f in frames if f.get("adjective")] or frames
+                            if any(i != subject_index and n.kind == "np" for i, n in enumerate(nodes)):
+                                frames = [f for f in frames if "obj" in f] or frames
                             for frame in frames:
-                                errors, choices = _assign(nodes, subject_index, subject, frame, main, tokens, lex, goal)
+                                require_object = (not subordinate and main["frames"]
+                                        and not (goal or {}).get("obj")
+                                        and all("obj" in f for f in main["frames"])
+                                        # frei haben is the everyday idiom for having time off.
+                                        and not (main_lemma == "haben" and any(
+                                            n.kind == "adjective" and tokens[n.adjective_tiles[0]].casefold() == "frei"
+                                            for n in nodes))
+                                        and not (finite.get("modal") and infinitive_index is None))
+                                errors, choices = _assign(nodes, subject_index, subject, frame, main, tokens, lex, goal,
+                                                          require_object=require_object)
                                 choices = ([subject] if subject_index >= 0 else []) + choices
                                 position = []
                                 predicate = next((c.phrase for c in choices if c.phrase.role == "object"
@@ -1599,7 +1691,17 @@ def _joining_clause(tokens, lex, goal, question=None, cache=None):
         left = _remap(left, left_indices)
         for right_words, mapping in variants:
             right = _remap(check_part(right_words, right_goal or None), mapping)
-            issues = left.issues + right.issues
+            shared_left = left
+            if (word in ("und", "oder", "aber")
+                    and (any(i._template == "object_required" for i in left.issues)
+                         or left_goal.get("obj") and not any(p.role == "object" for p in left.phrases))):
+                # Recheck the later object with the first verb's case and valency too.
+                objects = [p for p in right.phrases if p.role in ("object", "object2")]
+                shared = sorted({i for p in objects for i in range(p.start, p.end)})
+                if shared:
+                    shared_left = _remap(check_part(left_tokens + [tokens[i] for i in shared], left_goal),
+                                         left_indices + shared)
+            issues = shared_left.issues + right.issues
             if word == "denn" and right.phrases and any(
                     p.role == "verb" and p.end == len(tokens) for p in right.phrases) and any(
                     i.group == "verb_position" for i in right.issues):
@@ -1617,7 +1719,7 @@ def _joining_clause(tokens, lex, goal, question=None, cache=None):
                 issues += [_issue("wrong_conjunction", index, required["conjunction"], "joining_conjunction", got=word)]
             if confused:
                 issues += [_issue("wrong_conjunction", index, "weil", "joining_conjunction", got=word)]
-            candidates.append(_result(issues, left.phrases + right.phrases + [Phrase(index, index + 1, "conjunction", word)]))
+            candidates.append(_result(issues, shared_left.phrases + right.phrases + [Phrase(index, index + 1, "conjunction", word)]))
     if not candidates:
         return _result([_issue("extra_word", joins[0], got=tokens[joins[0]])], [])
     result = min(candidates, key=lambda c: _score(c.issues))
@@ -1696,6 +1798,7 @@ def _check_sentence(tokens: list[str], goal: dict | None = None, *, _join_cache=
              | {f for forms in PAST.values() for f in forms} | set(lex.adjective_forms)
              | set(lex.conjunctions) | set(lex.verb_forms) | set(lex.prepositions) | set(lex.contractions)
              | {form.casefold() for form in lex.phrases} | set(lex.adverbs)
+             | set(lex.numbers)
              | {v["participle"].casefold() for v in lex.verbs.values() if v["participle"]}
              | {v["particle"] for v in lex.verbs.values() if "particle" in v}
              | {v["particle"] + f for v in lex.verbs.values() if "particle" in v for f in v["present"]})
@@ -2004,7 +2107,7 @@ def _negation_issues(tokens, phrases, choices, finite_index, lex, subordinate=Fa
     return issues
 
 
-def _middle_field_issues(phrases, finite_index, lex, frame, choices):
+def _middle_field_issues(phrases, finite_index, lex, frame, choices, subordinate=False):
     issues = []
     middle = [p for p in phrases if p.start > finite_index]
     fixed_preps = {pp["prep"] for pp in frame.get("pps", []) if "prep" in pp}
@@ -2014,7 +2117,14 @@ def _middle_field_issues(phrases, finite_index, lex, frame, choices):
                        or p.lemma.casefold() in lex.phrases) or p.role == "adverb" and p.lemma in ("hier", "dort"))), None)
         if place:
             issues.append(_issue("word_order", place.start, template="word_order_time"))
-    for adverb in (p for p in middle if p.lemma in ("auch", "schon")):
+    closing = [p for p in phrases if p.role in ("participle", "infinitive", "particle")]
+    for adverb in (p for p in phrases if p.role == "adverb" and p.lemma in ("auch", "schon")):
+        if (not subordinate and adverb.start > 0 and adverb.end == finite_index
+                or any(p.end <= adverb.start for p in closing)):
+            issues.append(_issue("word_order", adverb.start, template="word_order_bracket_adverb"))
+            continue
+        if adverb not in middle or closing:
+            continue
         if adverb.end != max(p.end for p in phrases):
             continue
         preceding = next((p for p in middle if p.end == adverb.start), None)
@@ -2023,6 +2133,9 @@ def _middle_field_issues(phrases, finite_index, lex, frame, choices):
                           or (adverb.lemma == "schon" and preceding.role == "pp"
                               and preceding.prep in ("in", "an", "auf", "nach", "zu", "bei", "aus", "von"))):
             issues.append(_issue("word_order", adverb.start, template="word_order_adverb"))
+    for obj in (p for p in middle if p.role in ("object", "object2") and p.lemma == "es"):
+        if any(p.role == "adverb" and p.lemma in TIME_ADVERBS and p.end <= obj.start for p in middle):
+            issues.append(_issue("word_order", obj.start, template="word_order_es"))
     for gern in (p for p in middle if p.lemma == "gern"):
         if gern.end == max(p.end for p in phrases) and any(
                 p.role in ("object", "object2", "pp") and finite_index < p.start < gern.start for p in phrases):
@@ -2059,7 +2172,7 @@ def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=
                        and any(n.tile < i.tile for n in negation_errors))]
             errors = [i for i in errors if not (i.group == "extra_word" and any(
                 n.tile == i.tile and n._template == "negation" for n in negation_errors))]
-        errors = errors + negation_errors + _middle_field_issues(phrases, finite_index, lex, frame, choices)
+        errors = errors + negation_errors + _middle_field_issues(phrases, finite_index, lex, frame, choices, subordinate)
         # An adjacent possessed NP is an attribute reading, not a cheaper discarded phrase.
         orphan_attributes = sum(i.group == "extra_word" and i.tile is not None
                                 and tokens[i.tile].casefold() in DETERMINERS

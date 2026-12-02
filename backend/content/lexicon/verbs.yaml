@@ -175,6 +175,7 @@ verbs:
     participle: geholfen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat}
 
   - lemma: danken
@@ -184,6 +185,7 @@ verbs:
     participle: gedankt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, pps: [{prep: für, case: akk}]}
 
   - lemma: gefallen
@@ -193,6 +195,7 @@ verbs:
     participle: gefallen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat}
 
   - lemma: gehören
@@ -202,6 +205,7 @@ verbs:
     participle: gehört
     aux: haben
     frames:
+      - {pps: [{prep: zu, case: dat}]}
       - {obj: dat}
 
   - lemma: antworten
@@ -211,6 +215,7 @@ verbs:
     participle: geantwortet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, pps: [{prep: auf, case: akk}]}
 
   - lemma: fragen
@@ -220,6 +225,7 @@ verbs:
     participle: gefragt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: nach, case: dat}]}
 
   - lemma: geben
@@ -232,6 +238,7 @@ verbs:
     participle: gegeben
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
 
   - lemma: schenken
@@ -241,6 +248,7 @@ verbs:
     participle: geschenkt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
 
   - lemma: zeigen
@@ -250,6 +258,7 @@ verbs:
     participle: gezeigt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
 
   - lemma: schreiben
@@ -259,6 +268,7 @@ verbs:
     participle: geschrieben
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk, pps: [{prep: an, case: akk}]}
 
@@ -271,6 +281,7 @@ verbs:
     participle: gelesen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: sehen
@@ -282,6 +293,7 @@ verbs:
     participle: gesehen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: essen
@@ -293,6 +305,7 @@ verbs:
     participle: gegessen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: trinken
@@ -303,6 +316,7 @@ verbs:
     participle: getrunken
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: kaufen
@@ -313,6 +327,7 @@ verbs:
     participle: gekauft
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: brauchen
@@ -331,6 +346,7 @@ verbs:
     participle: gesucht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: finden
@@ -341,6 +357,7 @@ verbs:
     aux: haben
     clause: dass
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: besuchen
@@ -360,6 +377,7 @@ verbs:
     participle: gelernt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: spielen
@@ -369,6 +387,7 @@ verbs:
     participle: gespielt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: freuen
@@ -401,6 +420,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: einkaufen
@@ -477,6 +497,7 @@ verbs:
     aux: null
     modal: true
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: möchten
@@ -487,6 +508,7 @@ verbs:
     aux: null
     modal: true
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: dürfen
@@ -525,6 +547,7 @@ verbs:
     participle: gesetzt
     aux: haben
     frames:
+      - {pps: [{prep: auf, case: akk}]}  # auf jemanden setzen: rely on someone.
       - {obj: akk, pps: [{role: direction}]}
 
   # food, daily life and travel verbs
@@ -536,6 +559,7 @@ verbs:
     participle: gekocht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: machen
@@ -546,6 +570,7 @@ verbs:
     participle: gemacht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: hören
@@ -556,6 +581,7 @@ verbs:
     participle: gehört
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: singen
@@ -565,6 +591,7 @@ verbs:
     participle: gesungen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: kennen
@@ -583,6 +610,7 @@ verbs:
     participle: geliebt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bezahlen
@@ -592,6 +620,7 @@ verbs:
     participle: bezahlt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: verstehen
@@ -601,6 +630,7 @@ verbs:
     participle: verstanden
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: öffnen
@@ -611,6 +641,7 @@ verbs:
     participle: geöffnet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: nehmen
@@ -622,6 +653,7 @@ verbs:
     participle: genommen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: treffen
@@ -631,6 +663,7 @@ verbs:
     participle: getroffen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: mögen
@@ -641,6 +674,7 @@ verbs:
     aux: null
     modal: true
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bringen
@@ -651,6 +685,7 @@ verbs:
     participle: gebracht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
       - {obj: dat, obj2: akk}
 
@@ -728,6 +763,7 @@ verbs:
     aux: haben
     particle: ein
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: aufräumen
@@ -738,6 +774,7 @@ verbs:
     aux: haben
     particle: auf
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: mitbringen
@@ -748,6 +785,7 @@ verbs:
     aux: haben
     particle: mit
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   # Goethe A1–A2 core vocabulary (grammar facts: English Wiktionary via kaikki.org, CC BY-SA 4.0; glosses and frames written for this game)
@@ -781,6 +819,7 @@ verbs:
     aux: haben
     particle: ab
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -792,6 +831,7 @@ verbs:
     aux: haben
     particle: ab
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: abschließen
@@ -802,6 +842,7 @@ verbs:
     aux: haben
     particle: ab
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: anbieten
@@ -812,6 +853,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -835,6 +877,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: ankommen
@@ -855,6 +898,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: anmachen
@@ -865,6 +909,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: anmelden
@@ -875,6 +920,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: bei, case: dat}]}
 
   - lemma: ansehen
@@ -885,6 +931,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: anziehen
@@ -895,6 +942,7 @@ verbs:
     aux: haben
     particle: an
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: aufhören
@@ -917,6 +965,7 @@ verbs:
     aux: haben
     particle: auf
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: aufpassen
@@ -937,6 +986,7 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: ausgeben
@@ -947,6 +997,7 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: für, case: akk}]}
 
   - lemma: ausgehen
@@ -968,6 +1019,7 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: auspacken
@@ -978,6 +1030,7 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: ausruhen
@@ -1009,6 +1062,7 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: aussteigen
@@ -1031,6 +1085,7 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -1042,6 +1097,7 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: backen
@@ -1051,6 +1107,7 @@ verbs:
     participle: gebacken
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: baden
@@ -1070,6 +1127,7 @@ verbs:
     participle: gebastelt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bauen
@@ -1079,6 +1137,7 @@ verbs:
     participle: gebaut
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: beantworten
@@ -1126,6 +1185,7 @@ verbs:
     participle: beendet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: beginnen
@@ -1145,6 +1205,7 @@ verbs:
     participle: begründet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bekommen
@@ -1163,6 +1224,7 @@ verbs:
     participle: benutzt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: beraten
@@ -1172,6 +1234,7 @@ verbs:
     participle: beraten
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: berichten
@@ -1190,6 +1253,7 @@ verbs:
     participle: beschrieben
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -1210,6 +1274,7 @@ verbs:
     participle: besichtigt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bestehen
@@ -1219,6 +1284,7 @@ verbs:
     participle: bestanden
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bestellen
@@ -1228,6 +1294,7 @@ verbs:
     participle: bestellt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bestätigen
@@ -1237,6 +1304,7 @@ verbs:
     participle: bestätigt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: bewerben
@@ -1256,6 +1324,7 @@ verbs:
     participle: gebeten
     aux: haben
     frames:
+      - {pps: [{prep: um, case: akk}]}  # bitten um Hilfe needs no person object.
       - {obj: akk, pps: [{prep: um, case: akk}]}
 
   - lemma: braten
@@ -1265,6 +1334,7 @@ verbs:
     participle: gebraten
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: buchen
@@ -1274,6 +1344,7 @@ verbs:
     participle: gebucht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: buchstabieren
@@ -1283,6 +1354,7 @@ verbs:
     participle: buchstabiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: chatten
@@ -1320,6 +1392,7 @@ verbs:
     participle: gedruckt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: drücken
@@ -1329,6 +1402,7 @@ verbs:
     participle: gedrückt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: duschen
@@ -1348,6 +1422,7 @@ verbs:
     aux: haben
     particle: ein
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: einsteigen
@@ -1369,6 +1444,7 @@ verbs:
     aux: haben
     particle: ein
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{role: direction}]}
 
   - lemma: einziehen
@@ -1388,6 +1464,7 @@ verbs:
     participle: empfohlen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -1427,6 +1504,7 @@ verbs:
     participle: erklärt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -1437,6 +1515,7 @@ verbs:
     participle: erlaubt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -1476,6 +1555,7 @@ verbs:
     participle: gefehlt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat}
 
   - lemma: feiern
@@ -1485,6 +1565,7 @@ verbs:
     participle: gefeiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: fotografieren
@@ -1494,6 +1575,7 @@ verbs:
     participle: fotografiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: frühstücken
@@ -1512,6 +1594,7 @@ verbs:
     participle: gefühlt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: gewinnen
@@ -1521,6 +1604,7 @@ verbs:
     participle: gewonnen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: glauben
@@ -1531,6 +1615,7 @@ verbs:
     aux: haben
     clause: dass
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
       - {obj: dat}
 
@@ -1541,6 +1626,7 @@ verbs:
     participle: gratuliert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, pps: [{prep: zu, case: dat}]}
 
   - lemma: grillen
@@ -1550,6 +1636,7 @@ verbs:
     participle: gegrillt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: halten
@@ -1559,6 +1646,7 @@ verbs:
     participle: gehalten
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: heiraten
@@ -1568,6 +1656,7 @@ verbs:
     participle: geheiratet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: heißen
@@ -1587,6 +1676,7 @@ verbs:
     aux: haben
     particle: her
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: herunterladen
@@ -1597,6 +1687,7 @@ verbs:
     aux: haben
     particle: herunter
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: hoffen
@@ -1617,6 +1708,7 @@ verbs:
     participle: geholt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: husten
@@ -1645,6 +1737,7 @@ verbs:
     participle: informiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: über, case: akk}]}
 
   - lemma: joggen
@@ -1674,6 +1767,7 @@ verbs:
     participle: kontrolliert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: kosten
@@ -1683,6 +1777,7 @@ verbs:
     participle: gekostet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: kriegen
@@ -1711,6 +1806,7 @@ verbs:
     participle: gekündigt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: lachen
@@ -1747,6 +1843,7 @@ verbs:
     participle: geliehen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -1757,6 +1854,7 @@ verbs:
     participle: geliefert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -1776,6 +1874,7 @@ verbs:
     participle: gemalt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: meinen
@@ -1786,6 +1885,7 @@ verbs:
     aux: haben
     clause: dass
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: merken
@@ -1795,6 +1895,7 @@ verbs:
     participle: gemerkt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: mieten
@@ -1804,6 +1905,7 @@ verbs:
     participle: gemietet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: mitmachen
@@ -1825,6 +1927,7 @@ verbs:
     aux: haben
     particle: mit
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: nennen
@@ -1843,6 +1946,7 @@ verbs:
     participle: notiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: organisieren
@@ -1852,6 +1956,7 @@ verbs:
     participle: organisiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: packen
@@ -1861,6 +1966,7 @@ verbs:
     participle: gepackt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: parken
@@ -1870,6 +1976,7 @@ verbs:
     participle: geparkt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{role: place}]}
 
   - lemma: passen
@@ -1879,6 +1986,7 @@ verbs:
     participle: gepasst
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat}
 
   - lemma: passieren
@@ -1888,6 +1996,7 @@ verbs:
     participle: passiert
     aux: sein
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat}
 
   - lemma: planen
@@ -1897,6 +2006,7 @@ verbs:
     participle: geplant
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: probieren
@@ -1906,6 +2016,7 @@ verbs:
     participle: probiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: prüfen
@@ -1915,6 +2026,7 @@ verbs:
     participle: geprüft
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: putzen
@@ -1924,6 +2036,7 @@ verbs:
     participle: geputzt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: raten
@@ -1933,6 +2046,7 @@ verbs:
     participle: geraten
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
       - {obj: dat}
 
@@ -1943,6 +2057,7 @@ verbs:
     participle: geraucht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: rechnen
@@ -1952,6 +2067,7 @@ verbs:
     participle: gerechnet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: reden
@@ -1990,6 +2106,7 @@ verbs:
     participle: renoviert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: reparieren
@@ -1999,6 +2116,7 @@ verbs:
     participle: repariert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: reservieren
@@ -2008,6 +2126,7 @@ verbs:
     participle: reserviert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: riechen
@@ -2017,6 +2136,7 @@ verbs:
     participle: gerochen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: rufen
@@ -2026,6 +2146,7 @@ verbs:
     participle: gerufen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: sagen
@@ -2036,6 +2157,7 @@ verbs:
     aux: haben
     clause: dass
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -2046,6 +2168,7 @@ verbs:
     participle: gesammelt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: schaffen
@@ -2055,6 +2178,7 @@ verbs:
     participle: geschafft
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: scheinen
@@ -2073,6 +2197,7 @@ verbs:
     participle: geschickt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk, pps: [{prep: an, case: akk}]}
 
@@ -2092,6 +2217,7 @@ verbs:
     participle: geschlossen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: schmecken
@@ -2101,6 +2227,7 @@ verbs:
     participle: geschmeckt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat}
 
   - lemma: schneiden
@@ -2110,6 +2237,7 @@ verbs:
     participle: geschnitten
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: schneien
@@ -2128,6 +2256,7 @@ verbs:
     participle: gespart
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: für, case: akk}]}
 
   - lemma: spazieren
@@ -2148,6 +2277,7 @@ verbs:
     participle: gespeichert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: stattfinden
@@ -2185,6 +2315,7 @@ verbs:
     participle: studiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{role: place}]}
 
   - lemma: stören
@@ -2194,6 +2325,7 @@ verbs:
     participle: gestört
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: surfen
@@ -2212,6 +2344,7 @@ verbs:
     participle: geteilt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: mit, case: dat}]}
 
   - lemma: teilnehmen
@@ -2240,6 +2373,7 @@ verbs:
     participle: getragen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: trainieren
@@ -2249,6 +2383,7 @@ verbs:
     participle: trainiert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{role: place}]}
 
   - lemma: träumen
@@ -2267,6 +2402,7 @@ verbs:
     participle: getan
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: umsteigen
@@ -2308,6 +2444,7 @@ verbs:
     participle: unternommen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: unterschreiben
@@ -2317,6 +2454,7 @@ verbs:
     participle: unterschrieben
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: untersuchen
@@ -2326,6 +2464,7 @@ verbs:
     participle: untersucht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: verbieten
@@ -2335,6 +2474,7 @@ verbs:
     participle: verboten
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -2345,6 +2485,7 @@ verbs:
     participle: verdient
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: vereinbaren
@@ -2364,6 +2505,7 @@ verbs:
     participle: vergessen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: vergleichen
@@ -2373,6 +2515,7 @@ verbs:
     participle: verglichen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: mit, case: dat}]}
 
   - lemma: verkaufen
@@ -2382,6 +2525,7 @@ verbs:
     participle: verkauft
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -2392,6 +2536,7 @@ verbs:
     participle: verletzt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: verlieben
@@ -2411,6 +2556,7 @@ verbs:
     participle: verloren
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: vermieten
@@ -2420,6 +2566,7 @@ verbs:
     participle: vermietet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -2449,6 +2596,7 @@ verbs:
     participle: verschoben
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: versuchen
@@ -2459,6 +2607,7 @@ verbs:
     participle: versucht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: vorbereiten
@@ -2469,6 +2618,7 @@ verbs:
     aux: haben
     particle: vor
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk, pps: [{prep: auf, case: akk}]}
 
   - lemma: vorstellen
@@ -2479,6 +2629,7 @@ verbs:
     aux: haben
     particle: vor
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -2500,6 +2651,7 @@ verbs:
     participle: gewaschen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: wechseln
@@ -2509,6 +2661,7 @@ verbs:
     participle: gewechselt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: wecken
@@ -2518,6 +2671,7 @@ verbs:
     participle: geweckt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: weinen
@@ -2547,6 +2701,7 @@ verbs:
     participle: wiederholt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: wissen
@@ -2557,6 +2712,7 @@ verbs:
     aux: haben
     clause: dass
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: wählen
@@ -2566,6 +2722,7 @@ verbs:
     participle: gewählt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: wünschen
@@ -2575,6 +2732,7 @@ verbs:
     participle: gewünscht
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
 
@@ -2585,6 +2743,7 @@ verbs:
     participle: gezahlt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: zeichnen
@@ -2594,6 +2753,7 @@ verbs:
     participle: gezeichnet
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: zuhören
@@ -2604,6 +2764,7 @@ verbs:
     aux: haben
     particle: zu
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat}
 
   - lemma: zumachen
@@ -2614,6 +2775,7 @@ verbs:
     aux: haben
     particle: zu
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: ändern
@@ -2623,6 +2785,7 @@ verbs:
     participle: geändert
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: ärgern
@@ -2642,6 +2805,7 @@ verbs:
     participle: geübt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: übernachten
@@ -2660,6 +2824,7 @@ verbs:
     participle: übersetzt
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}
 
   - lemma: überweisen
@@ -2669,6 +2834,7 @@ verbs:
     participle: überwiesen
     aux: haben
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: dat, obj2: akk}
       - {obj: akk}
   - lemma: kennenlernen
@@ -2688,4 +2854,5 @@ verbs:
     aux: haben
     particle: aus
     frames:
+      - {}  # Absolute use: the object may be omitted.
       - {obj: akk}

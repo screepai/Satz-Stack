@@ -26,8 +26,8 @@ Files:
 | `backend/app/bank.py` | Selection, public view, answer checking at play time |
 | `backend/app/grammar.py` | Loads `grammar_points.yaml` (`POINTS`, `KEYS`) |
 
-Current bank (seed `20260516`): **2,952 rows = 2,440 playable puzzles + 512 debug-only `find_bug` forms**.
-`GET /api/health` reports 2,440, because `count_puzzles()` counts only `debug_only = 0`. The table has a
+Current bank (seed `20260516`): **2,970 rows = 2,458 playable puzzles + 512 debug-only `find_bug` forms**.
+`GET /api/health` reports 2,458, because `count_puzzles()` counts only `debug_only = 0`. The table has a
 `grammar` column (the grammar point key) on every row. `data/generator-de-report.txt` may lag behind the
 committed `puzzles_de.sqlite`: regenerate it with the bank.
 

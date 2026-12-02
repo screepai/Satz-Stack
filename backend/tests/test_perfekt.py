@@ -79,6 +79,17 @@ def test_every_non_modal_is_usable_in_perfekt(lemma):
     tokens = ["Ich", lex.verbs[verb["aux"]]["present"][0]]
     if verb.get("reflexive"):
         tokens.append("mich" if verb["reflexive"] == "akk" else "mir")
+    # Exercise participles in complete sentences now that required objects are checked.
+    if verb["frames"] and all("obj" in f for f in verb["frames"]):
+        frame = verb["frames"][0]
+        for role in ("obj", "obj2"):
+            if role in frame:
+                tokens += ["dem" if frame[role] == "dat" else "den", "Mann"]
+        for pp in frame.get("pps", []):
+            if "role" in pp:
+                tokens += ["in", "der" if pp["role"] == "place" else "die", "Schule"]
+            else:
+                tokens += [pp["prep"], "dem" if pp["case"] == "dat" else "den", "Mann"]
     tokens.append(verb["participle"])
     result = check_sentence(tokens, {"subj": "ich", "verb": lemma, "tense": "perfekt"})
     assert result.ok, result.to_dict("en")

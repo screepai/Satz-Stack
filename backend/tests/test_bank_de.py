@@ -27,7 +27,9 @@ def test_generator_schema_coverage_and_determinism(de_path, de_rows):
     primary = [row for row in de_rows if not row["debug_only"]]
     templates = Counter(row["template_id"] for row in primary)
     cells = Counter((row["topic"], row["tier"]) for row in primary)
-    assert len(templates) == 28
+    # 24 authored templates plus one derived listening template per topic.
+    assert len(gen.load_templates()) == 24
+    assert len(templates) == 24 + len(gen.TOPICS)
     assert all(n >= gen.MIN_TEMPLATE_VARIANTS for t, n in templates.items() if not t.endswith(("_transform", "_reply")))
     assert len(cells) == 12 and min(cells.values()) >= gen.MIN_CELL_VARIANTS
     assert all(row["data"]["lang"] == "de" for row in de_rows)

@@ -118,3 +118,33 @@ Goals in template blocks and scene rows may carry `focus: [participle_form]` and
 reported first, quiet groups last; all issues still fail the answer, even if only
 quiet issues remain. Existing priority and tile order break ties. If a group is
 in both lists, focus wins. These fields stay private and never enter public puzzles.
+
+Perfekt blocks focus on `participle_form` and `wrong_auxiliary`; case blocks on
+`wrong_case`; word-order blocks on `verb_position` and `sub_verb_position`; adjective
+blocks on `adjective_ending`. Blocks that do not teach clause punctuation use
+`quiet: [missing_comma]`. These preferences only reorder feedback, never accept answers.
+
+The number lexicon is the `numbers` list in `lexicon/words.yaml`: each entry has
+`lemma`, integer `value` (at least 2), `vi`, and `en`. Cardinals are uninflected;
+count nouns following them are plural, with strong plural adjective endings and
+the usual dative plural -n. Bare mass quantities such as `zwei Wasser` remain allowed.
+Verb frames include `{}` for licensed absolute uses (for example `essen`, `lesen`);
+only verbs whose every frame has an object require one in a standalone main clause.
+Subordinate and infinitive ellipsis retain their existing treatment.
+
+Three existing Parsons blocks were expanded: `satzbau_parsons` 38 (five variants,
+`ein bisschen`), 44 (three variants, including two object-`es` orders), and
+`artikel_parsons` 11 (four variants, including three number phrases). Hints are
+specific to the variant. There are still 24 authored templates; listening variants
+continue to be derived from Parsons.
+
+The transform/reply/Parsons and scene-row prompt audit found their existing explicit
+past, polite-request and du/ihr/Sie instructions already represented in goals; no
+existing prompt or meaning goal needed changing. The added Perfekt `es` variant
+explicitly names `tense: perfekt`. Meaning is checked only by the named goal.
+
+Learner-history tie-breaking is deferred: `_score` includes error-group priorities
+and the ordered group/tile sequence, so different group diagnoses cannot tie under
+the current score. Making history choose between them would redefine scoring and
+require propagation through nested clause, bank, and row analysis. Existing validated
+`mistake_counts` remain confined to stepped feedback.

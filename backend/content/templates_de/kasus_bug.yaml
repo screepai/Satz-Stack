@@ -15,6 +15,7 @@ explanation_en: "It should be {answer}."
 blocks:
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 8
     nouns: [N]
     params:
@@ -31,6 +32,7 @@ blocks:
       - {name: nom_for_akk, rep: "{art('def', N, 'nom')}"}
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 5
     nouns: [N]
     params:
@@ -47,6 +49,7 @@ blocks:
       - {name: wrong_gender, rep: "in der"}
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 5
     nouns: [N]
     params:
@@ -63,6 +66,7 @@ blocks:
       - {name: wrong_gender, rep: "in die"}
   - tier: 3
     grammar: akkusativ
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 8
     nouns: [N]
     params:
@@ -82,6 +86,7 @@ blocks:
   # Position: paired Wo?/Wohin? scenes, all nine two-way prepositions.
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -152,6 +157,7 @@ blocks:
     distractors: []
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -222,6 +228,7 @@ blocks:
     distractors: []
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -284,6 +291,7 @@ blocks:
     distractors: []
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -355,6 +363,7 @@ blocks:
     distractors: []
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -426,6 +435,7 @@ blocks:
     distractors: []
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -490,6 +500,7 @@ blocks:
 
   - tier: 1
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -526,6 +537,7 @@ blocks:
       - {name: genitive_ending, rep: "{nf(XN, 'dat', 'pl')}"}
   - tier: 1
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [P]
     derived:
@@ -550,6 +562,7 @@ blocks:
       - {name: genitive_case, rep: "den"}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [P]
     derived:
@@ -579,6 +592,7 @@ blocks:
       - {name: wrong_gender, rep: "{K.k}er"}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -603,6 +617,7 @@ blocks:
       - {name: genitive_case, rep: "den {nf(WN, 'akk')}"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [N]
     params:
@@ -627,6 +642,7 @@ blocks:
       - {name: genitive_case, rep: "{art('def', N, 'akk')} {N.lemma}"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     derived:
       N: "noun(Z.n)"
@@ -659,6 +675,7 @@ blocks:
       - {name: adjective_ending_weak, rep: "{A.l}"}
   - tier: 1
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 14
     params:
       S: &id001
@@ -748,6 +765,7 @@ blocks:
     goal:
       subj: '{S.g}'
       verb: '{V.v}'
+      quiet: [missing_comma]
     prompt: Tìm và sửa lỗi trong câu.
     prompt_en: Find and fix the mistake in the sentence.
     hints:
@@ -768,6 +786,7 @@ blocks:
       rep: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -824,6 +843,7 @@ blocks:
       rep: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -872,6 +892,7 @@ blocks:
       rep: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -922,6 +943,7 @@ blocks:
       rep: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001

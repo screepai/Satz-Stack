@@ -192,6 +192,12 @@ def test_hints_and_coach_use_diagnosis(client, monkeypatch, lang):
 
 
 RULE_EXAMPLES = [
+    ("Ich kaufe heute es", None, "word_order_es"),
+    ("Ich habe Fußball gespielt auch", None, "word_order_bracket_adverb"),
+    ("Ich habe zwei Kind", None, "plural_form"),
+    ("Ich sehe den Student", None, "weak_noun"),
+    ("Ich spiele mit den Kinder", None, "dat_plural_n"),
+    ("Ich besuche", None, "object_required"),
     ("Du kommst", {"subj": "Sie", "verb": "kommen"}, "address"),
     ("Ich habe ein Auto schon", None, "word_order_adverb"),
     ("Ich habe nicht Zeit", None, "negation"),

@@ -92,6 +92,16 @@ def test_draft_applied_verbatim():
         actual = yaml.safe_load((content / 'content/lexicon' / (name + '.yaml')).read_text(encoding='utf-8'))[section]
         if isinstance(entries, dict):
             assert all(actual[key] == value for key, value in entries.items())
+        elif section == 'verbs':
+            # Grammar fixes may add frames; every drafted field and frame must survive.
+            by_lemma = {entry['lemma']: entry for entry in actual}
+            for entry in entries:
+                expected_entry = dict(entry)
+                actual_entry = dict(by_lemma[entry['lemma']])
+                expected_frames = expected_entry.pop('frames')
+                actual_frames = actual_entry.pop('frames')
+                assert actual_entry == expected_entry
+                assert all(frame in actual_frames for frame in expected_frames)
         else:
             assert all(entry in actual for entry in entries)
     assert load_lexicon()

@@ -33,7 +33,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it. ({V.lemma} = {V.en})"
     sentence: "{cap(PRON[P])} {pres(V, P)} {X.r} [{W}]."
     fix: "{V.particle}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}"}
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     goal_extra: "{X.g}"
     mistake: wrong_particle
     explanation: "{V.lemma} tách thành {pres(V, P)} ... {answer}."
@@ -41,6 +41,7 @@ blocks:
     distractors: []
   - tier: 2
     grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     count: 9
     params:
       X: [{v: einkaufen, a: heute}, {v: fernsehen, a: abends}, {v: aufstehen, a: morgen}, {v: einkaufen, a: morgen}]
@@ -75,7 +76,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it."
     sentence: "{A} [{pres(V, Q)}] {PRON[P]} {X.r}."
     fix: "{pres(V, P)}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A}"]}
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A}"], focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     goal_extra: "{X.g}"
     mistake: wrong_person
     explanation: "Câu đảo vẫn chia động từ theo chủ ngữ {PRON[P]}: {answer}."
@@ -84,6 +85,7 @@ blocks:
       - {name: infinitive_conjugated, rep: "{V.lemma}"}
   - tier: 1
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 6
     params:
       X:
@@ -132,6 +134,7 @@ blocks:
       rep: '{V.lemma}'
   - tier: 1
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 6
     params:
       X:
@@ -182,6 +185,7 @@ blocks:
       rep: '{H} {R} {V.lemma}'
   - tier: 2
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -232,6 +236,7 @@ blocks:
       rep: '{V.lemma}'
   - tier: 2
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -284,6 +289,7 @@ blocks:
       rep: '{H} {R} {V.lemma}'
   - tier: 3
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -334,6 +340,7 @@ blocks:
       rep: '{V.lemma}'
   - tier: 3
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -386,6 +393,7 @@ blocks:
       rep: '{H} {R} {V.lemma}'
   - tier: 1
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 16
     params:
       X:
@@ -445,6 +453,7 @@ blocks:
       rep: '{'' ''.join([x for x in [F, B, R] if x])}'
   - tier: 1
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 16
     params:
       X:
@@ -504,6 +513,7 @@ blocks:
       rep: '{C}'
   - tier: 2
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 12
     params:
       X:
@@ -559,6 +569,7 @@ blocks:
       rep: '{V.particle} {pres(V, P)}'
   - tier: 2
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 12
     params:
       X:
@@ -615,6 +626,7 @@ blocks:
       rep: '{'' ''.join([x for x in [F, B, R] if x])}'
   - tier: 3
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 16
     params:
       X:
@@ -676,6 +688,7 @@ blocks:
 # --- phase C: nebensaetze, relativsaetze ---
   - tier: 1
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -702,6 +715,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 1
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -728,6 +742,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 1
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -754,6 +769,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 2
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 2
     params:
       X:
@@ -781,6 +797,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 2
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -807,6 +824,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 2
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -833,6 +851,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 3
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 2
     params:
       X:
@@ -860,6 +879,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 3
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -886,6 +906,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 3
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -1101,6 +1122,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 2
     grammar: fragen
+    goal_extra: {quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -1249,6 +1271,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 2
     grammar: fragen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       X:
@@ -1280,6 +1303,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
   - tier: 3
     grammar: fragen
+    goal_extra: {quiet: [missing_comma]}
     count: 5
     params:
       X:
@@ -1310,6 +1334,7 @@ blocks:
     - {name: '{X.n3}', rep: '{X.d3}'}
 # --- L content: negation, word order, viel/viele (generated by the content pass) ---
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1340,6 +1365,7 @@ blocks:
     - name: kein_ending
       rep: keinen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1370,6 +1396,7 @@ blocks:
     - name: negation
       rep: nichts
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1400,6 +1427,7 @@ blocks:
     - name: kein_ending
       rep: keinen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1429,6 +1457,7 @@ blocks:
     - name: negation
       rep: nicht
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1459,6 +1488,7 @@ blocks:
     - name: negation
       rep: heiß
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1489,6 +1519,7 @@ blocks:
     - name: negation
       rep: nach Berlin
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1519,6 +1550,7 @@ blocks:
     - name: negation
       rep: gehen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1546,6 +1578,7 @@ blocks:
     - name: negation
       rep: schwimme
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1576,6 +1609,7 @@ blocks:
     - name: negation
       rep: nicht
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 3
     count: 1
     goal:
@@ -1606,6 +1640,7 @@ blocks:
     - name: negation
       rep: nicht Geld
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 3
     count: 1
     goal:
@@ -1634,6 +1669,7 @@ blocks:
     - name: negation
       rep: nichts
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 3
     count: 1
     goal:
@@ -1664,6 +1700,7 @@ blocks:
     - name: negation
       rep: schwimmen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 3
     count: 1
     goal:
@@ -1693,6 +1730,7 @@ blocks:
     - name: negation
       rep: kommen heute
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1722,6 +1760,7 @@ blocks:
     - name: wrong_prep
       rep: morgen in Berlin
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1748,6 +1787,7 @@ blocks:
     mistake: gern_position
     distractors: []
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1777,6 +1817,7 @@ blocks:
     - name: dat_for_akk
       rep: heute im Kino
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:

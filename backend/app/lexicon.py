@@ -76,6 +76,7 @@ class Lexicon:
     verb_forms: dict[str, tuple[str, ...]]
     adjectives: dict[str, Adjective]
     adjective_forms: dict[str, tuple[tuple[Adjective, str], ...]]
+    numbers: dict[str, dict]
 
 
 DEFAULT_PATH = Path(__file__).resolve().parents[1] / "content" / "lexicon"
@@ -153,6 +154,12 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
     contractions = _entries(words, "contractions", "words.yaml", "form")
     phrases = _entries(words, "phrases", "words.yaml", "form")
     adverbs = _entries(words, "adverbs", "words.yaml")
+    numbers = _entries(words, "numbers", "words.yaml")
+    for lemma, row in numbers.items():
+        _require(lemma == lemma.lower() and len(lemma.split()) == 1
+                 and type(row.get("value")) is int and row["value"] >= 2
+                 and all(_text(row.get(k)) for k in ("vi", "en")),
+                 f"words.yaml.numbers: {lemma}", "number needs a lowercase lemma, value >= 2 and glosses")
     conjunctions = _entries(words, "conjunctions", "words.yaml")
     for lemma, row in conjunctions.items():
         loc = f"words.yaml.conjunctions: {lemma}"
@@ -317,4 +324,5 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                    {k.casefold(): v for k, v in adverbs.items()}, conjunctions,
                    {k: tuple(v) for k, v in noun_forms.items()},
                    {k: tuple(v) for k, v in verb_forms.items()}, adjectives,
-                   {k: tuple(v) for k, v in adjective_forms.items()})
+                   {k: tuple(v) for k, v in adjective_forms.items()},
+                   {k.casefold(): v for k, v in numbers.items()})

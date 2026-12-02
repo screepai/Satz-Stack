@@ -15,6 +15,7 @@ explanation_en: "The answer is {answer}. {N.lemma} is {gname_en(N)}."
 blocks:
   - tier: 1
     grammar: dativ
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     nouns: [N]
     params:
@@ -33,6 +34,7 @@ blocks:
       - {name: wrong_gender, frag: "mit der"}
   - tier: 1
     grammar: akkusativ
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 6
     nouns: [N]
     params:
@@ -51,6 +53,7 @@ blocks:
       - {name: wrong_gender, frag: "für meine"}
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 6
     nouns: [N]
     params:
@@ -69,6 +72,7 @@ blocks:
       - {name: nom_for_akk, frag: "in {art('def', N, 'nom')}"}
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 6
     nouns: [N]
     params:
@@ -87,6 +91,7 @@ blocks:
       - {name: wrong_gender, frag: "in den"}
   - tier: 3
     grammar: dativ
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 9
     nouns: [N]
     params:
@@ -107,6 +112,7 @@ blocks:
   # Position: paired Wo?/Wohin? scenes, all nine two-way prepositions.
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -181,6 +187,7 @@ blocks:
         ''dat'', X.num))}'
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -255,6 +262,7 @@ blocks:
         ''dat'', X.num))}'
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -321,6 +329,7 @@ blocks:
         ''dat'', X.num))}'
   - tier: 1
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -396,6 +405,7 @@ blocks:
         ''akk'', X.num))}'
   - tier: 2
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 4
     params:
       X:
@@ -471,6 +481,7 @@ blocks:
         ''akk'', X.num))}'
   - tier: 3
     grammar: wechselpraepositionen
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -539,6 +550,7 @@ blocks:
 
   - tier: 1
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -574,6 +586,7 @@ blocks:
       - {name: genitive_ending, frag: "{XN.plural}"}
   - tier: 1
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [P]
     derived:
@@ -606,6 +619,7 @@ blocks:
       - {name: genitive_case, frag: "{art('def', XN, 'nom')}"}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 2
     nouns: [P]
     derived:
@@ -633,6 +647,7 @@ blocks:
       - {name: wrong_gender, frag: "{K.k}{'er' if XN.gender != 'f' else 'es'}"}
   - tier: 2
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [P]
     derived:
@@ -661,6 +676,7 @@ blocks:
       - {name: genitive_case, frag: "den {nf(WN, 'akk')}"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [N]
     params:
@@ -685,6 +701,7 @@ blocks:
       - {name: genitive_case, frag: "{art('def', N, 'akk')} {N.lemma}"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     nouns: [O, N]
     params:
@@ -705,6 +722,7 @@ blocks:
       - {name: genitive_case, frag: "den {N.lemma}"}
   - tier: 3
     grammar: genitiv
+    goal_extra: {focus: [wrong_case], quiet: [missing_comma]}
     count: 1
     derived:
       N: "noun(Z.n)"
@@ -737,6 +755,7 @@ blocks:
       - {name: adjective_ending_weak, frag: "{A.l}"}
   - tier: 1
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 14
     params:
       S: &id001
@@ -825,6 +844,7 @@ blocks:
     goal:
       subj: '{S.g}'
       verb: '{V.v}'
+      quiet: [missing_comma]
     prompt: 'Điền đại từ đúng: “{meaning_vi}.”'
     prompt_en: 'Fill in the right pronoun: “{meaning_en}.”'
     hints:
@@ -844,6 +864,7 @@ blocks:
       frag: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -899,6 +920,7 @@ blocks:
       frag: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -946,6 +968,7 @@ blocks:
       frag: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001
@@ -995,6 +1018,7 @@ blocks:
       frag: '{w}'
   - tier: 3
     grammar: pronomen
+    goal_extra: {quiet: [missing_comma]}
     count: 6
     params:
       S: *id001

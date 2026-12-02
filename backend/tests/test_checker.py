@@ -228,7 +228,7 @@ def test_goal_preposition_selects_the_verb_frame():
     assert check("Ich freue mich auf das Wochenende", goal).ok
 
 
-@pytest.mark.parametrize("sentence", ["Sie liebt ihr Mann", "Ich warte für den Bus"])
+@pytest.mark.parametrize("sentence", ["Sie liebt ihr Mann", "Ich warte für meine Mutter"])
 def test_ambiguous_sentences_without_goal_stay_accepted(sentence):
     assert check(sentence).ok
 

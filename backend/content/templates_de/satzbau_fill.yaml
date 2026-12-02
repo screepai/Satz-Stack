@@ -33,7 +33,7 @@ blocks:
     prompt_en: "{V.lemma} ({V.en}) is a separable verb. Fill in the part that goes at the end."
     sentence: "{cap(PRON[P])} {pres(V, P)} {X.r} ___."
     answer: "{V.particle}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}"}
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     goal_extra: "{X.g}"
     explanation: "{V.lemma} tách thành {pres(V, P)} ... {answer}."
     explanation_en: "{V.lemma} splits into {pres(V, P)} ... {answer}."
@@ -55,7 +55,7 @@ blocks:
     prompt_en: "Fill in the verb and the subject in the right order."
     sentence: "{A.de} ___ {X.r}."
     answer: "{pres(V, P)} {PRON[P]}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A.de}"]}
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A.de}"], focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     goal_extra: "{X.g}"
     explanation: "{A.de} đứng đầu, nên động từ {pres(V, P)} đứng thứ hai và chủ ngữ {PRON[P]} đứng sau nó."
     explanation_en: "{A.de} comes first, so the verb {pres(V, P)} is second and the subject {PRON[P]} follows it."
@@ -81,7 +81,7 @@ blocks:
     prompt_en: "Fill in the verb that goes at the end ({Q.m} + {V.lemma})."
     sentence: "{cap(PRON[P])} {pres(M, P)} {X.r} ___."
     answer: "{V.lemma}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q.m}"}
+    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q.m}", focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     goal_extra: "{X.g}"
     explanation: "Sau {Q.m}, động từ tách đứng cuối câu ở dạng nguyên mẫu viết liền: {answer}."
     explanation_en: "After {Q.m}, the separable verb goes last as one word in the infinitive: {answer}."
@@ -91,6 +91,7 @@ blocks:
       - {name: particle_missing, frag: "{V.lemma[len(V.particle):]}"}
   - tier: 1
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 6
     params:
       X:
@@ -144,6 +145,7 @@ blocks:
       frag: '{aux(V, 3)}'
   - tier: 1
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 6
     params:
       X:
@@ -193,6 +195,7 @@ blocks:
       frag: '{pres(V, P)}'
   - tier: 2
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -248,6 +251,7 @@ blocks:
       frag: '{aux(V, 3)}'
   - tier: 2
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -299,6 +303,7 @@ blocks:
       frag: '{pres(V, P)}'
   - tier: 3
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -354,6 +359,7 @@ blocks:
       frag: '{aux(V, 3)}'
   - tier: 3
     grammar: perfekt
+    goal_extra: {focus: [participle_form, wrong_auxiliary], quiet: [missing_comma]}
     count: 12
     params:
       X:
@@ -405,6 +411,7 @@ blocks:
       frag: '{pres(V, P)}'
   - tier: 1
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 16
     params:
       X:
@@ -469,6 +476,7 @@ blocks:
       frag: '{pres(V, ([q for q in (0, 1, 3, 4) if q != P] + [P, P, P, P])[3])}'
   - tier: 2
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 12
     params:
       X:
@@ -529,6 +537,7 @@ blocks:
       frag: '{V.particle + pres(V, ([q for q in (0, 1, 3, 4) if q != P] + [P, P, P, P])[3])}'
   - tier: 2
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 12
     params:
       X:
@@ -590,6 +599,7 @@ blocks:
       frag: '{pres(verb(X.mod), ([q for q in (1, 3, 4) if q != P] + [P, P, P, P])[3])}'
   - tier: 3
     grammar: weil_dass
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 16
     params:
       X:
@@ -658,6 +668,7 @@ blocks:
 # --- phase C: nebensaetze, relativsaetze ---
   - tier: 1
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -683,6 +694,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 1
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -708,6 +720,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 1
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 2
     params:
       X:
@@ -734,6 +747,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 2
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -759,6 +773,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 2
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 2
     params:
       X:
@@ -785,6 +800,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 2
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -810,6 +826,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 3
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 3
     params:
       X:
@@ -837,6 +854,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 3
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -862,6 +880,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 3
     grammar: nebensaetze
+    goal_extra: {focus: [verb_position, sub_verb_position]}
     count: 1
     params:
       X:
@@ -1070,6 +1089,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 2
     grammar: fragen
+    goal_extra: {quiet: [missing_comma]}
     count: 3
     params:
       X:
@@ -1213,6 +1233,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 2
     grammar: fragen
+    goal_extra: {quiet: [missing_comma]}
     count: 7
     params:
       X:
@@ -1244,6 +1265,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
   - tier: 3
     grammar: fragen
+    goal_extra: {quiet: [missing_comma]}
     count: 5
     params:
       X:
@@ -1273,6 +1295,7 @@ blocks:
     - {name: '{X.n3}', frag: '{X.d3}'}
 # --- L content: negation, word order, viel/viele (generated by the content pass) ---
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1304,6 +1327,7 @@ blocks:
     - name: kein_ending
       frag: keinen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1335,6 +1359,7 @@ blocks:
     - name: kein_ending
       frag: keine
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1364,6 +1389,7 @@ blocks:
     - name: kein_for_nicht
       frag: keine
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1393,6 +1419,7 @@ blocks:
     - name: kein_for_nicht
       frag: keinen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1422,6 +1449,7 @@ blocks:
     - name: kein_ending
       frag: kein
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1451,6 +1479,7 @@ blocks:
     - name: kein_ending
       frag: kein
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1482,6 +1511,7 @@ blocks:
     - name: kein_ending
       frag: keinen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1510,6 +1540,7 @@ blocks:
     - name: kein_for_nicht
       frag: keine
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1539,6 +1570,7 @@ blocks:
     - name: kein_for_nicht
       frag: keine
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1569,6 +1601,7 @@ blocks:
     - name: nicht_and_kein
       frag: keine Zeit nicht
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 3
     count: 1
     goal:
@@ -1596,6 +1629,7 @@ blocks:
     - name: kein_for_nicht
       frag: keine
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 3
     count: 1
     goal:
@@ -1623,6 +1657,7 @@ blocks:
     - name: kein_for_nicht
       frag: keinen
   - grammar: negation
+    goal_extra: {quiet: [missing_comma]}
     tier: 3
     count: 1
     goal:
@@ -1652,6 +1687,7 @@ blocks:
     - name: kein_for_nicht
       frag: keine
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1680,6 +1716,7 @@ blocks:
     - name: place_before_time
       frag: nach Berlin morgen
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1708,6 +1745,7 @@ blocks:
     - name: place_before_time
       frag: ins Kino heute
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 1
     count: 1
     goal:
@@ -1735,6 +1773,7 @@ blocks:
     - name: gern_position
       frag: Tennis gern
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:
@@ -1762,6 +1801,7 @@ blocks:
     - name: gern_position
       frag: Pizza gern
   - grammar: v2
+    goal_extra: {focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     tier: 2
     count: 1
     goal:

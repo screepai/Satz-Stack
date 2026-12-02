@@ -31,10 +31,10 @@ What we could adopt:
 1. **Stepped feedback** (built in phase L, per puzzle or scene row): the hint on the first miss of a group, the rule and
    card link on the second, a "Show answer" button on the third (`hints.stepped_feedback`). A learner's
    repeated groups (3 of the last 40 mistakes, kept in the browser) skip straight to the rule.
-2. **Pedagogic rank, not only structural rank.** Built: a goal may carry `focus`, a list of groups to report first. Only
-   the Perfekt blocks use it so far (`participle_form` first).
-3. **Suppression.** Built in a weaker form: `quiet` reports the listed groups last but never hides them. No puzzle uses
-   it yet.
+2. **Pedagogic rank, not only structural rank.** Built: a goal may carry `focus`, a list of groups to report first. Perfekt,
+   case, word-order and adjective blocks use it.
+3. **Suppression.** Built in a weaker form: `quiet` reports the listed groups last but never hides them. Blocks that do
+   not teach commas list `missing_comma`.
 
 ## Coverage table
 
@@ -45,12 +45,12 @@ pragmatics, `S_` style) plus the Heift classes. Falko was not read directly.
 | --- | --- | --- | --- |
 | G_Art: article choice, gender | `wrong_article`, `wrong_gender` | covered | *Ich sehe der Mann.* |
 | G_Art: missing article | `missing_element` (article message for Vietnamese speakers) | covered | *Ich habe Hund.* |
-| G_Inflect_noun: plural, weak noun, dative -n | `wrong_case` (`plural_form`, `weak_noun` and `dat_plural_n` only name authored wrong options) | partly: caught, but with the general case message | *Ich spiele mit den Kinder.* |
+| G_Inflect_noun: plural, weak noun, dative -n | `wrong_case` (`plural_form`, `weak_noun`, `dat_plural_n` messages) | covered | *Ich spiele mit den Kinder.* |
 | G_Inflect_adj: adjective endings | `adjective_ending` + weak/mixed/strong | covered | *Ich habe ein klein Hund.* |
 | G_Inflect_verb: person, stem change, irregular | `wrong_conjugation`, `wrong_person` | covered | *Er fahrt nach Hanoi.* |
 | G_Agr: subject-verb, noun-adjective | `wrong_conjugation`, `plural_verb`, `adjective_ending` | covered | *Wir geht heim.* |
 | Case government, nominative/accusative/dative | `wrong_case` | covered | *Ich helfe dich.* |
-| G_Prep: wrong preposition, case after preposition | `wrong_preposition`, `wrong_case` | covered (a wrong preposition only with a goal) | *Ich warte für den Bus.* |
+| G_Prep: wrong preposition, case after preposition | `wrong_preposition`, `wrong_case` | covered (a wrong preposition mostly with a goal; *warten für* plus a vehicle also without) | *Ich warte für den Bus.* |
 | G_Verb_compl: auxiliary, participle form, position | `wrong_auxiliary`, `participle_form`, `participle_position` | covered | *Ich habe nach Hause gegangen.* |
 | G_Verb_compl: modal + infinitive | `verb_position` | covered | *Ich kann schwimmt.* |
 | G_Wo main clause: V2, inversion | `verb_position` | covered | *Heute ich gehe zur Schule.* |
@@ -60,8 +60,8 @@ pragmatics, `S_` style) plus the Heift classes. Falko was not read directly.
 | G_Neg: *nicht* versus *kein* | `negation` | covered | *Ich habe nicht Geld.* |
 | G_Conj: connectors, conjunction type | `wrong_conjunction`, `joining_word` | covered | *Ich bleibe, weil es regnet nicht.* |
 | G_Refl: reflexive pronoun | `missing_element` + reflexive slot | covered | *Ich freue mich auf Urlaub.* |
-| G_Valency: missing or extra complement | `missing_element`, `extra_word` | covered when the goal names the complement | *Ich besuche.* |
-| Omitted copula or subject (isolating-language transfer) | `missing_element` (`missing_sein` message) | covered for *sein*; a missing subject is still generic | *Ich Student.* |
+| G_Valency: missing or extra complement | `missing_element` (`object_required`), `extra_word` | covered for verbs that always need an object; others when the goal names it | *Ich besuche.* |
+| Omitted copula or subject (isolating-language transfer) | `missing_element` (`missing_sein` message) | covered (*sein*, and a missing subject has its own message) | *Ich Student.* |
 | Tense choice: present for past, Perfekt for present | `wrong_meaning` (`past_tense` message) | covered when the goal names the past | *Gestern ich gehe ins Kino.* |
 | Imperative forms | `imperative_form`, `verb_position` | covered | *Du komm her!* |
 | Modal past, *es gab* | `wrong_conjugation`, `verb_position`, `wrong_case`, `wrong_meaning` (`es_gab`) | covered | *Es gab gestern ein Unfall.* |
@@ -73,7 +73,7 @@ pragmatics, `S_` style) plus the Heift classes. Falko was not read directly.
 | O_Capit: noun capitalisation | none | not applicable (tiles are fixed) | *ich habe einen hund* |
 | O_Graph / O_Punct: spelling, commas | comma groups only | not applicable except commas | |
 | V_: wrong word, collocation, false friend | `wrong_meaning` | partly (only inside a puzzle's goal) | *Ich mache einen Kaffee.* |
-| Adverb placement: *gern*, *auch*, *schon* | `verb_position`, `word_order` | partly: *gern*, and *auch* and *schon* at the end of the clause after an object (*schon* also after a place); *es* placement not checked | *Ich gern spiele Fußball.* |
+| Adverb placement: *gern*, *auch*, *schon* | `verb_position`, `word_order` | covered for clear mistakes: *gern*, *auch*, *schon*, and object *es* after a time word | *Ich gern spiele Fußball.* |
 
 ## Vietnamese and isolating-language learners
 
@@ -100,16 +100,18 @@ Also done (2026-12-02): *ein bisschen* and *wenig* before a noun, *auch* and *sc
 only), the *du*/*ihr*/*Sie* message, `focus` and `quiet` lists on a goal (reporting order only; they never accept a wrong
 sentence), and a per-learner history of mistake groups kept in the browser.
 
-Still open (tried with `check_sentence` on 2026-12-02):
+Then done (2026-12-02): *ein bisschen* before an adjective or alone, object *es* after a time word, number words *zwei* to
+*zwanzig*, the tens to *fünfzig* and *hundert* (with clock times and ages), own messages for noun endings, a missing
+subject and a missing object, *auch*/*schon* around a closing verb part (clear mistakes only), and `focus` and `quiet` on
+the blocks that use them.
 
-- *ein bisschen* before an adjective (*Ich bin ein bisschen müde.*) or alone is rejected as `extra_word`.
-- *es* placement: *Ich kaufe heute es.* is accepted.
-- Number words (*zwei*, *drei*) are not in the lexicon, so count phrases cannot be checked.
-- *auch* or *schon* in sentences with a verb part at the end are not checked.
-- Vocabulary, collocations, tense, politeness and address, and some complements (*Ich besuche.*) are only checked when a
-  goal names them.
-- A weak noun or dative plural without *-n* gets the general case message.
-- The message for a missing subject is generic, and *quiet* is not used by any puzzle.
+Still open:
+
+- Vocabulary, collocations, tense, politeness and address are only checked when a goal names them, because without one
+  the checker cannot know what the learner meant.
+- Learner history does not choose between readings: the score already ranks error groups, so two different mistakes
+  cannot tie. It only skips the short hint (see above).
+- *Um halb acht*, *hundert Euro*, *alles* and *viel zu tun* are not handled (words missing or patterns not built).
 
 Orthography tags do not apply to a tile game.
 

@@ -173,3 +173,29 @@ adverbs:
   - {lemma: ziemlich, vi: "khá", en: "quite"}
   - {lemma: so, vi: "như vậy", en: "so"}
   - {lemma: ganz, vi: "rất, hoàn toàn", en: "quite, entirely"}
+
+# Uninflected cardinals; plural count phrases use strong adjective endings.
+numbers:
+  - {lemma: zwei, value: 2, vi: "hai", en: "two"}
+  - {lemma: drei, value: 3, vi: "ba", en: "three"}
+  - {lemma: vier, value: 4, vi: "bốn", en: "four"}
+  - {lemma: fünf, value: 5, vi: "năm", en: "five"}
+  - {lemma: sechs, value: 6, vi: "sáu", en: "six"}
+  - {lemma: sieben, value: 7, vi: "bảy", en: "seven"}
+  - {lemma: acht, value: 8, vi: "tám", en: "eight"}
+  - {lemma: neun, value: 9, vi: "chín", en: "nine"}
+  - {lemma: zehn, value: 10, vi: "mười", en: "ten"}
+  - {lemma: elf, value: 11, vi: "mười một", en: "eleven"}
+  - {lemma: zwölf, value: 12, vi: "mười hai", en: "twelve"}
+  - {lemma: dreizehn, value: 13, vi: "mười ba", en: "thirteen"}
+  - {lemma: vierzehn, value: 14, vi: "mười bốn", en: "fourteen"}
+  - {lemma: fünfzehn, value: 15, vi: "mười lăm", en: "fifteen"}
+  - {lemma: sechzehn, value: 16, vi: "mười sáu", en: "sixteen"}
+  - {lemma: siebzehn, value: 17, vi: "mười bảy", en: "seventeen"}
+  - {lemma: achtzehn, value: 18, vi: "mười tám", en: "eighteen"}
+  - {lemma: neunzehn, value: 19, vi: "mười chín", en: "nineteen"}
+  - {lemma: zwanzig, value: 20, vi: "hai mươi", en: "twenty"}
+  - {lemma: dreißig, value: 30, vi: "ba mươi", en: "thirty"}
+  - {lemma: vierzig, value: 40, vi: "bốn mươi", en: "forty"}
+  - {lemma: fünfzig, value: 50, vi: "năm mươi", en: "fifty"}
+  - {lemma: hundert, value: 100, vi: "một trăm", en: "one hundred"}
