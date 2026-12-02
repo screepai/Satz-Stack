@@ -87,6 +87,8 @@ def test_prunes_lru(client, fake, monkeypatch):
     first = tts.issue('Eins.')
     second = tts.issue('Zwei.')
     assert client.get(first).status_code == 200
+    for old in tts.CACHE.glob('*.wav'):  # both writes can land in one clock tick
+        os.utime(old, (0, 0))
     assert client.get(second).status_code == 200
     assert len(list(tts.CACHE.glob('*.wav'))) == 1
     assert client.get(first).status_code == 200
