@@ -2,7 +2,8 @@
 
 Comparison of the checker's mistake groups (`PRIORITY` in `backend/app/checker.py`, names in
 `backend/content/mistakes_de.yaml` and `mistake_labels.yaml`) with published German learner-error work.
-Written 2026-12-01 as a research note, not a decision.
+Written 2026-12-01 as a research note, not a decision. Coverage and the ranked list updated 2026-12-02, after phases
+D to L; the rows that changed were tried with `check_sentence` (some examples shortened).
 
 ## Reading limits
 
@@ -27,9 +28,9 @@ specific to Vietnamese A1-A2 learners of German, only one on B1 (see Sources).
 
 What we could adopt:
 
-1. **Per-group history.** The mistakes review already records groups. Count repeats per group and switch the message
-   from a short hint (group label) to the full rule after the second miss, and to the corrected form after the
-   third. Content: one extra short-hint string per group. Code: a counter in the existing progress store.
+1. **Stepped feedback** (built in phase L, per puzzle or scene row): the hint on the first miss of a group, the rule and
+   card link on the second, a "Show answer" button on the third (`hints.stepped_feedback`). A per-learner history
+   across puzzles, as in Heift's student model, is not built.
 2. **Pedagogic rank, not only structural rank.** Heift ranks by what the learner can fix first. Ours already puts
    structure (commas, verb position) before agreement. Keep it, but let an exercise override the order, for example
    a Perfekt puzzle ranking `participle_form` first.
@@ -44,7 +45,7 @@ pragmatics, `S_` style) plus the Heift classes. Falko was not read directly.
 | External category | Our group(s) | Coverage | Example (A1-A2) |
 | --- | --- | --- | --- |
 | G_Art: article choice, gender | `wrong_article`, `wrong_gender` | covered | *Ich sehe der Mann.* |
-| G_Art: missing article | `missing_element` | partly (no named "article missing" message) | *Ich habe Hund.* |
+| G_Art: missing article | `missing_element` (article message for Vietnamese speakers) | covered | *Ich habe Hund.* |
 | G_Inflect_noun: plural, weak noun, dative -n | `plural_form`, `weak_noun`, `dat_plural_n` | covered | *Ich habe zwei Kind.* |
 | G_Inflect_adj: adjective endings | `adjective_ending` + weak/mixed/strong | covered | *Ich habe ein klein Hund.* |
 | G_Inflect_verb: person, stem change, irregular | `wrong_conjugation`, `wrong_person` | covered | *Er fahrt nach Hanoi.* |
@@ -55,25 +56,25 @@ pragmatics, `S_` style) plus the Heift classes. Falko was not read directly.
 | G_Verb_compl: modal + infinitive | `verb_position` | covered | *Ich kann schwimmt.* |
 | G_Wo main clause: V2, inversion | `verb_position` | covered | *Heute ich gehe zur Schule.* |
 | G_Wo subordinate clause: verb last | `sub_verb_position` | covered | *Ich weiß, dass er kommt heute.* |
-| G_Wo: middle field, time-manner-place | none | missing | *Ich gehe nach Hause heute.* |
-| G_Wo: position of *nicht* | none | missing | *Ich nicht verstehe.* |
-| G_Neg: *nicht* versus *kein* | none | missing | *Ich habe nicht Geld.* |
+| G_Wo: middle field, time-manner-place | `word_order` | covered (clear A1 mistakes only) | *Ich gehe nach Hause heute.* |
+| G_Wo: position of *nicht* | `negation` | covered | *Ich nicht verstehe.* |
+| G_Neg: *nicht* versus *kein* | `negation` | covered | *Ich habe nicht Geld.* |
 | G_Conj: connectors, conjunction type | `wrong_conjunction`, `joining_word` | covered | *Ich bleibe, weil es regnet nicht.* |
 | G_Refl: reflexive pronoun | `missing_element` + reflexive slot | covered | *Ich freue mich auf Urlaub.* |
 | G_Valency: missing or extra complement | `missing_element`, `extra_word` | covered | *Ich besuche.* |
-| Omitted copula or subject (isolating-language transfer) | `missing_element` | partly (works, but message is generic) | *Ich Student.* |
-| Tense choice: present for past, Perfekt for present | `wrong_meaning` | partly (one message for all) | *Gestern ich gehe ins Kino.* |
-| Imperative forms | none yet | missing, planned H | *Du komm her!* |
-| Modal past, *es gab* | none yet | missing, planned I | *Ich musste gestern arbeitst.* |
-| P_Request, politeness | none yet | missing, planned J | *Ich will einen Kaffee.* |
-| S_Form: address *du* vs *Sie* | none | missing | *Können du mir helfen?* to a stranger |
-| Zero-article and quantity words (*viel/viele*, *ein bisschen*) | none | missing | *Ich habe viel Freunde.* |
+| Omitted copula or subject (isolating-language transfer) | `missing_element` (`missing_sein` message) | covered for *sein*; a missing subject is still generic | *Ich Student.* |
+| Tense choice: present for past, Perfekt for present | `wrong_meaning` (`past_tense` message) | covered when the goal names the past | *Gestern ich gehe ins Kino.* |
+| Imperative forms | `imperative_form`, `verb_position` | covered | *Du komm her!* |
+| Modal past, *es gab* | `wrong_conjugation`, `verb_position`, `wrong_case`, `wrong_meaning` (`es_gab`) | covered | *Es gab gestern ein Unfall.* |
+| P_Request, politeness | `wrong_meaning` (`polite_form`, `polite_scope`) | covered when the goal is polite | *Ich will einen Kaffee.* |
+| S_Form: address *du* vs *Sie* | `wrong_meaning` (goal person), `imperative_form` | partly (no message of its own) | *Können du mir helfen?* to a stranger |
+| Quantity words (*viel/viele*, *ein bisschen*) | `adjective_ending` (`quantity` message) | partly: *viel/viele* covered; *wenig* is not in the lexicon and *ein bisschen Zeit* is rejected as `extra_word` | *Ich habe viel Freunde.* |
 | Questions: W-word, verb position | `question_word`, `question_verb_position` | covered | *Wo du wohnst?* |
 | Comparison | `comparative_form`, `comparison_word` | covered | *Er ist größer wie ich.* |
 | O_Capit: noun capitalisation | none | not applicable (tiles are fixed) | *ich habe einen hund* |
 | O_Graph / O_Punct: spelling, commas | comma groups only | not applicable except commas | |
 | V_: wrong word, collocation, false friend | `wrong_meaning` | partly (only inside a puzzle's goal) | *Ich mache einen Kaffee.* |
-| Adverb and *es* placement, *gern*, *auch*, *schon* | none | missing | *Ich gern spiele Fußball.* |
+| Adverb placement: *gern*, *auch*, *schon* | `verb_position`, `word_order` | partly: *gern* covered; *auch* and *schon* only before the verb; *es* placement not checked | *Ich gern spiele Fußball.* |
 
 ## Vietnamese and isolating-language learners
 
@@ -87,24 +88,26 @@ table assumes, though I did not confirm it for German in the sources I could ope
 - no tense marking, so time words carry the tense and the verb stays in the present;
 - topic-comment order, so the verb drifts from position two.
 
-Most of this is already caught by `missing_element`, `wrong_conjugation` and `verb_position`. The gap is wording:
-those groups give one message where a Vietnamese-specific hint ("German needs *sein*") would help.
+Most of this is already caught by `missing_element`, `wrong_conjugation` and `verb_position`. Phase L added messages
+for Vietnamese speakers for a missing *sein* (`missing_sein`) and *nicht* before the verb (`negation_vietnamese`).
 
 ## Ranked list of gaps worth adding
 
+Done (2026-12-02): negation and middle-field order (phase L), tense and polite messages (phases I and J), the missing
+*sein* message, *viel/viele*, and stepped feedback (the old ranks 1, 2 and 7, and most of 3, 4 and 6). Imperative (H),
+modal past and *es gab* (I) and polite forms (J), which match the MERLIN pragmatics and verb-form tags, are built too.
+
+Still open:
+
 | Rank | Gap | Effort | Phase |
 | --- | --- | --- | --- |
-| 1 | Negation: *nicht* versus *kein*, and the place of *nicht* | Checker change (new group, goal flag) plus content | Later, a small own phase; the most frequent A1-A2 gap we lack |
-| 2 | Tense choice message: split `wrong_meaning` into past, polite and mood variants | Content only (messages keyed by goal flag) | I and J as already planned; H for mood |
-| 3 | Named messages for article-missing and copula-missing (Vietnamese hint) | Content only, small checker change to pass the role | Now |
-| 4 | Middle-field order (time-manner-place, adverbs *gern*, *auch*, *schon*) | Checker change | Later |
-| 5 | *du* versus *Sie* address | Content only if the goal carries the person | J, with the polite forms |
-| 6 | Quantity words (*viel/viele*, *wenig*) | Content only, a few lexicon entries | Later |
-| 7 | Per-group repeat counter that escalates hint to rule to answer | Frontend/progress change, content strings | Now or with K |
-| 8 | Per-puzzle suppression and rank override | Checker change | Later |
+| 1 | *ein bisschen* and *wenig* before a noun | Small checker change, lexicon entry, a few puzzles | Not planned |
+| 2 | Placement of *auch* and *schon* in the middle field | Checker change | Not planned |
+| 3 | A message of its own for *du* versus *Sie* | Content only if the goal carries the person | Not planned |
+| 4 | Per-puzzle suppression and rank override | Checker change | Not planned |
+| 5 | Per-learner history across puzzles | Frontend/progress change | Not planned |
 
-Imperative (H), modal past and *es gab* (I) and polite forms (J) are already planned and match the MERLIN
-pragmatics and verb-form tags. Orthography tags do not apply to a tile game.
+Orthography tags do not apply to a tile game.
 
 ## Sources
 
