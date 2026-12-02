@@ -27,7 +27,7 @@ sentences:
     goal_en: "She stays at home because of the weather."
     target: "Sie bleibt wegen des Wetters zu Hause."
     verb: t14
-    check: {subj: sie, verb: bleiben, pps: [{prep: wegen, noun: Wetter, det: def}, {phrase: "zu Hause"}]}
+    check: {subj: {pronoun: sie, number: sg}, verb: bleiben, pps: [{prep: wegen, noun: Wetter, det: def}, {phrase: "zu Hause"}]}
 tokens:
   - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
   - {id: t2, text: "sehe", w: 2, topic: loops, is_distractor: false}

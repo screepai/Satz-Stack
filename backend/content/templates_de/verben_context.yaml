@@ -102,7 +102,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -155,7 +155,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -208,7 +208,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:

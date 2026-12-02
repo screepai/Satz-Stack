@@ -29,7 +29,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it."
     sentence: "{cap(PRON[P])} [{pres(V, Q)}] {X.m}."
     fix: "{pres(V, P)}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", obj: {noun: "{X.m}", det: any}}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", obj: {noun: "{X.m}", det: any}}
     mistake: wrong_person
     explanation: "Chủ ngữ là {PRON[P]}, nên {V.lemma} → {answer}."
     explanation_en: "The subject is {PRON[P]}, so {V.lemma} → {answer}."
@@ -59,7 +59,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it. ({V.lemma} = {V.en})"
     sentence: "{cap(PRON[P])} {pres(V, P)}{(' ' + refl(P)) if V.reflexive else ''} [{W}] {art('def', N, 'akk')} {N.lemma}."
     fix: "{X.p}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
     mistake: wrong_prep
     explanation: "Học cả cụm: {'sich ' if V.reflexive else ''}{V.lemma} {answer} + Akkusativ."
     explanation_en: "Learn the whole chunk: {'sich ' if V.reflexive else ''}{V.lemma} {answer} + accusative."
@@ -80,7 +80,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it."
     sentence: "{cap(PRON[P])} {pres(M, P)} {X.o} [{pres(V, P)}]."
     fix: "{V.lemma}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q}", obj: {noun: "{X.o}", det: any}}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", modal: "{Q}", obj: {noun: "{X.o}", det: any}}
     mistake: infinitive_conjugated
     explanation: "Sau {Q}, động từ chính ở dạng nguyên mẫu: {answer}."
     explanation_en: "After {Q}, the main verb is in the infinitive: {answer}."
@@ -114,7 +114,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -163,7 +163,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -216,7 +216,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -267,7 +267,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -320,7 +320,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -371,7 +371,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:

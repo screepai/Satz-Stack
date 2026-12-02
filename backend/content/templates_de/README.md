@@ -63,6 +63,7 @@ Plain Python expressions over the names below; no other builtins except `len`, `
 | `contr(prep, article)` | `im`, `ins`, `am`, `ans`, `zum`, `zur`, `beim`, `vom` when the pair contracts, else `"prep article"`. |
 | `pres(V, p)` | Present form; `p` 0 ich, 1 du, 2 er, 3 wir, 4 ihr, 5 sie. For a separable verb, the stem form (`rufe`). |
 | `PRON[p]` | Subject pronoun: ich, du, er, wir, ihr, sie. |
+| `PRON_GOAL[p]` | Subject goal for the same person index. Index 5 specifies plural *sie* (“they”). |
 | `PRON_VI[p]`, `PRON_EN[p]` | tôi, bạn, anh ấy, chúng tôi, các bạn, họ / I, you, he, we, you all, they (lower case; use `cap()` at the start of a sentence). |
 | `refl(p)` | Reflexive accusative pronoun: mich, dich, sich, uns, euch, sich. |
 | `cap(s)` | First letter upper case. |
@@ -70,6 +71,9 @@ Plain Python expressions over the names below; no other builtins except `len`, `
 | `answer` | In hints and explanations only: the fill fragment, the correct sentence, one right order, or the fix. |
 
 `grammar` is also exposed by `public_puzzle` and tutor attempt context (custom `c-` puzzles use null).
+
+When a prompt specifies “she” or “they”, use `subj: {pronoun: sie, number: sg}` or
+`subj: {pronoun: sie, number: pl}`. A bare `subj: sie` allows either number. Formal address uses `subj: Sie`.
 `GET /api/grammar-points` returns the authored catalogue with `count` of visible puzzles.
 Practice `POST /api/puzzle/next` accepts `grammar`; selection falls back to any tier of that point
 when the requested tier has no candidates. It cannot accompany custom-set, run, match or room credentials.

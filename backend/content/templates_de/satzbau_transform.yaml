@@ -80,7 +80,7 @@ blocks:
   source: Sie wohnt in Berlin.
   chunks: wohnt | sie | in Berlin
   goal:
-    subj: sie
+    subj: {pronoun: sie, number: sg}
     verb: wohnen
     question: yesno
     pps:
@@ -177,7 +177,7 @@ blocks:
   source: Sie kommt aus Berlin.
   chunks: woher | kommt | sie
   goal:
-    subj: sie
+    subj: {pronoun: sie, number: sg}
     verb: kommen
     question: w
     adverbs:
@@ -284,7 +284,7 @@ blocks:
   source: Sie sagt es. Das Essen ist gut.
   chunks: sie | sagt | , | dass | das Essen | gut | ist
   goal:
-    subj: sie
+    subj: {pronoun: sie, number: sg}
     verb: sagen
     subordinate:
       conjunction: dass
@@ -490,7 +490,7 @@ blocks:
   source: Sie hat ein Auto.
   chunks: sie | hat | kein Auto
   goal:
-    subj: sie
+    subj: {pronoun: sie, number: sg}
     verb: haben
     negated: true
     obj:

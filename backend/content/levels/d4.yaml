@@ -25,7 +25,7 @@ sentences:
     goal_en: "She thanks me for the present."
     target: "Sie dankt mir für das Geschenk."
     verb: t12
-    check: {subj: sie, verb: danken, obj: mir, pps: [{prep: für, noun: Geschenk}]}
+    check: {subj: {pronoun: sie, number: sg}, verb: danken, obj: mir, pps: [{prep: für, noun: Geschenk}]}
 tokens:
   - {id: t1, text: "Ich", w: 1, topic: variables, is_distractor: false}
   - {id: t2, text: "schenke", w: 2, topic: loops, is_distractor: false}

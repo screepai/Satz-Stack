@@ -7,6 +7,45 @@ def check(text, goal=None):
     return check_sentence(sentence_tokens(text), goal)
 
 
+@pytest.mark.parametrize("number,correct,other", [
+    ("sg", "Wohnt sie in Berlin?", "Wohnen sie in Berlin?"),
+    ("pl", "Wohnen sie in Berlin?", "Wohnt sie in Berlin?"),
+])
+def test_sie_number_is_optional_in_pronoun_goals(number, correct, other):
+    goal = {"subj": {"pronoun": "sie", "number": number}, "verb": "wohnen", "question": "yesno"}
+    assert check(correct, goal).ok
+    assert check(other, goal).error_group == "wrong_meaning"
+    assert not check("Wohnen sie und er in Berlin?", goal).ok
+    assert check(other, {**goal, "subj": "sie"}).ok
+    assert check(other).ok
+
+
+def test_object_roles_guide_repairs():
+    goal = {"subj": "ich", "verb": "geben", "obj": "ihm", "obj2": {"noun": "Buch", "det": "def"}}
+    result = check("Ich gebe ihn das Buch", goal)
+    assert (result.error_group, result.tile, result.expected) == ("pronoun_case", 2, "ihm")
+    assert check("Ich gebe ihm das Buch", goal).ok
+    assert check("Sie liebt er", {"subj": "er", "obj": "sie"}).ok
+    assert check("Sie liebt er", {"subj": "sie", "obj": "ihn"}).expected == "ihn"
+
+
+@pytest.mark.parametrize("wrong,right,card,en,vi", [
+    ("Ich helfe keinen Mann", "Ich helfe keinem Mann", "dativ", "dative", "Dativ"),
+    ("Ich spiele mit kein Kind", "Ich spiele mit keinem Kind", "dativ", "dative", "Dativ"),
+    ("Der Zeit ist gut", "Die Zeit ist gut", None, "feminine", "giống cái"),
+])
+def test_article_feedback_explains_the_ending(wrong, right, card, en, vi):
+    from app.grammar_cards import feedback_card
+    result = check(wrong)
+    assert not result.ok and check(right).ok
+    assert en in result.message("en", reveal=False) and vi in result.message("vi", reveal=False)
+    if card:
+        assert feedback_card(result.error_group, result.issues[0]) == card
+    else:
+        assert "subject" in result.message("en", reveal=False)
+        assert "chủ ngữ" in result.message("vi", reveal=False)
+
+
 @pytest.mark.parametrize("text", [
     "Ich habe ein bisschen Zeit", "Ich habe ein bisschen Wasser",
     "Ein bisschen Zeit ist gut", "Ein bisschen Wasser ist kalt",

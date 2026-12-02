@@ -78,7 +78,7 @@ blocks:
   source: Sie hat eine Katze.
   chunks: sie | hat | keine Katze
   goal:
-    subj: sie
+    subj: {pronoun: sie, number: sg}
     verb: haben
     obj:
       noun: Katze
@@ -230,7 +230,7 @@ blocks:
   source: Sie isst die Banane.
   chunks: sie | isst | eine Banane
   goal:
-    subj: sie
+    subj: {pronoun: sie, number: sg}
     verb: essen
     obj:
       noun: Banane

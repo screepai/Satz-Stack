@@ -63,7 +63,9 @@ Both responses add `feedback: null` on success, otherwise:
 {"count": 2, "stage": "rule", "text": "Nicht usually goes at the end…", "grammar": "negation", "show_answer": false}
 ```
 
-At count 1, `stage: hint` supplies the existing first authored hint and `grammar: null`.
+At count 1, `stage: hint` supplies a short hint and `grammar: null`. Transform and reply puzzles use the
+diagnosed subject or object for agreement, pronoun-number and case cues when available. Other puzzle
+hints use the authored text or the listening cue.
 At count 2, `stage: rule` supplies the rule-only diagnosis and card key (nullable for groups with no card).
 At count 3 or higher, solo receives `stage: offer_answer`, `show_answer: true`, and the same rule/card;
 there is no automatic answer. Responses saturate `count` at 3. Scene feedback applies to the first failed

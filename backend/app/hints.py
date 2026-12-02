@@ -11,6 +11,22 @@ from typing import Optional, Protocol
 from . import i18n
 
 
+def puzzle_feedback(puzzle, result, issue, counts, *, scored, lang):
+    if not result.get("error_group"):
+        return None
+    hint = puzzle_hint(puzzle, 1, lang)["text"]
+    if puzzle["type"] in ("transform", "reply") and issue:
+        if issue._template == "wrong_conjugation":
+            hint = i18n.tr("Kiểm tra đuôi động từ theo chủ ngữ '{subj}'.",
+                           "Check the verb ending for the subject '{subj}'.", lang).format(**issue._values)
+        elif issue._template == "object_case":
+            hint = i18n.tr("Động từ '{verb}' yêu cầu tân ngữ ở cách nào?",
+                           "Which case does '{verb}' require for this object?", lang).format(**issue._values)
+        elif issue._template in ("sie_singular", "sie_plural", "subject_article"):
+            hint = issue.message(lang, reveal=False)
+    return stepped_feedback(result, counts, hint, scored=scored)
+
+
 def stepped_feedback(result: dict, counts: dict[str, int], hint: str, *, scored: bool = False) -> dict | None:
     """Client-owned pedagogy state never grants a reveal or changes grading."""
     group = result.get("error_group")

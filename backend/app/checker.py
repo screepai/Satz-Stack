@@ -132,6 +132,10 @@ MESSAGES = {
     "dat_plural_n": ("Danh từ Dativ số nhiều thường thêm -n: '{expected}', không phải '{got}'.", "A dative plural noun usually adds -n: '{expected}', not '{got}'."),
     "object_required": ("Động từ '{verb}' cần tân ngữ; hãy nói rõ ai hoặc cái gì.", "The verb '{verb}' needs an object; say who or what."),
     "address": ("Câu này nói với {person}; hãy dùng cách xưng hô đó (du thân mật, Sie lịch sự).", "This is addressed to {person}; use that form (du is informal, Sie is polite)."),
+    "sie_singular": ("Trong yêu cầu này, ‘sie’ là ‘cô ấy’. Hãy kiểm tra dạng động từ số ít.",
+                     "Here ‘sie’ means ‘she’. Check the singular verb form."),
+    "sie_plural": ("Trong yêu cầu này, ‘sie’ là ‘họ’. Hãy kiểm tra dạng động từ số nhiều.",
+                   "Here ‘sie’ means ‘they’. Check the plural verb form."),
     "word_order_adverb": ("Auch/schon đứng trước tân ngữ có ein hoặc không có mạo từ; schon đứng trước nơi chốn.", "Put auch/schon before an indefinite or bare object, and schon before a place phrase."),
     "negation": ("Dùng kein với danh từ có ein hoặc không có mạo từ; dùng nicht cho phần còn lại.", "Use kein for a noun with an indefinite or zero article; use nicht for the rest."),
     "negation_position": ("Nicht thường đứng cuối câu, trước tính từ vị ngữ, cụm giới từ hoặc phần động từ ở cuối.", "Nicht usually goes at the end, before a predicate adjective, prepositional phrase or closing verb part."),
@@ -223,6 +227,8 @@ MESSAGES = {
                     "'{verb}' takes the {case_en}: '{expected}', not '{got}'."),
     "subject_case": ("Chủ ngữ ở {case_vi}: '{expected}', không phải '{got}'.",
                      "The subject is in the {case_en}: '{expected}', not '{got}'."),
+    "subject_article": ("'{noun}' là {gender_vi} và làm chủ ngữ ở {case_vi}. Hãy dùng '{expected}'.",
+                        "'{noun}' is {gender_en} and is the subject. Use its {case_en} article '{expected}'."),
     "genitive_case": ("Cụm bổ nghĩa sở hữu dùng {case_vi}: '{expected}', không phải '{got}'.",
                       "A genitive attribute takes the {case_en}: '{expected}', not '{got}'."),
     "wrong_article": ("'{noun}' là {gender_vi}, nên dùng '{expected}', không phải '{got}'.",
@@ -290,6 +296,8 @@ RULE_MESSAGES = {
                     "'{verb}' takes the {case_en}: check '{got}' again."),
     "subject_case": ("Chủ ngữ phải ở {case_vi}: hãy xem lại '{got}'.",
                      "The subject must be in the {case_en}: check '{got}' again."),
+    "subject_article": ("'{noun}' là {gender_name_vi} và làm chủ ngữ. Hãy kiểm tra đuôi mạo từ ở {case_vi}.",
+                        "'{noun}' is {gender_name_en} and is the subject. Check the {case_en} article ending."),
     "genitive_case": ("Cụm bổ nghĩa sở hữu cần {case_vi}: hãy xem lại '{got}'.",
                       "A genitive attribute needs the {case_en}: check '{got}' again."),
     "wrong_article": ("'{noun}' là {gender_vi}: hãy xem lại '{got}'.",
@@ -318,6 +326,8 @@ class Issue:
             values["case_vi"], values["case_en"] = CASES[values["case"]]
         if "gender" in values:
             values["gender_vi"], values["gender_en"] = GENDERS[values["gender"]]
+            values["gender_name_vi"] = values["gender_vi"].split(" (")[0]
+            values["gender_name_en"] = values["gender_en"].split(" (")[0]
         if "declension" in values:
             values["declension_vi"], values["declension_en"] = DECLENSIONS[values["declension"]]
         vi, en = (RULE_MESSAGES.get(self._template, MESSAGES[self._template])
@@ -959,8 +969,14 @@ def _np_choices(node, case, role, verb, tokens, lex, context=None):
                             expected = next((form for form, row in lex.contractions.items()
                                              if row["prep"] == node.prep and row["article"] == expected),
                                             f"{node.prep} {expected}")
-                        if same_gender and kind != "neg":
-                            current.append(case_error(node.det_tile, expected, got))
+                        if same_gender:
+                            issue = case_error(node.det_tile, expected, got)
+                            if kind == "neg":
+                                issue = replace(issue, group="wrong_article")
+                            if role == "subject":
+                                issue = _issue(issue.group, node.det_tile, expected, "subject_article",
+                                               noun=noun.lemma, gender=gender, case=case, got=got)
+                            current.append(issue)
                         else:
                             current.append(_issue("wrong_article", node.det_tile, expected, noun=noun.lemma,
                                                   gender=gender, got=got))
@@ -1041,6 +1057,16 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal, *, re
         slots.append(("adjective", None))
     if verb.get("reflexive"):
         slots.append(("reflexive", verb["reflexive"]))
+    object_goals = {role: goal[key] for key, role in (("obj", "object"), ("obj2", "object2"))
+                    if goal and key in goal}
+
+    def state_score(state):
+        errors, selected = state
+        # Among equally small repairs, keep the objects in the roles named by the exercise.
+        mismatches = sum(not _matches(c, object_goals[c.phrase.role]) for c in selected
+                         if c.phrase.role in object_goals)
+        return len(errors), mismatches, _score(errors)
+
     states = {0: ([], [])}
     for index, node in enumerate(nodes):
         if index == subject_index or any(n.comparison is node for n in nodes):
@@ -1119,13 +1145,6 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal, *, re
                                                            got=" ".join(tokens[node.start:node.end]))])))
             for new_mask, choice in alternatives:
                 candidate = (issues + choice.issues, choices + [choice])
-                def state_score(state):
-                    errors, selected = state
-                    # Meaning only breaks ties between grammatical readings of ambiguous pronouns.
-                    mismatch = sum(not _matches(c, goal[key]) for c in selected
-                                   for key, role in (("obj", "object"), ("obj2", "object2"))
-                                   if goal and key in goal and c.phrase.role == role) if not errors else 0
-                    return _score(errors), mismatch
                 if new_mask not in next_states or state_score(candidate) < state_score(next_states[new_mask]):
                     next_states[new_mask] = candidate
         states = next_states
@@ -1161,10 +1180,12 @@ def _hint(spec, case, lex):
 def _matches(choice, spec):
     if isinstance(spec, list):
         return len(choice.joined) == len(spec) and all(_matches(c, s) for c, s in zip(choice.joined, spec))
+    if isinstance(spec, dict) and "pronoun" in spec:
+        if "number" in spec and (choice.joined or choice.phrase.number != spec["number"]):
+            return False
+        return _matches(choice, spec["pronoun"])
     if choice.joined:
         return any(_matches(c, spec) for c in choice.joined)
-    if isinstance(spec, dict) and "pronoun" in spec:
-        return _matches(choice, spec["pronoun"])
     if isinstance(spec, str):
         # Pronoun goals may use an inflected form, e.g. obj: dich.
         if spec in ("Sie", "Ihnen"):
@@ -1194,6 +1215,12 @@ def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense, po
             case = "nom" if role == "subj" else frame.get(role, "akk")
             issues.append(_issue("missing_element", None, _hint(goal[role], case, lex), "goal"))
         elif not _matches(found, goal[role]):
+            spec = goal[role]
+            if (role == "subj" and isinstance(spec, dict) and spec.get("pronoun") == "sie"
+                    and spec.get("number") in ("sg", "pl") and found.phrase.lemma == "sie"):
+                issues.append(_issue("wrong_meaning", finite_index,
+                                     template="sie_singular" if spec["number"] == "sg" else "sie_plural"))
+                continue
             address = role == "subj" and goal[role] in ("du", "ihr", "Sie") and (found.phrase.lemma in ("du", "ihr", "Sie") or (found.phrase.lemma == "sie" and found.phrase.number == "pl"
                                                                                   and tokens[found.phrase.start] == "Sie"))
             issues.append(_issue("wrong_meaning", found.phrase.start,

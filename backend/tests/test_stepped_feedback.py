@@ -2,6 +2,30 @@ import pytest
 from app import bank, rows
 
 
+@pytest.mark.parametrize("lang,cue", [("en", "verb ending"), ("vi", "đuôi động từ")])
+def test_berlin_transform_preserves_subject_and_gives_an_agreement_cue(client, lang, cue):
+    puzzle = bank.get_puzzle("satzbau_transform__004")
+    ids = {line["text"]: line["id"] for line in puzzle["data"]["lines"]}
+
+    def submit(verb, subject, previous=0):
+        order = [{"line_id": ids[text], "indent": 0} for text in (verb, subject, "in Berlin")]
+        response = client.post(f"/api/puzzle/{puzzle['id']}/answer", headers={"X-Lang": lang},
+                               json={"order": order, "mistake_counts": {"wrong_conjugation": previous}})
+        assert response.status_code == 200
+        return response.json()
+
+    assert submit("wohnt", "sie")["correct"]
+    assert submit("wohnen", "sie")["error_group"] == "wrong_meaning"
+    first = submit("wohnen", "du")
+    assert first["error_group"] == "wrong_conjugation"
+    assert first["feedback"]["stage"] == "hint"
+    assert cue in first["feedback"]["text"] and "du" in first["feedback"]["text"]
+    assert "wohnst" not in first["feedback"]["text"] and first["solution_code"] is None
+    again = submit("wohnen", "du", previous=1)
+    assert again["feedback"]["stage"] == "rule"
+    assert again["feedback"]["text"] == again["message"]
+
+
 @pytest.fixture
 def mistake(all_rows):
     puzzle = next(r for r in all_rows if r["type"] == "fill_blank")

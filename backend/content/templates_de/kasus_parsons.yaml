@@ -39,7 +39,7 @@ blocks:
     prompt: "Xếp các mảnh thành câu: \"{A.vi} {PRON_VI[P]} đi bằng {N.vi} về nhà.\""
     prompt_en: "Put the pieces in order: \"{A.en} {PRON_EN[P]} go home by {N.en.split(',')[0]}.\""
     chunks: "{A.de} | {pres(verb('fahren'), P)} | {PRON[P]} | mit {art('def', N, 'dat')} {N.lemma} | nach Hause"
-    goal: {subj: "{PRON[P]}", verb: fahren, adverbs: ["{A.de}"], pps: [{prep: mit, noun: "{N.lemma}"}, {phrase: "nach Hause"}]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: fahren, adverbs: ["{A.de}"], pps: [{prep: mit, noun: "{N.lemma}"}, {phrase: "nach Hause"}]}
     distractors:
       - {name: verb_not_second, sentence: "{A.de} {PRON[P]} {pres(verb('fahren'), P)} mit {art('def', N, 'dat')} {N.lemma} nach Hause"}
   - tier: 3

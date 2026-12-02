@@ -146,7 +146,7 @@ blocks:
   source: Sie lernt Deutsch.
   chunks: sie | hat | Deutsch | gelernt
   goal:
-    subj: sie
+    subj: {pronoun: sie, number: sg}
     verb: lernen
     tense: perfekt
     obj:

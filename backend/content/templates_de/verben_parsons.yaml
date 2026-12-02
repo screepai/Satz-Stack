@@ -26,7 +26,7 @@ blocks:
     prompt: "Xếp các mảnh thành câu: \"{cap(PRON_VI[P])} gọi điện cho {N.vi}.\""
     prompt_en: "Put the pieces in order: \"{cap(PRON_EN[P])} {'calls' if P == 2 else 'call'} the {N.en.split(',')[0]}.\""
     chunks: "{PRON[P]} | {pres(V, P)} | {art('def', N, 'akk')} {nf(N, 'akk')} | an"
-    goal: {subj: "{PRON[P]}", verb: anrufen, obj: {noun: "{N.lemma}", det: def}}
+    goal: {subj: "{PRON_GOAL[P]}", verb: anrufen, obj: {noun: "{N.lemma}", det: def}}
     explanation: "anrufen tách: {pres(V, P)} đứng thứ hai, an đứng cuối câu."
     explanation_en: "anrufen splits: {pres(V, P)} goes second, an goes last."
     distractors:
@@ -44,7 +44,7 @@ blocks:
     prompt: "Xếp các mảnh thành câu: \"{cap(PRON_VI[P])} {Q.vi} {X.vi}.\""
     prompt_en: "Put the pieces in order: \"{cap(PRON_EN[P])} {Q.en3 if P == 2 else Q.en} {X.en}.\""
     chunks: "{PRON[P]} | {pres(M, P)} | {X.o} | {X.v}"
-    goal: {subj: "{PRON[P]}", verb: "{X.v}", modal: "{Q.m}", obj: {noun: "{X.o.split()[1]}", det: indef}}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{X.v}", modal: "{Q.m}", obj: {noun: "{X.o.split()[1]}", det: indef}}
     explanation: "{Q.m} đứng thứ hai ({pres(M, P)}), động từ chính {X.v} nguyên mẫu ở cuối câu."
     explanation_en: "{Q.m} goes second ({pres(M, P)}), the main verb {X.v} stays in the infinitive at the end."
     distractors:
@@ -65,7 +65,7 @@ blocks:
     prompt: "Xếp các mảnh thành câu với sich {V.lemma} {X.p} ({V.vi})."
     prompt_en: "Put the pieces in order with sich {V.lemma} {X.p} ({V.en})."
     chunks: "{PRON[P]} | {pres(V, P)} | {refl(P)} | {X.p} {art('def', N, 'akk')} {N.lemma}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
     explanation: "Động từ phản thân: {PRON[P]} {pres(V, P)} {refl(P)}. Giới từ {X.p} + Akkusativ."
     explanation_en: "Reflexive verb: {PRON[P]} {pres(V, P)} {refl(P)}. The preposition {X.p} + accusative."
     distractors:
@@ -98,7 +98,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -149,7 +149,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -200,7 +200,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -608,7 +608,7 @@ blocks:
       - {"g": {"subj": "er", "verb": "gehen", "tense": "past", "adverbs": ["gestern"], "pps": [{"prep": "in", "noun": "Kino"}], "modal": "wollen"}, "vi": "Hôm qua anh ấy đã muốn đi xem phim.", "en": "Yesterday he wanted to go to the cinema.", "xv": "er → wollte; gehen ở cuối.", "xe": "er → wollte; gehen goes last.", "r": "wollte", "c": "er | wollte | gestern | ins Kino | gehen", "n1": "past_tense", "d1": "Er will gestern ins Kino gehen.", "n2": "past_person", "d2": "Er wolltest gestern ins Kino gehen.", "n3": "past_person", "d3": "Er wollten gestern ins Kino gehen."}
       - {"g": {"subj": "wir", "verb": "aufstehen", "tense": "past", "adverbs": ["früh"], "modal": "müssen"}, "vi": "Chúng tôi đã phải dậy sớm.", "en": "We had to get up early.", "xv": "wir → mussten; aufstehen nguyên mẫu ở cuối.", "xe": "wir → mussten; aufstehen stays in the infinitive at the end.", "r": "mussten", "c": "wir | mussten | früh | aufstehen", "n1": "past_tense", "d1": "Wir müssen früh aufstehen.", "n2": "past_person", "d2": "Wir musste früh aufstehen.", "n3": "past_person", "d3": "Wir musstet früh aufstehen."}
       - {"g": {"subj": "es", "verb": "geben", "tense": "past", "adverbs": ["gestern"], "obj": {"noun": "Party", "det": "indef"}}, "vi": "Hôm qua đã có một bữa tiệc.", "en": "There was a party yesterday.", "xv": "Party giống cái: eine Party (Akkusativ).", "xe": "Party is feminine: eine Party (accusative).", "r": "eine", "c": "gestern | gab | es | eine Party", "n1": "wrong_gender", "d1": "Gestern gab es einen Party.", "n2": "wrong_gender", "d2": "Gestern gab es ein Party.", "n3": "es_gab_case", "d3": "Gestern gab es einer Party."}
-      - {"g": {"subj": "sie", "verb": "lesen", "tense": "past", "adverbs": ["gestern"], "obj": {"noun": "Buch", "det": "def"}, "modal": "sollen"}, "vi": "Hôm qua cô ấy đã phải đọc quyển sách.", "en": "Yesterday she was supposed to read the book.", "xv": "sie (cô ấy) → sollte.", "xe": "sie (she) → sollte.", "r": "sollte", "c": "sie | sollte | gestern | das Buch | lesen", "n1": "past_tense", "d1": "Sie soll gestern das Buch lesen.", "n2": "past_person", "d2": "Sie solltest gestern das Buch lesen.", "n3": "past_person", "d3": "Sie solltet gestern das Buch lesen."}
+      - {"g": {"subj": {"pronoun": "sie", "number": "sg"}, "verb": "lesen", "tense": "past", "adverbs": ["gestern"], "obj": {"noun": "Buch", "det": "def"}, "modal": "sollen"}, "vi": "Hôm qua cô ấy đã phải đọc quyển sách.", "en": "Yesterday she was supposed to read the book.", "xv": "sie (cô ấy) → sollte.", "xe": "sie (she) → sollte.", "r": "sollte", "c": "sie | sollte | gestern | das Buch | lesen", "n1": "past_tense", "d1": "Sie soll gestern das Buch lesen.", "n2": "past_person", "d2": "Sie solltest gestern das Buch lesen.", "n3": "past_person", "d3": "Sie solltet gestern das Buch lesen."}
     goal: '{X.g}'
     prompt: "Xếp các mảnh thành câu: \"{X.vi}\""
     prompt_en: "Put the pieces in order: \"{X.en}\""

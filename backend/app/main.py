@@ -513,9 +513,7 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
     result = bank.check_answer(
         row, option_id=req.option_id,
         order=[o.model_dump() for o in req.order] if req.order is not None else None,
-        line_id=req.line_id, reveal=req.reveal and not scored)
-    result["feedback"] = hints.stepped_feedback(result, req.mistake_counts,
-                                               hints.puzzle_hint(row, 1)["text"], scored=scored)
+        line_id=req.line_id, reveal=req.reveal, mistake_counts=req.mistake_counts, scored=scored)
     if req.room and req.player_token and (room_row is not None or not custom.is_custom_id(puzzle_id)):
         rooms.log_answer(req.room, req.player_token, row, req.option_id, result)  # never raises
     if req.run_id and req.run_token and not custom.is_custom_id(puzzle_id):

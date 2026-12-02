@@ -14,6 +14,7 @@ artikel_bug block 12 tier 2: kept 1 (max 1), dropped 0
 artikel_bug block 13 tier 1: kept 2 (max 2), dropped 0
 artikel_bug block 14 tier 2: kept 1 (max 1), dropped 0
 artikel_bug block 15 tier 3: kept 1 (max 1), dropped 0
+artikel_bug block 16 tier 1: kept 1 (max 1), dropped 0
 artikel_context block 1 tier 1: kept 9 (max 9), dropped 0
 artikel_context block 2 tier 2: kept 9 (max 9), dropped 0
 artikel_context block 3 tier 3: kept 9 (max 9), dropped 0
@@ -26,6 +27,7 @@ artikel_context block 9 tier 1: kept 3 (max 3), dropped 0
 artikel_context block 10 tier 2: kept 2 (max 2), dropped 0
 artikel_context block 11 tier 2: kept 2 (max 2), dropped 0
 artikel_context block 12 tier 3: kept 1 (max 1), dropped 0
+artikel_context block 13 tier 1: kept 1 (max 1), dropped 0
 artikel_fill block 1 tier 1: kept 10 (max 10), dropped 0
 artikel_fill block 2 tier 2: kept 6 (max 6), dropped 0
 artikel_fill block 3 tier 2: kept 5 (max 5), dropped 0
@@ -44,6 +46,8 @@ artikel_fill block 13 tier 1: kept 2 (max 2), dropped 0
 artikel_fill block 14 tier 2: kept 2 (max 2), dropped 0
 artikel_fill block 15 tier 2: kept 3 (max 3), dropped 0
 artikel_fill block 16 tier 3: kept 2 (max 2), dropped 0
+artikel_fill block 17 tier 1: kept 1 (max 1), dropped 0
+artikel_fill block 18 tier 1: kept 1 (max 1), dropped 0
 artikel_parsons block 1 tier 1: kept 8 (max 8), dropped 0
 artikel_parsons block 2 tier 2: kept 8 (max 8), dropped 0
 artikel_parsons block 3 tier 3: kept 8 (max 8), dropped 0
@@ -53,6 +57,30 @@ artikel_parsons block 6 tier 3: kept 2 (max 2), dropped 0
 artikel_parsons block 7 tier 1: kept 3 (max 3), dropped 0
 artikel_parsons block 8 tier 2: kept 2 (max 2), dropped 0
 artikel_parsons block 9 tier 2: kept 1 (max 1), dropped 0
+artikel_parsons block 10 tier 1: kept 1 (max 1), dropped 0
+artikel_parsons block 11 tier 1: kept 4 (max 4), dropped 0
+artikel_reply block 1 tier 1: kept 1 (max 1), dropped 0
+artikel_reply block 2 tier 1: kept 1 (max 1), dropped 0
+artikel_reply block 3 tier 1: kept 1 (max 1), dropped 0
+artikel_reply block 4 tier 1: kept 1 (max 1), dropped 0
+artikel_reply block 5 tier 1: kept 1 (max 1), dropped 0
+artikel_reply block 6 tier 1: kept 1 (max 1), dropped 0
+artikel_reply block 7 tier 2: kept 1 (max 1), dropped 0
+artikel_reply block 8 tier 2: kept 1 (max 1), dropped 0
+artikel_reply block 9 tier 2: kept 1 (max 1), dropped 0
+artikel_reply block 10 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 1 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 2 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 3 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 4 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 5 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 6 tier 2: kept 1 (max 1), dropped 0
+artikel_transform block 7 tier 2: kept 1 (max 1), dropped 0
+artikel_transform block 8 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 9 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 10 tier 2: kept 1 (max 1), dropped 0
+artikel_transform block 11 tier 1: kept 1 (max 1), dropped 0
+artikel_transform block 12 tier 2: kept 1 (max 1), dropped 0
 kasus_bug block 1 tier 1: kept 8 (max 8), dropped 0
 kasus_bug block 2 tier 2: kept 5 (max 5), dropped 0
 kasus_bug block 3 tier 2: kept 5 (max 5), dropped 0
@@ -77,7 +105,7 @@ kasus_bug block 20 tier 3: kept 6 (max 6), dropped 0
 kasus_bug block 21 tier 3: kept 6 (max 6), dropped 0
 kasus_bug block 22 tier 3: kept 6 (max 6), dropped 0
 kasus_context block 1 tier 1: kept 9 (max 9), dropped 1
-  DROP {"N": "Kollege", "X": {"p": "mit", "c": "dat", "vi": "cùng với"}}: distractor passed (akk_for_dat): Ich kaufe ein Geschenk mit meinen Kollegen.
+  DROP {"N": "Kollege", "X": {"p": "mit", "c": "dat", "vi": "cùng với", "en": "with"}}: distractor passed (akk_for_dat): Ich kaufe ein Geschenk mit meinen Kollegen.
 kasus_context block 2 tier 2: kept 5 (max 5), dropped 0
 kasus_context block 3 tier 2: kept 5 (max 5), dropped 0
 kasus_context block 4 tier 3: kept 5 (max 5), dropped 0
@@ -148,6 +176,29 @@ kasus_parsons block 19 tier 3: kept 6 (max 6), dropped 0
 kasus_parsons block 20 tier 3: kept 6 (max 6), dropped 0
 kasus_parsons block 21 tier 3: kept 6 (max 6), dropped 1
   DROP {"S": {"s": "wir", "g": "wir", "p": 3, "vi": "Chúng tôi", "en": "We", "third": false}, "R": {"a": "sie", "d": "ihnen", "w": "sie", "vi": "họ", "en": "them"}, "V": {"v": "bringen", "n": "Handy", "vi": "mang điện thoại cho {R.vi}", "en": "bring {R.en} the phone"}, "v": "bringen", "head": "Wir bringen", "N": "Handy", "obj": "das Handy", "recipient": "dem Mann", "a": "es dem Mann", "w": "dem Mann es", "meaning_vi": "Chúng tôi mang nó cho người đàn ông", "engverb": "bring", "meaning_en": "We bring it to the man", "full": "Wir bringen es dem Mann.", "wrong": "Wir bringen dem Mann es."}: duplicate visible variant
+kasus_reply block 1 tier 1: kept 1 (max 1), dropped 0
+kasus_reply block 2 tier 1: kept 1 (max 1), dropped 0
+kasus_reply block 3 tier 1: kept 1 (max 1), dropped 0
+kasus_reply block 4 tier 1: kept 1 (max 1), dropped 0
+kasus_reply block 5 tier 2: kept 1 (max 1), dropped 0
+kasus_reply block 6 tier 2: kept 1 (max 1), dropped 0
+kasus_reply block 7 tier 2: kept 1 (max 1), dropped 0
+kasus_reply block 8 tier 2: kept 1 (max 1), dropped 0
+kasus_reply block 9 tier 2: kept 1 (max 1), dropped 0
+kasus_reply block 10 tier 3: kept 1 (max 1), dropped 0
+kasus_reply block 11 tier 3: kept 1 (max 1), dropped 0
+kasus_transform block 1 tier 1: kept 1 (max 1), dropped 0
+kasus_transform block 2 tier 1: kept 1 (max 1), dropped 0
+kasus_transform block 3 tier 1: kept 1 (max 1), dropped 0
+kasus_transform block 4 tier 1: kept 1 (max 1), dropped 0
+kasus_transform block 5 tier 1: kept 1 (max 1), dropped 0
+kasus_transform block 6 tier 1: kept 1 (max 1), dropped 0
+kasus_transform block 7 tier 2: kept 1 (max 1), dropped 0
+kasus_transform block 8 tier 2: kept 1 (max 1), dropped 0
+kasus_transform block 9 tier 3: kept 1 (max 1), dropped 0
+kasus_transform block 10 tier 3: kept 1 (max 1), dropped 0
+kasus_transform block 11 tier 2: kept 1 (max 1), dropped 0
+kasus_transform block 12 tier 2: kept 1 (max 1), dropped 0
 satzbau_bug block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_bug block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_bug block 3 tier 3: kept 9 (max 9), dropped 0
@@ -162,6 +213,46 @@ satzbau_bug block 11 tier 1: kept 16 (max 16), dropped 0
 satzbau_bug block 12 tier 2: kept 12 (max 12), dropped 0
 satzbau_bug block 13 tier 2: kept 12 (max 12), dropped 0
 satzbau_bug block 14 tier 3: kept 16 (max 16), dropped 0
+satzbau_bug block 15 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 16 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 17 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 18 tier 2: kept 2 (max 2), dropped 0
+satzbau_bug block 19 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 20 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 21 tier 3: kept 2 (max 2), dropped 0
+satzbau_bug block 22 tier 3: kept 1 (max 1), dropped 0
+satzbau_bug block 23 tier 3: kept 1 (max 1), dropped 0
+satzbau_bug block 24 tier 1: kept 2 (max 2), dropped 0
+satzbau_bug block 25 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 26 tier 2: kept 2 (max 2), dropped 0
+satzbau_bug block 27 tier 2: kept 2 (max 2), dropped 0
+satzbau_bug block 28 tier 3: kept 2 (max 2), dropped 0
+satzbau_bug block 29 tier 3: kept 2 (max 2), dropped 0
+satzbau_bug block 30 tier 2: kept 3 (max 3), dropped 0
+satzbau_bug block 31 tier 2: kept 3 (max 3), dropped 0
+satzbau_bug block 32 tier 2: kept 7 (max 7), dropped 0
+satzbau_bug block 33 tier 3: kept 4 (max 4), dropped 0
+satzbau_bug block 34 tier 2: kept 5 (max 5), dropped 0
+satzbau_bug block 35 tier 3: kept 3 (max 3), dropped 0
+satzbau_bug block 36 tier 2: kept 6 (max 6), dropped 0
+satzbau_bug block 37 tier 3: kept 5 (max 5), dropped 0
+satzbau_bug block 38 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 39 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 40 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 41 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 42 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 43 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 44 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 45 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 46 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 47 tier 3: kept 1 (max 1), dropped 0
+satzbau_bug block 48 tier 3: kept 1 (max 1), dropped 0
+satzbau_bug block 49 tier 3: kept 1 (max 1), dropped 0
+satzbau_bug block 50 tier 3: kept 1 (max 1), dropped 0
+satzbau_bug block 51 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 52 tier 1: kept 1 (max 1), dropped 0
+satzbau_bug block 53 tier 2: kept 1 (max 1), dropped 0
+satzbau_bug block 54 tier 2: kept 1 (max 1), dropped 0
 satzbau_context block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_context block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_context block 3 tier 3: kept 9 (max 9), dropped 0
@@ -172,6 +263,33 @@ satzbau_context block 7 tier 1: kept 16 (max 16), dropped 0
 satzbau_context block 8 tier 2: kept 12 (max 12), dropped 0
 satzbau_context block 9 tier 2: kept 12 (max 12), dropped 0
 satzbau_context block 10 tier 3: kept 16 (max 16), dropped 0
+satzbau_context block 11 tier 1: kept 3 (max 3), dropped 0
+satzbau_context block 12 tier 2: kept 2 (max 3), dropped 1
+  DROP {"X": {"c": "damit", "g": {"subj": "ich", "verb": "üben", "subordinate": {"conjunction": "damit", "subj": "ich", "verb": "bestehen", "modal": "können", "obj": {"noun": "Prüfung", "det": "def"}}, "focus": ["verb_position", "sub_verb_position"]}, "vi": "Tôi luyện tập để tôi có thể đỗ kỳ thi.", "en": "I practise so that I can pass the exam.", "ex": "Damit ich die Prüfung bestehen kann, übe ich. damit = để: nêu mục đích. Mệnh đề damit đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (übe ich), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Ich übe, damit ich die Prüfung bestehen kann.", "ex_en": "Damit ich die Prüfung bestehen kann, übe ich. damit = so that: it gives a purpose. The damit clause comes first and fills position one, so the main clause starts with its finite verb (übe ich). You can also put it after: Ich übe, damit ich die Prüfung bestehen kann.", "q": "Damit ich die Prüfung bestehen kann, übe ich.", "n1": "sub_verb_position", "d1": "Damit ich kann die Prüfung bestehen, übe ich.", "n2": "clause_comma", "d2": "Damit ich die Prüfung bestehen kann übe ich.", "n3": "clause_first_inversion", "d3": "Damit ich die Prüfung bestehen kann, ich übe.", "n4": "clause_needs_verb", "d4": "Dass ich die Prüfung bestehen kann, übe ich."}}: answer failed: Damit ich die Prüfung bestehen kann, übe ich. — wrong_conjunction: Use um … zu for the same subject and damit for different subjects. Here use 'um … zu'.
+satzbau_context block 13 tier 3: kept 3 (max 3), dropped 0
+satzbau_context block 14 tier 1: kept 3 (max 3), dropped 0
+satzbau_context block 15 tier 2: kept 3 (max 3), dropped 0
+satzbau_context block 16 tier 3: kept 3 (max 3), dropped 0
+satzbau_context block 17 tier 2: kept 3 (max 3), dropped 0
+satzbau_context block 18 tier 2: kept 3 (max 3), dropped 0
+satzbau_context block 19 tier 2: kept 7 (max 7), dropped 0
+satzbau_context block 20 tier 3: kept 7 (max 7), dropped 0
+satzbau_context block 21 tier 2: kept 9 (max 9), dropped 0
+satzbau_context block 22 tier 3: kept 3 (max 3), dropped 0
+satzbau_context block 23 tier 2: kept 11 (max 11), dropped 0
+satzbau_context block 24 tier 3: kept 9 (max 9), dropped 0
+satzbau_context block 25 tier 1: kept 1 (max 1), dropped 0
+satzbau_context block 26 tier 1: kept 1 (max 1), dropped 0
+satzbau_context block 27 tier 1: kept 1 (max 1), dropped 0
+satzbau_context block 28 tier 1: kept 1 (max 1), dropped 0
+satzbau_context block 29 tier 2: kept 1 (max 1), dropped 0
+satzbau_context block 30 tier 2: kept 1 (max 1), dropped 0
+satzbau_context block 31 tier 2: kept 1 (max 1), dropped 0
+satzbau_context block 32 tier 3: kept 1 (max 1), dropped 0
+satzbau_context block 33 tier 1: kept 1 (max 1), dropped 0
+satzbau_context block 34 tier 1: kept 1 (max 1), dropped 0
+satzbau_context block 35 tier 2: kept 1 (max 1), dropped 0
+satzbau_context block 36 tier 2: kept 1 (max 1), dropped 0
 satzbau_fill block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_fill block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_fill block 3 tier 3: kept 9 (max 9), dropped 0
@@ -185,6 +303,49 @@ satzbau_fill block 10 tier 1: kept 16 (max 16), dropped 0
 satzbau_fill block 11 tier 2: kept 12 (max 12), dropped 0
 satzbau_fill block 12 tier 2: kept 12 (max 12), dropped 0
 satzbau_fill block 13 tier 3: kept 16 (max 16), dropped 0
+satzbau_fill block 14 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 15 tier 1: kept 0 (max 1), dropped 1
+  DROP {"X": {"c": "damit", "g": {"subj": "ich", "verb": "sparen", "obj": {"noun": "Geld"}, "subordinate": {"conjunction": "damit", "subj": "ich", "verb": "kaufen", "obj": {"noun": "Auto", "det": "indef"}}, "focus": ["verb_position", "sub_verb_position"]}, "vi": "Tôi tiết kiệm tiền để tôi mua một chiếc ô tô.", "en": "I save money so that I can buy a car.", "ex": "Ich spare Geld, damit ich ein Auto kaufe. damit = để: nêu mục đích. Mệnh đề damit đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Damit ich ein Auto kaufe, spare ich Geld.", "ex_en": "Ich spare Geld, damit ich ein Auto kaufe. damit = so that: it gives a purpose. The damit clause follows the comma and its finite verb goes last. You can also put it first: Damit ich ein Auto kaufe, spare ich Geld.", "q": "Ich spare Geld, damit ich ein Auto ___.", "r": "kaufe", "x": "", "n1": "wrong_person", "d1": "kaufst", "n2": "wrong_person", "d2": "kauft", "n3": "wrong_person", "d3": "kaufen"}}: answer failed: Ich spare Geld, damit ich ein Auto kaufe. — wrong_conjunction: Use um … zu for the same subject and damit for different subjects. Here use 'um … zu'.
+satzbau_fill block 16 tier 1: kept 2 (max 2), dropped 0
+satzbau_fill block 17 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 18 tier 2: kept 2 (max 2), dropped 0
+satzbau_fill block 19 tier 2: kept 0 (max 1), dropped 1
+  DROP {"X": {"c": "damit", "g": {"subj": "ich", "verb": "üben", "subordinate": {"conjunction": "damit", "subj": "ich", "verb": "bestehen", "modal": "können", "obj": {"noun": "Prüfung", "det": "def"}}, "focus": ["verb_position", "sub_verb_position"]}, "vi": "Tôi luyện tập để tôi có thể đỗ kỳ thi.", "en": "I practise so that I can pass the exam.", "ex": "Ich übe, damit ich die Prüfung bestehen kann. damit = để: nêu mục đích. Mệnh đề damit đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Damit ich die Prüfung bestehen kann, übe ich.", "ex_en": "Ich übe, damit ich die Prüfung bestehen kann. damit = so that: it gives a purpose. The damit clause follows the comma and its finite verb goes last. You can also put it first: Damit ich die Prüfung bestehen kann, übe ich.", "q": "Ich übe, ___ ich die Prüfung bestehen kann.", "r": "damit", "n1": "clause_needs_verb", "d1": "dass", "n2": "conjunction_meaning", "d2": "weil", "n3": "conjunction_meaning", "d3": "bevor"}}: answer failed: Ich übe, damit ich die Prüfung bestehen kann. — wrong_conjunction: Use um … zu for the same subject and damit for different subjects. Here use 'um … zu'.
+satzbau_fill block 20 tier 3: kept 3 (max 3), dropped 0
+satzbau_fill block 21 tier 3: kept 1 (max 1), dropped 0
+satzbau_fill block 22 tier 3: kept 1 (max 1), dropped 0
+satzbau_fill block 23 tier 1: kept 3 (max 3), dropped 0
+satzbau_fill block 24 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 25 tier 2: kept 3 (max 3), dropped 0
+satzbau_fill block 26 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 27 tier 3: kept 3 (max 3), dropped 0
+satzbau_fill block 28 tier 3: kept 1 (max 1), dropped 0
+satzbau_fill block 29 tier 2: kept 3 (max 3), dropped 0
+satzbau_fill block 30 tier 2: kept 3 (max 3), dropped 0
+satzbau_fill block 31 tier 2: kept 10 (max 10), dropped 0
+satzbau_fill block 32 tier 3: kept 2 (max 2), dropped 0
+satzbau_fill block 33 tier 2: kept 4 (max 4), dropped 0
+satzbau_fill block 34 tier 3: kept 3 (max 3), dropped 0
+satzbau_fill block 35 tier 2: kept 7 (max 7), dropped 0
+satzbau_fill block 36 tier 3: kept 5 (max 5), dropped 0
+satzbau_fill block 37 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 38 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 39 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 40 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 41 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 42 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 43 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 44 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 45 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 46 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 47 tier 3: kept 1 (max 1), dropped 0
+satzbau_fill block 48 tier 3: kept 1 (max 1), dropped 0
+satzbau_fill block 49 tier 3: kept 1 (max 1), dropped 0
+satzbau_fill block 50 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 51 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 52 tier 1: kept 1 (max 1), dropped 0
+satzbau_fill block 53 tier 2: kept 1 (max 1), dropped 0
+satzbau_fill block 54 tier 2: kept 1 (max 1), dropped 0
 satzbau_parsons block 1 tier 1: kept 9 (max 9), dropped 0
 satzbau_parsons block 2 tier 2: kept 9 (max 9), dropped 0
 satzbau_parsons block 3 tier 3: kept 9 (max 9), dropped 0
@@ -195,6 +356,85 @@ satzbau_parsons block 7 tier 1: kept 16 (max 16), dropped 0
 satzbau_parsons block 8 tier 2: kept 12 (max 12), dropped 0
 satzbau_parsons block 9 tier 2: kept 12 (max 12), dropped 0
 satzbau_parsons block 10 tier 3: kept 16 (max 16), dropped 0
+satzbau_parsons block 11 tier 1: kept 3 (max 3), dropped 0
+satzbau_parsons block 12 tier 2: kept 4 (max 4), dropped 0
+satzbau_parsons block 13 tier 3: kept 3 (max 3), dropped 0
+satzbau_parsons block 14 tier 1: kept 3 (max 3), dropped 0
+satzbau_parsons block 15 tier 2: kept 3 (max 3), dropped 0
+satzbau_parsons block 16 tier 3: kept 3 (max 3), dropped 0
+satzbau_parsons block 17 tier 2: kept 3 (max 3), dropped 0
+satzbau_parsons block 18 tier 2: kept 3 (max 3), dropped 0
+satzbau_parsons block 19 tier 2: kept 7 (max 7), dropped 0
+satzbau_parsons block 20 tier 3: kept 7 (max 7), dropped 0
+satzbau_parsons block 21 tier 2: kept 8 (max 8), dropped 0
+satzbau_parsons block 22 tier 3: kept 2 (max 2), dropped 0
+satzbau_parsons block 23 tier 2: kept 9 (max 9), dropped 0
+satzbau_parsons block 24 tier 3: kept 7 (max 7), dropped 0
+satzbau_parsons block 25 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 26 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 27 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 28 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 29 tier 2: kept 1 (max 1), dropped 0
+satzbau_parsons block 30 tier 2: kept 1 (max 1), dropped 0
+satzbau_parsons block 31 tier 2: kept 1 (max 1), dropped 0
+satzbau_parsons block 32 tier 3: kept 1 (max 1), dropped 0
+satzbau_parsons block 33 tier 3: kept 1 (max 1), dropped 0
+satzbau_parsons block 34 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 35 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 36 tier 2: kept 1 (max 1), dropped 0
+satzbau_parsons block 37 tier 2: kept 1 (max 1), dropped 0
+satzbau_parsons block 38 tier 1: kept 5 (max 5), dropped 0
+satzbau_parsons block 39 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 40 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 41 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 42 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 43 tier 1: kept 1 (max 1), dropped 0
+satzbau_parsons block 44 tier 1: kept 3 (max 3), dropped 0
+satzbau_reply block 1 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 2 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 3 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 4 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 5 tier 2: kept 1 (max 1), dropped 0
+satzbau_reply block 6 tier 2: kept 1 (max 1), dropped 0
+satzbau_reply block 7 tier 2: kept 1 (max 1), dropped 0
+satzbau_reply block 8 tier 3: kept 1 (max 1), dropped 0
+satzbau_reply block 9 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 10 tier 2: kept 1 (max 1), dropped 0
+satzbau_reply block 11 tier 2: kept 1 (max 1), dropped 0
+satzbau_reply block 12 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 13 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 14 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 15 tier 1: kept 1 (max 1), dropped 0
+satzbau_reply block 16 tier 2: kept 1 (max 1), dropped 0
+satzbau_reply block 17 tier 2: kept 1 (max 1), dropped 0
+satzbau_reply block 18 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 1 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 2 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 3 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 4 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 5 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 6 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 7 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 8 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 9 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 10 tier 3: kept 1 (max 1), dropped 0
+satzbau_transform block 11 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 12 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 13 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 14 tier 3: kept 1 (max 1), dropped 0
+satzbau_transform block 15 tier 3: kept 1 (max 1), dropped 0
+satzbau_transform block 16 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 17 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 18 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 19 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 20 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 21 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 22 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 23 tier 1: kept 1 (max 1), dropped 0
+satzbau_transform block 24 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 25 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 26 tier 2: kept 1 (max 1), dropped 0
+satzbau_transform block 27 tier 3: kept 1 (max 1), dropped 0
 verben_bug block 1 tier 1: kept 10 (max 10), dropped 0
 verben_bug block 2 tier 2: kept 10 (max 10), dropped 0
 verben_bug block 3 tier 3: kept 10 (max 10), dropped 0
@@ -204,15 +444,32 @@ verben_bug block 6 tier 2: kept 12 (max 12), dropped 0
 verben_bug block 7 tier 2: kept 12 (max 12), dropped 0
 verben_bug block 8 tier 3: kept 12 (max 12), dropped 0
 verben_bug block 9 tier 3: kept 12 (max 12), dropped 0
+verben_bug block 10 tier 1: kept 3 (max 3), dropped 0
+verben_bug block 11 tier 2: kept 3 (max 3), dropped 0
+verben_bug block 12 tier 3: kept 1 (max 1), dropped 0
+verben_bug block 13 tier 1: kept 1 (max 1), dropped 0
+verben_bug block 14 tier 2: kept 2 (max 2), dropped 0
+verben_bug block 15 tier 3: kept 3 (max 3), dropped 0
+verben_bug block 16 tier 1: kept 2 (max 2), dropped 0
+verben_bug block 17 tier 2: kept 2 (max 2), dropped 0
+verben_bug block 18 tier 3: kept 2 (max 2), dropped 0
 verben_context block 1 tier 1: kept 9 (max 9), dropped 0
 verben_context block 2 tier 2: kept 9 (max 9), dropped 1
   DROP {"N": "Junge", "X": {"v": "danken", "c": "dat"}, "V": "danken", "O": "akk"}: distractor passed (akk_for_dat): Ich danke den Jungen.
 verben_context block 3 tier 3: kept 9 (max 9), dropped 2
-  DROP {"R": "Nachbar", "T": "Brief", "X": {"v": "geben", "vi": "đưa"}, "V": "geben"}: distractor passed (akk_for_dat): Ich gebe den Nachbarn einen Brief.
-  DROP {"R": "Nachbar", "T": "Handy", "X": {"v": "schenken", "vi": "tặng"}, "V": "schenken"}: distractor passed (akk_for_dat): Ich schenke den Nachbarn ein Handy.
+  DROP {"R": "Nachbar", "T": "Brief", "X": {"v": "geben", "vi": "đưa", "en": "give", "post": ""}, "V": "geben"}: distractor passed (akk_for_dat): Ich gebe den Nachbarn einen Brief.
+  DROP {"R": "Nachbar", "T": "Handy", "X": {"v": "schenken", "vi": "tặng", "en": "give", "post": " as a gift"}, "V": "schenken"}: distractor passed (akk_for_dat): Ich schenke den Nachbarn ein Handy.
 verben_context block 4 tier 1: kept 6 (max 6), dropped 0
 verben_context block 5 tier 2: kept 12 (max 12), dropped 0
 verben_context block 6 tier 3: kept 12 (max 12), dropped 0
+verben_context block 7 tier 1: kept 1 (max 1), dropped 0
+verben_context block 8 tier 2: kept 4 (max 4), dropped 0
+verben_context block 9 tier 3: kept 2 (max 2), dropped 0
+verben_context block 10 tier 1: kept 1 (max 1), dropped 0
+verben_context block 11 tier 2: kept 5 (max 5), dropped 0
+verben_context block 12 tier 3: kept 1 (max 1), dropped 0
+verben_context block 13 tier 1: kept 3 (max 3), dropped 0
+verben_context block 14 tier 2: kept 4 (max 4), dropped 0
 verben_fill block 1 tier 1: kept 10 (max 10), dropped 0
 verben_fill block 2 tier 2: kept 10 (max 10), dropped 0
 verben_fill block 3 tier 3: kept 6 (max 6), dropped 0
@@ -223,48 +480,126 @@ verben_fill block 7 tier 2: kept 12 (max 12), dropped 0
 verben_fill block 8 tier 2: kept 12 (max 12), dropped 0
 verben_fill block 9 tier 3: kept 12 (max 12), dropped 0
 verben_fill block 10 tier 3: kept 12 (max 12), dropped 0
+verben_fill block 11 tier 1: kept 2 (max 2), dropped 0
+verben_fill block 12 tier 2: kept 4 (max 4), dropped 0
+verben_fill block 13 tier 3: kept 1 (max 1), dropped 0
+verben_fill block 14 tier 2: kept 6 (max 6), dropped 0
+verben_fill block 15 tier 3: kept 1 (max 1), dropped 0
+verben_fill block 16 tier 1: kept 2 (max 2), dropped 0
+verben_fill block 17 tier 2: kept 3 (max 3), dropped 0
+verben_fill block 18 tier 3: kept 2 (max 2), dropped 0
 verben_parsons block 1 tier 1: kept 9 (max 9), dropped 0
 verben_parsons block 2 tier 2: kept 9 (max 9), dropped 0
 verben_parsons block 3 tier 3: kept 9 (max 9), dropped 0
 verben_parsons block 4 tier 1: kept 6 (max 6), dropped 0
 verben_parsons block 5 tier 2: kept 12 (max 12), dropped 0
 verben_parsons block 6 tier 3: kept 12 (max 12), dropped 0
-TEMPLATE artikel_bug: kept 43, dropped 0
-TEMPLATE artikel_context: kept 43, dropped 0
-TEMPLATE artikel_fill: kept 58, dropped 2
-TEMPLATE artikel_parsons: kept 36, dropped 0
+verben_parsons block 7 tier 1: kept 1 (max 1), dropped 0
+verben_parsons block 8 tier 1: kept 1 (max 1), dropped 0
+verben_parsons block 9 tier 1: kept 1 (max 1), dropped 0
+verben_parsons block 10 tier 2: kept 1 (max 1), dropped 0
+verben_parsons block 11 tier 2: kept 1 (max 1), dropped 0
+verben_parsons block 12 tier 2: kept 1 (max 1), dropped 0
+verben_parsons block 13 tier 2: kept 1 (max 1), dropped 0
+verben_parsons block 14 tier 2: kept 1 (max 1), dropped 0
+verben_parsons block 15 tier 2: kept 1 (max 1), dropped 0
+verben_parsons block 16 tier 2: kept 1 (max 1), dropped 0
+verben_parsons block 17 tier 1: kept 2 (max 2), dropped 0
+verben_parsons block 18 tier 2: kept 4 (max 4), dropped 0
+verben_parsons block 19 tier 3: kept 1 (max 1), dropped 0
+verben_parsons block 20 tier 1: kept 1 (max 1), dropped 0
+verben_parsons block 21 tier 2: kept 4 (max 4), dropped 0
+verben_parsons block 22 tier 3: kept 1 (max 1), dropped 0
+verben_parsons block 23 tier 1: kept 2 (max 2), dropped 0
+verben_parsons block 24 tier 2: kept 3 (max 3), dropped 0
+verben_parsons block 25 tier 3: kept 1 (max 1), dropped 0
+verben_reply block 1 tier 1: kept 1 (max 1), dropped 0
+verben_reply block 2 tier 1: kept 1 (max 1), dropped 0
+verben_reply block 3 tier 1: kept 1 (max 1), dropped 0
+verben_reply block 4 tier 1: kept 1 (max 1), dropped 0
+verben_reply block 5 tier 2: kept 1 (max 1), dropped 0
+verben_reply block 6 tier 3: kept 1 (max 1), dropped 0
+verben_reply block 7 tier 2: kept 1 (max 1), dropped 0
+verben_reply block 8 tier 2: kept 1 (max 1), dropped 0
+verben_reply block 9 tier 3: kept 1 (max 1), dropped 0
+verben_reply block 10 tier 2: kept 1 (max 1), dropped 0
+verben_reply block 11 tier 3: kept 1 (max 1), dropped 0
+verben_transform block 1 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 2 tier 1: kept 1 (max 1), dropped 0
+verben_transform block 3 tier 1: kept 1 (max 1), dropped 0
+verben_transform block 4 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 5 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 6 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 7 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 8 tier 3: kept 1 (max 1), dropped 0
+verben_transform block 9 tier 3: kept 1 (max 1), dropped 0
+verben_transform block 10 tier 1: kept 1 (max 1), dropped 0
+verben_transform block 11 tier 1: kept 1 (max 1), dropped 0
+verben_transform block 12 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 13 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 14 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 15 tier 3: kept 1 (max 1), dropped 0
+verben_transform block 16 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 17 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 18 tier 3: kept 1 (max 1), dropped 0
+verben_transform block 19 tier 1: kept 1 (max 1), dropped 0
+verben_transform block 20 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 21 tier 2: kept 1 (max 1), dropped 0
+verben_transform block 22 tier 3: kept 1 (max 1), dropped 0
+verben_transform block 23 tier 2: kept 1 (max 1), dropped 0
+TEMPLATE artikel_bug: kept 44, dropped 0
+TEMPLATE artikel_context: kept 44, dropped 0
+TEMPLATE artikel_fill: kept 60, dropped 2
+TEMPLATE artikel_parsons: kept 41, dropped 0
+TEMPLATE artikel_reply: kept 10, dropped 0
+TEMPLATE artikel_transform: kept 12, dropped 0
 TEMPLATE kasus_bug: kept 113, dropped 1
 TEMPLATE kasus_context: kept 116, dropped 2
 TEMPLATE kasus_fill: kept 118, dropped 1
 TEMPLATE kasus_parsons: kept 114, dropped 1
-TEMPLATE satzbau_bug: kept 159, dropped 0
-TEMPLATE satzbau_context: kept 113, dropped 0
-TEMPLATE satzbau_fill: kept 143, dropped 0
-TEMPLATE satzbau_parsons: kept 113, dropped 0
-TEMPLATE verben_bug: kept 90, dropped 0
-TEMPLATE verben_context: kept 57, dropped 3
-TEMPLATE verben_fill: kept 92, dropped 0
-TEMPLATE verben_parsons: kept 57, dropped 0
-CELL variables: tier 1=65, tier 2=65, tier 3=50
-CELL conditions: tier 1=134, tier 2=157, tier 3=170
-CELL loops: tier 1=74, tier 2=110, tier 3=112
-CELL functions: tier 1=152, tier 2=204, tier 3=172
-GRAMMAR adjektivendungen: 36
-GRAMMAR akkusativ: 23
-GRAMMAR dativ: 31
-GRAMMAR genitiv: 36
-GRAMMAR genus: 55
-GRAMMAR komparation: 33
-GRAMMAR konjugation: 47
-GRAMMAR modalverben: 25
-GRAMMAR perfekt: 360
-GRAMMAR plural: 50
-GRAMMAR possessiv: 6
-GRAMMAR pronomen: 224
-GRAMMAR trennbare_verben: 15
-GRAMMAR v2: 108
-GRAMMAR verb_praeposition: 29
-GRAMMAR wechselpraepositionen: 147
-GRAMMAR weil_dass: 240
-Total: 1465 puzzles + 411 debug-only forms
+TEMPLATE kasus_reply: kept 11, dropped 0
+TEMPLATE kasus_transform: kept 12, dropped 0
+TEMPLATE satzbau_bug: kept 234, dropped 0
+TEMPLATE satzbau_context: kept 194, dropped 1
+TEMPLATE satzbau_fill: kept 221, dropped 2
+TEMPLATE satzbau_parsons: kept 204, dropped 0
+TEMPLATE satzbau_reply: kept 18, dropped 0
+TEMPLATE satzbau_transform: kept 27, dropped 0
+TEMPLATE verben_bug: kept 109, dropped 0
+TEMPLATE verben_context: kept 78, dropped 3
+TEMPLATE verben_fill: kept 113, dropped 0
+TEMPLATE verben_parsons: kept 86, dropped 0
+TEMPLATE verben_reply: kept 11, dropped 0
+TEMPLATE verben_transform: kept 23, dropped 0
+CELL variables: tier 1=107, tier 2=85, tier 3=60
+CELL conditions: tier 1=177, tier 2=204, tier 3=217
+CELL loops: tier 1=129, tier 2=217, tier 3=160
+CELL functions: tier 1=291, tier 2=477, tier 3=334
+GRAMMAR adjektivendungen: 56
+GRAMMAR akkusativ: 24
+GRAMMAR dativ: 51
+GRAMMAR fragen: 102
+GRAMMAR genitiv: 45
+GRAMMAR genus: 88
+GRAMMAR hoeflichkeit: 47
+GRAMMAR imperativ: 48
+GRAMMAR komparation: 39
+GRAMMAR konjugation: 54
+GRAMMAR konjunktionen: 63
+GRAMMAR modalverben: 35
+GRAMMAR nebensaetze: 50
+GRAMMAR negation: 68
+GRAMMAR perfekt: 427
+GRAMMAR plural: 58
+GRAMMAR possessiv: 11
+GRAMMAR praeteritum: 46
+GRAMMAR pronomen: 295
+GRAMMAR relativsaetze: 50
+GRAMMAR trennbare_verben: 24
+GRAMMAR v2: 186
+GRAMMAR verb_praeposition: 38
+GRAMMAR wechselpraepositionen: 183
+GRAMMAR weil_dass: 305
+GRAMMAR zu_infinitiv: 65
+Total: 2458 puzzles + 512 debug-only forms
 Coverage OK.

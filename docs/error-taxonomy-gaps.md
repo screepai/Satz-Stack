@@ -7,24 +7,25 @@ D to L; the rows that changed were tried with `check_sentence` (some examples sh
 
 ## Reading limits
 
-Springer (Heift 2016), the Darmstadt PDF and the SFU thesis refused automated fetching, and the ACL PDF was a scan
-with no text layer. What follows on Heift comes from the SFU research page and search-result abstracts, so treat
-the details as second-hand. The MERLIN tag list below was read from the annotation scheme PDF. I found no study
+The three downloaded papers were read on 2026-12-02, including the examples and tables in the Darmstadt paper.
+The SFU thesis remains unreviewed. The MERLIN tag list below comes from the annotation scheme PDF. I found no study
 I could open on Vietnamese A1-A2 learners of German, only one on B1; one A1-A2 study is cited but not found (see Sources).
 
 ## How Heift ranks and words feedback
 
-- **Error priority queue.** The German Tutor / E-Tutor parser can find several errors in one sentence. A filtering
-  module sorts them by a priority queue of grammar constraints and reports only the top one (or a few). The order
-  can be changed per exercise, and an instructor can suppress some error types. Our `PRIORITY` plus `_ordered` is the
-  same idea: one ranked list, leftmost tile breaks ties.
-- **Student model.** The system keeps a per-learner performance history per error type. That model decides which
-  reading of an ambiguous sentence to pick, how many errors to show, and how much interaction to offer.
-- **Feedback by expertise.** Messages go from least to most specific (guided discovery): a hint that something is
-  wrong with the verb, then the rule, then the corrected form. Which step a learner gets depends on the model, so a
-  novice gets the explicit rule sooner than an advanced learner.
-- **Error classes** (from the abstracts): grammar (agreement, case, word order, verb forms), spelling, vocabulary,
-  and missing or extra words. Nothing I could read gave their exact rank order.
+- **Choosing a reading and a correction.** Heift & McFetridge (1999, pp. 58–60) first choose an interpretation,
+  then select one error to report. Exercise focus and learner history can affect priority. Their most specific
+  example identifies the affected article and explains which preposition governs its case. Our `focus` and
+  `quiet` reorder the issues in an already selected reading.
+- **Observed error frequencies.** Heift (2001, PDF pp. 10–12, Tables 1–3) reports 1,906 errors from 33 students
+  practising 120 introductory exercises. Of the 1,352 grammar errors, 21.5% involved direct objects, 20.6%
+  subject–verb agreement and 17.3% dative prepositional phrases. The paper notes that learners encountered some
+  constructions more often. These figures describe that exercise set. Table 1 separately counts 150 task errors,
+  including grammatical answers that change the intended person or number.
+- **Learner history and help.** E-Tutor tracks successful and unsuccessful uses of each construction, leaves
+  absent constructions unscored and links an error to the inflection table for the word involved. Prior
+  submissions retain their help links. Later, exercise-specific error profiles informed hints shown before
+  an attempt (Heift 2016, pp. 494–498).
 
 What we could adopt:
 
@@ -35,6 +36,33 @@ What we could adopt:
    case, word-order and adjective blocks use it.
 3. **Suppression.** Built in a weaker form: `quiet` reports the listed groups last but never hides them. Blocks that do
    not teach commas list `missing_comma`.
+
+## Findings from the three downloaded papers
+
+1. **Preserve subject number in the task.** The Berlin transformation previously gave full credit for
+   both *Wohnt sie in Berlin?* and *Wohnen sie in Berlin?* despite the singular source *Sie wohnt in Berlin*.
+   This mirrors the task error in Heift (2001, PDF p. 11, example 4). Its goal now names singular *sie*, and
+   the second answer gets a meaning hint explaining that the question asks about one woman. Plural goals
+   can name “they”. Both questions pass when the exercise leaves number open.
+2. **Use the intended objects to select a repair.** For *Ich gebe ihn das Buch* with goal
+   `{subj: ich, verb: geben, obj: ihm, obj2: {noun: Buch, det: def}}`, the checker previously suggested
+   changing *das* to *dem*. When assigning the objects, the checker now prefers the goal's roles among
+   readings with the same number of errors. It highlights *ihn*, expects *ihm* and accepts *Ich gebe ihm das Buch*.
+   In the 1999 ambiguity example (p. 58), *Sie liebt er* still passes with *er* as subject. A goal asking
+   for “she loves him” points to *er* and expects *ihn*.
+3. **Explain the article ending.** For *Ich helfe keinen Mann*, the rule now identifies *helfen* as the
+   reason for dative and links to the dative card. On reveal the expected form is *keinem*. In
+   *Der Zeit ist gut*, the rule explains both the feminine gender of *Zeit* and its role as the
+   nominative subject. The unrevealed hint leaves the learner to choose the ending.
+4. **Give a specific first hint.** On the Berlin puzzle, *Wohnen du in Berlin?* now gets a short
+   cue to check the verb ending for *du* in the learner's language. The second miss gives the agreement
+   rule and card. One longer-term improvement is to let successful uses of a skill reduce help again.
+   The existing habit rule counts three occurrences of a group in the last 40 recorded mistakes.
+
+As a coverage check, the 1999 multi-error example (p. 59), adapted to fixed tiles with the correctly spelled
+*gespielt*, yields four issues: finite verb position, participle position, the form of *Kindern* as subject,
+and the article after *mit*. Correcting all four gives *Heute haben die Kinder mit dem Auto gespielt*, which
+passes. These examples support improving goal matching and feedback before adding more top-level error groups.
 
 ## Coverage table
 
@@ -109,8 +137,8 @@ Still open:
 
 - Vocabulary, collocations, tense, politeness and address are only checked when a goal names them, because without one
   the checker cannot know what the learner meant.
-- Learner history does not choose between readings: the score already ranks error groups, so two different mistakes
-  cannot tie. It only skips the short hint (see above).
+- Learner history affects hint specificity. Reading selection uses grammar scores and the authored goal.
+  Object assignment uses the named roles when two readings require equally many repairs.
 - *Um halb acht*, *hundert Euro*, *alles* and *viel zu tun* are not handled (words missing or patterns not built).
 
 Orthography tags do not apply to a tile game.
@@ -118,9 +146,9 @@ Orthography tags do not apply to a tile game.
 ## Sources
 
 - Heift research page: https://www.sfu.ca/~heift/research.html
-- Heift, E-Tutor review (Springer): https://link.springer.com/10.1007/s40593-015-0061-0 (not readable)
-- Heift, Darmstadt PDF: https://tuprints.ulb.tu-darmstadt.de/12151/1/zif-2860-heift.pdf (not readable)
-- Heift, W99-0409: https://preview.aclanthology.org/author-url/W99-0409.pdf (not readable)
+- Heift (2016), [Web Delivery of Adaptive and Interactive Language Tutoring: Revisited](https://doi.org/10.1007/s40593-015-0061-0).
+- Heift (2001), [Intelligent Language Tutoring Systems for Grammar Practice](https://tuprints.ulb.tu-darmstadt.de/12151/1/zif-2860-heift.pdf).
+- Heift & McFetridge (1999), [Exploiting the Student Model to Emphasize Language Teaching Pedagogy in Natural Language Processing](https://aclanthology.org/W99-0409/).
 - Heift, Multiple Learner Errors and Meaningful Feedback (CALICO), abstract only:
   https://journal.equinoxpub.com/Calico/article/view/17072
 - MERLIN annotation scheme: https://lt.eurac.edu/merlin/docs/MERLIN-annotation-scheme.pdf

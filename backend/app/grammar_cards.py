@@ -77,7 +77,7 @@ def feedback_card(group, issue=None):
             return "praeteritum"
     if group in ("wrong_meaning", "empty", "extra_word"):
         return None
-    if group == "wrong_case" and issue is not None:
+    if group in ("wrong_case", "wrong_article") and issue is not None:
         if issue._template == "fixed_case":
             return "verb_praeposition"
         prep = issue._values.get("prep")

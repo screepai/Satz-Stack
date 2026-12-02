@@ -27,7 +27,7 @@ blocks:
     prompt_en: "Conjugate {V.lemma} ({V.en}) for the subject {PRON[P]}."
     sentence: "{cap(PRON[P])} ___ {M.lemma}."
     answer: "{pres(V, P)}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", obj: {noun: "{M.lemma}", det: any}}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", obj: {noun: "{M.lemma}", det: any}}
     explanation: "{PRON[P]} + {V.lemma} → {answer}."
     explanation_en: "{PRON[P]} + {V.lemma} → {answer}."
     distractors:
@@ -62,7 +62,7 @@ blocks:
     prompt_en: "Fill in the preposition that goes with {V.lemma} ({V.en})."
     sentence: "{cap(PRON[P])} {pres(V, P)}{(' ' + refl(P)) if V.reflexive else ''} ___ {art('def', N, X.c)} {nf(N, X.c)}."
     answer: "{X.p}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", pps: [{prep: "{X.p}", noun: "{N.lemma}"}]}
     explanation: "Học cả cụm: {'sich ' if V.reflexive else ''}{V.lemma} {X.p} + {'Dativ' if X.c == 'dat' else 'Akkusativ'}."
     explanation_en: "Learn the whole chunk: {'sich ' if V.reflexive else ''}{V.lemma} {X.p} + {'dative' if X.c == 'dat' else 'accusative'}."
     distractors:
@@ -85,7 +85,7 @@ blocks:
     prompt_en: "anrufen (to call) is a separable verb. Fill in the part that stands second for the subject {PRON[P]}."
     sentence: "{cap(PRON[P])} ___ {art('def', N, 'akk')} {nf(N, 'akk')} an."
     answer: "{pres(V, P)}"
-    goal: {subj: "{PRON[P]}", verb: anrufen, obj: {noun: "{N.lemma}", det: def}}
+    goal: {subj: "{PRON_GOAL[P]}", verb: anrufen, obj: {noun: "{N.lemma}", det: def}}
     explanation: "anrufen tách thành {answer} ... an: phần chia đứng thứ hai, an đứng cuối câu."
     explanation_en: "anrufen splits into {answer} ... an: the conjugated part is second, an goes to the end."
     distractors:
@@ -109,7 +109,7 @@ blocks:
     prompt_en: "After the modal verb {Q.m}, fill in the main verb {V.lemma} ({V.en})."
     sentence: "{cap(PRON[P])} {pres(M, P)} {A} ___."
     answer: "{V.lemma}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q.m}", adverbs: ["{A}"]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", modal: "{Q.m}", adverbs: ["{A}"]}
     explanation: "Sau {Q.m}, động từ chính ở dạng nguyên mẫu và đứng cuối câu; động từ tách viết liền: {answer}."
     explanation_en: "After {Q.m}, the main verb is in the infinitive at the end; a separable verb is written as one word: {answer}."
     distractors:
@@ -143,7 +143,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -197,7 +197,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -249,7 +249,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -305,7 +305,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -357,7 +357,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -413,7 +413,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:

@@ -33,7 +33,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it. ({V.lemma} = {V.en})"
     sentence: "{cap(PRON[P])} {pres(V, P)} {X.r} [{W}]."
     fix: "{V.particle}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     goal_extra: "{X.g}"
     mistake: wrong_particle
     explanation: "{V.lemma} tách thành {pres(V, P)} ... {answer}."
@@ -54,7 +54,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it."
     sentence: "{cap(PRON[P])} {pres(M, P)} {X.a} [{pres(V, P)}]."
     fix: "{V.lemma}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", modal: "{Q}", adverbs: ["{X.a}"]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", modal: "{Q}", adverbs: ["{X.a}"]}
     mistake: infinitive_conjugated
     explanation: "Sau {Q}, động từ tách ở dạng nguyên mẫu viết liền, cuối câu: {answer}."
     explanation_en: "After {Q}, the separable verb is one infinitive word at the end: {answer}."
@@ -76,7 +76,7 @@ blocks:
     prompt_en: "One word in the sentence is wrong; find it and fix it."
     sentence: "{A} [{pres(V, Q)}] {PRON[P]} {X.r}."
     fix: "{pres(V, P)}"
-    goal: {subj: "{PRON[P]}", verb: "{V.lemma}", adverbs: ["{A}"], focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
+    goal: {subj: "{PRON_GOAL[P]}", verb: "{V.lemma}", adverbs: ["{A}"], focus: [verb_position, sub_verb_position], quiet: [missing_comma]}
     goal_extra: "{X.g}"
     mistake: wrong_person
     explanation: "Câu đảo vẫn chia động từ theo chủ ngữ {PRON[P]}: {answer}."
@@ -111,7 +111,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -160,7 +160,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -213,7 +213,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -264,7 +264,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -317,7 +317,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -368,7 +368,7 @@ blocks:
       R: X.r.replace('%', refl(P)).replace(' | ', ' ')
       RC: X.r.replace('%', refl(P))
     goal:
-      subj: '{PRON[P]}'
+      subj: '{PRON_GOAL[P]}'
       verb: '{V.lemma}'
       tense: perfekt
     hints:
@@ -404,11 +404,11 @@ blocks:
       - {c: weil, m: Wir | spielen | Tennis, ms: wir, mv: spielen, s: es, gs: es, p: 2, v: machen, r: Spaß}
       - {c: weil, m: Wir | lernen | die Sprache, ms: wir, mv: lernen, s: wir, gs: wir, p: 3, v: wohnen, r: in Berlin}
       - {c: weil, m: Ihr | geht | in den Park, ms: ihr, mv: gehen, s: die Sonne, gs: {noun: Sonne, det: def}, p: 2, v: scheinen, r: heute}
-      - {c: weil, m: Sie | kaufen | ein Haus, ms: sie, mv: kaufen, s: sie, gs: sie, p: 5, v: haben, r: Geld}
+      - {c: weil, m: Sie | kaufen | ein Haus, ms: {pronoun: sie, number: pl}, mv: kaufen, s: sie, gs: {pronoun: sie, number: pl}, p: 5, v: haben, r: Geld}
       - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: er, gs: er, p: 2, v: wohnen, r: in Berlin}
       - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: du, gs: du, p: 1, v: brauchen, r: ein Auto}
       - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: du, gs: du, p: 1, v: kommen, r: heute}
-      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: wir, gs: wir, p: 3, v: arbeiten, r: hier}
+      - {c: dass, m: Sie | glaubt, ms: {pronoun: sie, number: sg}, mv: glauben, s: wir, gs: wir, p: 3, v: arbeiten, r: hier}
       - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: der Zug, gs: {noun: Zug, det: def}, p: 2, v: kommen, r: bald}
       - {c: dass, m: Er | meint, ms: er, mv: meinen, s: wir, gs: wir, p: 3, v: haben, r: Hunger}
       - {c: dass, m: Ich | finde, ms: ich, mv: finden, s: du, gs: du, p: 1, v: trinken, r: oft Kaffee}
@@ -464,11 +464,11 @@ blocks:
       - {c: weil, m: Wir | spielen | Tennis, ms: wir, mv: spielen, s: es, gs: es, p: 2, v: machen, r: Spaß}
       - {c: weil, m: Wir | lernen | die Sprache, ms: wir, mv: lernen, s: wir, gs: wir, p: 3, v: wohnen, r: in Berlin}
       - {c: weil, m: Ihr | geht | in den Park, ms: ihr, mv: gehen, s: die Sonne, gs: {noun: Sonne, det: def}, p: 2, v: scheinen, r: heute}
-      - {c: weil, m: Sie | kaufen | ein Haus, ms: sie, mv: kaufen, s: sie, gs: sie, p: 5, v: haben, r: Geld}
+      - {c: weil, m: Sie | kaufen | ein Haus, ms: {pronoun: sie, number: pl}, mv: kaufen, s: sie, gs: {pronoun: sie, number: pl}, p: 5, v: haben, r: Geld}
       - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: er, gs: er, p: 2, v: wohnen, r: in Berlin}
       - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: du, gs: du, p: 1, v: brauchen, r: ein Auto}
       - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: du, gs: du, p: 1, v: kommen, r: heute}
-      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: wir, gs: wir, p: 3, v: arbeiten, r: hier}
+      - {c: dass, m: Sie | glaubt, ms: {pronoun: sie, number: sg}, mv: glauben, s: wir, gs: wir, p: 3, v: arbeiten, r: hier}
       - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: der Zug, gs: {noun: Zug, det: def}, p: 2, v: kommen, r: bald}
       - {c: dass, m: Er | meint, ms: er, mv: meinen, s: wir, gs: wir, p: 3, v: haben, r: Hunger}
       - {c: dass, m: Ich | finde, ms: ich, mv: finden, s: du, gs: du, p: 1, v: trinken, r: oft Kaffee}
@@ -526,7 +526,7 @@ blocks:
       - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: du, gs: du, p: 1, v: mitkommen, r: heute}
       - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: das Flugzeug, gs: {noun: Flugzeug, det: def}, p: 2, v: abfliegen, r: bald}
       - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: er, gs: er, p: 2, v: anrufen, r: morgen}
-      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: wir, gs: wir, p: 3, v: einkaufen, r: heute}
+      - {c: dass, m: Sie | glaubt, ms: {pronoun: sie, number: sg}, mv: glauben, s: wir, gs: wir, p: 3, v: einkaufen, r: heute}
       - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: ihr, gs: ihr, p: 4, v: ankommen, r: morgen}
       - {c: dass, m: Er | meint, ms: er, mv: meinen, s: du, gs: du, p: 1, v: zumachen, r: die Tür}
     derived:
@@ -577,12 +577,12 @@ blocks:
       - {c: weil, m: Du | bleibst | zu Hause, ms: du, mv: bleiben, s: du, gs: du, p: 1, v: machen, r: die Hausaufgabe, mod: müssen}
       - {c: weil, m: Wir | gehen | in die Bäckerei, ms: wir, mv: gehen, s: wir, gs: wir, p: 3, v: kaufen, r: Brot, mod: wollen}
       - {c: weil, m: Ihr | geht | früh | ins Bett, ms: ihr, mv: gehen, s: ihr, gs: ihr, p: 4, v: arbeiten, r: morgen, mod: müssen}
-      - {c: weil, m: Sie | gehen | in die Bibliothek, ms: sie, mv: gehen, s: sie, gs: sie, p: 5, v: lernen, r: '', mod: müssen}
+      - {c: weil, m: Sie | gehen | in die Bibliothek, ms: {pronoun: sie, number: pl}, mv: gehen, s: sie, gs: {pronoun: sie, number: pl}, p: 5, v: lernen, r: '', mod: müssen}
       - {c: weil, m: Er | geht | zur Bank, ms: er, mv: gehen, s: er, gs: er, p: 2, v: wechseln, r: Geld, mod: wollen}
       - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: wir, gs: wir, p: 3, v: arbeiten, r: heute, mod: müssen}
       - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: du, gs: du, p: 1, v: machen, r: die Prüfung, mod: müssen}
       - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: wir, gs: wir, p: 3, v: fahren, r: bald nach Berlin, mod: können}
-      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: er, gs: er, p: 2, v: kommen, r: morgen, mod: können}
+      - {c: dass, m: Sie | glaubt, ms: {pronoun: sie, number: sg}, mv: glauben, s: er, gs: er, p: 2, v: kommen, r: morgen, mod: können}
       - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: ihr, gs: ihr, p: 4, v: nehmen, r: den Bus, mod: sollen}
       - {c: dass, m: Er | meint, ms: er, mv: meinen, s: wir, gs: wir, p: 3, v: kaufen, r: einen Kuchen, mod: sollen}
     derived:
@@ -641,11 +641,11 @@ blocks:
       - {c: dass, m: Ich | weiß, ms: ich, mv: wissen, s: er, gs: er, p: 2, v: finden, r: den Schlüssel}
       - {c: dass, m: Er | sagt, ms: er, mv: sagen, s: er, gs: er, p: 2, v: lesen, r: das Buch}
       - {c: dass, m: Wir | hoffen, ms: wir, mv: hoffen, s: du, gs: du, p: 1, v: erreichen, r: den Zug}
-      - {c: dass, m: Sie | glaubt, ms: sie, mv: glauben, s: wir, gs: wir, p: 3, v: verlieren, r: das Geld}
+      - {c: dass, m: Sie | glaubt, ms: {pronoun: sie, number: sg}, mv: glauben, s: wir, gs: wir, p: 3, v: verlieren, r: das Geld}
       - {c: dass, m: Ich | denke, ms: ich, mv: denken, s: er, gs: er, p: 2, v: fahren, r: nach Berlin}
       - {c: dass, m: Er | meint, ms: er, mv: meinen, s: ihr, gs: ihr, p: 4, v: bleiben, r: zu Hause}
       - {c: dass, m: Wir | wissen, ms: wir, mv: wissen, s: der Zug, gs: {noun: Zug, det: def}, p: 2, v: abfahren, r: ''}
-      - {c: dass, m: Ich | glaube, ms: ich, mv: glauben, s: sie, gs: sie, p: 5, v: schreiben, r: den Brief}
+      - {c: dass, m: Ich | glaube, ms: ich, mv: glauben, s: sie, gs: {pronoun: sie, number: pl}, p: 5, v: schreiben, r: den Brief}
     derived:
       V: verb(X.v)
       P: X.p
@@ -856,7 +856,7 @@ blocks:
     params:
       X:
       - {"c": "als", "g": {"subj": "er", "verb": "lachen", "tense": "perfekt", "subordinate": {"conjunction": "als", "subj": "er", "verb": "hören", "tense": "perfekt", "obj": {"noun": "Witz", "det": "def"}}}, "vi": "Anh ấy đã cười khi anh ấy nghe câu chuyện cười.", "en": "He laughed when he heard the joke.", "ex": "Als er den Witz gehört hat, hat er gelacht. als = khi: dùng cho một sự việc đã xảy ra một lần trong quá khứ. Mệnh đề als đứng đầu câu nên chiếm vị trí thứ nhất; mệnh đề chính mở đầu bằng động từ chia (hat er), rồi mới đến phần còn lại. Cũng có thể đặt nó sau: Er hat gelacht, als er den Witz gehört hat.", "ex_en": "Als er den Witz gehört hat, hat er gelacht. als = when: used for one event in the past. The als clause comes first and fills position one, so the main clause starts with its finite verb (hat er). You can also put it after: Er hat gelacht, als er den Witz gehört hat.", "q": "[Wenn] er den Witz gehört hat, hat er gelacht.", "r": "Als", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "Weil", "n2": "wrong_conjunction", "d2": "Obwohl", "n3": "wrong_conjunction", "d3": "Weil"}
-      - {"c": "ob", "g": {"subj": "sie", "verb": "fragen", "tense": "perfekt", "subordinate": {"conjunction": "ob", "subj": "wir", "verb": "kommen", "adverbs": ["morgen"]}}, "vi": "Cô ấy đã hỏi liệu ngày mai chúng tôi có đến không.", "en": "She asked whether we are coming tomorrow.", "ex": "Sie hat gefragt, ob wir morgen kommen. ob = liệu có ... không: câu hỏi gián tiếp sau fragen hoặc nicht wissen. Mệnh đề ob đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Ob wir morgen kommen, hat sie gefragt.", "ex_en": "Sie hat gefragt, ob wir morgen kommen. ob = whether: an indirect yes/no question after fragen or nicht wissen. The ob clause follows the comma and its finite verb goes last. You can also put it first: Ob wir morgen kommen, hat sie gefragt.", "q": "Sie hat gefragt, [dass] wir morgen kommen.", "r": "ob", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "als", "n2": "wrong_conjunction", "d2": "wenn", "n3": "wrong_conjunction", "d3": "als"}
+      - {"c": "ob", "g": {"subj": {"pronoun": "sie", "number": "sg"}, "verb": "fragen", "tense": "perfekt", "subordinate": {"conjunction": "ob", "subj": "wir", "verb": "kommen", "adverbs": ["morgen"]}}, "vi": "Cô ấy đã hỏi liệu ngày mai chúng tôi có đến không.", "en": "She asked whether we are coming tomorrow.", "ex": "Sie hat gefragt, ob wir morgen kommen. ob = liệu có ... không: câu hỏi gián tiếp sau fragen hoặc nicht wissen. Mệnh đề ob đứng sau dấu phẩy; động từ chia đứng cuối mệnh đề. Cũng có thể đặt nó lên đầu câu: Ob wir morgen kommen, hat sie gefragt.", "ex_en": "Sie hat gefragt, ob wir morgen kommen. ob = whether: an indirect yes/no question after fragen or nicht wissen. The ob clause follows the comma and its finite verb goes last. You can also put it first: Ob wir morgen kommen, hat sie gefragt.", "q": "Sie hat gefragt, [dass] wir morgen kommen.", "r": "ob", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "als", "n2": "wrong_conjunction", "d2": "wenn", "n3": "wrong_conjunction", "d3": "als"}
     goal: '{X.g}'
     prompt: "Một phần của câu sai; tìm và sửa nó. (\"{X.vi}\")"
     prompt_en: "One part of the sentence is wrong; find it and fix it. (\"{X.en}\")"
@@ -1097,7 +1097,7 @@ blocks:
     count: 3
     params:
       X:
-      - {"g": {"subj": "ich", "verb": "lernen", "obj": {"noun": "Deutsch"}, "joining": {"conjunction": "und", "subj": "sie", "verb": "lernen", "obj": {"noun": "Englisch"}}}, "q": "Ich lerne Deutsch [oder] sie lernt Englisch.", "r": "und", "vi": "Tôi học tiếng Đức và cô ấy học tiếng Anh.", "en": "I learn German and she learns English.", "ex": "und đứng ngoài mệnh đề; động từ vẫn ở vị trí hai.", "ex_en": "und stands outside the clause; the verb stays second.", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "oder", "n2": "wrong_conjunction", "d2": "denn", "n3": "wrong_conjunction", "d3": "weil"}
+      - {"g": {"subj": "ich", "verb": "lernen", "obj": {"noun": "Deutsch"}, "joining": {"conjunction": "und", "subj": {"pronoun": "sie", "number": "sg"}, "verb": "lernen", "obj": {"noun": "Englisch"}}}, "q": "Ich lerne Deutsch [oder] sie lernt Englisch.", "r": "und", "vi": "Tôi học tiếng Đức và cô ấy học tiếng Anh.", "en": "I learn German and she learns English.", "ex": "und đứng ngoài mệnh đề; động từ vẫn ở vị trí hai.", "ex_en": "und stands outside the clause; the verb stays second.", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "oder", "n2": "wrong_conjunction", "d2": "denn", "n3": "wrong_conjunction", "d3": "weil"}
       - {"g": {"subj": "er", "verb": "kochen", "joining": {"conjunction": "aber", "subj": "ich", "verb": "essen"}}, "q": "Er kocht, [und] ich esse.", "r": "aber", "vi": "Anh ấy nấu ăn, nhưng tôi ăn.", "en": "He cooks, but I eat.", "ex": "aber cần dấu phẩy và giữ động từ ở vị trí hai.", "ex_en": "aber needs a comma and keeps the verb second.", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "und", "n2": "wrong_conjunction", "d2": "denn", "n3": "wrong_conjunction", "d3": "sondern"}
       - {"g": {"subj": "ich", "verb": "kommen", "joining": {"conjunction": "denn", "subj": "du", "verb": "warten"}}, "q": "Ich komme, [aber] du wartest.", "r": "denn", "vi": "Tôi đến vì bạn đang đợi.", "en": "I come because you are waiting.", "ex": "denn cần chủ ngữ riêng; động từ đứng thứ hai.", "ex_en": "denn requires its own subject; the verb stays second.", "m": "wrong_conjunction", "n1": "wrong_conjunction", "d1": "aber", "n2": "wrong_conjunction", "d2": "und", "n3": "wrong_conjunction", "d3": "weil"}
     goal: '{X.g}'
@@ -1161,7 +1161,7 @@ blocks:
       - {"g": {"subj": {"noun": "Vater", "det": "poss"}, "verb": "aufhören", "infinitive": {"verb": "rauchen"}}, "vi": "Bố tôi bỏ hút thuốc.", "en": "My father is giving up smoking.", "ex": "aufhören + zu + nguyên mẫu: zu rauchen.", "ex_en": "aufhören + zu + infinitive: zu rauchen.", "q": "Mein Vater hört auf, [rauchen].", "r": "zu rauchen", "m": "zu_infinitive", "n1": "zu_infinitive", "d1": "rauchen", "n2": "zu_infinitive", "d2": "rauchen zu", "n3": "wrong_person", "d3": "zu raucht"}
       - {"g": {"subj": "er", "verb": "vergessen", "infinitive": {"verb": "ändern", "obj": {"noun": "Passwort", "det": "poss"}}}, "vi": "Anh ấy quên đổi mật khẩu.", "en": "He forgets to change his password.", "ex": "vergessen + zu + nguyên mẫu: sein Passwort zu ändern.", "ex_en": "vergessen + zu + infinitive: sein Passwort zu ändern.", "q": "Er vergisst, sein Passwort [ändern].", "r": "zu ändern", "m": "zu_infinitive", "n1": "zu_infinitive", "d1": "ändern", "n2": "zu_infinitive", "d2": "ändern zu", "n3": "wrong_person", "d3": "zu änderst"}
       - {"g": {"subj": "ich", "verb": "versuchen", "infinitive": {"verb": "auspacken", "obj": {"noun": "Koffer", "det": "def"}}}, "vi": "Tôi cố gắng dỡ đồ khỏi các va li.", "en": "I'm trying to unpack the suitcases.", "ex": "Auspacken là động từ tách: zu chen vào giữa: auszupacken.", "ex_en": "Auspacken is separable: zu goes inside: auszupacken.", "q": "Ich versuche, die Koffer [auspacken].", "r": "auszupacken", "m": "zu_infinitive", "n1": "zu_infinitive", "d1": "auspacken", "n2": "zu_infinitive", "d2": "zu auspacken", "n3": "zu_infinitive", "d3": "auspacken zu"}
-      - {"g": {"subj": "sie", "verb": "lernen", "obj": {"noun": "Deutsch"}, "infinitive": {"introducer": "um", "verb": "arbeiten", "pps": [{"prep": "in", "noun": "Firma"}]}}, "vi": "Cô ấy học tiếng Đức để làm việc ở công ty.", "en": "She learns German to work at the company.", "ex": "Cùng chủ ngữ (sie) nên dùng um … zu, không dùng damit.", "ex_en": "The subject is the same (sie), so use um … zu, not damit.", "q": "Sie lernt Deutsch, [damit] in der Firma zu arbeiten.", "r": "um", "m": "um_damit", "n1": "um_damit", "d1": "damit", "n2": "zu_introducer", "d2": "ohne", "n3": "zu_introducer", "d3": "statt"}
+      - {"g": {"subj": {"pronoun": "sie", "number": "sg"}, "verb": "lernen", "obj": {"noun": "Deutsch"}, "infinitive": {"introducer": "um", "verb": "arbeiten", "pps": [{"prep": "in", "noun": "Firma"}]}}, "vi": "Cô ấy học tiếng Đức để làm việc ở công ty.", "en": "She learns German to work at the company.", "ex": "Cùng chủ ngữ (sie) nên dùng um … zu, không dùng damit.", "ex_en": "The subject is the same (sie), so use um … zu, not damit.", "q": "Sie lernt Deutsch, [damit] in der Firma zu arbeiten.", "r": "um", "m": "um_damit", "n1": "um_damit", "d1": "damit", "n2": "zu_introducer", "d2": "ohne", "n3": "zu_introducer", "d3": "statt"}
     goal: '{X.g}'
     prompt: "Một phần của câu sai; tìm và sửa nó. (\"{X.vi}\")"
     prompt_en: "One part of the sentence is wrong; find it and fix it. (\"{X.en}\")"
@@ -1311,7 +1311,7 @@ blocks:
       - {"g": {"question": "w", "verb": "reparieren", "subj": "wer", "obj": {"noun": "Fahrrad", "det": "def"}}, "vi": "Ai sửa chiếc xe đạp?", "en": "Who is repairing the bike?", "ex": "Ai làm việc đó là chủ ngữ: dùng wer (Nominativ).", "ex_en": "Who does it is the subject: use wer (nominative).", "q": "[Wen] repariert das Fahrrad?", "r": "Wer", "m": "pronoun_case", "n1": "pronoun_case", "d1": "Wen", "n2": "pronoun_case", "d2": "Wem", "n3": "question_word", "d3": "Was"}
       - {"g": {"question": "w", "verb": "buchen", "subj": "du", "obj": {"noun": "Hotel"}}, "vi": "Bạn đặt khách sạn nào?", "en": "Which hotel are you booking?", "ex": "welch- theo giống và cách của danh từ: das Hotel, Akkusativ: welches.", "ex_en": "welch- follows the noun gender and case: das Hotel, accusative: welches.", "q": "[Welcher] Hotel buchst du?", "r": "Welches", "m": "wrong_gender", "n1": "wrong_gender", "d1": "Welcher", "n2": "wrong_gender", "d2": "Welchen", "n3": "wrong_gender", "d3": "Welche"}
       - {"g": {"subj": "ich", "verb": "fragen", "subordinate": {"conjunction": "wann", "subj": {"noun": "Café", "det": "def"}, "verb": "öffnen"}}, "vi": "Tôi hỏi khi nào quán cà phê mở cửa.", "en": "I'm asking when the café opens.", "ex": "Câu hỏi gián tiếp: động từ chia đứng cuối, sau dấu phẩy: wann das Café öffnet.", "ex_en": "An indirect question puts the finite verb last, after a comma: wann das Café öffnet.", "q": "Ich frage, wann das Café [öffnen].", "r": "öffnet", "m": "sub_verb_position", "n1": "sub_verb_position", "d1": "öffnen", "n2": "wrong_person", "d2": "öffne", "n3": "wrong_person", "d3": "öffnest"}
-      - {"g": {"subj": "sie", "verb": "wissen", "adverbs": ["nicht"], "subordinate": {"conjunction": "wo", "subj": {"noun": "Bahnsteig", "det": "def"}, "verb": "sein"}}, "vi": "Cô ấy không biết sân ga ở đâu.", "en": "She doesn't know where the platform is.", "ex": "Sau nicht wissen, wo mở đầu câu hỏi gián tiếp: động từ ist đứng cuối.", "ex_en": "After nicht wissen, wo opens an indirect question: the verb ist goes last.", "q": "Sie weiß nicht, wo der Bahnsteig [sind].", "r": "ist", "m": "sub_verb_position", "n1": "sub_verb_position", "d1": "sind", "n2": "wrong_person", "d2": "bin", "n3": "wrong_person", "d3": "bist"}
+      - {"g": {"subj": {"pronoun": "sie", "number": "sg"}, "verb": "wissen", "adverbs": ["nicht"], "subordinate": {"conjunction": "wo", "subj": {"noun": "Bahnsteig", "det": "def"}, "verb": "sein"}}, "vi": "Cô ấy không biết sân ga ở đâu.", "en": "She doesn't know where the platform is.", "ex": "Sau nicht wissen, wo mở đầu câu hỏi gián tiếp: động từ ist đứng cuối.", "ex_en": "After nicht wissen, wo opens an indirect question: the verb ist goes last.", "q": "Sie weiß nicht, wo der Bahnsteig [sind].", "r": "ist", "m": "sub_verb_position", "n1": "sub_verb_position", "d1": "sind", "n2": "wrong_person", "d2": "bin", "n3": "wrong_person", "d3": "bist"}
     goal: '{X.g}'
     prompt: "Một phần của câu sai; tìm và sửa nó. (\"{X.vi}\")"
     prompt_en: "One part of the sentence is wrong; find it and fix it. (\"{X.en}\")"
@@ -1400,7 +1400,7 @@ blocks:
     tier: 1
     count: 1
     goal:
-      subj: sie
+      subj: {pronoun: sie, number: sg}
       verb: haben
       negated: true
       obj:

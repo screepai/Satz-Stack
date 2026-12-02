@@ -10,7 +10,7 @@ from typing import Optional
 
 from .grammar_cards import feedback_card
 from .grammar import POINTS, KEYS
-from . import i18n
+from . import hints, i18n
 from .i18n import tr
 from .checker import gender_marks, check_sentence, sentence_text, sentence_tokens, tutor_evidence
 
@@ -299,9 +299,10 @@ def attempt_context(row: dict, result: dict, *, option_id: Optional[str] = None,
 
 def check_answer(row: dict, *, option_id: Optional[str] = None, order: Optional[list[dict]] = None,
                  line_id: Optional[str] = None, reveal: bool = False,
-                 lang: Optional[str] = None) -> dict:
+                 lang: Optional[str] = None, mistake_counts: dict[str, int] | None = None,
+                 scored: bool = False) -> dict:
     """Only the server-owned German sentence checker decides correctness."""
-    return _check_german(row, option_id, order, reveal, i18n.resolve(lang))
+    return _check_german(row, option_id, order, reveal and not scored, i18n.resolve(lang), mistake_counts, scored)
 
 
 def german_edit_sentence(lines: list[dict], line_id: str, replacement: str,
@@ -341,7 +342,7 @@ def german_context(row: dict, sentence: str, *, reveal: bool = False) -> dict:
     return {"lang": "de", **tutor_evidence(tokens, goal, checked, lang=i18n.cur(), reveal=reveal)}
 
 
-def _check_german(row, option_id, order, reveal, lang):
+def _check_german(row, option_id, order, reveal, lang, mistake_counts, scored):
     typ, data = row["type"], row["data"]
     note = None
     group = None
@@ -387,8 +388,10 @@ def _check_german(row, option_id, order, reveal, lang):
                if diag.ok else diag.message(lang, reveal))
     if not diag.ok and group == "wrong_line":
         message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
-    result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang,
-                     diag.issues[0] if diag.issues else None)
+    issue = diag.issues[0] if diag.issues else None
+    result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang, issue)
+    if mistake_counts is not None:
+        result["feedback"] = hints.puzzle_feedback(row, result, issue, mistake_counts, scored=scored, lang=lang)
     result["sentence"] = sentence
     if result["solution_code"] is not None:
         result["gender_marks"] = gender_marks(result["solution_code"], data["goal"])
