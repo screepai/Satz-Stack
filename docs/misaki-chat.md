@@ -27,7 +27,7 @@ Related: [ai-tutor.md](ai-tutor.md) (quota, fallback, n8n), [validator-and-safet
 - **Out:** counselling. Anything that reads as a serious personal or safety issue gets a fixed, authored reply
   that points to a trusted adult or a helpline (section 5), with no AI call.
 - Misaki only proposes things that exist in the game: Wort Rescue (rescue / practice, level, focus topic), Satz
-  Rows scenes `d1` to `d5`, practice by mistakes, the skill map, the article drill, a custom puzzle set, and PvP
+  Rows scenes `d1` to `d19`, practice by mistakes, the skill map, the article drill, a custom puzzle set, and PvP
   training with Misaki.
 
 ## 2. API
@@ -90,7 +90,7 @@ Response:
 | `type` | Extra fields | Client does |
 | --- | --- | --- |
 | `rescue` | `mode`: `rescue` or `practice`; `level`: Level; `focus_topic`: topic or null | `startGame(...)` |
-| `rows` | `level_id`: an existing scene id (`d1` to `d5`) | `openLevel(id)` |
+| `rows` | `level_id`: an existing scene id (`d1` to `d19`) | `openLevel(id)` |
 | `practice_tray` | none | `showPractice()` |
 | `skills` | none | `openSkills()` |
 | `pvp_training` | `misaki`: 1 to 4 | opens 1v1 with Misaki in training mode at that level |

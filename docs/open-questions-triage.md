@@ -42,7 +42,7 @@ Items marked *stale* are already answered by the current code or docs; the fix i
 
 | # | Item | Source | Waits on |
 | --- | --- | --- | --- |
-| E1 | German teacher review of the lexicon, 16 templates, five scenes, hints and notes | validator §9, deutsch-plan §8, puzzle-bank §9, syntax-rows §10 | A teacher. Four docs list the same thing; track it once. |
+| E1 | German teacher review of the lexicon, 24 templates, scenes d1–d19, grammar cards, hints and notes | validator §9, deutsch-plan §8, puzzle-bank §9, syntax-rows §10 | A teacher. Four docs list the same thing; track it once. The review sheet was refreshed on 2026-12-02 (content of `2378105`). |
 | E2 | Live AI replies and real speech output never heard or reviewed | validator §9, ai-tutor §10 | Live replies spot-checked by the owner (2026-12-01) and look good. Still open: speech output and a systematic review. |
 | E3 | Live2D model files not in git; copy to the server once | operations §9 | A deploy step. |
 | E4 | What the model provider retains | validator §7 | The provider's terms. Outside the repo. |
@@ -117,7 +117,7 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
   Misaki 40 a day per device and 250 per IP; runs 30 an hour per device and 300 per IP). The per-IP Misaki ceiling
   stays below the global daily cap (500), so one class can't use up the site's tutor for the day. Raise the global
   cap only after the real cost per call is known.
-- **Redis** (already on the server): counters, limits and the tutor reply cache move to Redis (built 2026-12-01, commit `22b103c`; see operations.md), through
+- **Redis** (already on the server): counters, limits and the tutor reply cache move to Redis (built 2026-12-01, commit `22b103c`, in use on the server since 2026-12-02; see operations.md), through
   `SYNTAX_STACK_REDIS_URL`, keys prefixed `satz:`, a TTL on every key. Unset or unreachable: in-memory as today, one
   warning. Tests use a fake Redis.
 - **Still one worker:** live 1v1 matches stay in the process. Move them out (pub/sub, sticky routing) when one of

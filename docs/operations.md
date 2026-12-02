@@ -96,7 +96,7 @@ purpose, so deploy files and the server's `.env` keep working.
 | `SYNTAX_STACK_GEMINI_MODEL` | `app/tutor.py` (read on every call) | per task | Override for the direct provider's text model. Defaults to `gemini-3.8-flash` for `coach` and `gemini-3.5-flash-lite` for other text tasks. Speech selects its own TTS models. |
 | `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | `app/tutor.py` (read on every call) | `500` | Maximum real tutor calls per local day (counted in Redis when `SYNTAX_STACK_REDIS_URL` is set, else in process). `0` turns the tutor and voice off (always canned). An unparsable value falls back to 500. |
 | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | `app/tutor.py` (read on every call) | `40` | Maximum real tutor calls per device (`X-Device-Id`) per local day, so one visitor cannot use up the daily limit for everyone. A second bucket allows 250 a day per IP when a device id is sent; without a device id the limit counts against the IP. Over either: canned text (reason `client_limit`). |
-| `SYNTAX_STACK_REDIS_URL` | `app/store.py` (read on every call) | unset | Optional Redis URL (for example `redis://127.0.0.1:6379/0`; it may contain a password, so keep it in `.env`). Set: the hourly rate limits (rooms, ranked runs, races, nicknames, 1v1 matchmaking, custom sets, listening audio, sync codes), the tutor daily quotas (global, per device and per IP), the tutor counters behind `/api/health` and the tutor reply cache (24 h) live in Redis, so workers and restarts share them. Unset or unreachable: the same state is kept in process memory, as before. See "Redis store" below. |
+| `SYNTAX_STACK_REDIS_URL` | `app/store.py` (read on every call) | unset | Optional Redis URL (for example `redis://127.0.0.1:6379/1`; it may contain a password, so keep it in `.env`). Set: the hourly rate limits (rooms, ranked runs, races, nicknames, 1v1 matchmaking, custom sets, listening audio, sync codes), the tutor daily quotas (global, per device and per IP), the tutor counters behind `/api/health` and the tutor reply cache (24 h) live in Redis, so workers and restarts share them. Unset or unreachable: the same state is kept in process memory, as before. See "Redis store" below. |
 | `SYNTAX_STACK_PUBLIC_URL` | `app/rooms.py` (read on every call) | unset | Public base URL used for classroom, race and duel links and QR codes (e.g. `https://satz.screepai.moe`). Unset: the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else the request host. |
 | `SYNTAX_STACK_CUSTOM_DB` | `app/custom.py`, `app/rooms.py`, `app/ranked.py` (read at import) | `backend/data/custom.sqlite` | Path of the custom-sets database (pasted sentences and their puzzles, kept 30 days). Its **folder** is also where `rooms.sqlite`, `ranked.sqlite` and `sync.sqlite` live. The Dockerfile sets it to `/var/lib/syntax-stack/custom.sqlite`, which is the data volume. |
 | `SYNTAX_STACK_ROOMS_DB` | `app/rooms.py` (read at import) | `rooms.sqlite` next to `SYNTAX_STACK_CUSTOM_DB` | Path of the live-classroom database (nicknames and answer log, rooms expire 12 h after last activity). |
@@ -243,7 +243,7 @@ with the configured bind address and port below.
 loopback address), `restart: unless-stopped`, a named volume mounted at `/var/lib/syntax-stack` (rooms, ranked runs and ratings, custom sets, `sync.sqlite`
 and the `tts/` audio cache), the Live2D folder mounted read-only, environment `SATZ_LISTEN_SECRET` (from the server's `.env`), `SYNTAX_STACK_TUTOR_URL` (default
 `http://127.0.0.1:5678/webhook/satz-stack-tutor`), `SYNTAX_STACK_TUTOR_TOKEN`, `SYNTAX_STACK_GEMINI_API_KEY`,
-`SYNTAX_STACK_GEMINI_MODEL` and `SYNTAX_STACK_BUILD`, and the command:
+`SYNTAX_STACK_GEMINI_MODEL`, `SYNTAX_STACK_REDIS_URL` (empty means process memory) and `SYNTAX_STACK_BUILD`, and the command:
 
 ```
 python -m uvicorn app.main:app --app-dir backend --host ${SYNTAX_STACK_BIND:-127.0.0.1} --port ${SYNTAX_STACK_PORT:-8001}
@@ -302,8 +302,10 @@ and is served by the same app, no CORS setup is needed.
   `SYNTAX_STACK_REDIS_URL` set, the rate limits, the tutor quotas, the counters and the reply cache are shared too.
   Live matches and the two tutor slots are still per process. Use one worker.
 - **Redis store (optional).** Set `SYNTAX_STACK_REDIS_URL` to a Redis the server can reach (the host Redis on the
-  loopback address works with `network_mode: host`). Nothing else changes: with it unset the app behaves as
-  before. Details:
+  loopback address works with `network_mode: host`). On the server, put it in `.env`; `compose.yaml` passes it to the
+  container, and the change applies when the container is recreated (`bash deploy/update.sh --force`). Use a
+  database number of its own (such as `/1`) when the Redis is shared. The live server uses Redis since 2026-12-02.
+  Nothing else changes: with it unset the app behaves as before. Details:
   - **What moves.** The sliding-window rate limits (rooms, ranked, race, nickname, pvp, custom, listen, sync), the
     tutor daily quotas (global, per device, per IP), the tutor counters shown in `/api/health` and the tutor reply
     cache. Live 1v1 matches, tickets, the two tutor slots, SQLite data and the leak guard stay in the process.
@@ -411,7 +413,7 @@ A cron job runs `deploy/update.sh` every 5 minutes (it is installed by `deploy/s
 
 1. `git fetch` the branch (`main`); if `origin/main` has not moved, stop. Nothing is rebuilt.
 2. `git reset --hard origin/main`. Untracked server files are kept: `.env` (tutor token, `SYNTAX_STACK_BIND`,
-   `SYNTAX_STACK_PORT`), the Live2D folder.
+   `SYNTAX_STACK_PORT`, `SYNTAX_STACK_REDIS_URL`), the Live2D folder.
 3. `docker compose --project-name satz-stack up -d --build --remove-orphans` with `SYNTAX_STACK_BUILD=<commit>`.
 4. Poll `/api/health` on the app port for up to 60 s. If it never answers, reset to the previous commit and redeploy
    that (automatic rollback), and exit non-zero.
@@ -436,7 +438,7 @@ re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR
 
 1. Create `/opt/stacks/satz-stack/.env` with `SATZ_LISTEN_SECRET` (a stable random secret, for example
    `python -c "import secrets; print(secrets.token_urlsafe(32))"`), `SYNTAX_STACK_TUTOR_TOKEN` (and
-   `SYNTAX_STACK_GEMINI_API_KEY` if used).
+   `SYNTAX_STACK_GEMINI_API_KEY` and `SYNTAX_STACK_REDIS_URL` if used).
 2. Import `deploy/n8n-tutor.json` as a new n8n workflow, set its credentials and publish it
    ([ai-tutor.md](ai-tutor.md#9-setting-up-the-n8n-side)).
 3. Copy the Live2D model into `/opt/stacks/satz-stack/frontend/live2d/`. The files must be readable by the

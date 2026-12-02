@@ -8,7 +8,7 @@ Play it at **https://satz.screepai.moe**.
   puzzle (fill the gap, pick the right sentence, put the words in order, fix the mistake) on one of four topics:
   Mạo từ (articles), Cách & giới từ (cases and prepositions), Động từ (verbs) and Trật tự câu (word order).
   One wrong answer leaves an error row of ✕ tiles; the second ends the run with a study plan. The bank covers
-  17 **grammar points**, including adjectives, the genitive, personal pronouns by case, the Perfekt and
+  26 **grammar points**, including adjectives, the genitive, personal pronouns by case, the Perfekt and
   weil/dass clauses. The checker accepts subordinate clauses in either order and final or embedded relative
   clauses; `clause_needs_verb`, `wrong_conjunction` and `relative_pronoun` explain clause errors. The level switch
   has two choices: **Dễ** (3 answer options, first hint free) and **Chuẩn** (4 options).
@@ -145,9 +145,9 @@ sextax-deutsch/
 │   │   └── tutor.py, tutor_prompts.py n8n and Gemini client, German prompts, cache and quotas
 │   ├── content/
 │   │   ├── lexicon/*.yaml             nouns, verbs and word classes the checker knows (with vi and en glosses)
-│   │   ├── grammar_points.yaml        the 14 grammar points (key, topic, vi and en names)
-│   │   ├── templates_de/*.yaml        16 Wort Rescue templates (4 topics x 4 types), vi + *_en text
-│   │   ├── levels/d1..d5.yaml         5 Satz Rows scenes
+│   │   ├── grammar_points.yaml        the 26 grammar points (key, topic, vi and en names)
+│   │   ├── templates_de/*.yaml        24 Wort Rescue templates (4 topics x 6 types), vi + *_en text
+│   │   ├── levels/d1..d19.yaml        19 Satz Rows scenes
 │   │   ├── mistakes_de.yaml, mistake_labels.yaml  named common mistakes and their short labels
 │   │   ├── misaki_coach.yaml          Misaki's authored coaching lines
 │   │   └── nickname_words.yaml, name_blocklist.yaml  nickname words, free-name filter
@@ -193,7 +193,7 @@ sextax-deutsch/
 
 ## Credits and licences
 
-- **Vocabulary.** The A1 to A2 lexicon (`backend/content/lexicon/`, 613 nouns, 274 verbs, 22 prepositions, 15 adverbs,
+- **Vocabulary.** The A1 to A2 lexicon (`backend/content/lexicon/`, 650 nouns, 276 verbs, 172 adjectives, 28 prepositions, 98 adverbs,
   2 conjunctions and 8 contractions) was extended with the Goethe-Institut A1 to A2 word lists as headwords. Its
   grammar facts (gender, plural, verb forms, participles) come from English Wiktionary via
   [kaikki.org](https://kaikki.org), licensed **CC BY-SA 4.0**; the Vietnamese and English glosses and the verb frames

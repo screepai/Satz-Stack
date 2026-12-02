@@ -316,7 +316,7 @@ A set made this way is marked as Misaki's. Only for such sets, `context.puzzle_r
 
 # Satz Rows API (see [syntax-rows.md](syntax-rows.md))
 
-Scenes live in `backend/content/levels/d1.yaml` to `d5.yaml`: five sentence scenes, each with 3 rows (one German sentence per row) and 10 columns. Each scene file holds id, order, `kind: satz`, title and goal (vi and en), the sentence goals and their checker goals, tokens (id, text, w in 1..3, topic or `"syntax"`, is_distractor), the authored solution, 3 hints and the practice swap.
+Scenes live in `backend/content/levels/d1.yaml` to `d19.yaml`: 19 sentence scenes, each with 3 rows (one German sentence per row) and 10 columns. Each scene file holds id, order, `kind: satz`, title and goal (vi and en), the sentence goals and their checker goals, tokens (id, text, w in 1..3, topic or `"syntax"`, is_distractor), the authored solution, 3 hints and the practice swap.
 
 ## GET /api/rows/levels
 `[ { "id": "d1", "order": 1, "kind": "satz", "title": "Ở trạm xe buýt", "concept": "loops", "rows": 3, "cols": 10 } ]`

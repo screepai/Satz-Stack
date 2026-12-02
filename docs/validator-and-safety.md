@@ -124,7 +124,7 @@ How a sentence is checked:
    checked. Several word orders can satisfy one goal: *Heute warte ich auf den Bus* and *Ich warte heute
    auf den Bus* both pass.
 
-The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`, `adjectives.yaml`) has 613 nouns, 274 verbs with
+The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`, `adjectives.yaml`) has 650 nouns, 276 verbs with
 frames (and Partizip II and auxiliary), 50 adjectives, 22 prepositions, 15 adverbs, 12 clause introducers (*weil, dass, wenn, ob, als, obwohl, damit, bevor, um, ohne, statt, anstatt*),
 8 contractions and 2 fixed phrases (*nach Hause*, *zu Hause*). Every noun and verb has Vietnamese (`vi`) and
 English (`en`) glosses; the English ones appear in the English UI. The A1 to A2 entries added later take their
@@ -136,7 +136,7 @@ comparative and superlative. Two optional flags: `adverb_only` (*gern*, which ha
 other verb may. The lexicon was drafted for A1 to A2 and has not been
 reviewed by a German teacher yet; that review is planned for later. `adjectives.yaml` was a draft file
 (`adjectives.draft.yaml`) and is now live; its teacher review is pending in the Google Sheet "Satz Stack – German
-content review", like the rest of the lexicon.
+content review", like the rest of the lexicon (the sheet was refreshed on 2026-12-02).
 
 ## 2. Error groups and priority
 
@@ -416,7 +416,7 @@ frontend, a live AI provider, or real pronunciation audio (no AI key was availab
 
 - Real speech output has not been listened to, and the live AI replies have had no systematic review. The owner
   spot-checked live replies on 2026-12-01 and they looked good.
-- A German teacher or mentor should review the lexicon, the 16 templates and the five scenes (planned
+- A German teacher or mentor should review the lexicon, the 24 templates and the 19 scenes (planned
   for later).
 
 ## K, H–J backend acceptance

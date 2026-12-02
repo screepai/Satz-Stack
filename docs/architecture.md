@@ -92,11 +92,11 @@ flowchart LR
 | Hints | `backend/app/hints.py` | Authored three-level hints (`source: "canned"`). |
 | Tutor | `backend/app/tutor.py`, `tutor_prompts.py` | Optional natural-language feedback from an n8n webhook or Gemini. Falls back to authored text. See [ai-tutor.md](ai-tutor.md). |
 | Misaki | `backend/app/misaki.py`, `misaki_voice.py` | Chat safety check, validated game actions, authored fallbacks, signed speech tickets, and custom puzzle sets (`make_puzzle`: the tutor or authored text proposes sentences, `custom.create_set` verifies them). See [misaki-chat.md](misaki-chat.md). |
-| Grammar points, drill | `backend/app/grammar.py`, `drill.py`, `content/grammar_points.yaml` | The catalogue of 14 grammar points (`GET /api/grammar-points`, the `grammar` filter of `POST /api/puzzle/next`) and the practice-only article drill samples (`GET /api/drill/articles`). |
+| Grammar points, drill | `backend/app/grammar.py`, `drill.py`, `content/grammar_points.yaml` | The catalogue of 26 grammar points (`GET /api/grammar-points`, the `grammar` filter of `POST /api/puzzle/next`) and the practice-only article drill samples (`GET /api/drill/articles`). |
 | Listening audio | `backend/app/listen_tts.py` | Signed `/api/listen/{token}.wav` URLs, Piper synthesis with the Thorsten voice (server only), a bounded disk cache and a per-client limit. The browser voice (`speech.js`) is the fallback. |
 | Sync codes | `backend/app/sync.py` | Stores an opaque browser progress object under the SHA-256 of a bearer code (`sync.sqlite`, 180-day expiry). The merge happens in the browser (`sync.js`). |
 | Rooms, ranked, 1v1 | `rooms.py`, `room_exports.py`, `ranked.py`, `rescue_engine.py`, `pvp.py`, `pvp_bot.py`, `pvp_coach.py` | Classroom dashboard data (rooms from a level or a custom set) and its CSV exports, verified scores by replay, live matches. |
-| Offline generator | `backend/scripts/generate_bank_de.py` | Expands 16 YAML templates into verified puzzles stored in SQLite, using the same checker. |
+| Offline generator | `backend/scripts/generate_bank_de.py` | Expands 24 YAML templates into verified puzzles stored in SQLite, using the same checker. |
 | Frontend | `frontend/index.html`, `css/`, `js/` | Rendering, input, game rules for Wort Rescue, local progress. See [frontend.md](frontend.md). |
 
 ## 3. Who owns which state
@@ -379,9 +379,9 @@ sextax-deutsch/
 │   │                                 ranked, rescue_engine, pvp, pvp_bot, pvp_coach, nicknames, i18n
 │   ├── content/
 │   │   ├── lexicon/*.yaml            nouns, verbs, words (prepositions, adverbs, contractions, phrases)
-│   │   ├── grammar_points.yaml       the 14 grammar points
-│   │   ├── templates_de/*.yaml       16 Wort Rescue templates (+ README.md author guide)
-│   │   ├── levels/d1..d5.yaml        5 Satz Rows scenes
+│   │   ├── grammar_points.yaml       the 26 grammar points
+│   │   ├── templates_de/*.yaml       24 Wort Rescue templates (+ README.md author guide)
+│   │   ├── levels/d1..d19.yaml       19 Satz Rows scenes
 │   │   ├── mistakes_de.yaml, mistake_labels.yaml   named mistakes: notes and short labels
 │   │   ├── misaki_coach.yaml         Misaki's authored coaching lines
 │   │   └── nickname_words.yaml, name_blocklist.yaml

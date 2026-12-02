@@ -10,7 +10,7 @@ content is about Satz Rows.
 
 Code: `backend/app/rows.py` (levels, assembly, judging), `backend/app/hints.py` (authored hints),
 `backend/app/checker.py` (the checker), `frontend/js/rows-game.js`, `rows-board.js`, `rows-screen.js`.
-Scenes: `backend/content/levels/d1.yaml` to `d5.yaml`. Tests: `backend/tests/test_satz.py`,
+Scenes: `backend/content/levels/d1.yaml` to `d19.yaml`. Tests: `backend/tests/test_satz.py`,
 `test_rows.py`, and `test_custom_puzzles.py` for custom scenes.
 
 Contents: [1 Scene YAML](#1-scene-yaml-schema) · [2 Board assembly](#2-board-assembly-rules) ·
@@ -19,7 +19,7 @@ Contents: [1 Scene YAML](#1-scene-yaml-schema) · [2 Board assembly](#2-board-as
 [7 Stars and score](#7-stars-and-score) · [8 Adding a scene](#8-how-to-add-a-scene) ·
 [9 Removed features](#9-removed-features) · [10 Open questions](#10-open-questions)
 
-## The five scenes
+## The scenes
 
 Every scene has 3 rows (3 sentences) and 10 columns. `order` is the unlock order: a scene opens when
 the one before it has at least 1 star.
@@ -31,10 +31,24 @@ the one before it has at least 1 star.
 | `d3` | Đi đâu? / Where to? | `conditions` | two-way prepositions answering *wohin?* (accusative), *zu* and *nach* |
 | `d4` | Quà sinh nhật / Birthday presents | `loops` | objects: accusative and dative together |
 | `d5` | Cuối tuần / The weekend | `functions` (Trật tự câu) | word order: verb second, separable verbs, modal + infinitive |
+| `d6` | Đi mua sắm / Shopping | `variables` (Mạo từ) | adjective endings |
+| `d7` | Miêu tả / Describing | `variables` | adjective endings |
+| `d8` | Của ai? / Whose is it? | `variables` | the genitive |
+| `d9` | Vì sao và khi nào? / Why and when | `functions` | subordinate clauses, also first: *wenn*, *ob*, *obwohl* |
+| `d10` | Người tôi quen / People I know | `functions` | relative clauses |
+| `d11` | Để làm gì? / What for? | `functions` | *zu* + infinitive, *um … zu* and *damit* |
+| `d12` | Kế hoạch cuối tuần / Weekend plans | `functions` | joining clauses: *und*, *aber*, *oder* |
+| `d13` | Không phải cái này mà là cái kia / Not this but that | `functions` | *sondern* and *denn* |
+| `d14` | Ở quầy thông tin / At the information desk | `functions` | questions: question words and yes/no |
+| `d15` | Làm quen / Getting to know you | `functions` | *ja* / *nein* answers and indirect questions |
+| `d16` | Lời dặn của mẹ / Mum's notes | `loops` | the imperative |
+| `d17` | Hôm qua / Yesterday | `loops` | past modals and *es gab* |
+| `d18` | Ở quán cà phê / At the cafe | `loops` | polite forms: *könnten*, *hätte*, *würden* |
+| `d19` | Không, cảm ơn / No, thanks | `functions` | negation with *kein* and *nicht* |
 
 The topic slot is only a colour on the scene card and in the skill map.
 
-A sixth kind of scene is built on demand: "Tạo câu đố từ câu" ([api-contract.md](api-contract.md)) gives every
+Another kind of scene is built on demand: "Tạo câu đố từ câu" ([api-contract.md](api-contract.md)) gives every
 custom puzzle set one scene, id `c-<set>`, with one row per pasted sentence (1 to 5), built by
 `backend/app/custom_gen.py` instead of a YAML file. It has up to two checker-verified trap tiles per sentence
 (at most six in all), static hints (no Misaki), no stars and no saved progress; the screen labels it
@@ -49,7 +63,7 @@ is not in the scene list, and its hint endpoint answers 422 to `review: true`.
 ```yaml
 id: d1
 kind: satz                  # checked: only "satz" is accepted
-order: 1                    # unlock order, 1..5
+order: 1                    # unlock order, 1..19
 title: "Ở trạm xe buýt"
 title_en: "At the bus stop"
 concept: loops              # topic slot: variables | conditions | loops | functions

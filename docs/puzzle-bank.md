@@ -14,11 +14,11 @@ Files:
 
 | Path | Role |
 | --- | --- |
-| `backend/content/templates_de/*.yaml` | 16 templates (source of truth, written by hand) |
+| `backend/content/templates_de/*.yaml` | 24 templates (source of truth, written by hand) |
 | `backend/content/templates_de/README.md` | Author guide: block fields, expressions, distractor rules |
 | `backend/content/mistakes_de.yaml` | Short notes for named common mistakes (Vietnamese, `_en` siblings) |
 | `backend/content/mistake_labels.yaml` | Short labels for the same mistakes (classroom dashboard) |
-| `backend/content/grammar_points.yaml` | The 17 grammar points (key, topic, `vi`, `en`); every template block must name one |
+| `backend/content/grammar_points.yaml` | The 26 grammar points (key, topic, `vi`, `en`); every template block must name one |
 | `backend/content/lexicon/*.yaml` | The words the checker knows |
 | `backend/scripts/generate_bank_de.py` | Offline generator and verifier |
 | `backend/data/puzzles_de.sqlite` | Generated output (rebuilt by the Docker build) |
@@ -26,8 +26,8 @@ Files:
 | `backend/app/bank.py` | Selection, public view, answer checking at play time |
 | `backend/app/grammar.py` | Loads `grammar_points.yaml` (`POINTS`, `KEYS`) |
 
-Current bank (seed `20260516`): **1,876 rows = 1,465 playable puzzles + 411 debug-only `find_bug` forms**.
-`GET /api/health` reports 1,465, because `count_puzzles()` counts only `debug_only = 0`. The table has a
+Current bank (seed `20260516`): **2,938 rows = 2,426 playable puzzles + 512 debug-only `find_bug` forms**.
+`GET /api/health` reports 2,426, because `count_puzzles()` counts only `debug_only = 0`. The table has a
 `grammar` column (the grammar point key) on every row. `data/generator-de-report.txt` may lag behind the
 committed `puzzles_de.sqlite`: regenerate it with the bank.
 
@@ -359,9 +359,10 @@ when voice is configured, `sentence_voice` ([api-contract.md](api-contract.md)).
 
 ### 7.2 A new template
 
-The generator and the tests require exactly 16 templates, one per topic and type. To add a seventeenth you
-must change that rule on purpose: relax the check in `build()`, the assertion `len({...}) == 16` in
-`tests/test_bank_integrity.py`, and every doc that says 16. Replacing one of the 16 (same topic and type,
+The generator requires exactly 24 authored templates, one per topic and type (the four base types plus
+`transform` and `reply`); it derives the four `listen` sets from the parsons ones, so the bank has 28 template ids. To
+add another you must change that rule on purpose: relax the check in `build()`, the counts (28) in
+`tests/test_bank_integrity.py` and `tests/test_bank_de.py`, and every doc that says 24. Replacing one of the 24 (same topic and type,
 new `id`) needs only a new file and a regenerate.
 
 ### 7.3 Coverage requirements
@@ -370,7 +371,7 @@ new `id`) needs only a new file and a regenerate.
 | --- | --- |
 | Every template has at least 20 playable variants | generator exit status; `test_bank_shape` |
 | Every topic x tier cell has at least 20 playable variants | same |
-| 16 templates, one per topic x type | generator (`PROBLEM:`), `test_bank_shape` |
+| 24 authored templates, one per topic x type | generator (`PROBLEM:`), `test_bank_shape` |
 | Every answer passes the checker; every distractor fails it | generator (drops), `test_solutions_pass_and_distractors_fail`, `test_every_stored_answer_and_distractor` |
 | Exactly one correct option; it is among slots `a` to `c`; distinct option texts | `test_every_puzzle_is_consistent` |
 | `find_bug` options reference words, and every level still shows the right one | `test_find_bug_options_reference_words_for_every_level` |
@@ -387,7 +388,7 @@ tested; the generator relies on `random.Random(str)` seeding with `shuffle` and 
 
 ## 9. Open questions
 
-- **Content review.** The 16 templates, the lexicon and the notes are drafted for A1 to A2 and have not
+- **Content review.** The 24 templates, the lexicon and the notes are drafted for A1 to A2 and have not
   been reviewed by a German teacher or mentor yet. That review is planned for later.
 - **`kasus_fill` block 1** asks for at most five variants but has only four parameter combinations.
 - **Variants per template.** The early spec asked for 30 to 50; the real counts come from each block's `count`: 24 to 159 playable
