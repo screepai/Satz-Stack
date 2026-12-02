@@ -68,8 +68,11 @@
 .tp-mock { padding: 5px 8px; border-radius: 3px; border: 2px dashed var(--ink); color: var(--text); font: 800 11px/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* heatmap */
-.hm-grid { --kh: clamp(44px, 11vw, 72px); --lab: 46px; }
-@media (min-width: 560px) { .hm-grid { --lab: 120px; } }
+.hm-grid { --kh: clamp(44px, 11vw, 72px); --lab: 54px; }
+@media (min-width: 560px) { .hm-grid { --lab: 96px; gap: 12px 4px; } .hm-grid .sk-colh { font-size: 9px; letter-spacing: 0; overflow-wrap: normal; } .hm-grid .sk-lab { padding-inline: 4px; font-size: 11px; } }
+/* seven types in a third of the dashboard: always the short column names */
+.hm-grid .sk-colh .full { display: none; }
+.hm-grid .sk-colh .short { display: inline; }
 .hm-cell {
   height: var(--kh); border-radius: var(--r-ctl); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   --tint: transparent; background: var(--case-hi); border: 1px solid var(--line-2);

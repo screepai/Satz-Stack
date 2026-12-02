@@ -1,7 +1,7 @@
 // Puzzle panel: renders the German puzzle types (fill, pick, sentence ordering, find the error, plus transform, listen and reply), hints, confirm and result.
 // Desktop: docks over the side column so the board stays visible. Phone: bottom sheet with a grab handle.
 import * as api from './api.js';
-import { recordMistake, recordSkill, recordGrammar, recordMetGrammar, loadTipsSeen, markTipSeen } from './storage.js';
+import { recordMistake, recordSkill, recordGrammar, recordMetGrammar, practiceHistory, loadTipsSeen, markTipSeen } from './storage.js';
 import { noteMistake } from './reviews.js';
 import { HINT_PENALTY_PCT } from './game.js';
 import { el, anim, EASE, reducedMotion, toast } from './ui.js';
@@ -14,7 +14,7 @@ import { TOPIC_NAMES } from './pieces.js';
 import { titleBar, label, note, tutorNote } from './editor.js';
 import { markedText, genderLegend } from './gender.js';
 import { grammarLink } from './grammar-card.js';
-import { bump } from './step-feedback.js';
+import { bump, habitGroups, withHabits } from './step-feedback.js';
 
 // Plain-text sentences. The checker may accept several orders, so nothing here assumes one.
 const cap1 = (t) => (t ? t[0].toLocaleUpperCase('de') + t.slice(1) : t);
@@ -641,7 +641,7 @@ export function openPuzzle(opts) {
       render();
       let res;
       const answer = payload(final && maxAttempts <= 1);
-      const counts = { ...st.counts }; // the counts from before this attempt
+      const counts = withHabits(st.counts, habitGroups(practiceHistory())); // the counts from before this attempt; a frequent mistake starts at the rule
       try {
         res = await api.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts }, { room: !standalone }); // standalone practice is never logged to the room
       } catch (e) {
@@ -658,7 +658,7 @@ export function openPuzzle(opts) {
         bump(st.counts, res.error_group); // only the diagnosed group goes up
         st.feedback = res.feedback || null;
         st.wrongAnswer = answer;
-        if (!standalone && !api.isMock) recordMistake({ topic, puzzleId: puzzle.id });
+        if (!standalone && !api.isMock) recordMistake({ topic, puzzleId: puzzle.id, errorGroup: res.error_group });
         // spaced review: Wort Rescue and standalone practice only (never ranked, PvP, classroom, custom sets or the review session itself)
         if (!api.isMock && !noReview && !api.inCompetition()) noteMistake(puzzle, topic);
       }

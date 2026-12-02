@@ -23,7 +23,7 @@ Items marked *stale* are already answered by the current code or docs; the fix i
 | F8 | Dockerfile installs `pytest` and `httpx` at runtime and has no `CMD` or health check | operations §9 | Checked: still true. Split dev requirements, add `CMD` and a `HEALTHCHECK` on `/api/health`. |
 | F9 | `requirements.txt` has no upper bounds or lock file | operations §9 | Add a lock file (or upper bounds) so a Starlette release can't change behaviour. |
 | F10 | No check that the committed `puzzles_de.sqlite` equals a fresh generation | operations §9 | Add a test that regenerates and compares. |
-| F11 | Satz Rows mock has only scene `d1`; practice items hard-code `d1` to `d5` in `main.js` | frontend §15 | Small hygiene work; do it when the rows screen is next touched. |
+| F11 | Satz Rows mock has only scene `d1`; practice items hard-code `d1` to `d5` in `main.js` | frontend §15 | Closed 2026-12-02: kept on purpose. The practice scenes stay the easy `d1` to `d5` (the first articles scene after them, `d6`, is too hard for practice); see frontend.md §15. |
 | F12 | Fonts from `fonts.googleapis.com` never tested offline | frontend §15 | One manual check with the network off. |
 | F13 | Tutor markdown backticks render as emphasised German words | ai-tutor §10 | Doc says this is probably wanted. Confirm and drop the open question. |
 
@@ -36,7 +36,7 @@ Items marked *stale* are already answered by the current code or docs; the fix i
   Fonts, which is fine for an offline build tool.
 - **Done:** F8 and F9: Python 3.14 image, pinned runtime `requirements.lock`, separate `requirements-dev.txt`,
   default uvicorn command and image/compose health checks. `httpx` remains a runtime dependency for the tutor.
-- **Queued:** F11 is part of phase A.
+- **Queued:** F11 is closed (kept on purpose, see its row).
 
 ## External
 

@@ -2,6 +2,7 @@
 import * as api from './api.js';
 import * as store from './storage.js';
 import * as R from './rows-game.js';
+import { habitGroups } from './step-feedback.js';
 import { RowsBoard } from './rows-board.js';
 import { el, anim, EASE, toast, reducedMotion } from './ui.js';
 import { icon } from './icons.js';
@@ -603,7 +604,7 @@ async function run() {
   setStatus('run', { blink: false });
   renderActions();
   const attempt = R.payload(s);
-  const counts = R.mistakeCountsPayload(s); // the counts from before this check
+  const counts = R.mistakeCountsPayload(s, habitGroups(store.practiceHistory())); // the counts from before this check; a frequent mistake starts at the rule
   let resp;
   try {
     resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts });

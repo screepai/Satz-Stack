@@ -671,7 +671,7 @@ export const EN = new Map([
   ["Mở phòng", "Open room"],
   ["Bạn mở phòng quá nhanh. Hãy đợi một lát rồi thử lại.", "You're opening rooms too fast. Wait a moment and try again."],
   ["Mở phòng mới", "Open a new room"],
-  ["Bản đồ nhiệt của cả lớp: 4 chủ đề, mỗi chủ đề 4 dạng câu đố", "Class heatmap: 4 topics, 4 puzzle types each"],
+  ["Bản đồ nhiệt của cả lớp: 4 chủ đề, mỗi chủ đề 7 dạng câu đố", "Class heatmap: 4 topics, 7 puzzle types each"],
   ["Đóng phòng?", "Close the room?"],
   ["Học sinh mới sẽ không vào được nữa. Những người đang chơi vẫn chơi tiếp và bạn vẫn xem được kết quả.", "New students won't be able to join. Players already in keep playing, and you can still see the results."],
   ["Để mở", "Keep open"],

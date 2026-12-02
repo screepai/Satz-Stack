@@ -5,13 +5,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (status, detail) => Object.assign(new Error(detail), { status });
 
 const TOPICS = ['variables', 'conditions', 'loops', 'functions'];
-const TYPES = ['fill_blank', 'predict_output', 'parsons', 'find_bug'];
+const TYPES = ['fill_blank', 'predict_output', 'parsons', 'find_bug', 'transform', 'listen', 'reply'];
 // Chance of a correct answer per topic x type, so the heatmap shows all three tints.
 const SKILL = {
-  variables: [0.95, 0.9, 0.82, 0.7],
-  conditions: [0.85, 0.6, 0.7, 0.35],
-  loops: [0.75, 0.4, 0.3, 0.55],
-  functions: [0.9, 0.7, 0.5, 0.2],
+  variables: [0.95, 0.9, 0.82, 0.7, 0.8, 0.9, 0.6],
+  conditions: [0.85, 0.6, 0.7, 0.35, 0.5, 0.75, 0.4],
+  loops: [0.75, 0.4, 0.3, 0.55, 0.45, 0.6, 0.85],
+  functions: [0.9, 0.7, 0.5, 0.2, 0.65, 0.4, 0.7],
 };
 const MISTAKES = {
   variables: ['Nhầm den và dem sau giới từ', 'Dùng sai giống của danh từ'],
@@ -55,7 +55,7 @@ function step(r, now) {
     if (!p) break;
     const ti = Math.floor(Math.random() * 4);
     const topic = TOPICS[ti];
-    const tyi = Math.floor(Math.random() * 4);
+    const tyi = Math.floor(Math.random() * TYPES.length);
     const type = TYPES[tyi];
     const ok = Math.random() < SKILL[topic][tyi];
     const cell = r.grid[topic][type];

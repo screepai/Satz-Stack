@@ -1,6 +1,6 @@
 // Satz Rows: pure state and rules. No DOM, no network.
 // A level (from the API) is { id, order, kind: 'satz', title, goal, sentence_goals, rows, cols, tokens: [{id, text, w, topic, pinned?}] }.
-import { bump } from './step-feedback.js';
+import { bump, withHabits } from './step-feedback.js';
 export const STAR_BASE = 300;
 export const DISTRACTOR_BONUS = 50;
 export const isPinned = (s, id) => !!tokenOf(s, id)?.pinned;
@@ -107,9 +107,12 @@ export function payload(s) {
 }
 
 /** Counts as the server wants them: { "0": { "negation": 1 } } (zero-based rows). Empty rows are left out. */
-export function mistakeCountsPayload(s) {
+export function mistakeCountsPayload(s, habits = []) {
   const out = {};
-  for (const [row, groups] of Object.entries(s.mistakeCounts)) if (Object.keys(groups).length) out[row] = { ...groups };
+  for (let row = 0; row < s.level.rows; row++) {
+    const groups = withHabits(s.mistakeCounts[row], habits);
+    if (Object.keys(groups).length) out[row] = groups;
+  }
   return out;
 }
 

@@ -65,7 +65,7 @@ export function recordRowsResult(id, stars, score) {
 
 const PRACTICE_KEY = 'syntaxstack.practice.mistakes';
 
-function practiceHistory() {
+export function practiceHistory() {
   try {
     const value = JSON.parse(localStorage.getItem(PRACTICE_KEY));
     return Array.isArray(value) ? value : [];

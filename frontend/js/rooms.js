@@ -1,7 +1,7 @@
 // Live classroom ("Lớp học trực tiếp"): teacher create + dashboard, student join, progress reporting.
 // Pure presentation + thin API glue. The server owns all data; nothing here decides scores.
 import * as api from './api.js';
-import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, PUZZLE_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, SKILL_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
 import { el, anim, toast, confirmDialog, wait } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
@@ -325,9 +325,9 @@ function buildTeach(code, key) {
   close.textContent = 'Đóng phòng';
 
   // heatmap skeleton
-  const grid = el('div', { class: 'sk-grid hm-grid', role: 'table', 'aria-label': 'Bản đồ nhiệt của cả lớp: 4 chủ đề, mỗi chủ đề 4 dạng câu đố' });
+  const grid = el('div', { class: 'sk-grid sk-map hm-grid', role: 'table', 'aria-label': 'Bản đồ nhiệt của cả lớp: 4 chủ đề, mỗi chủ đề 7 dạng câu đố' });
   grid.append(el('span', { class: 'sk-corner', 'aria-hidden': 'true' }));
-  for (const ty of PUZZLE_TYPES) {
+  for (const ty of SKILL_TYPES) {
     grid.append(el('span', { class: 'pv-label sk-colh', 'aria-hidden': 'true' },
       el('span', { class: 'full', text: TYPE_NAMES[ty] }), el('span', { class: 'short', text: TYPE_SHORT[ty] })));
   }
@@ -336,7 +336,7 @@ function buildTeach(code, key) {
     const lab = keycap({ topic: t, legend: el('span', {}, el('span', { class: 'full', text: TOPIC_NAMES[t] }), el('span', { class: 'short', text: TOPIC_GLYPH[t] })), legendClass: 'sk-lab', cls: 'sk-labkey' });
     lab.setAttribute('aria-hidden', 'true');
     grid.append(lab);
-    for (const ty of PUZZLE_TYPES) {
+    for (const ty of SKILL_TYPES) {
       const n = el('b', { class: 'hm-n', text: '–' });
       const pct = el('span', { class: 'hm-pct', 'aria-hidden': 'true' });
       const c = el('div', { class: 'hm-cell', role: 'cell', 'data-lv': '0', 'aria-label': `${TOPIC_NAMES[t]}, ${TYPE_NAMES[ty]}: chưa có dữ liệu` }, n, pct);
@@ -501,7 +501,7 @@ function renderSummary(s) {
 
   // heatmap
   for (const t of TOPICS) {
-    for (const ty of PUZZLE_TYPES) {
+    for (const ty of SKILL_TYPES) {
       const ref = teachView.cells[`${t}:${ty}`];
       const g = s.grid?.[t]?.[ty] || { answers: 0, correct: 0 };
       const v = `${g.correct}/${g.answers}`;

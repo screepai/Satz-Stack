@@ -47,7 +47,8 @@ with it; see [api-contract.md](api-contract.md).
 The internal keys are old (they came from the Python game); only the names changed. Block colours are
 topic colours. They never encode gender.
 
-Four puzzle types, one template per topic and type (4 x 4 = 16):
+Four base puzzle types, plus `transform` and `reply`: one template per topic and type (4 x 6 = 24). `listen` is
+derived from `parsons`. The base types:
 
 | `type` | Name in the game | Template suffix | What the learner does |
 | --- | --- | --- | --- |

@@ -492,7 +492,7 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 | `syntaxstack.misaki.language` | `vi`, `en`, or `ja` for Misaki's voice. Defaults to the game language until a choice is saved. | `misaki-chat.js` via `storage.js` |
 | `satz-theme` | `light` or `dark`; absent until the learner uses the switch (then the system preference applies and is followed live) | `theme-init.js` (no `syntaxstack.` prefix) |
 | `syntaxstack.puzzles.seen` | JSON array of the last 500 bank puzzle ids served, oldest first (a custom `c-` id is never stored). Sent as `exclude_ids`, so a puzzle seen in any game or in grammar practice is not repeated while others remain. | `recordSeenPuzzle` in `fetchPuzzle` (`main.js`) and `practiceGrammar` (`skills.js`); read by `loadSeenPuzzles` |
-| `syntaxstack.practice.mistakes` | JSON array of the last 40 mistakes: `{topic, puzzleId}` from Wort Rescue wrong answers (non-standalone, non-mock) and `{topic, levelId, errorGroup, rows}` from Satz Rows failures (not practice, not `empty`) | `recordMistake` |
+| `syntaxstack.practice.mistakes` | JSON array of the last 40 mistakes: `{topic, puzzleId, errorGroup}` from Wort Rescue wrong answers (non-standalone, non-mock) and `{topic, levelId, errorGroup, rows}` from Satz Rows failures (not practice, not `empty`) | `recordMistake` |
 
 `sessionStorage` key `ss.wave` marks that the title key wave already played in this tab; `syntaxstack.misaki.chat`
 holds the Misaki chat history (last 60 messages) for the tab.
@@ -593,8 +593,9 @@ keys afterwards.
 
 ## 15. Open questions
 
-- The Satz Rows mock has only scene `d1`, so the other four scenes need the real server.
-- Practice items depend on the scene ids `d1` to `d5` being hard-coded in `main.js` (`PRACTICE_LEVEL`).
+- The Satz Rows mock has only scene `d1`, so the other scenes need the real server.
+- Practice items without a saved scene open a fixed easy scene per topic (`PRACTICE_LEVEL` in `main.js`: `d2`, `d3`, `d1`,
+  `d5`). Kept on purpose: the first scene of the articles topic is `d6`, which is too hard as a default.
 - `gender_marks` is in the API and the mock, but the puzzle panel does not use it yet; showing gender colours
   after an answer is part of [satz-redesign-spec.md](satz-redesign-spec.md).
 - The visual redesign in that spec (Bauhaus blocks, light and dark themes, new share image and icons) was in

@@ -81,7 +81,8 @@ Open **http://localhost:8000/**. Set `SYNTAX_STACK_API_DOCS=1` to enable the API
 ```
 
 The golden tests replay games in the real `game.js` using Node.js and check that the Python engine reaches the same
-result; `node frontend/tools/sync-merge.test.mjs` tests the device-sync merge rules. On Windows setups where pytest cannot create its temp folder, see
+result; `node frontend/tools/sync-merge.test.mjs` tests the device-sync merge rules and
+`node frontend/tools/step-feedback.test.mjs` the mistake-history steps. On Windows setups where pytest cannot create its temp folder, see
 [docs/operations.md](docs/operations.md#5-tests).
 
 Enable the optional tutor with `SYNTAX_STACK_TUTOR_URL` and `SYNTAX_STACK_TUTOR_TOKEN` for n8n, or

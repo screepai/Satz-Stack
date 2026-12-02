@@ -330,7 +330,9 @@ and is served by the same app, no CORS setup is needed.
   docs are off. There is **no general rate limiting** in the app: on the live site add a Cloudflare
   rate-limiting rule for `/api/*` (*Security > WAF > Rate limiting rules*; the free plan includes one rule). Size
   it for a shared school IP, where a whole class sits behind one address: about 600 requests a minute per IP, with
-  WebSocket upgrades (`/api/pvp/ws`) excluded from the rule. This is a dashboard step on Cloudflare, not part of
+  WebSocket upgrades (`/api/pvp/ws`) excluded from the rule. The free plan only counts over 10 seconds and matches
+  on the path, not the host, so there the rule covers `/api/` on every site of the domain; allow about 300 requests
+  per 10 seconds so a class that opens the game together is not blocked. This is a dashboard step on Cloudflare, not part of
   the repo, so the repo does not show whether it is set. The per-device and per-IP values are in
   [validator-and-safety.md](validator-and-safety.md#6-quotas-and-limits).
 - **`X-Device-Id` header.** The frontend sends it on every API request (a random 32-character id kept in local

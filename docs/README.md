@@ -85,7 +85,7 @@ Outside `docs/`:
 | **Ôn tập** | Spaced review of mistakes in the browser: a wrong bank puzzle comes back after 1, 3, 7 and 14 days (at most 10 a day), then is retired. |
 | **Drill (der/die/das)** | A 60-second practice-only round on noun gender (`GET /api/drill/articles`). |
 | **Sync code** | A bearer code (`ABCD-EFGH-JKMN`) that lets a learner carry browser progress to another device without an account. The server keeps only a hash and an opaque object for 180 days of inactivity. |
-| **Template** | A hand-written YAML puzzle family with parameters. There are 16 (4 topics x 4 types). |
+| **Template** | A hand-written YAML puzzle family with parameters. There are 24 (4 topics x 6 types). |
 | **Variant** | One concrete puzzle generated from a template by filling in parameters. Stored in SQLite with an id like `artikel_fill__004`. |
 | **Block** | One entry in a template's `blocks` list: a sentence skeleton with `params`, a checker goal, distractors and a `count`. |
 | **Goal** | The checker's description of the sentence a puzzle or row asks for: subject, verb, objects, prepositional phrases, adverbs. |

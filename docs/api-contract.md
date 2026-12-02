@@ -502,8 +502,8 @@ token; a closed room ignores it (204). Satz Rows sends nothing to a room.
 ```
 - `created_at`: Unix seconds. `players` is sorted by `score` descending (ties by nickname); a player who
   never reported progress has `score` 0, `status` `"playing"`. `last_seen_s`: seconds since their last answer or progress.
-- `grid` always has all 4 topics (`variables`, `conditions`, `loops`, `functions`) x 4 types (`fill_blank`,
-  `predict_output`, `parsons`, `find_bug`); empty cells are `{ "answers": 0, "correct": 0 }`.
+- `grid` always has all 4 topics (`variables`, `conditions`, `loops`, `functions`) x 7 types (`fill_blank`,
+  `predict_output`, `parsons`, `find_bug`, `transform`, `listen`, `reply`); empty cells are `{ "answers": 0, "correct": 0 }`.
 - `top_mistakes`: top 5 wrong-answer keys by count; `topic` is the key's most frequent topic, `players` the
   number of distinct players. `label` is short Vietnamese (English with `X-Lang: en`): for a named mistake the text of
   `content/mistake_labels.yaml`, else the note in `content/mistakes_de.yaml` before the first ":" (at most 60 characters);
