@@ -597,7 +597,7 @@ export function openMisakiChat() {
   const due = misakiNudge(); // once per day: a local bubble, no API call
   if (due) {
     markMisakiDay();
-    append({ role: 'misaki', text: `Hôm nay có ${due} câu cần ôn. Ôn luôn nhé?`, mood: 'happy', action: { type: 'review' }, local: true, language: lang() });
+    append({ role: 'misaki', text: t(`Hôm nay có ${due} câu cần ôn. Ôn luôn nhé?`), mood: 'happy', action: { type: 'review' }, local: true, language: lang() });
   }
   setBusy(busy);
   setMood(busy ? 'loading' : [...msgs].reverse().find((m) => m.role === 'misaki')?.mood);
