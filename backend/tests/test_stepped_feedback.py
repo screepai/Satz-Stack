@@ -2,6 +2,26 @@ import pytest
 from app import bank, rows
 
 
+def test_recent_mistakes_can_select_a_repair_in_practice(client, monkeypatch):
+    puzzle = bank.get_puzzle("satzbau_transform__004")
+    puzzle["solution_code"] = "Ich helfe dem Mädchen."
+    correct = ("Ich", "helfe", "dem", "Mädchen")
+    puzzle["data"] = {**puzzle["data"], "goal": {"subj": "ich", "verb": "helfen"},
+                      "source": "Dem Mädchen helfe ich.",
+                      "lines": [{"id": word, "text": word} for word in (*correct, "der")],
+                      "solution": [{"line_id": word, "indent": 0} for word in correct]}
+    monkeypatch.setattr(bank, "get_puzzle", lambda _: puzzle)
+    endpoint = f"/api/puzzle/{puzzle['id']}/answer"
+    order = [{"line_id": word, "indent": 0} for word in ("Ich", "helfe", "der", "Mädchen")]
+    standard = client.post(endpoint, json={"order": order}).json()
+    personal = client.post(endpoint, json={"order": order, "habit_groups": ["wrong_article"]}).json()
+    ranked = client.post(endpoint, json={"order": order, "habit_groups": ["wrong_article"],
+                                         "run_id": "test"}).json()
+    assert standard["error_group"] == ranked["error_group"] == "wrong_case"
+    assert personal["error_group"] == "wrong_article"
+    assert not personal["correct"] and personal["solution_code"] is None
+
+
 @pytest.mark.parametrize("lang,cue", [("en", "verb ending"), ("vi", "đuôi động từ")])
 def test_berlin_transform_preserves_subject_and_gives_an_agreement_cue(client, lang, cue):
     puzzle = bank.get_puzzle("satzbau_transform__004")

@@ -133,13 +133,44 @@ Then done (2026-12-02): *ein bisschen* before an adjective or alone, object *es*
 subject and a missing object, *auch*/*schon* around a closing verb part (clear mistakes only), and `focus` and `quiet` on
 the blocks that use them.
 
-Still open:
+### Resolved on 2026-12-02
 
-- Vocabulary, collocations, tense, politeness and address are only checked when a goal names them, because without one
-  the checker cannot know what the learner meant.
-- Learner history affects hint specificity. Reading selection uses grammar scores and the authored goal.
-  Object assignment uses the named roles when two readings require equally many repairs.
-- *Um halb acht*, *hundert Euro*, *alles* and *viel zu tun* are not handled (words missing or patterns not built).
+- **Vocabulary and context.** The checker distinguishes *kennen* for acquaintance with a named person from *wissen*
+  for facts. Generated exercises capture vocabulary, tense, polite verb forms, quantities and explicit forms of
+  address from their source sentence. A context-free sentence can have several valid meanings or registers.
+  Prompts and source sentences supply the intended choice when the exercise grades one.
+- **Learner history.** In solo practice, a recurring mistake can select between equally small inflection repairs
+  for the same object. For *Ich helfe der Mädchen*, the default is plural *den Mädchen*. A history of article
+  errors can select singular *dem Mädchen*. An authored plural goal still selects *den Mädchen*. Both readings
+  reject the original submission. Existing hint steps still use recent mistakes to decide when to show the rule.
+- **Everyday expressions.** The checker accepts *um halb acht*, *hundert Euro*, *alles* and *viel zu tun*, including
+  half-hour phrases in first position, the dative in *mit hundert Euro*, and *viel zu tun* in a subordinate clause.
+  The four expressions are now in tile and listening exercises.
+
+### A1/A2 follow-up
+
+- **Dates, times, and amounts.** The checker accepts weekdays, *im Mai*, *am ersten Mai*, and *am 5. Mai*.
+  It handles spoken quarter-hours, hours with minutes, and digital times. It rejects invalid times such as
+  *um hundert Uhr* and out-of-range dates such as *am 31. Februar*. Numeric and spelled prices can satisfy
+  the same goal.
+- **Everyday constructions.** *Es geht mir gut*, *Wie geht es Ihnen?*, *Es tut mir leid*, and *Ich spreche
+  gut Deutsch* pass. *Ich weiß Anna in guten Händen* passes, and *Ich weiß Anna* gets the acquaintance cue.
+  The *viel zu tun* object is licensed with *haben* and *es gibt*.
+- **Pronouns, connectors, and questions.** The checker handles *man*, *jemand*, *etwas*, common plural
+  quantifiers, and *dieser/diese/dieses*. It checks verb-second order after *deshalb* and *trotzdem*, and
+  checks the preposition and case in *Worauf wartest du?* and *Auf wen wartet ihr?*.
+- **Scheduling and everyday phrases.** The checker accepts *von Montag bis Freitag*, *bis morgen*,
+  *nächste Woche*, *letztes Jahr*, *nichts zu tun* with *haben* or *es gibt*, and *dann* as a clause connector.
+  It checks *kam* and *sagte* for agreement and tense. Custom sets preserve dates and clock times
+  containing a period and accept one trailing *wenn* or *ob* clause.
+- **Questions.** The checker accepts *Wie lange bleibst du?* and recognizes both statements and
+  indirect yes/no questions after *wissen*. Authored goals can still require *dass* or *ob*.
+- **Calendar predicates and name possessives.** *Heute ist Montag*, *Heute ist der dritte April*,
+  and *Das ist Annas Rucksack* pass in the checker and in custom sets. Date goals accept spoken
+  and written ordinals for the same day. Named possessives support both apostrophe forms in
+  *Max' Bruder* and give a correction for a missing ending or apostrophe.
+
+The [A1/A2 coverage baseline](checker-coverage.md) tracks regression tests and the vocabulary review.
 
 Orthography tags do not apply to a tile game.
 

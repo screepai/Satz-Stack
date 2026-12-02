@@ -604,10 +604,11 @@ async function run() {
   setStatus('run', { blink: false });
   renderActions();
   const attempt = R.payload(s);
-  const counts = R.mistakeCountsPayload(s, habitGroups(store.practiceHistory())); // the counts from before this check; a frequent mistake starts at the rule
+  const habits = habitGroups(store.practiceHistory());
+  const counts = R.mistakeCountsPayload(s, habits);
   let resp;
   try {
-    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts });
+    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits });
   } catch (e) {
     if (game !== G) return;
     G.busy = false;

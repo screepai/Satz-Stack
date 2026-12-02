@@ -1585,3 +1585,109 @@ blocks:
     distractors:
     - name: '{X.distractors[0].name}'
       sentence: '{X.distractors[0].sentence}'
+  - grammar: v2
+    tier: 1
+    count: 4
+    params:
+      X:
+      - {chunks: "ich | komme | um halb acht", goal: {subj: ich, verb: kommen, adverbs: ["um halb acht"]}, vi: "Tôi đến lúc bảy giờ rưỡi.", en: "I arrive at half past seven.", hint_vi: "Halb acht là bảy giờ rưỡi.", hint_en: "Halb acht means half past seven.", wrong: "Ich komme um halb neun."}
+      - {chunks: "die Karte | kostet | hundert Euro", goal: {subj: {noun: Karte, det: def}, verb: kosten, obj: {noun: Euro, quantity: hundert}}, vi: "Vé có giá một trăm euro.", en: "The ticket costs one hundred euros.", hint_vi: "Hundert cho biết số tiền. Sau số đếm, Euro giữ nguyên dạng.", hint_en: "Hundert gives the amount. The unit Euro keeps its form after the number.", wrong: "Die Karte kostet zehn Euro."}
+      - {chunks: "ich | habe | alles", goal: {subj: ich, verb: haben, obj: alles}, vi: "Tôi có mọi thứ.", en: "I have everything.", hint_vi: "Alles nghĩa là mọi thứ.", hint_en: "Alles means everything.", wrong: "Ich habe nichts."}
+      - {chunks: "ich | habe | viel | zu | tun", goal: {subj: ich, verb: haben, obj: {phrase: "viel zu tun"}}, vi: "Tôi có nhiều việc phải làm.", en: "I have a lot to do.", hint_vi: "Xếp viel zu tun thành một cụm, không có dấu phẩy.", hint_en: "Keep viel zu tun together, with no comma.", wrong: "Ich habe viel tun."}
+    chunks: '{X.chunks}'
+    goal: '{X.goal}'
+    prompt: 'Xếp thành câu: {X.vi}'
+    prompt_en: 'Put in order: {X.en}'
+    hints:
+    - '{X.hint_vi}'
+    - Động từ chia đứng thứ hai.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - '{X.hint_en}'
+    - The finite verb is second.
+    - 'One right order: {answer}'
+    explanation: '{X.hint_vi}'
+    explanation_en: '{X.hint_en}'
+    distractors:
+    - name: wrong_meaning
+      sentence: '{X.wrong}'
+  - grammar: v2
+    tier: 1
+    count: 10
+    params:
+      X:
+      - {chunks: "ich | komme | am Montag", goal: {subj: ich, verb: kommen, adverbs: [am Montag]}, vi: "Tôi đến vào thứ Hai.", en: "I come on Monday.", hint_vi: "Dùng am với ngày trong tuần.", hint_en: "Use am with a day of the week.", wrong: "Ich komme am Dienstag."}
+      - {chunks: "ich | komme | am ersten Mai", goal: {subj: ich, verb: kommen, adverbs: [am ersten Mai]}, vi: "Tôi đến vào ngày 1 tháng 5.", en: "I come on the first of May.", hint_vi: "Dùng am với ngày cụ thể, im với tháng.", hint_en: "Use am for a specific date and im for a month.", wrong: "Ich komme im Mai."}
+      - {chunks: "ich | komme | um Viertel vor neun", goal: {subj: ich, verb: kommen, adverbs: [um viertel vor neun]}, vi: "Tôi đến lúc chín giờ kém mười lăm.", en: "I arrive at a quarter to nine.", hint_vi: "Viertel vor là kém mười lăm phút.", hint_en: "Viertel vor means a quarter to the hour.", wrong: "Ich komme um Viertel nach neun."}
+      - {chunks: "die Karte | kostet | 25 Euro", goal: {subj: {noun: Karte, det: def}, verb: kosten, obj: {noun: Euro, quantity: "25"}}, vi: "Vé có giá 25 euro.", en: "The ticket costs 25 euros.", hint_vi: "Dùng Euro sau số tiền.", hint_en: "Put Euro after the amount.", wrong: "Die Karte kostet 24 Euro."}
+      - {chunks: "es | geht | mir | gut", goal: {subj: es, verb: gehen, obj: mir, adverbs: [gut]}, vi: "Tôi khỏe.", en: "I'm doing well.", hint_vi: "Trong es geht, người được hỏi thăm dùng Dativ.", hint_en: "Use a dative pronoun for the person in es geht.", wrong: "Es geht mich gut."}
+      - {chunks: "ich | spreche | gut | Deutsch", goal: {subj: ich, verb: sprechen, obj: {noun: Deutsch}, adverbs: [gut]}, vi: "Tôi nói tiếng Đức giỏi.", en: "I speak German well.", hint_vi: "Gut bổ nghĩa cho động từ, nên giữ nguyên dạng.", hint_en: "Gut describes how you speak and keeps its base form.", wrong: "Ich gut spreche Deutsch."}
+      - {chunks: "kann | man | hier | Fahrkarten | kaufen", goal: {subj: man, question: yesno, verb: kaufen, modal: können, obj: {noun: Fahrkarte}, adverbs: [hier]}, vi: "Có thể mua vé ở đây không?", en: "Can you buy tickets here?", hint_vi: "Man chỉ người nói chung và đi với động từ ngôi ba số ít.", hint_en: "Man refers to people in general and takes a third-person singular verb.", wrong: "Können man hier Fahrkarten kaufen?"}
+      - {chunks: "ist | hier | jemand", goal: {subj: jemand, question: yesno, verb: sein, adverbs: [hier]}, vi: "Có ai ở đây không?", en: "Is anyone here?", hint_vi: "Jemand dùng với động từ số ít.", hint_en: "Jemand takes a singular verb.", wrong: "Sind hier jemand?"}
+      - {chunks: "möchtest | du | etwas | trinken", goal: {subj: du, question: yesno, verb: trinken, obj: etwas}, vi: "Bạn có muốn uống gì không?", en: "Would you like something to drink?", hint_vi: "Etwas nghĩa là cái gì đó.", hint_en: "Etwas means something.", wrong: "Möchtest du nichts trinken?"}
+      - {chunks: "ich | nehme | dieses Buch", goal: {subj: ich, verb: nehmen, obj: {noun: Buch, det: demonstrative}}, vi: "Tôi lấy quyển sách này.", en: "I'll take this book.", hint_vi: "Dạng của dieser/diese/dieses phụ thuộc vào giống và cách.", hint_en: "The form of dieser, diese or dieses depends on gender and case.", wrong: "Ich nehme diesem Buch."}
+    chunks: '{X.chunks}'
+    goal: '{X.goal}'
+    prompt: 'Xếp thành câu: {X.vi}'
+    prompt_en: 'Put in order: {X.en}'
+    hints:
+    - '{X.hint_vi}'
+    - Tìm động từ chia và chủ ngữ.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - '{X.hint_en}'
+    - Find the finite verb and subject.
+    - 'One right order: {answer}'
+    explanation: '{X.hint_vi}'
+    explanation_en: '{X.hint_en}'
+    distractors:
+    - name: wrong_meaning
+      sentence: '{X.wrong}'
+  - grammar: konjunktionen
+    tier: 2
+    count: 2
+    params:
+      X:
+      - {chunks: "ich | muss | lernen | , | deshalb | komme | ich | nicht | zum Training", goal: {subj: ich, verb: lernen, modal: müssen, joining: {conjunction: deshalb, subj: ich, verb: kommen, negated: true, pps: [{prep: zu, noun: Training}]}}, vi: "Tôi phải học, vì vậy tôi không đến buổi tập.", en: "I have to study, so I won't come to training.", wrong: "Ich muss lernen, deshalb ich komme nicht zum Training."}
+      - {chunks: "ich | habe | keine Zeit | , | trotzdem | komme | ich", goal: {subj: ich, verb: haben, obj: {noun: Zeit, det: neg}, joining: {conjunction: trotzdem, subj: ich, verb: kommen}}, vi: "Tôi không có thời gian, dù vậy tôi vẫn đến.", en: "I have no time, but I'm coming anyway.", wrong: "Ich habe keine Zeit, trotzdem ich komme."}
+    chunks: '{X.chunks}'
+    goal: '{X.goal}'
+    prompt: 'Xếp thành câu: {X.vi}'
+    prompt_en: 'Put in order: {X.en}'
+    hints:
+    - Sau dấu phẩy, deshalb hoặc trotzdem đứng đầu mệnh đề và ngay sau đó là động từ chia.
+    - Tìm động từ chia của mỗi mệnh đề.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - After the comma, deshalb or trotzdem starts the clause and is followed by the finite verb.
+    - Find the finite verb in each clause.
+    - 'One right order: {answer}'
+    explanation: Deshalb và trotzdem chiếm vị trí đầu trong mệnh đề thứ hai.
+    explanation_en: Deshalb and trotzdem occupy the first position of the second clause.
+    distractors:
+    - name: verb_not_second
+      sentence: '{X.wrong}'
+  - grammar: verb_praeposition
+    tier: 2
+    count: 2
+    params:
+      X:
+      - {chunks: "worauf | wartest | du", goal: {subj: du, verb: warten, question: w, pps: [{prep: auf, phrase: worauf}]}, vi: "Bạn đang chờ thứ gì?", en: "What are you waiting for?", wrong: "Worüber wartest du?"}
+      - {chunks: "auf wen | wartet | ihr", goal: {subj: ihr, verb: warten, question: w, pps: [{prep: auf, pronoun: wen}]}, vi: "Các bạn đang chờ ai?", en: "Who are you waiting for?", wrong: "Auf wem wartet ihr?"}
+    chunks: '{X.chunks}'
+    goal: '{X.goal}'
+    prompt: 'Xếp thành câu: {X.vi}'
+    prompt_en: 'Put in order: {X.en}'
+    hints:
+    - Warten auf dùng Akkusativ. Dùng worauf để hỏi về vật và auf wen để hỏi về người.
+    - Động từ chia đứng ngay sau cụm từ hỏi.
+    - 'Một thứ tự đúng: {answer}'
+    hints_en:
+    - Warten auf takes the accusative. Use worauf for a thing and auf wen for a person.
+    - Put the finite verb right after the question phrase.
+    - 'One right order: {answer}'
+    explanation: Worauf và auf wen chiếm vị trí đầu trong câu hỏi.
+    explanation_en: Worauf and auf wen occupy the first position in the question.
+    distractors:
+    - name: wrong_meaning
+      sentence: '{X.wrong}'

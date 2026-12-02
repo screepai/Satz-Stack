@@ -37,9 +37,11 @@ def test_past_examples(text):
     assert check_sentence(sentence_tokens(text)).ok
 
 
-def test_no_ordinary_past_or_plusquamperfekt():
+def test_supported_past_verbs_and_no_plusquamperfekt():
     lex=load_lexicon()
-    assert {k for k,v in lex.verbs.items() if "past" in v} == {"sein","haben","können","müssen","wollen","dürfen","sollen"}
+    assert {k for k,v in lex.verbs.items() if "past" in v} == {
+        "sein", "haben", "können", "müssen", "wollen", "dürfen", "sollen", "kommen", "sagen",
+    }
     with pytest.raises(LexiconError):
         check_sentence(sentence_tokens("Ich ging nach Hause."))
     assert not check_sentence(sentence_tokens("Ich hatte einen Apfel gegessen.")).ok

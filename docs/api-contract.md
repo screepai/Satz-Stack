@@ -66,6 +66,10 @@ Both responses add `feedback: null` on success, otherwise:
 At count 1, `stage: hint` supplies a short hint and `grammar: null`. Transform and reply puzzles use the
 diagnosed subject or object for agreement, pronoun-number and case cues when available. Other puzzle
 hints use the authored text or the listening cue.
+
+Puzzle answers and scene runs may send `habit_groups`, a list of checker error groups from recent
+practice. In solo practice it can select between equally small inflection repairs for the same
+object when both readings fit the goal equally well. The selected repair controls feedback.
 At count 2, `stage: rule` supplies the rule-only diagnosis and card key (nullable for groups with no card).
 At count 3 or higher, solo receives `stage: offer_answer`, `show_answer: true`, and the same rule/card;
 there is no automatic answer. Responses saturate `count` at 3. Scene feedback applies to the first failed
@@ -239,7 +243,17 @@ Puzzles made from pasted German sentences. The checker verifies the sentences an
 { "text": "Wir rufen die Oma an.
 Das Buch liegt im Regal.", "level": "intermediate" }
 ```
-`level` is optional (default `intermediate`; it only changes the option count, as for `POST /api/puzzle/next`). `text` holds 1 to 5 sentences, one per line or separated by `.`, at most 600 characters in total and 120 per sentence. Every sentence must be one A1 to A2 main clause that the checker accepts (the Perfekt is allowed), optionally followed by one `weil` or `dass` clause after a comma. The comma before `weil` / `dass` is the only punctuation allowed, and every word must be in the lexicon. A repeated sentence is made once. Each sentence yields up to four puzzles (`parsons`, `fill_blank`, `predict_output`, `find_bug`); a type whose wrong options cannot be verified is left out and listed in `skipped`. The `fill_blank` gap is the article after a two-way preposition when the sentence has one. The set also gets one Satz Rows scene with one row per sentence.
+`level` is optional and defaults to `intermediate`. It changes the option count as in
+`POST /api/puzzle/next`. `text` holds 1 to 5 sentences, one per line or separated by a
+period, with up to 600 characters in total and 120 per sentence. Each sentence is a main
+clause the checker accepts, optionally followed by one `weil`, `dass`, `wenn` or `ob` clause
+after a comma. Periods inside `am 5. Mai`, `der 5. Mai`, and `18.30 Uhr` stay inside the
+sentence. Colon times such as `18:30 Uhr` and apostrophes in supported possessive names such
+as `Max’ Bruder` are also valid. Every word must be supported by the checker.
+
+A repeated sentence is made once. Each sentence yields up to four puzzles (`parsons`,
+`fill_blank`, `predict_output`, `find_bug`). Types without verified wrong options are listed
+in `skipped`. The set also gets one Satz Rows scene with one row per sentence.
 
 Response:
 ```json
@@ -254,7 +268,7 @@ Das Buch liegt im Regal.",
 ```
 `id` is 8 characters. `topic` is the most common topic of the sentences. Puzzle ids are `c-<id>-<n>`; each puzzle also carries `sentence` (1-based). `rows_level` is `c-<id>`, or `null` when the scene could not be built (a `skipped` entry with type `rows` says so). `skipped[].reason` is in the request's language.
 
-Errors: `422` with a learner-facing `detail` that names the sentence when there are several ("Sentence 2: ...") and lists the unknown words, for too many or too long sentences, a sentence the checker rejects, other punctuation or a comma that does not introduce `weil` / `dass`, fewer than 3 tokens, or when no puzzle could be made. `429` after 10 new sets per client in an hour (the client is a hash of the IP, kept in memory or, with Redis, as a hashed key with a TTL).
+A `422` response contains learner-facing `detail` for invalid punctuation, unsupported or rejected sentences, unknown words, length and count limits, fewer than 3 tokens, or a sentence that produces no puzzles. With multiple sentences, the response includes the sentence number. A client can create up to 10 new sets per hour before receiving `429`. The client is identified by a hash of the IP, stored in memory or Redis with a TTL.
 
 ## GET /api/custom/sets/{set_id}?level=
 The same body as the one above, but with `text` and `sentences` set to `null`: a shared link must not show the sentences, which answer every puzzle. `404` for an unknown, malformed or expired id. Sets expire after 30 days and are stored in `custom.sqlite` (`SYNTAX_STACK_CUSTOM_DB`, in the data volume). Sets from the old Python feature that may still be in that file answer 404.

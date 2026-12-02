@@ -24,12 +24,14 @@ class Noun:
     genitive: tuple[str, ...] = ()
     plural_only: bool = False
     bare_after: tuple[str, ...] = ()
+    dative_plural_form: str | None = None
+    personal_name: bool = False
 
     @property
     def dative_plural(self) -> str | None:
         if self.plural is None:
             return None
-        return self.plural if self.plural.endswith(("n", "s")) else self.plural + "n"
+        return self.dative_plural_form or (self.plural if self.plural.endswith(("n", "s")) else self.plural + "n")
 
     def form(self, case: str, number: str = "sg") -> str:
         if self.plural_only:
@@ -174,12 +176,13 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
         _require(row.get("gender") in ("m", "f", "n"), loc, "gender must be m, f or n")
         _require("plural" in row and (row["plural"] is None or _text(row["plural"])),
                  loc, "plural must be a string or null")
-        for field in ("plural", "oblique"):
+        for field in ("plural", "oblique", "dative_plural_form"):
             if row.get(field) is not None:
                 _require(_text(row[field]) and row[field][0].isupper(), loc,
                          f"{field} must be a capitalised string")
         _require("oblique" not in row or _text(row["oblique"]), loc, "oblique must be a string")
         _require("mass" not in row or type(row["mass"]) is bool, loc, "mass must be boolean")
+        _require("personal_name" not in row or type(row["personal_name"]) is bool, loc, "personal_name must be boolean")
         _require(isinstance(row.get("bare_after", []), list) and all(_text(v) for v in row.get("bare_after", [])),
                  loc, "bare_after must be a list of verbs")
         _require("plural_only" not in row or type(row["plural_only"]) is bool, loc,
@@ -188,7 +191,13 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                  "plural-only noun must use its lemma as plural")
         _require(row["gender"] == "f" or lemma in genitives or row.get("mass"), loc,
                  "missing genitive singular")
-        nouns[lemma] = Noun(lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False), row.get("vi", ""), row.get("en", ""), genitives.get(lemma, ()), row.get("plural_only", False), tuple(row.get("bare_after", ())))
+        _require(not row.get("dative_plural_form") or row["plural"] is not None, loc,
+                 "dative_plural_form requires a plural")
+        nouns[lemma] = Noun(
+            lemma, row["gender"], row["plural"], row.get("oblique"), row.get("mass", False),
+            row.get("vi", ""), row.get("en", ""), genitives.get(lemma, ()), row.get("plural_only", False),
+            tuple(row.get("bare_after", ())), row.get("dative_plural_form"), row.get("personal_name", False),
+        )
 
     for lemma, row in preps.items():
         _require(row.get("case") in ("akk", "dat", "gen", "wechsel"), f"words.yaml: {lemma}",
@@ -218,7 +227,8 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
         for field in ("past", "polite"):
             if field in row:
                 _require(isinstance(row[field], list) and len(row[field]) == 6 and all(_text(f) for f in row[field]), loc, f"{field} needs six forms")
-                _require(lemma in ({"sein", "haben", "können", "müssen", "wollen", "dürfen", "sollen"} if field == "past" else {"sein", "haben", "können", "werden"}), loc, f"unsupported {field} verb")
+                if field == "polite":
+                    _require(lemma in {"sein", "haben", "können", "werden"}, loc, "unsupported polite verb")
         if "impersonal_past" in row:
             _require(lemma == "geben" and row["impersonal_past"] == "gab", loc, "only es gab is supported")
         if "imperative_du" in row:
@@ -242,8 +252,9 @@ def load_lexicon(path: str | Path = DEFAULT_PATH) -> Lexicon:
                      "reflexive aux must be haben")
         _require("particle" not in row or _text(row["particle"]), loc, "particle must be a string")
         _require("zu_infinitive" not in row or row["zu_infinitive"] is True or
-                 (lemma == "haben" and row["zu_infinitive"] == ["Lust", "Zeit"]),
-                 loc, "zu_infinitive must be true, or [Lust, Zeit] for haben")
+                 (lemma == "haben" and isinstance(row["zu_infinitive"], list) and row["zu_infinitive"]
+                  and all(n in ("Lust", "Zeit", "viel") for n in row["zu_infinitive"])),
+                 loc, "zu_infinitive must be true or list supported complements for haben")
         _require("clause" not in row or (row["clause"] == "dass" and not row.get("modal")), loc,
                  "clause must be dass, and a modal verb cannot take it")
         _require("reflexive" not in row or row["reflexive"] in ("akk", "dat"), loc,

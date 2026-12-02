@@ -641,9 +641,10 @@ export function openPuzzle(opts) {
       render();
       let res;
       const answer = payload(final && maxAttempts <= 1);
-      const counts = withHabits(st.counts, habitGroups(practiceHistory())); // the counts from before this attempt; a frequent mistake starts at the rule
+      const habits = habitGroups(practiceHistory());
+      const counts = withHabits(st.counts, habits);
       try {
-        res = await api.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts }, { room: !standalone }); // standalone practice is never logged to the room
+        res = await api.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts, habit_groups: habits }, { room: !standalone });
       } catch (e) {
         st.attempts--;
         st.phase = 'answer';
@@ -653,6 +654,7 @@ export function openPuzzle(opts) {
       }
       st.lastAnswer = answer;
       st.sentCounts = counts;
+      st.sentHabits = habits;
       onAttempt?.(answer, res, puzzle);
       if (!res.correct) {
         bump(st.counts, res.error_group); // only the diagnosed group goes up
@@ -689,7 +691,8 @@ export function openPuzzle(opts) {
       render();
       let res;
       try {
-        res = await api.submitAnswer(puzzle.id, { ...st.lastAnswer, reveal: true, mistake_counts: st.sentCounts }, { room: !standalone });
+        res = await api.submitAnswer(puzzle.id, { ...st.lastAnswer, reveal: true, mistake_counts: st.sentCounts,
+          habit_groups: st.sentHabits }, { room: !standalone });
       } catch (e) {
         st.revealing = false;
         if (st.closing) return;

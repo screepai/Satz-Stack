@@ -300,9 +300,10 @@ def attempt_context(row: dict, result: dict, *, option_id: Optional[str] = None,
 def check_answer(row: dict, *, option_id: Optional[str] = None, order: Optional[list[dict]] = None,
                  line_id: Optional[str] = None, reveal: bool = False,
                  lang: Optional[str] = None, mistake_counts: dict[str, int] | None = None,
-                 scored: bool = False) -> dict:
+                 scored: bool = False, habit_groups=()) -> dict:
     """Only the server-owned German sentence checker decides correctness."""
-    return _check_german(row, option_id, order, reveal and not scored, i18n.resolve(lang), mistake_counts, scored)
+    return _check_german(row, option_id, order, reveal and not scored, i18n.resolve(lang), mistake_counts, scored,
+                         () if scored else habit_groups)
 
 
 def german_edit_sentence(lines: list[dict], line_id: str, replacement: str,
@@ -342,7 +343,7 @@ def german_context(row: dict, sentence: str, *, reveal: bool = False) -> dict:
     return {"lang": "de", **tutor_evidence(tokens, goal, checked, lang=i18n.cur(), reveal=reveal)}
 
 
-def _check_german(row, option_id, order, reveal, lang, mistake_counts, scored):
+def _check_german(row, option_id, order, reveal, lang, mistake_counts, scored, habit_groups):
     typ, data = row["type"], row["data"]
     note = None
     group = None
@@ -375,7 +376,7 @@ def _check_german(row, option_id, order, reveal, lang, mistake_counts, scored):
         from .checker import _issue, _result as checker_result
         diag = checker_result([_issue("extra_word", got=" ".join(texts[o["line_id"]] for o in order))], [])
     else:
-        diag = check_sentence(sentence_tokens(sentence), data["goal"])
+        diag = check_sentence(sentence_tokens(sentence), data["goal"], habit_groups=habit_groups)
     if (typ == "reply" and not diag.ok and diag.error_group != "negation"
             and not any(i._template == "negation_goal" for i in diag.issues)
             and check_sentence(sentence_tokens(sentence)).ok):

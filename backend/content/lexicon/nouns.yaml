@@ -6,6 +6,7 @@
 # mass:    true when the singular can stand without an article (Ich trinke Kaffee)
 # bare_after: [sein, werden] for job/role nouns that stand without an article after sein/werden (Ich bin Student)
 # The dative plural is derived: plural + "n", unless the plural already ends in -n or -s.
+# dative_plural_form overrides the derived form for invariant units such as Euro.
 # Goethe A1-A2 vocabulary added later: headwords from the Goethe-Institut word lists; grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0); glosses and frames written for this game.
 nouns:
   # people
@@ -118,6 +119,7 @@ nouns:
   - {lemma: Apfel, gender: m, plural: Äpfel, vi: "quả táo", en: "apple", level: A1}
   - {lemma: Essen, gender: n, plural: null, mass: true, vi: "đồ ăn, bữa ăn", en: "food, meal", level: A1}
   - {lemma: Geld, gender: n, plural: null, mass: true, vi: "tiền", en: "money", level: A1}
+  - {lemma: Euro, gender: m, plural: Euro, dative_plural_form: Euro, vi: "đồng euro", en: "euro", level: A1}
 
   # concrete objects and places for position sentences
   - {lemma: Sofa, gender: n, plural: Sofas, vi: "ghế sô pha", en: "sofa", level: A1}
@@ -291,6 +293,7 @@ nouns:
   - {lemma: CD, gender: f, plural: CDs, vi: "đĩa CD", en: "CD", level: A1}
   - {lemma: Chefin, gender: f, plural: Chefinnen, bare_after: [sein, werden], vi: "sếp (nữ)", en: "boss (female)", level: A2}
   - {lemma: Club, gender: m, plural: Clubs, vi: "câu lạc bộ", en: "club", level: A2}
+  - {lemma: Klub, gender: m, plural: Klubs, vi: "câu lạc bộ", en: "club", level: A2}
   - {lemma: Comic, gender: m, plural: Comics, vi: "truyện tranh", en: "comic book", level: A2}
   - {lemma: Creme, gender: f, plural: Cremes, vi: "kem bôi da", en: "cream", level: A2}
   - {lemma: Dame, gender: f, plural: Damen, vi: "quý bà", en: "lady", level: A1}
@@ -687,4 +690,7 @@ nouns:
   - {lemma: Deutsch, gender: n, plural: null, mass: true, vi: "tiếng Đức", en: "German", level: A1}
   - {lemma: Englisch, gender: n, plural: null, mass: true, vi: "tiếng Anh", en: "English", level: A1}
   - {lemma: Vietnamesisch, gender: n, plural: null, mass: true, vi: "tiếng Việt", en: "Vietnamese", level: A1}
-  - {lemma: Anna, gender: f, plural: null, mass: true, vi: "Anna", en: "Anna"}
+  - {lemma: Anna, gender: f, plural: null, mass: true, personal_name: true, vi: "Anna", en: "Anna"}
+  - {lemma: Gerda, gender: f, plural: null, mass: true, personal_name: true, vi: "Gerda", en: "Gerda"}
+  - {lemma: Karl, gender: m, plural: null, mass: true, personal_name: true, vi: "Karl", en: "Karl"}
+  - {lemma: Max, gender: m, plural: null, mass: true, personal_name: true, vi: "Max", en: "Max"}

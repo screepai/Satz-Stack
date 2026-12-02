@@ -252,6 +252,7 @@ RULE_EXAMPLES = [
     ("Ich bin in die Schule", None, "pp_case"),
     ("Ich helfe den Mann", None, "object_case"),
     ("Mich warte auf den Bus", None, "subject_case"),
+    ("Mich ist kalt", None, "temperature_case"),
     ("Der Zeit ist gut", None, "subject_article"),
     ("Wohnen sie in Berlin", {"question": "yesno", "subj": {"pronoun": "sie", "number": "sg"}}, "sie_singular"),
     ("Wohnt sie in Berlin", {"question": "yesno", "subj": {"pronoun": "sie", "number": "pl"}}, "sie_plural"),
@@ -263,6 +264,9 @@ RULE_EXAMPLES = [
     ("Ich auf den Bus warte", None, "v2"),
     ("Ich rufe an dich", None, "end"),
     ("Ich warte auf den Zug", {"pps": [{"prep": "auf", "noun": "Bus"}]}, "wrong_meaning"),
+    ("Ich weiß Anna", None, "know_person"),
+    ("Die Karte kostet zehn Euro", {"obj": {"noun": "Euro", "quantity": "hundert"}}, "quantity_goal"),
+    ("Ich komme um hundert Uhr", None, "clock_time"),
     ("Ich warte auf den den Bus", None, "extra_word"),
 ]
 

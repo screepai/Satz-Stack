@@ -64,6 +64,7 @@ genitive:
   Apfel: Apfels
   Essen: Essens
   Geld: [Geldes, Gelds]
+  Euro: Euros
   Sofa: Sofas
   Schrank: [Schrankes, Schranks]
   Regal: [Regals, Regales]
@@ -403,3 +404,8 @@ genitive:
   Mobiltelefon: Mobiltelefons
   Spaziergang: [Spaziergangs, Spazierganges]
   Verkehrsmittel: Verkehrsmittels
+  Anna: Annas
+  Gerda: Gerdas
+  Karl: Karls
+  Max: ["Max'", "Max’"]
+  Klub: Klubs

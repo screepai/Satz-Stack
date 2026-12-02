@@ -107,9 +107,9 @@ def test_out_of_scope_attribute_orders_do_not_pass(sentence):
     assert not check(sentence).ok
 
 
-def test_saxon_names_are_unknown_tiles():
-    with pytest.raises(LexiconError, match="Annas"):
-        check("Ich sehe Annas Auto")
+def test_unknown_names_are_unknown_tiles():
+    with pytest.raises(LexiconError, match="Zedolinks"):
+        check("Ich sehe Zedolinks Auto")
 
 
 @pytest.mark.parametrize("article,adjective,noun", [
@@ -191,7 +191,7 @@ def test_no_article_message(lang, label, reveal, sentence):
 def test_genitive_forms_are_indexed_with_first_form_canonical():
     lex = load_lexicon()
     source = yaml.safe_load((DEFAULT_PATH / "nouns_genitive.yaml").read_text(encoding="utf-8"))["genitive"]
-    assert len(source) == 401
+    assert len(source) == 407
     for lemma, forms in source.items():
         forms = [forms] if isinstance(forms, str) else forms
         assert lex.nouns[lemma].form("gen") == forms[0]

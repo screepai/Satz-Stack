@@ -74,6 +74,11 @@ Plain Python expressions over the names below; no other builtins except `len`, `
 
 When a prompt specifies “she” or “they”, use `subj: {pronoun: sie, number: sg}` or
 `subj: {pronoun: sie, number: pl}`. A bare `subj: sie` allows either number. Formal address uses `subj: Sie`.
+When a prompt specifies an amount, use a cardinal in the noun goal, such as
+`obj: {noun: Euro, quantity: hundert}`.
+For an activity after `gehen`, use a goal such as `{verb: gehen, activity: einkaufen}`.
+For an exercise that distinguishes place from target with `auf`, specify the case in
+the prepositional phrase goal, for example `{prep: auf, noun: Bahnsteig, case: dat}`.
 `GET /api/grammar-points` returns the authored catalogue with `count` of visible puzzles.
 Practice `POST /api/puzzle/next` accepts `grammar`; selection falls back to any tier of that point
 when the requested tier has no candidates. It cannot accompany custom-set, run, match or room credentials.
@@ -147,8 +152,6 @@ past, polite-request and du/ihr/Sie instructions already represented in goals; n
 existing prompt or meaning goal needed changing. The added Perfekt `es` variant
 explicitly names `tense: perfekt`. Meaning is checked only by the named goal.
 
-Learner-history tie-breaking is deferred: `_score` includes error-group priorities
-and the ordered group/tile sequence, so different group diagnoses cannot tie under
-the current score. Making history choose between them would redefine scoring and
-require propagation through nested clause, bank, and row analysis. Existing validated
-`mistake_counts` remain confined to stepped feedback.
+Solo practice can use `habit_groups` to choose between equally small inflection
+repairs for the same object in a simple clause. A correct reading or a better match
+to the authored object takes precedence. `mistake_counts` sets the feedback step.

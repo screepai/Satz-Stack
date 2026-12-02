@@ -191,7 +191,7 @@ def test_punctuation_never_makes_a_known_word_unknown(client):
     assert response.json()["detail"] == "The game doesn't know these words yet: Quux."
     response = client.post("/api/custom/sets", json={"text": "Ich trinke Kaffee, Tee."}, headers=headers)
     assert response.status_code == 422
-    assert response.json()["detail"] == "Enter a main clause, optionally followed by one weil/dass clause after a comma."
+    assert response.json()["detail"] == "Enter a main clause, optionally followed by one weil, dass, wenn or ob clause after a comma."
     assert client.post("/api/custom/sets", json={"text": "Ich schreibe eine E-Mail."},
                        headers=headers).status_code == 200
 
@@ -288,7 +288,7 @@ def test_old_python_sets_are_not_served(client, custom_db):
 
 
 def test_incompatible_derived_goal_is_rejected(client, monkeypatch):
-    monkeypatch.setattr(custom_gen, "_goal", lambda phrases: {"verb": "trinken", "subj": "du"})
+    monkeypatch.setattr(custom_gen, "_goal", lambda phrases, tokens: {"verb": "trinken", "subj": "du"})
     response = client.post("/api/custom/sets", json={"text": "Wir rufen die Oma an."}, headers={"X-Lang": "en"})
     assert response.status_code == 422
     assert response.json()["detail"] == "Can't make puzzles from this sentence yet."

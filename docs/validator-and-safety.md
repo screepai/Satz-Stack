@@ -472,8 +472,8 @@ sits immediately after `wrong_conjugation`; verb-first and particle-last failure
 messages exist in vi/en, and the group maps to the `imperativ` card. A public `exclamation`
 flag (or per-level `sentence_exclamations`) requests client punctuation, without a `!` tile.
 
-Past conjugations live in the lexicon, including the existing war/hatte. Modal infinitives
-stay last. Only impersonal es gab is added for geben, using accusative valency. A present
+Past conjugations live in the lexicon, including the existing war/hatte and the A2 verb
+forms kam/sagte. Modal infinitives stay last. The impersonal es gab takes an accusative object. A present
 form against `tense: past` is `wrong_meaning` with a past-tense message. Past auxiliaries
 cannot introduce Perfekt, so Plusquamperfekt remains outside scope.
 

@@ -3,7 +3,7 @@
 # present:  the six present-tense forms in this order: ich, du, er/sie/es, wir, ihr, sie/Sie
 # particle: separable verbs only; the particle goes to the end of a main clause (Ich rufe dich an)
 # motion:   true for verbs of movement; a two-way preposition after them points somewhere (wohin? -> Akk.)
-# zu_infinitive: true licenses a zu-clause; haben requires the object Lust or Zeit.
+# zu_infinitive: true licenses a zu-clause; haben licenses it with Lust, Zeit or viel.
 # modal:    true for modal verbs; the main verb goes to the end as an infinitive
 # reflexive: akk when the verb needs a reflexive pronoun (Ich freue mich ...)
 #
@@ -36,7 +36,7 @@ verbs:
   - lemma: haben
     past: [hatte, hattest, hatte, hatten, hattet, hatten]
     polite: [hätte, hättest, hätte, hätten, hättet, hätten]
-    zu_infinitive: [Lust, Zeit]
+    zu_infinitive: [Lust, Zeit, viel]
     vi: "có"
     en: "to have"
     present: [habe, hast, hat, haben, habt, haben]
@@ -67,6 +67,7 @@ verbs:
       - {pps: [{role: direction}]}
 
   - lemma: kommen
+    past: [kam, kamst, kam, kamen, kamt, kamen]
     imperative_du: [komm, komme]
     vi: "đến"
     en: "to come"
@@ -2150,6 +2151,7 @@ verbs:
       - {obj: akk}
 
   - lemma: sagen
+    past: [sagte, sagtest, sagte, sagten, sagtet, sagten]
     vi: "nói"
     en: "to say"
     present: [sage, sagst, sagt, sagen, sagt, sagen]

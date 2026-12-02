@@ -58,8 +58,6 @@ def test_every_conjunction_requires_subordinate_verb_last(conjunction, main, sub
     ("Ich lerne, als ich immer Zeit hatte.", "wenn"),
     ("Ich frage, dass er kommt.", "ob"),
     ("Dass er kommt, frage ich.", "ob"),
-    ("Ich weiß nicht, dass er kommt.", "ob"),
-    ("Ich weiß, ob er kommt.", "dass"),
     ("Ich glaube, ob er kommt.", "dass"),
 ])
 def test_wrong_conjunction(sentence, expected):
@@ -73,12 +71,23 @@ def test_wrong_conjunction(sentence, expected):
     "Ich lerne, wenn ich immer Zeit hatte.",
     "Ich lerne, wenn ich oft nach Berlin gefahren bin.",
     "Ob er kommt, weiß ich nicht.",
+    "Ich weiß, ob er kommt.",
+    "Ich weiß nicht, dass er kommt.",
     "Ich habe gefragt, ob er kommt.",
     "Er ist größer als ich.",  # comparison remains a main-clause constituent
 ])
 def test_conjunction_context(sentence):
     result = check(sentence)
     assert result.ok, result.to_dict("en")
+
+
+@pytest.mark.parametrize("sentence,required", [
+    ("Ich weiß, ob er kommt.", "dass"),
+    ("Ich weiß nicht, dass er kommt.", "ob"),
+])
+def test_wissen_goals_distinguish_a_statement_from_a_question(sentence, required):
+    result = check(sentence, {"verb": "wissen", "subordinate": {"conjunction": required}})
+    assert (result.error_group, result.expected) == ("wrong_conjunction", required)
 
 
 @pytest.mark.parametrize("conjunction", ["dass", "ob"])
@@ -307,8 +316,8 @@ def test_sentence_text_keeps_polite_forms_and_hause():
 def test_wrong_conjunction_message_names_only_its_own_rule():
     asked = check("Ich frage, dass er kommt.").to_dict("en")["message"]
     timed = check("Als ich Zeit habe, lerne ich.").to_dict("en")["message"]
-    assert "indirect question" in asked and "als" not in asked.split(":")[1]
-    assert "past" in timed and "ob" not in timed.split(":")[1]
+    assert "indirect yes/no question" in asked and "als" not in asked
+    assert "past" in timed and "indirect" not in timed
 
 
 def test_every_weil_dass_puzzle_accepts_the_clause_first_order(de_rows):

@@ -166,6 +166,16 @@ Coverage OK.
 
 ## 5. Tests
 
+Before releasing a checker change, run the independent everyday-German cases and the bank checks
+from `backend/`. The independent cases report failures separately for valid sentences, learner
+mistakes, and unsupported custom input. When extending the set, add reviewed positive and
+negative examples from outside the generated bank. See the [A1/A2 coverage baseline](checker-coverage.md)
+for the tested areas and vocabulary review.
+
+```bash
+.venv/bin/python -m pytest -n 4 -q tests/test_everyday_german.py tests/test_bank_fresh.py tests/test_bank_de.py::test_every_stored_answer_and_distractor
+```
+
 ```bash
 cd backend
 .venv/bin/python -m pytest -n 4 -m "not slow" -q -p no:cacheprovider   # everyday run, about 40 s

@@ -180,7 +180,7 @@ PHRASE_ROLES = {
 
 
 def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
-              prediction: Optional[str], lang: str) -> dict:
+              prediction: Optional[str], lang: str, habit_groups=()) -> dict:
     by_row = {line.row: line for line in lines}
     result = {"passed": True, "grammar": None, "rows_passed": [], "error_group": None, "row": None, "tile": None,
               "message": "", "code": "\n".join(sentence_text(by_row[i].texts, lv["sentences"][i]["check"]) if i in by_row else "" for i in range(lv["rows"])),
@@ -191,7 +191,7 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
         result["trace"] = {"steps": [], "truncated": False}
     for i, sentence in enumerate(lv["sentences"]):
         line = by_row.get(i, AsmLine(i, 0, [], []))
-        checked = check_sentence(line.texts, sentence["check"])
+        checked = check_sentence(line.texts, sentence["check"], habit_groups=habit_groups)
         result["sentences"].append({"row": i, **tutor_evidence(line.texts, sentence["check"], checked, lang=lang)})
         if checked.ok:
             result["rows_passed"].append(i)
@@ -227,8 +227,8 @@ def tutor_context(lv: dict, result: dict) -> dict:
 
 
 def run_level(lv: dict, rows: list[dict], *, include_trace: bool = False,
-              prediction: Optional[str] = None, lang: Optional[str] = None) -> dict:
-    return _run_satz(lv, assemble(lv, rows), include_trace, prediction, i18n.resolve(lang))
+              prediction: Optional[str] = None, lang: Optional[str] = None, habit_groups=()) -> dict:
+    return _run_satz(lv, assemble(lv, rows), include_trace, prediction, i18n.resolve(lang), habit_groups)
 
 
 def canonical_rows(lv: dict) -> list[dict]:

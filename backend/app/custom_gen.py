@@ -6,7 +6,10 @@ import re
 from collections import Counter
 
 from . import bank, rows
-from .checker import DETERMINERS, PRONOUNS, check_sentence, sentence_text, sentence_tokens
+from .checker import (
+    CLOCK_PATTERN, DATE_ARTICLES, DETERMINERS, MONTHS, PAST, PRONOUNS, check_sentence, number_value, sentence_text,
+    sentence_tokens,
+)
 from .lexicon import LexiconError, load_lexicon
 
 TWO_WAY_PREPOSITIONS = {"in", "an", "auf", "über", "unter", "vor", "hinter", "neben", "zwischen"}
@@ -25,8 +28,26 @@ def _unsupported():
 
 
 _PUNCTUATION = ",;:\"'„“”‚‘’»«()"
-_CLAUSE_ERROR = ("Hãy nhập một mệnh đề chính, có thể kèm một mệnh đề weil/dass sau dấu phẩy.",
-                 "Enter a main clause, optionally followed by one weil/dass clause after a comma.")
+_CUSTOM_SUBORDINATORS = {"weil", "dass", "wenn", "ob"}
+_CLAUSE_ERROR = ("Hãy nhập một mệnh đề chính, có thể kèm một mệnh đề weil, dass, wenn hoặc ob sau dấu phẩy.",
+                 "Enter a main clause, optionally followed by one weil, dass, wenn or ob clause after a comma.")
+_UNSUPPORTED_CONSTRUCTION = ("Trò chơi chưa kiểm tra được cấu trúc của câu này.",
+                             "This sentence uses a construction the checker can't assess yet.")
+_INTERNAL_PERIOD = re.compile(
+    rf"\b(?:am|{'|'.join(sorted(DATE_ARTICLES))})[^\S\r\n]+[0-9]{{1,2}}\.(?=[^\S\r\n]+(?:{'|'.join(MONTHS)})\b)"
+    rf"|\b[0-9]{{1,2}}\.[0-9]{{2}}(?=[^\S\r\n]+Uhr\b)",
+    re.IGNORECASE,
+)
+
+
+def _mask_internal_periods(text):
+    # Keep offsets so the splitter can return the original punctuation.
+    return _INTERNAL_PERIOD.sub(lambda m: m[0].replace(".", " "), text)
+
+
+def _name_possessor(token, lex):
+    return next((noun for noun, _ in lex.noun_forms.get(token, ())
+                 if noun.personal_name and token in noun.genitive), None)
 
 
 def _prepare(text):
@@ -34,9 +55,10 @@ def _prepare(text):
     if len(text) > 120:
         raise InvalidSource("Câu quá dài (tối đa 120 ký tự).",
                             "The sentence is too long (maximum 120 characters).")
-    if any(c in text.removesuffix(".") for c in ".!?\n\r"):
+    if any(c in _mask_internal_periods(text).removesuffix(".") for c in ".!?\n\r"):
         raise InvalidSource(*_CLAUSE_ERROR)
     tokens = sentence_tokens(text)
+    lex = load_lexicon()
     unknown = []
     # Let the checker own vocabulary validation, including fixed multiword phrases. Punctuation stuck to a
     # word ("Kaffee,") is not part of the word, so it never makes a known word look unknown.
@@ -54,44 +76,78 @@ def _prepare(text):
         raise InvalidSource(f"Trò chơi chưa biết các từ: {words}.",
                             f"The game doesn't know these words yet: {words}.")
     commas = [i for i, token in enumerate(tokens) if token == ","]
-    if (any(c in _PUNCTUATION.replace(",", "") for token in tokens for c in token)
+    if (any(c in _PUNCTUATION.replace(",", "") for token in tokens
+            if not re.fullmatch(CLOCK_PATTERN, token) and _name_possessor(token, lex) is None for c in token)
             or (commas and (len(commas) != 1 or commas[0] == 0 or commas[0] + 1 == len(tokens)
-                            or tokens[commas[0] + 1].casefold() not in ("weil", "dass")))):
+                            or tokens[commas[0] + 1].casefold() not in _CUSTOM_SUBORDINATORS))):
         raise InvalidSource(*_CLAUSE_ERROR)
     if len(tokens) < 3:
         raise InvalidSource("Hãy nhập câu có ít nhất 3 mảnh từ.",
                             "Enter a sentence with at least 3 tokens.")
     checked = check_sentence(tokens)
     if not checked.ok:
+        # A stranded infinitive may be part of a verb construction the grammar has not modeled.
+        if all(issue.group == "extra_word" for issue in checked.issues) and any(
+                issue.tile is not None and any(
+                    lemma.casefold() == tokens[issue.tile].casefold()
+                    for lemma in lex.verb_forms.get(tokens[issue.tile].casefold(), ()))
+                for issue in checked.issues):
+            raise InvalidSource(*_UNSUPPORTED_CONSTRUCTION)
         raise InvalidSource(checked.message("vi"), checked.message("en"))
     return tokens, checked.phrases
 
 
-def _goal(phrases):
+def _goal(phrases, tokens):
     conjunction = next((p for p in phrases if p.role == "conjunction"), None)
     if conjunction:
-        goal = _goal([p for p in phrases if p.end <= conjunction.start])
-        goal["subordinate"] = dict(_goal([p for p in phrases if p.start > conjunction.start]),
+        goal = _goal([p for p in phrases if p.end <= conjunction.start], tokens)
+        goal["subordinate"] = dict(_goal([p for p in phrases if p.start > conjunction.start], tokens),
                                    conjunction=conjunction.lemma)
         return goal
     lex = load_lexicon()
+    waiting = any(p.lemma == "warten" and p.role in ("verb", "infinitive", "participle") for p in phrases)
     goal = {}
     for phrase in phrases:
+        possessor = (_name_possessor(tokens[phrase.start + bool(phrase.prep)], lex)
+                     if phrase.lemma in lex.nouns and phrase.end - phrase.start > 1 + bool(phrase.prep) else None)
+        quantity = next((t.casefold() for t in tokens[phrase.start:phrase.end - 1]
+                         if t.casefold() != "ein" and number_value(t, lex) is not None), None) if phrase.lemma in lex.nouns else None
         if phrase.role in ("subject", "object", "object2"):
             spec = ({"noun": phrase.lemma, "det": "any"} if phrase.lemma in lex.nouns
                     else phrase.lemma)
+            if phrase.start > 0 and tokens[phrase.start] in ("Sie", "Ihnen") and phrase.lemma in ("sie", "Sie"):
+                spec = "Sie"
+            elif phrase.lemma == "sie":
+                spec = {"pronoun": "sie", "number": phrase.number}
+            if quantity:
+                spec["quantity"] = quantity
+            if possessor:
+                spec["gen"] = {"noun": possessor.lemma, "det": "any"}
             goal[{"subject": "subj", "object": "obj", "object2": "obj2"}[phrase.role]] = spec
         elif phrase.role == "verb":
             goal["verb"] = phrase.lemma
+            finite = tokens[phrase.start].casefold()
+            goal["tense"] = "past" if finite in PAST.get(phrase.lemma, ()) else "present"
+            if finite in lex.verbs[phrase.lemma].get("polite", ()):
+                goal["polite"] = True
         elif phrase.role == "pp":
             spec = {"noun" if phrase.lemma in lex.nouns else "phrase": phrase.lemma,
                     "prep": phrase.prep, "det": "any"}
+            if waiting and phrase.prep == "auf":
+                spec["case"] = phrase.case
+            if quantity:
+                spec["quantity"] = quantity
+            if possessor:
+                spec["gen"] = {"noun": possessor.lemma, "det": "any"}
             goal.setdefault("pps", []).append(spec)
         elif phrase.role == "adverb":
             goal.setdefault("adverbs", []).append(phrase.lemma)
     infinitive = next((p for p in phrases if p.role == "infinitive"), None)
     if infinitive:
-        goal["modal"], goal["verb"] = goal["verb"], infinitive.lemma
+        if goal["verb"] == "gehen":
+            goal["activity"] = infinitive.lemma
+        else:
+            goal["modal"], goal["verb"] = goal["verb"], infinitive.lemma
     participle = next((p for p in phrases if p.role == "participle"), None)
     if participle:
         goal["tense"], goal["verb"] = "perfekt", participle.lemma
@@ -104,6 +160,8 @@ def _replacements(tokens, index, finite=None):
     if finite is not None and index == finite.start:
         lex = load_lexicon()
         candidates = lex.verbs[finite.lemma]["present"]
+        if lower in PAST.get(finite.lemma, ()):
+            candidates = [*PAST[finite.lemma], *candidates]
         particle = lex.verbs[finite.lemma].get("particle")
         if particle and lower in [particle + f for f in candidates]:
             candidates = [particle + f for f in candidates]
@@ -246,7 +304,7 @@ def make_rows_scene(tokens, phrases, goal, topic):
 def _make_sentence_puzzles(text: str) -> tuple[list[dict], list[dict], str, str]:
     tokens, phrases = _prepare(text)
     sentence = sentence_text(tokens)
-    goal = _goal(phrases)
+    goal = _goal(phrases, tokens)
     if not check_sentence(tokens, goal).ok:
         raise _unsupported()
     finite = next(p for p in phrases if p.role == "verb")
@@ -263,9 +321,10 @@ def _make_sentence_puzzles(text: str) -> tuple[list[dict], list[dict], str, str]
              else "variables" if articles else "loops")
     rng = random.Random(sentence)
     puzzles, skipped = [], []
-    rule_vi = ("Động từ chia ở cuối mệnh đề weil/dass, sau dấu phẩy." if subfinite else
+    conjunction = goal.get("subordinate", {}).get("conjunction")
+    rule_vi = (f"Động từ chia ở cuối mệnh đề {conjunction}, sau dấu phẩy." if subfinite else
                "Động từ chia đứng thứ hai; mạo từ hợp với danh từ và cách.")
-    rule_en = ("The finite verb goes last in the weil/dass clause, after a comma." if subfinite else
+    rule_en = (f"The finite verb goes last in the {conjunction} clause, after a comma." if subfinite else
                "The finite verb is second; articles match the noun and case.")
 
     def row(typ, vi, en, code=""):
@@ -426,7 +485,7 @@ def split_sentences(text):
     if len(text) > 600:
         raise InvalidSource("Văn bản quá dài (tối đa 600 ký tự).",
                             "The text is too long (maximum 600 characters).")
-    parts = [m.group().strip() for m in re.finditer(r"[^.!?\r\n]+[.!?]*", text)
+    parts = [text[m.start():m.end()].strip() for m in re.finditer(r"[^.!?\r\n]+[.!?]*", _mask_internal_periods(text))
              if m.group().strip()]
     if len(parts) > 5:
         raise InvalidSource("Tối đa 5 câu.", "At most 5 sentences.")
@@ -462,7 +521,7 @@ def make_set_rows(sentences, topic):
     scenes = []
     for sentence in sentences:
         tokens, phrases = _prepare(sentence)
-        scenes.append(make_rows_scene(tokens, phrases, _goal(phrases), topic))
+        scenes.append(make_rows_scene(tokens, phrases, _goal(phrases, tokens), topic))
     scene = scenes[0]
     if len(scenes) == 1:
         return scene

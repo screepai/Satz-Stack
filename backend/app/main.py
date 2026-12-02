@@ -276,6 +276,7 @@ MistakeCounts = dict[Literal[tuple(PRIORITY) + ("wrong_line", "wrong_fix")], Ann
 
 class AnswerRequest(PuzzleSubmission):
     mistake_counts: MistakeCounts = Field(default_factory=dict)
+    habit_groups: list[Literal[tuple(PRIORITY)]] = Field(default_factory=list, max_length=len(PRIORITY))
     previous: Optional[PuzzleSubmission] = None
     # Live classroom: when both are valid the server logs the checked result for the teacher dashboard.
     room: Optional[str] = Field(default=None, max_length=16)
@@ -327,6 +328,7 @@ class RowPlacement(BaseModel):
 
 class RunRequest(BaseModel):
     mistake_counts: dict[Annotated[int, Field(ge=0, le=29)], MistakeCounts] = Field(default_factory=dict)
+    habit_groups: list[Literal[tuple(PRIORITY)]] = Field(default_factory=list, max_length=len(PRIORITY))
     reveal_row: Optional[int] = Field(default=None, ge=0, le=29)
     rows: list[RowPlacement] = Field(default_factory=list, max_length=30)
     trace: bool = False
@@ -513,7 +515,8 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
     result = bank.check_answer(
         row, option_id=req.option_id,
         order=[o.model_dump() for o in req.order] if req.order is not None else None,
-        line_id=req.line_id, reveal=req.reveal, mistake_counts=req.mistake_counts, scored=scored)
+        line_id=req.line_id, reveal=req.reveal, mistake_counts=req.mistake_counts, scored=scored,
+        habit_groups=() if req.room else req.habit_groups)
     if req.room and req.player_token and (room_row is not None or not custom.is_custom_id(puzzle_id)):
         rooms.log_answer(req.room, req.player_token, row, req.option_id, result)  # never raises
     if req.run_id and req.run_token and not custom.is_custom_id(puzzle_id):
@@ -923,7 +926,7 @@ def rows_run(level_id: str, req: RunRequest):
     lv = _rows_level(level_id)
     revealed = rows.row_answer(lv, req.reveal_row) if req.reveal_row is not None else None
     result = rows.run_level(lv, [r.model_dump() for r in req.rows], include_trace=req.trace,
-                            prediction=req.prediction)
+                            prediction=req.prediction, habit_groups=req.habit_groups)
     result["feedback"] = None
     if not result["passed"]:
         row = result["row"]

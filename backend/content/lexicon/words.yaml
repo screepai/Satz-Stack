@@ -74,6 +74,20 @@ phrases:
 
 # Adverbs: one constituent each, allowed before the verb (Heute gehe ich ...) or after it.
 adverbs:
+  - {lemma: besonders, vi: "đặc biệt", en: "especially"}
+  - {lemma: mal, vi: "một lần, thử", en: "once, just"}
+  - {lemma: viertel, vi: "mười lăm phút", en: "a quarter hour"}
+  - {lemma: halb, vi: "nửa (giờ)", en: "half (in clock times)"}
+  - {lemma: eins, vi: "một (giờ)", en: "one (in clock times)"}
+  - {lemma: alles, vi: "mọi thứ", en: "everything"}
+  - {lemma: allem, vi: "mọi thứ (Dativ)", en: "everything (dative)"}
+  - {lemma: man, vi: "người ta", en: "one, people in general"}
+  - {lemma: jemand, vi: "ai đó", en: "someone"}
+  - {lemma: jemanden, vi: "ai đó (Akkusativ)", en: "someone (accusative)"}
+  - {lemma: jemandem, vi: "ai đó (Dativ)", en: "someone (dative)"}
+  - {lemma: etwas, vi: "một chút, cái gì đó", en: "something, a little"}
+  - {lemma: leid, vi: "tiếc, buồn (tut mir leid)", en: "sorry (tut mir leid)"}
+  - {lemma: weh, vi: "đau (tut weh)", en: "hurts (tut weh)"}
   - {lemma: doch, vi: "có chứ (bác lại câu hỏi phủ định)", en: "yes (contradicting a negative question)"}
   - {lemma: nie, vi: "không bao giờ", en: "never"}
   - {lemma: nichts, vi: "không có gì", en: "nothing"}
@@ -131,6 +145,9 @@ adverbs:
   - {lemma: dabei, vi: "kèm theo, trong lúc đó", en: "with it, while doing so"}
   - {lemma: damals, vi: "hồi đó", en: "back then"}
   - {lemma: deshalb, vi: "vì thế", en: "that is why"}
+  - {lemma: deswegen, vi: "vì thế", en: "for that reason"}
+  - {lemma: darum, vi: "vì vậy", en: "therefore"}
+  - {lemma: trotzdem, vi: "dù vậy", en: "nevertheless"}
   - {lemma: drinnen, vi: "ở trong", en: "inside"}
   - {lemma: drüben, vi: "ở bên kia", en: "over there"}
   - {lemma: egal, vi: "sao cũng được", en: "doesn't matter"}
@@ -198,4 +215,8 @@ numbers:
   - {lemma: dreißig, value: 30, vi: "ba mươi", en: "thirty"}
   - {lemma: vierzig, value: 40, vi: "bốn mươi", en: "forty"}
   - {lemma: fünfzig, value: 50, vi: "năm mươi", en: "fifty"}
+  - {lemma: sechzig, value: 60, vi: "sáu mươi", en: "sixty"}
+  - {lemma: siebzig, value: 70, vi: "bảy mươi", en: "seventy"}
+  - {lemma: achtzig, value: 80, vi: "tám mươi", en: "eighty"}
+  - {lemma: neunzig, value: 90, vi: "chín mươi", en: "ninety"}
   - {lemma: hundert, value: 100, vi: "một trăm", en: "one hundred"}

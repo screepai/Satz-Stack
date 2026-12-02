@@ -7,6 +7,121 @@ def check(text, goal=None):
     return check_sentence(sentence_tokens(text), goal)
 
 
+@pytest.mark.parametrize("text", [
+    "Ich komme am Montag", "Ich habe im Mai Zeit", "Ich komme am ersten Mai", "Ich komme am 5. Mai",
+    "Ich komme um Viertel vor neun", "Ich komme um Viertel nach acht", "Der Zug kommt um 8:15 Uhr",
+    "Am Montag um halb acht komme ich", "Um wie viel Uhr kommt der Zug?", "Ich komme um ein Uhr",
+    "Der Zug kommt um acht Uhr fünfzehn", "Ich sehe um acht Uhr zwei Kinder", "Das kostet 1 Euro",
+    "Die Karte kostet 25 Euro", "Die Karte kostet fünfundzwanzig Euro",
+    "Es geht mir gut", "Wie geht es Ihnen?", "Es tut mir leid", "Meine Hand tut weh",
+    "Ich spreche gut Deutsch", "Ich kann gut Deutsch sprechen", "Ich spreche gutes Deutsch",
+    "Kann man hier Fahrkarten kaufen?", "Ist hier jemand?", "Möchtest du etwas trinken?",
+    "Ich helfe jemandem", "Ich helfe jemand", "Alle Kinder sind da", "Viele sind im Haus", "Einige sind im Garten",
+    "Willst du noch mehr?",
+    "Ich lerne mehr als du", "Sie arbeitet mehr als er",
+    "Dieser Bus fährt nach Berlin", "Ich nehme dieses Buch", "Ich helfe diesen Kindern",
+    "Ich muss lernen, deshalb komme ich nicht zum Training", "Ich habe keine Zeit, trotzdem komme ich",
+    "Ich bin deshalb hier", "Ich bin krank, ich komme deshalb nicht",
+    "Worauf wartest du?", "Auf wen wartet ihr?", "Ich warte darauf",
+    "Ich weiß, worauf du wartest", "Ich weiß, auf wen ihr wartet",
+    "Ich weiß Anna in guten Händen", "Ich weiß Anna bei ihrer Mutter", "Es gibt viel zu tun",
+])
+def test_a1_a2_followup_accepts_valid_sentences(text):
+    result = check(text)
+    assert result.ok, result.to_dict("en")
+
+
+@pytest.mark.parametrize("text,group,expected", [
+    ("Ich esse viel zu tun", "extra_word", None),
+    ("Ich kaufe viel zu tun", "extra_word", None),
+    ("Ich weiß Anna", "wrong_meaning", None),
+    ("Ich komme um hundert Uhr", "wrong_meaning", None),
+    ("Ich komme um eins Uhr", "wrong_meaning", None),
+    ("Ich komme um halb ein", "wrong_meaning", None),
+    ("Ich komme um 8:75 Uhr", "wrong_meaning", None),
+    ("Ich komme am 31. Februar", "wrong_meaning", None),
+    ("Man warten hier", "wrong_conjugation", "wartet"),
+    ("Ich helfe jemanden", "pronoun_case", "jemandem"),
+    ("Ich nehme diesem Buch", "wrong_case", "dieses"),
+    ("Ich muss lernen deshalb komme ich nicht zum Training", "missing_comma", ","),
+    ("Ich habe keine Zeit, trotzdem ich komme", "verb_position", None),
+    ("Auf wem wartet ihr?", "pronoun_case", "wen"),
+])
+def test_a1_a2_followup_rejects_bad_forms(text, group, expected):
+    result = check(text)
+    assert not result.ok and (result.error_group, result.expected) == (group, expected), result.to_dict("en")
+
+
+def test_numeric_and_spelled_prices_match_the_same_goal():
+    goal = {"obj": {"noun": "Euro", "quantity": "fünfundzwanzig"}}
+    assert check("Die Karte kostet 25 Euro", goal).ok
+    assert not check("Die Karte kostet 24 Euro", goal).ok
+
+
+def test_number_after_uhr_can_be_minutes_or_an_object():
+    have_two = check("Ich habe um acht Uhr zwei", {"obj": "zwei", "adverbs": ["um acht Uhr"]})
+    train_time = check("Der Zug kommt um acht Uhr zwei", {"adverbs": ["um acht Uhr zwei"]})
+    assert have_two.ok and any(p.role == "object" and p.lemma == "zwei" for p in have_two.phrases)
+    assert train_time.ok and any(p.role == "adverb" and p.lemma == "um acht uhr zwei" for p in train_time.phrases)
+    assert check("Der Zug kommt um acht Uhr hundert").issues[0]._template == "clock_time"
+
+
+@pytest.mark.parametrize("sentence", ["Ich komme am 5. Mai.", "Der Zug kommt um 8:15 Uhr.", "Die Karte kostet 25 Euro."])
+def test_custom_exercises_accept_calendar_and_numeric_tiles(sentence):
+    from app.custom_gen import _make_sentence_puzzles
+    generated, _, _, _ = _make_sentence_puzzles(sentence)
+    assert generated
+    assert all(check(puzzle["solution_code"], puzzle["data"]["goal"]).ok for puzzle in generated)
+
+
+@pytest.mark.parametrize("text", [
+    "Ich komme um halb acht", "Um halb acht fahre ich nach Hause",
+    "Ich komme gegen halb eins", "Die Karte kostet hundert Euro", "Ich bezahle mit hundert Euro",
+    "Ich weiß alles", "Alles ist gut", "Ich habe viel zu tun", "Viel zu tun habe ich",
+    "Ich bleibe, weil ich viel zu tun habe", "Ich kenne Anna", "Ich weiß die Antwort",
+])
+def test_new_constructions(text):
+    result = check(text)
+    assert result.ok, result.to_dict("en")
+
+
+@pytest.mark.parametrize("text", [
+    "Ich komme um halb zwanzig", "Ich komme halb", "Die Karte kostet hundert Euros",
+    "Ich habe allem", "Ich habe viel tun", "Ich habe viel, zu tun",
+])
+def test_new_constructions_still_require_the_correct_form(text):
+    assert not check(text).ok
+
+
+def test_habit_can_prefer_an_equally_small_object_repair():
+    tokens = sentence_tokens("Ich helfe der Mädchen")
+    ordinary = check_sentence(tokens)
+    habitual = check_sentence(tokens, habit_groups=["wrong_article"])
+    assert (ordinary.error_group, ordinary.expected) == ("wrong_case", "den")
+    assert (habitual.error_group, habitual.expected) == ("wrong_article", "dem")
+    assert not ordinary.ok and not habitual.ok
+    goal = {"obj": {"noun": "Mädchen", "number": "pl"}}
+    assert check_sentence(tokens, goal, habit_groups=["wrong_article"]).expected == "den"
+    assert check_sentence(tokens, {"focus": ["wrong_case"]}, habit_groups=["wrong_article"]).expected == "den"
+    assert check_sentence(sentence_tokens("Ich helfe den Mädchen"), habit_groups=["wrong_article"]).ok
+
+
+@pytest.mark.parametrize("solution,changed,key,value", [
+    ("Sie wollte gestern arbeiten", "Sie will gestern arbeiten", "tense", "past"),
+    ("Ich hätte gern einen Kaffee", "Ich habe gern einen Kaffee", "polite", True),
+    ("Heute helfen Sie dem Mann", "Heute hilfst du dem Mann", "subj", "Sie"),
+    ("Die Karte kostet hundert Euro", "Die Karte kostet zehn Euro", "obj",
+     {"noun": "Euro", "det": "any", "quantity": "hundert"}),
+])
+def test_custom_goal_keeps_source_meaning(solution, changed, key, value):
+    from app.custom_gen import _goal
+    tokens = sentence_tokens(solution)
+    goal = _goal(check(solution).phrases, tokens)
+    assert goal[key] == value
+    assert check(solution, goal).ok
+    assert not check(changed, goal).ok
+
+
 @pytest.mark.parametrize("number,correct,other", [
     ("sg", "Wohnt sie in Berlin?", "Wohnen sie in Berlin?"),
     ("pl", "Wohnen sie in Berlin?", "Wohnt sie in Berlin?"),
@@ -255,7 +370,7 @@ def test_authored_goal_audit():
 
 def _assert_named_goal(text, goal, location):
     import re
-    if re.search(r"\b(yesterday|last night|last week|past|Perfekt)\b", text, re.I):
+    if re.search(r"\b(yesterday|last night|last week|(?<!half )(?<!quarter )past|Perfekt)\b", text, re.I):
         assert goal.get("tense") in ("past", "perfekt"), (location, text, goal)
     if re.search(r"\bpolitely?\b", text, re.I) and goal.get("mood") != "imperative":
         assert goal.get("polite"), (location, text, goal)

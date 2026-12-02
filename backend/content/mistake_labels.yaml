@@ -131,6 +131,8 @@ adjective_ending_grammar: adjektivendungen
 genitive_ending_grammar: genitiv
 comparative_form_grammar: komparation
 wrong_conjugation_grammar: konjugation
+wrong_meaning: Sai nghĩa
+wrong_meaning_en: Wrong meaning
 wrong_meaning_grammar: v2
 
 zu_infinitive: Thiếu, thừa hoặc sai vị trí zu

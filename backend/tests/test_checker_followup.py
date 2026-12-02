@@ -74,9 +74,9 @@ def test_head_scope_rules_do_not_require_a_goal(text, template, goal):
 
 
 def test_unknown_currency_is_not_a_grammar_diagnosis():
-    assert "Euro" not in load_lexicon().nouns
-    with pytest.raises(LexiconError, match="Euro"):
-        check_sentence(sentence_tokens("Ich habe hundert Euro"))
+    assert "Zloty" not in load_lexicon().nouns
+    with pytest.raises(LexiconError, match="Zloty"):
+        check_sentence(sentence_tokens("Ich habe hundert Zloty"))
 
 
 def test_shared_later_object_also_satisfies_an_explicit_goal():

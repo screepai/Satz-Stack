@@ -1,4 +1,4 @@
-Seed 20260516 -> F:\projects\sextax-deutsch\backend\data\puzzles_de.sqlite
+Seed 20260516 -> data\puzzles_de.sqlite
 artikel_bug block 1 tier 1: kept 9 (max 9), dropped 0
 artikel_bug block 2 tier 2: kept 9 (max 9), dropped 0
 artikel_bug block 3 tier 3: kept 5 (max 5), dropped 0
@@ -390,6 +390,10 @@ satzbau_parsons block 41 tier 1: kept 1 (max 1), dropped 0
 satzbau_parsons block 42 tier 1: kept 1 (max 1), dropped 0
 satzbau_parsons block 43 tier 1: kept 1 (max 1), dropped 0
 satzbau_parsons block 44 tier 1: kept 3 (max 3), dropped 0
+satzbau_parsons block 45 tier 1: kept 4 (max 4), dropped 0
+satzbau_parsons block 46 tier 1: kept 10 (max 10), dropped 0
+satzbau_parsons block 47 tier 2: kept 2 (max 2), dropped 0
+satzbau_parsons block 48 tier 2: kept 2 (max 2), dropped 0
 satzbau_reply block 1 tier 1: kept 1 (max 1), dropped 0
 satzbau_reply block 2 tier 1: kept 1 (max 1), dropped 0
 satzbau_reply block 3 tier 1: kept 1 (max 1), dropped 0
@@ -562,7 +566,7 @@ TEMPLATE kasus_transform: kept 12, dropped 0
 TEMPLATE satzbau_bug: kept 234, dropped 0
 TEMPLATE satzbau_context: kept 194, dropped 1
 TEMPLATE satzbau_fill: kept 221, dropped 2
-TEMPLATE satzbau_parsons: kept 204, dropped 0
+TEMPLATE satzbau_parsons: kept 222, dropped 0
 TEMPLATE satzbau_reply: kept 18, dropped 0
 TEMPLATE satzbau_transform: kept 27, dropped 0
 TEMPLATE verben_bug: kept 109, dropped 0
@@ -574,7 +578,7 @@ TEMPLATE verben_transform: kept 23, dropped 0
 CELL variables: tier 1=107, tier 2=85, tier 3=60
 CELL conditions: tier 1=177, tier 2=204, tier 3=217
 CELL loops: tier 1=129, tier 2=217, tier 3=160
-CELL functions: tier 1=291, tier 2=477, tier 3=334
+CELL functions: tier 1=319, tier 2=485, tier 3=334
 GRAMMAR adjektivendungen: 56
 GRAMMAR akkusativ: 24
 GRAMMAR dativ: 51
@@ -585,7 +589,7 @@ GRAMMAR hoeflichkeit: 47
 GRAMMAR imperativ: 48
 GRAMMAR komparation: 39
 GRAMMAR konjugation: 54
-GRAMMAR konjunktionen: 63
+GRAMMAR konjunktionen: 67
 GRAMMAR modalverben: 35
 GRAMMAR nebensaetze: 50
 GRAMMAR negation: 68
@@ -596,10 +600,10 @@ GRAMMAR praeteritum: 46
 GRAMMAR pronomen: 295
 GRAMMAR relativsaetze: 50
 GRAMMAR trennbare_verben: 24
-GRAMMAR v2: 186
-GRAMMAR verb_praeposition: 38
+GRAMMAR v2: 214
+GRAMMAR verb_praeposition: 42
 GRAMMAR wechselpraepositionen: 183
 GRAMMAR weil_dass: 305
 GRAMMAR zu_infinitiv: 65
-Total: 2458 puzzles + 512 debug-only forms
+Total: 2494 puzzles + 512 debug-only forms
 Coverage OK.
