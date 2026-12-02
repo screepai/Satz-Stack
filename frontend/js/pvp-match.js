@@ -12,10 +12,11 @@ import { el, anim, EASE, toast, confirmDialog, wait, reducedMotion } from './ui.
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { sfx } from './sound.js';
-import { showStrip, setMode, setScore, setStatus, setStreak, setLedMode } from './strip.js';
+import { showStrip, setMode, setScore, setStatus, setStreak, setClearCombo, setLedMode } from './strip.js';
 import { LEVEL_NAME } from './rank-ui.js';
 import { setRating, clearTicket } from './pvp.js';
 import { misakiAvatar, misakiTitle } from './misaki.js';
+import { openPvpReplay } from './pvp-replay.js';
 
 const $ = (id) => document.getElementById(id);
 const SIZE = 8;
@@ -155,6 +156,7 @@ export class PvpMatch {
     document.title = 'Đối kháng — Satz Stack';
     const screen = $('screen-game');
     screen.classList.add('is-pvp');
+    for (const id of ['rescue-question', 'rescue-answer']) $(id).hidden = true;
     for (const id of ['pvp-opp', 'pvp-meter']) $(id).hidden = false;
     showStrip(true, { back: () => this.requestExit(), backLabel: 'Bỏ cuộc và thoát' });
     setLedMode('rescue');
@@ -272,13 +274,18 @@ export class PvpMatch {
         cells = [];
         for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (grid[r][c]?.bug && grid[r][c].bugId === b.id) cells.push([r, c]);
       }
-      return { id: b.id, cells: cells.map((x) => x.slice()), topic: b.topic, templateId: b.templateId ?? b.template_id ?? null, placementsLeft: b.placementsLeft ?? 99 };
+      return { id: b.id, cells: cells.map((x) => x.slice()), topic: b.topic,
+        templateId: b.templateId ?? b.template_id ?? null, grammar: b.grammar,
+        selfCaused: !!b.selfCaused, recoverCombo: !!b.recoverCombo };
     });
     return {
       grid, tray, pending, bugLines,
       received: Number(you.received) || 0,
       score: Number(you.score) || 0,
       streak: Number(you.streak) || 0,
+      placements: Number(you.placements) || 0,
+      combo: you.combo ?? null,
+      duelShuffleEarned: !!you.duelShuffleEarned,
       items: { bomb: 0, shuffle: 0, undo: 0, debugger: 0, ...(you.items || {}) },
       lock: you.lock && you.lock.cells ? { ...you.lock, cells: you.lock.cells.map((x) => x.slice()), rows: you.lock.rows || [], cols: you.lock.cols || [] } : null,
       phase: you.phase,
@@ -292,6 +299,9 @@ export class PvpMatch {
     n.tray = src.tray.slice();
     n.score = src.score;
     n.streak = src.streak;
+    n.placements = src.placements;
+    n.combo = src.combo;
+    n.duelShuffleEarned = src.duelShuffleEarned;
     n.bestStreak = src.streak;
     n.items = { ...src.items };
     n.pending = src.pending.map((p) => ({ ...p }));
@@ -746,7 +756,7 @@ export class PvpMatch {
     for (;;) {
       if (this.ended) return null;
       try {
-        return await api.nextPuzzle({ topic: p.topic, tier: p.tier, level: this.level, kind: p.kind, template_id: p.template_id ?? null });
+        return await api.nextPuzzle({ topic: p.topic, tier: p.tier, level: this.level, kind: p.kind, template_id: p.template_id ?? null, bug: p.bug });
       } catch (e) {
         if (this.ended) return null;
         if ([403, 404, 409, 410].includes(e.status)) {
@@ -785,6 +795,7 @@ export class PvpMatch {
     let outcome = null; // 'correct' | 'wrong' | 'timeout'
     const rev0 = this.rev;
     const scoreBefore = this.view.score;
+    const shufflesBefore = this.view.items.shuffle;
     try {
       await this.drainUnacked();
       // the Soi lỗi item is used up automatically by the lock it is open for: free hint level 2 (the next state confirms it)
@@ -831,17 +842,21 @@ export class PvpMatch {
       }
       this.puzzleOpen = false;
       if (outcome === 'correct') {
-        sfx('clear', { streak: this.view.streak + 1 });
+        const allClear = Game.allClearOnLock(this.view);
+        const combo = (Game.clearCombo(this.view)?.count ?? 0) + 1;
+        const cross = L.rows.length === 1 && L.cols.length === 1 ? [L.rows[0], L.cols[0]] : null;
+        sfx('clear', { streak: this.view.streak + 1, combo, lines: L.count, allClear });
         const sentP = this.takeSent(1100);
         const stateP = this.waitState(rev0, 1600);
-        await this.board.animateClear(L.cells, { color: `var(--cap-${L.topic})` });
+        await this.board.animateClear(L.cells, { color: `var(--cap-${L.topic})`, cross, lines: L.count, allClear });
         await stateP;
         const sent = await sentP;
         if (this.ended) return;
         this.frozen = false;
         this.rebuild();
         const gain = this.view.score - scoreBefore;
-        if (gain > 0) toast(`+${gain} điểm`);
+        if (gain > 0) toast(allClear ? `Dọn sạch bàn! · +${gain} điểm` : `+${gain} điểm`);
+        if (this.view.items.shuffle > shufflesBefore) toast('Nhận vật phẩm: Xáo khối');
         if (sent) this.playSent(sent);
       } else {
         sfx('wrong');
@@ -868,7 +883,7 @@ export class PvpMatch {
     if (!bl) return;
     const ch = await confirmDialog({
       title: 'Sửa hàng lỗi?',
-      text: 'Giải câu đố Sửa lỗi để xóa hàng lỗi này. Trả lời sai thì hàng vẫn còn, bạn không bị loại.',
+      text: bl.grammar ? 'Giải một câu mới cùng điểm ngữ pháp để xóa hàng lỗi.' : 'Giải câu đố Sửa lỗi để xóa hàng lỗi này. Trả lời sai thì hàng vẫn còn, bạn không bị loại.',
       buttons: [{ label: 'Sửa lỗi', value: 'go', variant: 'primary' }, { label: 'Để sau', value: 'no', variant: 'ghost' }],
     });
     if (ch !== 'go' || this.ended || !this.canAct()) return;
@@ -878,9 +893,10 @@ export class PvpMatch {
     this.paint();
     const rev0 = this.rev;
     const scoreBefore = this.view.score;
+    const shufflesBefore = this.view.items.shuffle;
     try {
       await this.drainUnacked();
-      const puzzle = await this.fetchPuzzle({ topic: bl.topic, tier: 1, kind: 'debug', template_id: bl.templateId });
+      const puzzle = await this.fetchPuzzle({ topic: bl.topic, tier: 1, kind: 'debug', template_id: bl.templateId, bug: bl.id });
       if (!puzzle || this.ended) return;
       const res = await this.puzzleOrEnd({
         puzzle,
@@ -890,7 +906,7 @@ export class PvpMatch {
         maxAttempts: 1,
         penalties: false,
         track: false,
-        awardText: () => `+${Game.BUG_FIX_POINTS} điểm Redemption`,
+        awardText: () => `+${bl.selfCaused ? Game.PVP_SELF_FIX_POINTS : Game.BUG_FIX_POINTS} điểm Redemption`,
       });
       if (!res || this.ended) return;
       this.puzzleOpen = false;
@@ -903,6 +919,7 @@ export class PvpMatch {
         this.frozen = false;
         this.rebuild();
         toast(`Đã sửa hàng lỗi! +${Math.max(0, this.view.score - scoreBefore)} điểm`);
+        if (this.view.items.shuffle > shufflesBefore) toast('Nhận vật phẩm: Xáo khối');
       } else {
         await stateP;
         if (this.ended) return;
@@ -934,6 +951,14 @@ export class PvpMatch {
     setScore(v.score);
     setStreak(v.streak);
     setStatus(v.bugLines.length ? 'warn' : 'ok');
+    $('practice-status').hidden = false;
+    $('all-clear-goal').hidden = true;
+    setClearCombo(Game.clearCombo(v));
+    const repair = $('practice-repair');
+    const row = v.phase === 'play' ? v.bugLines.findLast((b) => b.grammar) : null;
+    repair.hidden = !row;
+    repair.onclick = row ? () => this.bugTap(row.id) : null;
+    if (row) repair.textContent = row.recoverCombo && Game.canEarnDuelShuffle(v) ? 'Sửa hàng lỗi để nhận lượt xáo' : 'Sửa hàng lỗi';
   }
 
   paintBanner() {
@@ -1570,6 +1595,12 @@ export class PvpMatch {
         row('Hàng nhận', me.received, op.received),
         row('Hàng đã gỡ', me.locks, op.locks)));
     tbl.hidden = outcome === 'unknown';
+    const review = $('pe-review');
+    review.hidden = !msg.replay;
+    review.onclick = msg.replay ? () => openPvpReplay(msg.replay, {
+      show: this.o.show,
+      back: () => { this.o.show('screen-pvp-end'); review.focus(); },
+    }) : null;
 
     this.endOutcome = outcome;
     this.canRematch = !!this.o.rematch && outcome !== 'unknown' && !cancelled && this.client.open;

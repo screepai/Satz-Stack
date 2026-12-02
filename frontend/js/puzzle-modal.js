@@ -57,13 +57,15 @@ function enterKey(label, onclick, { id, disabled = false, cls = '' } = {}) {
 }
 
 /**
- * opts: {puzzle, topic, title, boss, tag, maxAttempts, free, penalties, awardText, startHint}
+ * opts: {puzzle, topic, title, boss, tag, maxAttempts, free, penalties, awardText, startHint, inlineHost}
+ * An inline question resolves as soon as the answer is correct and returns the sentence for the board recap.
  * returns Promise<{correct, maxHint, response}>
  */
 export function openPuzzle(opts) {
   const { topic, title, boss = null, tag = null, maxAttempts = 1, free = 0, penalties = true,
     awardText, startHint = 0, onResult = null, onAttempt = null, track = true, standalone = false, noReview = false, coachLevel = null,
-    intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null, listenToggle = false } = opts;
+    intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null, listenToggle = false,
+    inlineHost = null } = opts;
   let puzzle = opts.puzzle; // a Listen puzzle can be swapped for another one ("I can't listen now"); callers get the last one back as `puzzle`
   // listenToggle: Wort Rescue practice only. Sentence-ordering puzzles then get the "Nghe" switch (the puzzle carries `speech` when listening was on at fetch time).
   // clock: { get: () => seconds left, total } (PvP lock limit only; solo modes pass nothing). closeOn: a promise that closes the panel when it settles.
@@ -121,11 +123,11 @@ export function openPuzzle(opts) {
     };
 
     const titleId = 'pz-title';
-    const metaText = () => (boss ? boss.toUpperCase() : tag ? tag : `Mức ${puzzle.tier}/3`);
+    const metaText = () => inlineHost ? title : (boss ? boss.toUpperCase() : tag ? tag : `Mức ${puzzle.tier}/3`);
     const barHolder = el('div');
     const body = el('div', { class: 'pz-body' });
     const edge = el('div', { class: 'pz-edge', 'aria-hidden': 'true' });
-    const panel = el('div', { class: 'pz-panel editor', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabindex: '-1' },
+    const panel = el('div', { class: 'pz-panel editor', role: inlineHost ? 'region' : 'dialog', 'aria-modal': inlineHost ? null : 'true', 'aria-labelledby': titleId, tabindex: '-1' },
       el('div', { class: 'pz-grab', 'aria-hidden': 'true' }, el('i')), barHolder, body, edge);
     // ---- lock clock (PvP): a 3px bar draining left to right on the top edge + a seconds chip in the header ----
     const clockChip = clock ? el('span', { class: 'pz-clock-chip', 'data-s': 'ok' }) : null;
@@ -162,7 +164,7 @@ export function openPuzzle(opts) {
     }
     if (clockBar) panel.append(clockBar);
     const scrim = el('div', { class: 'pz-scrim' });
-    const layer = el('div', { class: 'pz-layer t-' + topic + (standalone ? ' standalone' : '') }, scrim, panel);
+    const layer = el('div', { class: `${inlineHost ? 'pz-inline' : 'pz-layer'} t-${topic}${standalone ? ' standalone' : ''}` }, scrim, panel);
 
     panel.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -185,7 +187,7 @@ export function openPuzzle(opts) {
       layer.style.setProperty('--dock-y', Math.max(r.top, 64) + 'px');
       layer.style.setProperty('--dock-w', r.width + 'px');
     }
-    window.addEventListener('resize', dock);
+    if (!inlineHost) window.addEventListener('resize', dock);
 
     // ---- answer widgets ----
     function correctOptionId() {
@@ -646,12 +648,14 @@ export function openPuzzle(opts) {
       try {
         res = await api.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts, habit_groups: habits }, { room: !standalone });
       } catch (e) {
+        if (st.closing) return;
         st.attempts--;
         st.phase = 'answer';
         st.error = 'Không gửi được câu trả lời: ' + e.message + '. Hãy thử lại.';
         render();
         return;
       }
+      if (st.closing) return;
       st.lastAnswer = answer;
       st.sentCounts = counts;
       st.sentHabits = habits;
@@ -669,6 +673,7 @@ export function openPuzzle(opts) {
         st.response = res;
         st.correct = res.correct;
         if (track) noteSkill(puzzle, topic, !!res.correct);
+        if (inlineHost && res.correct) return finish();
         render();
         flashEdge(res.correct);
         if (onResult) onResult(res);
@@ -738,6 +743,11 @@ export function openPuzzle(opts) {
       if (clipUrl) releaseAudio(clipUrl);
       const replayUrl = audioUrl(st.response?.speech_audio);
       if (replayUrl) releaseAudio(replayUrl);
+      const result = { correct: !!st.correct, maxHint: maxHint(), response: st.response, answer: st.wrongAnswer || null, timedOut: !!st.timedOut, puzzle };
+      if (inlineHost) {
+        layer.remove();
+        return resolve({ ...result, sentence: st.correct ? st.response.listened_text || st.response.solution_code || st.response.sentence_voice?.transcript || playerText() : '' });
+      }
       window.removeEventListener('resize', dock);
       layer.style.pointerEvents = 'none';
       panel.style.pointerEvents = 'none';
@@ -745,7 +755,7 @@ export function openPuzzle(opts) {
       gameScreen.classList.remove('dim');
       document.body.classList.remove('modal-open');
       // resolve immediately so the next animation (clear / crash) starts the moment "Tiếp tục" is pressed
-      resolve({ correct: !!st.correct, maxHint: maxHint(), response: st.response, answer: st.wrongAnswer || null, timedOut: !!st.timedOut, puzzle });
+      resolve(result);
       const out = desktop() ? [{ transform: 'none', opacity: 1 }, { transform: 'translateX(12px)', opacity: 0 }] : [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }];
       anim(scrim, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: EASE.out, fill: 'forwards' });
       anim(panel, out, { duration: 180, easing: EASE.out, fill: 'forwards' }).finished.then(() => layer.remove());
@@ -759,7 +769,7 @@ export function openPuzzle(opts) {
       barHolder.replaceChildren(bar);
       body.textContent = '';
       const hideMeaning = listening() && st.phase !== 'result'; // the prompt carries the Vietnamese / English meaning of the sentence
-      body.append(el('h2', { id: titleId, class: 'pz-title lbl', text: `${title} · ${typeName(puzzle.type)}` }));
+      body.append(el('h2', { id: titleId, class: inlineHost ? 'sr-only' : 'pz-title lbl', text: `${title} · ${typeName(puzzle.type)}` }));
       if (st.tip) body.append(tipBlock());
       const promptLine = el('p', { class: 'prompt', text: hideMeaning ? 'Nghe câu tiếng Đức rồi sắp xếp các từ thành câu đúng.' : puzzle.prompt });
       if (puzzle.type === 'transform') {
@@ -942,15 +952,21 @@ export function openPuzzle(opts) {
     }
 
     // ---- mount ----
-    root.append(layer);
-    app.inert = true;
-    gameScreen.classList.add('dim');
-    document.body.classList.add('modal-open');
-    dock();
+    (inlineHost || root).append(layer);
+    if (!inlineHost) {
+      app.inert = true;
+      gameScreen.classList.add('dim');
+      document.body.classList.add('modal-open');
+      dock();
+    }
     prepare();
     render();
     panel.focus({ preventScroll: true });
     if (canListen && puzzle.speech && isListening()) checkVoice(true); // plays once when the puzzle opens
+    if (inlineHost) {
+      if (closeOn) closeOn.then(finish);
+      return;
+    }
     anim(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: EASE.out, fill: 'backwards' });
     anim(panel,
       desktop()

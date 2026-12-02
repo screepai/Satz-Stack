@@ -128,6 +128,7 @@ Request:
 - `exclude_templates` is a soft preference (ignored if it would leave nothing). `exclude_ids` is hard, with one exception: when `exclude_ids` is not empty and every puzzle that matches the other filters is excluded, the server repeats a seen puzzle (it picks again without `exclude_ids`) instead of answering 404. The browser keeps the last 500 puzzles it has seen across games, so a small topic and tier can run out. This applies only here. A valid `run_id` / `run_token` (ranked runs and races), a live match and a set-based room keep their own rules and never repeat a puzzle this way.
 - `level` changes option count: beginner max 3 options, intermediate/advanced 4.
 - `grammar` (optional, a `key` from `GET /api/grammar-points`) restricts the pick to that grammar point. `topic` then defaults to the point's topic and `tier` to 3; when that tier has no puzzle, any tier of the point is used. 422 for an unknown key, or together with `set_id`, `run_id`/`run_token`, `match_id`/`match_token` or `room`/`player_token`. See [puzzle-bank.md](puzzle-bank.md#42a-the-grammar-filter).
+- `different_from` excludes one source puzzle from a solo `rescue` request that sets `grammar`. The source stays excluded when seen ids are exhausted. If no alternative matches the request, the server returns 404.
 - `listen: true` adds the listening fields to a `parsons` puzzle, see [Listening audio](#listening-audio).
 
 Response (`Puzzle`, never contains the answer):

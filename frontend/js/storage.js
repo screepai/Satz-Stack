@@ -162,6 +162,19 @@ export function recordGrammar(key, correct) {
   }
 }
 
+/** A coarse 0–10 estimate from the grammar section of the skill map, or null with little recent practice. */
+export function grammarMatchBand() {
+  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const recent = Object.values(loadGrammar())
+    .filter((point) => Number.isFinite(point?.updatedAt) && point.updatedAt >= cutoff && Array.isArray(point.recent))
+    .map((point) => point.recent.slice(-5).filter((result) => result === 0 || result === 1))
+    .filter((results) => results.length >= 3);
+  const attempts = recent.reduce((total, results) => total + results.length, 0);
+  if (recent.length < 3 || attempts < 12) return null;
+  const accuracy = recent.reduce((total, results) => total + results.filter((result) => result === 1).length / results.length, 0);
+  return Math.round(10 * accuracy / recent.length);
+}
+
 // ---- Grammar cards the learner has opened (keys only): drives the "new" dot on the Skills rows. Local only, never synced. ----
 const GRAMMAR_SEEN_KEY = 'syntaxstack.grammar.seen';
 

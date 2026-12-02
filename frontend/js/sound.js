@@ -135,9 +135,11 @@ export function sfx(name, opts = {}) {
       haptic([10, 30, 10]);
       break;
     case 'clear': {
-      const shift = Math.min(5, Math.max(0, (opts.streak || 1) - 1));
-      arpeggio(c, t, [C5, E5, G5, C6], 0.26, shift);
-      haptic([12, 40, 12]);
+      const shift = Math.min(5, Math.max(opts.streak || 1, opts.combo || 1) - 1);
+      const heavy = opts.lines > 1 || opts.allClear;
+      if (heavy) tone(c, t, 'sine', 92, 0.09, 0.36, 0.004);
+      arpeggio(c, t, opts.allClear ? [C5, E5, G5, C6, E6] : [C5, E5, G5, C6], heavy ? 0.32 : 0.26, shift);
+      haptic(opts.allClear ? [22, 28, 18, 34, 25] : heavy ? [18, 24, 18] : [12, 40, 12]);
       break;
     }
     case 'crack':

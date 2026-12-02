@@ -132,10 +132,17 @@ export async function pvpMisaki() {
 const sims = new Map(); // ticket -> Sim
 const byMatch = (id) => [...sims.values()].find((s) => s.matchId === id) || null;
 
+export function pvpRepairFilter(req) {
+  const sim = req.kind === 'debug' ? byMatch(req.match_id) : null;
+  if (!sim || req.match_token !== sim.token) return null;
+  const row = sim.me?.bugLines.find((b) => b.id === req.bug);
+  return row?.grammar ? { grammar: row.grammar, different_from: row.puzzleId, listen_disabled: true } : null;
+}
+
 export function pvpServed(req, puzzle) {
   const sim = byMatch(req.match_id);
   if (!sim || req.match_token !== sim.token) return;
-  sim.served = { id: puzzle.id, kind: req.kind, templateId: req.template_id || null, topic: req.topic };
+  sim.served = { id: puzzle.id, puzzle, kind: req.kind, bugId: req.bug, templateId: req.template_id || null };
   // the Soi lỗi item is used up by the lock it is open for (free hint level 2); the new count comes back in `state`
   if (req.kind !== 'debug' && sim.me?.lock && !sim.lockDbg && sim.me.items.debugger > 0) {
     sim.me.items.debugger--;
@@ -247,9 +254,9 @@ function correctFor(s, maxHint, dbg = false) {
   return { send, cancelled, topic: L.topic };
 }
 
-function wrongFor(s) {
+function wrongFor(s, puzzle = null) {
   const L = s.lock;
-  Game.applyWrong(s, { puzzle: { topic: L.topic, id: 'mock', template_id: TEMPLATE[L.topic], prompt: '' }, response: null, answer: null });
+  Game.applyWrong(s, { puzzle: puzzle || { topic: L.topic, id: 'mock', template_id: TEMPLATE[L.topic], prompt: '' }, response: null, answer: null });
   if (!Game.anyFit(s)) {
     s.phase = 'over';
     s.endReason = 'nofit';
@@ -261,10 +268,14 @@ const serialize = (s) => ({
   tray: s.tray,
   score: s.score,
   streak: s.streak,
+  placements: s.placements,
+  combo: s.combo,
+  duelShuffleEarned: s.duelShuffleEarned,
   items: s.items,
   pending: s.pending,
   received: s.received,
-  bugLines: s.bugLines.map((b) => ({ id: b.id, cells: b.cells, topic: b.topic, templateId: b.templateId })),
+  bugLines: s.bugLines.map(({ id, cells, topic, templateId, grammar, selfCaused, recoverCombo }) =>
+    ({ id, cells, topic, templateId, grammar, selfCaused, recoverCombo })),
   lock: s.lock,
   phase: s.phase === 'over' ? 'over' : s.lock ? 'locked' : 'play',
 });
@@ -782,8 +793,8 @@ class Sim {
     this.served = null;
     if (served.kind === 'debug') {
       if (correct) {
-        const bl = s.bugLines.find((b) => b.templateId === served.templateId) || s.bugLines[0];
-        if (bl) Game.fixBug(s, bl.id);
+        const bl = s.bugLines.find((b) => b.id === served.bugId) || s.bugLines.find((b) => b.templateId === served.templateId);
+        if (bl) Game.fixBug(s, bl.id, served.puzzle);
       }
       this.after(60, () => this.sendState());
       return;
@@ -809,7 +820,7 @@ class Sim {
         else if (lockCount >= 2) this.coach('good', { n: lockCount });
         this.coachWatch();
       } else {
-        wrongFor(s);
+        wrongFor(s, served.puzzle);
         this.sendState();
         this.coach('wrong', { topic: TOPIC_VI[lockTopic] || '' }, s.bugLines.length ? s.bugLines[s.bugLines.length - 1].cells : null);
       }

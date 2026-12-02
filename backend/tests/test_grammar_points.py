@@ -48,6 +48,16 @@ def test_grammar_fallback(all_rows):
     assert row['grammar']=='possessiv'
 
 
+def test_repair_excludes_the_source_even_when_seen_puzzles_are_recycled(client, all_rows):
+    ids = [row['id'] for row in all_rows if row['grammar'] == 'dativ' and not row['debug_only']]
+    source = ids[0]
+    body = dict(grammar='dativ', tier=1, exclude_ids=ids, different_from=source, listen_disabled=True)
+    result = client.post('/api/puzzle/next', json=body)
+    assert result.status_code == 200, result.text
+    assert result.json()['grammar'] == 'dativ' and result.json()['id'] != source
+    assert client.post('/api/puzzle/next', json=dict(body, grammar=None)).status_code == 422
+
+
 def test_pronoun_coverage(all_rows):
     for tier in (1,2,3):
         for typ in bank.BASE_TYPES:

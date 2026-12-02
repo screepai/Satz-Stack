@@ -162,7 +162,7 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 }
 .cell > .key { position: absolute; inset: 0; }
 .cell.empty > .key { display: none; }
-.cell:not(.empty) { background: var(--plate); border-color: transparent; }
+.cell:not(.empty, .is-clearing) { background: var(--plate); border-color: transparent; }
 .cell::after {                       /* socket glow while dragging: topic cap colour at 35% */
   content: '';
   position: absolute; inset: 0;
@@ -187,6 +187,7 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 .game-screen.dim .board::before { opacity: 0.55; }
 .cell.locked { z-index: 4; }
 .board .lock-frame, .board .lock-sweep, .board .pv-frame { z-index: 5; }
+.clear-impact { position: absolute; inset: -5px; z-index: 6; border: 3px solid var(--impact-color); border-radius: var(--r-key); pointer-events: none; }
 .pv-frame { pointer-events: none; border-radius: var(--r-key); margin: -3px; border: 3px solid var(--text); opacity: 0.95; animation: pv-in 120ms var(--ease-out); }
 @keyframes pv-in { from { opacity: 0; } to { opacity: 0.95; } }
 .board:has(.pv-frame) .cell.pv-ok::after { opacity: 0.55; }
@@ -212,6 +213,44 @@ body:has(#screen-start:not([hidden])) .home-bg { display: block; }
 
 /* ---------------- side column ---------------- */
 .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.all-clear-entry { align-self: flex-start; }
+.practice-status { display: grid; gap: 6px; padding: 10px 12px; border: var(--bw) solid var(--ink); border-radius: var(--r-panel); background: var(--case); }
+.all-clear-goal { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.all-clear-goal .ico { flex: none; color: var(--yellow-text); }
+.all-clear-goal { flex-wrap: wrap; }
+.all-clear-goal time { margin-inline-start: auto; font: 600 12px/1 var(--f-mono); color: var(--muted); }
+#daily-share-text { width: 100%; min-height: 6rem; resize: vertical; }
+.pe-review { align-self: flex-start; }
+.replay-guide { display: grid; gap: 8px; padding: 14px; background: var(--case); border: var(--bw) solid var(--ink); border-top: 5px solid var(--yellow); border-radius: var(--r-panel); }
+.replay-guide-head { display: flex; gap: 10px; align-items: center; }
+.replay-guide-head h1 { font-size: clamp(20px, 5vw, 26px); line-height: 1.1; }
+.replay-context, .replay-guide .board-hint { display: block; font-size: 13px; color: var(--muted); }
+.replay-result:empty { display: none; }
+.replay-compare { width: 100%; }
+.replay-explanation { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.replay-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.cell.replay-target { outline: 2px dashed var(--yellow-text); outline-offset: -2px; }
+.practice-combo { font-size: 14px; color: var(--muted); }
+.practice-combo.is-live { color: var(--green-text); font-weight: 800; }
+#practice-repair { justify-self: start; }
+.is-one-tray:not(.is-pvp) #items { display: none; }
+.cross-clear-demo .board-hint { display: none; }
+.cross-clear-hint { font-size: 14px; color: var(--text); text-align: center; }
+#rescue-question:not([hidden]) ~ :is(.tray-zone, .items, .topic-legend) { display: none; }
+.inline-puzzle-loading, #rescue-answer {
+  padding: 10px 12px;
+  background: var(--case);
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-panel);
+}
+.clear-summary, .clear-sentence { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.clear-summary { color: var(--green-text); font-size: 14px; }
+.clear-summary span { margin-inline-start: auto; color: var(--text); }
+.clear-sentence { margin-top: 4px; justify-content: space-between; }
+.clear-sentence > .sv-status:empty { display: none; }
+@media (max-width: 719px) {
+  .cross-clear-demo .game { padding-top: 10px; gap: 12px; }
+}
 .tray-zone {
   background: var(--case);
   border-radius: var(--r-case);

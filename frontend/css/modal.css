@@ -94,6 +94,11 @@
 .prompt { font-size: 15px; line-height: 1.55; color: var(--text); }
 .pz-edge { position: absolute; inset: 0; border: 2px solid var(--matcha); border-radius: inherit; pointer-events: none; opacity: 0; }
 
+.pz-inline .pz-panel { position: relative; inset: auto; width: 100%; max-height: none; border-radius: var(--r-panel); padding-bottom: 0; }
+.pz-inline .pz-grab, .pz-inline .pz-scrim { display: none; }
+.pz-inline .pz-body { gap: 10px; }
+.pz-inline .foot-row .key { min-width: 112px; flex-basis: 112px; }
+
 @media (min-width: 1024px) {
   .pz-panel { left: var(--dock-x, 60%); top: var(--dock-y, 80px); width: var(--dock-w, 380px); max-height: calc(100vh - var(--dock-y, 80px) - 16px); max-height: calc(100dvh - var(--dock-y, 80px) - 16px); }
   .standalone .pz-panel { left: calc(50% - 240px); width: 480px; }

@@ -259,6 +259,27 @@ def test_fixing_a_bug_line_sends_nothing_and_pays_a_debugger():
     assert g.bug_lines == [] and all(x is None for row in g.grid for x in row) and g.score == E.BUG_FIX_POINTS
 
 
+@pytest.mark.parametrize("live_combo", [False, True])
+def test_a_clean_lock_is_better_than_missing_and_repairing_it(live_combo):
+    clean, comeback = pvp(), pvp()
+    for g in (clean, comeback):
+        fill_row_except(g, 7, 0)
+        g.grid[0][1] = cell("loops")  # no all-clear bonus in this comparison
+        g.grid[7][0] = cell("loops")
+        g.lock = g.find_lock()
+        g.phase = "locked"
+        if live_combo:
+            g.combo = {"count": 1, "until": E.COMBO_PLACEMENTS}
+        g.queue_incoming(entries("conditions"))
+    part = {"hint": 0, "topic": "loops", "template_id": "verbs", "grammar": "konjugation", "puzzle_id": "source", "tier": 1}
+    clean.pvp_resolve_lock(False, [{**part, "correct": True}])
+    comeback.pvp_resolve_lock(False, [{**part, "correct": False}])
+    assert comeback.fix_bug(comeback.bug_lines[0]["id"], grammar="konjugation", puzzle_id="alternative")
+    assert clean.score > comeback.score == E.PVP_SELF_FIX_POINTS
+    assert clean.cancelled_total == 1 and comeback.cancelled_total == 0
+    assert clean.items == comeback.items and clean.items["shuffle"] == int(live_combo)
+
+
 def test_undo_restores_the_board_but_keeps_the_rows_queued_meanwhile():
     g = pvp()
     g.items["undo"] = 1

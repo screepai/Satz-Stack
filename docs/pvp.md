@@ -51,13 +51,17 @@ lockstep by the golden test (§7). Everything not listed works as in `mode: 'res
    template, so it can be tapped and fixed with a Sửa lỗi puzzle like any error row. The oldest row ends up
    on top of the new block, the newest in row 7. A lock in progress is impossible at this moment (see 4).
    After a landing there is no undo snapshot.
-6. **Fixing** a error row (correct Sửa lỗi answer) clears it as in Rescue, sends nothing, and keeps the
-   Soi lỗi item reward. A wrong Sửa lỗi answer: the line stays (no crash).
+6. **Fixing** an incoming error row clears it and earns 150 points and a Soi lỗi. Fixing your own error
+   row earns 50 points. A different puzzle on the same grammar point can recover the one-time combo
+   Shuffle if the miss broke a live combo. A wrong repair answer leaves the row in place. Repairs send no rows.
 7. **No fit:** if none of your tray pieces fits anywhere, you lose (`reason: 'nofit'`).
 8. **Overtime:** from 4:00 of match time, 1 error row is added to **both** players' pending queues every
    20 s (topic: a random topic from a server RNG derived from the match seed; template: none → the
    debug puzzle for that topic's `*_bug` template). This guarantees a match ends.
-9. Score is still computed (it is the tiebreak shown at the end) but nobody is ranked by it.
+9. A successful lock starts a three-placement combo window. Clear another lock inside the window to earn
+   50 points and restart the window. The first extension also earns a Shuffle, shared with the recovery
+   reward in rule 6. A wrong lock answer ends the combo. A lock that empties the board
+   earns 200 points. Both bonuses affect displayed score. Attack counts and duel win conditions keep the same rules.
 10. Items work as in Rescue (bomb, shuffle, undo, debugger). Undo restores the snapshot taken before
     the placement that created the lock, **including the pending queue as it was at that time; rows that
     arrived since are re-queued behind it** (`pending = snapshot.pending + rows received since`, so nothing
@@ -110,8 +114,13 @@ path of `pvp_resolve_lock`), so `game.js` needs no change. The golden replay kno
 ## 3. Match lifecycle
 
 ### Matchmaking (HTTP)
-- `POST /api/pvp/queue {level, nickname, device_id}` → `{ticket}` and joins the quick-match queue for
-  that level. Pairing is first-come within a level. `DELETE /api/pvp/queue/{ticket}` leaves the queue.
+- `POST /api/pvp/queue {level, nickname, device_id, input_kind?, grammar_skill?}` → `{ticket}` and joins
+  the quick-match queue for that level. The server picks among opponents already waiting by Elo distance,
+  with small bonuses for similar grammar results and the same primary input (`touch` or `pointer`). Ties
+  go to the player who joined first. A single eligible opponent pairs immediately regardless of the hints.
+  The browser sends only a rounded 0–10 grammar estimate when at least three grammar points and 12 recent
+  outcomes are available. Optional hints stay on the waiting ticket and are discarded on pairing.
+  `DELETE /api/pvp/queue/{ticket}` leaves the queue.
 - `POST /api/pvp/private {level, nickname, device_id}` → `{code, ticket, url}` (code: classroom
   alphabet, 5 chars; `url` = `<public base>/?duel=<code>`). The second player calls
   `POST /api/pvp/private/{code}/join {nickname, device_id}` → `{ticket}`. 404 unknown, 409 full,
@@ -168,7 +177,8 @@ state over the socket. `kind` is `rescue` for locks and `debug` for error rows.
 - `POST /api/puzzle/next` in a match: `{kind: "rescue", match_id, match_token}` (`topic`/`tier`/`level`
   are ignored: the server uses the player's current lock, tier 3 for a boss lock, and the match level) or
   `{kind: "debug", bug: <bugLines[].id>, match_id, match_token}` (**contract addition**: `bug` names the
-  tapped error row; the server uses that line's `templateId`, tier 1. Without `bug`, the first error row
+  tapped error row; the server picks a different question on the row's grammar point when it has one and uses
+  the row's `templateId` for ordinary repairs. Without `bug`, the first error row
   whose `templateId` equals the request's `template_id` is used). Asking again for a puzzle that is still
   open returns the same puzzle (no re-roll). `409` when there is nothing to solve (`rescue` needs `phase` `locked`; `debug` needs `phase` `play` and an existing error row) or the match is over. A missing or invalid pair is ignored: the request works as a normal
   practice request and nothing is applied.
@@ -189,7 +199,7 @@ Server → client:
 | --- | --- | --- |
 | `lobby` | `you: {nickname, rating}, opponent: {nickname, bot, connected, rating} \| null, level, starts_in` | waiting / countdown. `opponent` is `null` until paired; `rating` is the Elo (1000 for a new device) and `null` for the bot; `starts_in` is `null` or 3, 2, 1, 0 |
 | `start` | `seed, level, match_id, match_token, at, elapsed` | 3-2-1 done, play. `at` = server Unix time of the start; `elapsed` = seconds since then (0, or more when re-sent on a reconnect: use it instead of `at` to avoid clock skew) |
-| `state` | `you: {grid, tray, score, streak, items, pending, bugLines, lock, phase, status, bestStreak, sent, received, endReason, land_in, lock_in, away_left}`, `rev` | your full state after **every** change, including every change to your pending queue (incoming, cancel, landing, overtime, undo) (`rev` increases per player; `start`/new round restarts it). `land_in`: seconds until the timed landing (float, rounded to 0.1), `null` when nothing is pending; still reported while an open lock holds the timer (then it can be 0 or negative). `lock_in`: seconds left on the lock limit (float, 0.1), `null` without a lock. Seconds remaining, not absolute times: the state is pushed on changes only, so the client counts down locally between pushes. `away_left`: seconds of the match's away budget left (float, 0.1; 30.0 at the start, section 4) |
+| `state` | `you: {grid, tray, score, streak, placements, combo, items, pending, bugLines, lock, phase, status, bestStreak, sent, received, endReason, land_in, lock_in, away_left}`, `rev` | your full state after **every** change, including every change to your pending queue (incoming, cancel, landing, overtime, undo) (`rev` increases per player; `start`/new round restarts it). `land_in`: seconds until the timed landing (float, rounded to 0.1), `null` when nothing is pending; still reported while an open lock holds the timer (then it can be 0 or negative). `lock_in`: seconds left on the lock limit (float, 0.1), `null` without a lock. Seconds remaining, not absolute times: the state is pushed on changes only, so the client counts down locally between pushes. `away_left`: seconds of the match's away budget left (float, 0.1; 30.0 at the start, section 4) |
 | `opponent` | `{grid, score, pending, lock: bool, phase, connected}` | opponent's board, at most 4× per second; `pending` is a **number** of rows |
 | `sent` | `lines, cancelled` | you sent / cancelled lines (for the animation); only when either is above 0 |
 | `incoming` | `lines, from_topic, overtime?` | lines added to your pending queue (`overtime: true` for the overtime lines) |
@@ -205,7 +215,9 @@ Server → client:
 
 `state.you` shapes (same as `game.js`): `grid` is 8×8 of `null` or `{topic, bug, bugId}`; `tray` has
 `{id, shape, cells, w, h, topic}` or `null` for a used slot; `pending` is `[{topic, templateId}]` (oldest
-first); `bugLines` is `[{id, cells: [[r, c]], topic, templateId}]` (`templateId` is never null: overtime rows
+first); `combo` is `null` or `{count, until}` (`until` is the last qualifying placement count).
+`duelShuffleEarned` tracks the shared combo or recovery Shuffle. `bugLines` is
+`[{id, cells: [[r, c]], topic, templateId, grammar, selfCaused, recoverCombo}]` (`templateId` is never null: overtime rows
 carry `<topic>_bug`); `lock` is `null` or `{rows, cols, cells, count, tier, boss, topic, debugger}` (`debugger`:
 a Soi lỗi was spent on it); `items` is `{bomb, shuffle, undo, debugger}`; `phase` is `play`, `locked` (the
 lock's puzzle is the player's to solve; the server has no separate `puzzle` phase) or `over`; `status` is
@@ -286,9 +298,15 @@ board with:
 The simulation uses the engine's rules, mirrored on 64-bit integers and checked against `rescue_engine`
 in `tests/test_misaki.py`: a full row or column of normal blocks is a lock; the first placement of the plan
 that makes no lock lands the pending rows (each block pushed above row 0 costs `W_LOST`). She plays the first placement of the best plan, then re-plans after every placement (the
-opponent's lines may have landed). Measured: about 2-8 ms per decision at beam 32 on a typical mid-game
-board (max about 15 ms in the benchmark; target < 50 ms). The weights were tuned by hand against simulated
-matches; nothing is trained and nothing is remembered between matches.
+opponent's lines may have landed). Expert and Master also prioritize finishing the current tray and use
+the mod's whole-tray planning idea. They use a bounded search to see which representative future trays
+fit after each finalist and which can keep a live combo going. These probes use the public shape catalog.
+Puzzle-answer timing and accuracy still follow the ladder below.
+
+After a match, Misaki can turn one of the player's last five placements into a replay. The server
+compares her proposed placement with a plan that starts with the player's move. The lesson contains
+only that player's board, tray and incoming rows. The replay shows the effect of one placement and
+assumes a correct answer on any lock it creates. It runs locally and has no effect on the match result.
 
 ### 5.2 Ladder
 | Level | Name | Beam | Think delay per placement | Puzzle accuracy | Uses items |

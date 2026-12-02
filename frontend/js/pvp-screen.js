@@ -4,6 +4,7 @@ import * as api from './api.js';
 import { PvpClient, getRating, storeTicket, loadTicket, clearTicket } from './pvp.js';
 import { PvpMatch } from './pvp-match.js';
 import { ensureNickname, renewNickname, askNickname, getNickname, getDeviceId } from './identity.js';
+import { grammarMatchBand } from './storage.js';
 import { el, toast } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
@@ -246,7 +247,11 @@ async function begin(kind, { code = null, misaki = null, training = false } = {}
   try {
     const device_id = getDeviceId();
     const got = await withName((nickname) => {
-      if (kind === 'quick') return api.pvpQueue({ level, nickname, device_id });
+      if (kind === 'quick') {
+        const input_kind = window.matchMedia?.('(pointer: coarse)').matches ? 'touch'
+          : window.matchMedia?.('(pointer: fine)').matches ? 'pointer' : null;
+        return api.pvpQueue({ level, nickname, device_id, input_kind, grammar_skill: grammarMatchBand() });
+      }
       if (kind === 'private') return api.pvpPrivate({ level, nickname, device_id });
       if (kind === 'bot') return api.pvpBot({ level, nickname, device_id, misaki: misaki || 1, training: !!training });
       return api.pvpJoinPrivate(code, { nickname, device_id });

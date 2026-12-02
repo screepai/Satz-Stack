@@ -54,6 +54,8 @@ PRIVATE_TTL_S = 600              # a private duel code lives 10 minutes without 
 LOBBY_TIMEOUT_S = 60             # two players paired but not both ready within this: the match is cancelled
 QUEUE_TIMEOUT_S = 300            # waiting in the quick-match queue
 QUEUE_FRESH_S = 15               # a queued ticket must have its socket open within this, and be away at most this long
+QUEUE_INPUT_BONUS = 25          # similarity bonuses are in Elo points
+QUEUE_GRAMMAR_BONUS = 50
 REMATCH_S = 60                   # a private duel can be played again when both press "rematch" within this
 KEEP_OVER_S = 300                # a finished match stays this long so that a reconnecting client still gets `end`
 STALE_UNSEEN_S = 120             # tickets / matches nobody ever connected to are dropped after this
@@ -182,11 +184,12 @@ class Conn:
 class Served:
     """A puzzle served to a player for one lock part or one bug line."""
 
-    __slots__ = ("id", "kind", "topic", "template_id", "tier", "bug_id", "hint", "answered", "correct")
+    __slots__ = ("id", "kind", "topic", "template_id", "grammar", "tier", "bug_id", "hint", "answered", "correct")
 
     def __init__(self, row: dict, kind: str, tier: int, bug_id: Optional[int]):
         self.id, self.kind, self.tier, self.bug_id = row["id"], kind, tier, bug_id
         self.topic, self.template_id = row["topic"], row["template_id"]
+        self.grammar = row.get("grammar")
         self.hint = 0
         self.answered = False
         self.correct: Optional[bool] = None
@@ -204,6 +207,8 @@ class Player:
         self.connected = bot
         self.ready = bot
         self.rating: Optional[int] = None
+        self.queue_input: Optional[str] = None
+        self.queue_grammar: Optional[int] = None
         self.match: Optional["Match"] = None
         self.index = -1
         self.game: Optional[E.RescueGame] = None
@@ -232,6 +237,7 @@ class Player:
         self.coach: Optional[pvp_coach.Coach] = None
         self.last_suggest = -1e9
         self.last_look = -1e9
+        self.replay_moves: deque[dict] = deque(maxlen=5)
         # Display language of this player's connection (docs: ``lang=en|vi`` on the WebSocket URL). It only chooses the
         # text of messages sent to this player; the match itself (seed, puzzles, rules) never reads it.
         self.lang = i18n.cur()
@@ -272,6 +278,35 @@ def _piece_view(p: Optional[E.Piece]) -> Optional[dict]:
     return {"id": p.id, "shape": p.shape, "cells": [list(x) for x in p.cells], "w": w, "h": h, "topic": p.topic}
 
 
+def replay_lesson(moves: deque[dict]) -> Optional[dict]:
+    """Find a recent turn where Misaki sees a better plan. The snapshot contains only the player's own state."""
+    best = None
+    priority = (-1, float("-inf"))
+    for position in reversed(moves):
+        occ, normal = pvp_bot.board_bits(position["grid"])
+        tray = position["tray"]
+        args = (occ, normal, tray, len(position["pending"]), pvp_bot.LADDER[3]["beam"],
+                pvp_bot.SUGGEST_ACCURACY, position["combo_left"])
+        suggested = pvp_bot.search(*args)
+        if suggested is None:
+            continue
+        proposed = (suggested.i, suggested.r, suggested.c)
+        played = suggested if proposed == position["played"] else pvp_bot.search(*args, first_move=position["played"])
+        if played is None:
+            continue
+        change = (suggested.steps - played.steps, suggested.score - played.score)
+        if change < (0, 0.0):
+            proposed, suggested, change = position["played"], played, (0, 0.0)
+        if change <= priority:
+            continue
+        priority = change
+        best = {"grid": position["grid"], "tray": [_piece_view(piece) for piece in tray],
+                "turn": position["turn"], "pending": position["pending"], "streak": position["streak"],
+                "played": list(position["played"]), "suggested": list(proposed),
+                "playedSteps": played.steps, "suggestedSteps": suggested.steps}
+    return best
+
+
 def _template_of(topic: str, template_id: Optional[str]) -> str:
     return template_id or f"{topic}_bug"
 
@@ -287,10 +322,13 @@ def state_view(p: Player) -> dict:
                 "cells": [list(x) for x in g.lock["cells"]], "debugger": p.lock_debugger}
     return {
         "grid": _cells_view(g.grid), "tray": [_piece_view(x) for x in g.tray], "score": g.score, "streak": g.streak,
+        "placements": g.placements, "combo": g.combo, "duelShuffleEarned": g.duel_shuffle_earned,
         "items": dict(g.items), "pending": [{"topic": x["topic"], "templateId": _template_of(x["topic"], x["template_id"])}
                                             for x in g.pending],
         "bugLines": [{"id": b["id"], "cells": [list(x) for x in b["cells"]], "topic": b["topic"],
-                      "templateId": _template_of(b["topic"], b["template_id"])} for b in g.bug_lines],
+                      "templateId": _template_of(b["topic"], b["template_id"]), "grammar": b.get("grammar"),
+                      "selfCaused": b.get("self_caused", False), "recoverCombo": b.get("recover_combo", False)}
+                     for b in g.bug_lines],
         "lock": lock, "phase": g.phase, "status": g.status, "bestStreak": g.best_streak,
         "sent": g.sent, "received": g.received, "endReason": g.end_reason,
         "land_in": land_in, "lock_in": lock_in, "away_left": p.away_left(t),
@@ -503,6 +541,7 @@ class Match:
                             for p in self.players()])
         for p in self.players():
             p.game = E.RescueGame(self.seed, self.level, "pvp")
+            p.replay_moves.clear()
             p.land_at = p.lock_at = None
             p.away_used = 0.0
             if p.bot:
@@ -590,6 +629,12 @@ class Match:
         pending = len(g.pending)
         before = _board_rows(g) if pending else None
         piece = g.tray[i] if 0 <= i < len(g.tray) else None
+        if not p.bot and g.phase == "play" and piece is not None and g.can_place(piece, r, c):
+            combo = g.clear_combo()
+            p.replay_moves.append({"grid": _cells_view(g.grid), "tray": list(g.tray),
+                                   "pending": [dict(row) for row in g.pending], "played": (i, r, c),
+                                   "turn": g.placements + 1, "streak": g.streak,
+                                   "combo_left": combo["left"] if combo else 0})
         res = g.place(i, r, c) if g.phase == "play" else None
         if res is None:
             return False
@@ -624,36 +669,45 @@ class Match:
         g = p.game
         if g.phase != "locked" or p.lock_opened or not g.undo():
             return False
+        if p.replay_moves and p.replay_moves[-1]["turn"] > g.placements:
+            p.replay_moves.pop()
         p.reset_lock()
         self.changed(p)
         return True
 
     # ---- puzzles ----
     def pick_puzzle(self, p: Player, kind: str, topic: str, tier: int, template: Optional[str],
-                    bug_id: Optional[int]) -> dict:
+                    bug_id: Optional[int], *, repair: Optional[dict] = None) -> dict:
         """The deterministic puzzle for this player's situation, recorded as served to them."""
-        key = (kind, topic, tier, template)
+        key = (kind, topic, tier, template) if not repair else (kind, topic, tier, repair["grammar"])
         n = p.counts.get(key, 0)
-        rng = random.Random(f"{self.seed}:{kind}:{topic}:{tier}:{template}:{n}")
+        rng = random.Random(f"{self.seed}:{kind}:{topic}:{tier}:{key[-1]}:{n}")
         hist = p.history[-HISTORY_IDS:]
         excluded = [h[0] for h in hist]
+        tiers = tuple(dict.fromkeys((tier, 1, 2, 3))) if repair else (tier,)
+        source = [repair["puzzle_id"]] if repair else []
+        # Preserve the source and all pending puzzles while recycling completed questions in long duels.
         while True:
-            try:
-                row = bank.select_puzzle(
-                    kind=kind, topic=topic, tier=tier, level=self.level, template_id=template,
-                    exclude_ids=excluded,
-                    exclude_templates=[h[1] for h in reversed(hist[-HISTORY_TEMPLATES:])], rng=rng, exclude_types=("listen",))
-                break
-            except bank.NotFound:
-                # A long match can exhaust a small family. Reuse completed puzzles oldest first;
-                # an unanswered lock part or bug must retain its own Served record.
+            for other_tier in tiers:
+                try:
+                    row = bank.select_puzzle(
+                        kind="rescue" if repair else kind, topic=topic, tier=other_tier, level=self.level,
+                        template_id=None if repair else template, grammar=repair["grammar"] if repair else None,
+                        exclude_ids=[*excluded, *source],
+                        exclude_templates=[h[1] for h in reversed(hist[-HISTORY_TEMPLATES:])], rng=rng, exclude_types=("listen",))
+                    break
+                except bank.NotFound:
+                    continue
+            else:
                 oldest = next((pid for pid in excluded if pid in p.served and p.served[pid].answered), None)
                 if oldest is None:
-                    raise
+                    raise bank.NotFound("No alternate puzzle matches this lock.")
                 excluded = [pid for pid in excluded if pid != oldest]
+                continue
+            break
         p.counts[key] = n + 1
         p.history.append((row["id"], row["template_id"]))
-        sv = Served(row, kind, tier, bug_id)
+        sv = Served(row, kind, row.get("tier", tier), bug_id)
         p.served[row["id"]] = sv
         return row
 
@@ -699,7 +753,14 @@ class Match:
                       "There is no such bug line."), 409)
             if p.open_debug is not None and not p.open_debug.answered and p.open_debug.bug_id == bug:
                 return bank.get_puzzle(p.open_debug.id)
-            row = self.pick_puzzle(p, "debug", bl["topic"], 1, _template_of(bl["topic"], bl["template_id"]), bug)
+            row = None
+            if bl.get("grammar"):
+                try:
+                    row = self.pick_puzzle(p, "debug", bl["topic"], bl["tier"], None, bug, repair=bl)
+                except bank.NotFound:
+                    pass
+            if row is None:
+                row = self.pick_puzzle(p, "debug", bl["topic"], 1, _template_of(bl["topic"], bl["template_id"]), bug)
             p.open_debug = p.served[row["id"]]
             return row
         raise PvpError(tr("Đối kháng không có Last Commit.",
@@ -727,14 +788,15 @@ class Match:
             if bl is None:
                 return
             if correct:
-                g.fix_bug(sv.bug_id)
+                g.fix_bug(sv.bug_id, grammar=sv.grammar, puzzle_id=sv.id)
             else:
                 g.apply_debug_wrong(sv.topic, sv.template_id)
             self.changed(p)
 
     @staticmethod
     def part_of(sv: Served) -> dict:
-        return {"correct": sv.correct, "hint": sv.hint, "topic": sv.topic, "template_id": sv.template_id}
+        return {"correct": sv.correct, "hint": sv.hint, "topic": sv.topic, "template_id": sv.template_id,
+                "grammar": sv.grammar, "puzzle_id": sv.id, "tier": sv.tier}
 
     def resolve_lock(self, p: Player, parts: list[dict]) -> None:
         """Resolve the player's open lock from its puzzle results (the first wrong one ends the list) and tell everyone.
@@ -883,6 +945,9 @@ class Match:
                 msg["rating"] = {"before": before, "after": after}
             if ladder is not None:
                 msg["misaki"] = dict(ladder)
+            if reason != "server_restart" and (lesson := replay_lesson(p.replay_moves)) is not None:
+                msg["replay"] = lesson
+            p.replay_moves.clear()
             p.final = msg
             if p.game is not None:
                 self.push_state(p)
@@ -1186,28 +1251,39 @@ def _pair(level: str, kind: str, first: Player, second: Optional[Player]) -> Mat
     return m
 
 
-def queue_join(level: str, nickname: str, device_id: str, client: Optional[str]) -> dict:
+def _queue_distance(player: Player, other: Player) -> int:
+    rating = ranked.PVP_START_RATING if player.rating is None else player.rating
+    other_rating = ranked.PVP_START_RATING if other.rating is None else other.rating
+    distance = abs(rating - other_rating)
+    if player.queue_input and player.queue_input == other.queue_input:
+        distance -= QUEUE_INPUT_BONUS
+    if player.queue_grammar is not None and other.queue_grammar is not None:
+        gap = abs(player.queue_grammar - other.queue_grammar)
+        distance -= max(0, QUEUE_GRAMMAR_BONUS - 10 * gap)
+    return distance
+
+
+def queue_join(level: str, nickname: str, device_id: str, client: Optional[str], *,
+               input_kind: Any = None, grammar_skill: Any = None) -> dict:
     p = _new_player(level, nickname, device_id, client, "queue")
+    p.queue_input = input_kind if isinstance(input_kind, str) and input_kind in ("touch", "pointer") else None
+    p.queue_grammar = grammar_skill if type(grammar_skill) is int and 0 <= grammar_skill <= 10 else None
     with _lock:
         _sweep(now())
         _check_room()
         _tickets[p.ticket] = p
-        t = now()
         q = _queues[level]
-        for other in list(q):
-            if not _alive(other, t):
-                q.remove(other)
-                _tickets.pop(other.ticket, None)
-                continue
-            if other.device_hash == p.device_hash:
-                continue                                        # never against yourself
+        eligible = (other for other in q if other.device_hash != p.device_hash)
+        other = min(eligible, key=lambda candidate: _queue_distance(p, candidate), default=None)
+        if other is None:
+            q.append(p)
+        else:
             q.remove(other)
+            for player in (p, other):
+                player.queue_input = player.queue_grammar = None
             m = _pair(level, "queue", other, p)
             m.push_lobby()
             _wake(other)
-            break
-        else:
-            q.append(p)
     return {"ticket": p.ticket}
 
 

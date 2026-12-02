@@ -153,8 +153,8 @@ def post(tc, path, expect=200, **body):
     return r.json() if r.content else None
 
 
-def queue(tc, level="intermediate", i=0, d=None):
-    return post(tc, "/api/pvp/queue", level=level, nickname=nick(i), device_id=d or dev())["ticket"]
+def queue(tc, level="intermediate", i=0, d=None, **hints):
+    return post(tc, "/api/pvp/queue", level=level, nickname=nick(i), device_id=d or dev(), **hints)["ticket"]
 
 
 def start_match(a, b):
@@ -306,6 +306,36 @@ def test_send_cancel_land_resign_and_rating(duo, tc):
     assert ranked.pvp_rating(ranked._device_hash(a.devs[1])) == 1016
 
 
+def test_finished_duel_offers_a_replay_of_your_own_turning_point(duo):
+    a, b = duo
+    with pvp._lock:
+        side = side_of(a)
+        g = side.game
+        g.grid = [[{"topic": "loops", "bug": False, "bug_id": None} for _ in range(E.SIZE)] for _ in range(E.SIZE)]
+        g.grid[0][0] = None
+        for r in (1, 2):
+            for c in range(3):
+                g.grid[r][c] = None
+        for i in range(3, E.SIZE):
+            g.grid[i][i] = None
+        dot = E.Piece("dot", ((0, 0),), "loops")
+        dot.id = "dot"
+        square = E.Piece("sq3", tuple((r, c) for r in range(3) for c in range(3)), "loops")
+        square.id = "square"
+        g.tray = [dot, square, None]
+        side.match.push_state(side)
+    a.until("state")
+    a.send(t="place", i=0, r=1, c=1)
+    result, opponent_result = a.until("end"), b.until("end")
+    assert result["winner"] == "opponent" and result["reason"] == "nofit"
+    replay = result["replay"]
+    assert replay["turn"] == 1 and replay["played"] == [0, 1, 1]
+    assert replay["suggested"] == [0, 0, 0]
+    assert (replay["playedSteps"], replay["suggestedSteps"]) == (1, 2)
+    assert replay["grid"][1][1] is None and replay["tray"][0]["id"] == "dot"
+    assert "replay" not in opponent_result
+
+
 def test_cancel_own_pending_before_sending(duo, tc):
     a, b = duo
     with pvp._lock:
@@ -403,22 +433,27 @@ def test_single_line_landing_logs_the_exact_board_and_attack_source(duo, caplog,
 def test_wrong_answer_makes_a_bug_line_and_it_can_be_fixed_without_a_crash(duo, tc):
     a, b = duo
     prime_lock(a)
+    with pvp._lock:
+        side_of(a).game.combo = {"count": 1, "until": E.COMBO_PLACEMENTS}
     a.act(t="place", i=0, r=7, c=0)
-    solve(tc, a, correct=False)
+    original, _ = solve(tc, a, correct=False)
     st = a.wait(lambda s: s["phase"] == "play")
     assert st["phase"] == "play" and len(st["bugLines"]) == 1 and st["endReason"] is None
     bug = st["bugLines"][0]
     assert all(st["grid"][r][c]["bug"] for r, c in bug["cells"])
-    _, res = solve(tc, a, correct=False, kind="debug", bug=bug["id"])     # a wrong Debug answer: the line stays
+    first_retry, res = solve(tc, a, correct=False, kind="debug", bug=bug["id"])
+    assert first_retry["id"] != original["id"] and first_retry["grammar"] == original["grammar"]
     assert res["correct"] is False
     a.wait(lambda s: s["streak"] == 0)
     time.sleep(0.1)
     a.drain()
     st = a.state
     assert len(st["bugLines"]) == 1 and st["phase"] == "play"
-    _, res = solve(tc, a, correct=True, kind="debug", bug=bug["id"])
+    retry, res = solve(tc, a, correct=True, kind="debug", bug=bug["id"])
+    assert retry["id"] != original["id"] and retry["grammar"] == original["grammar"]
     st = a.wait(lambda s: s["bugLines"] == [])
-    assert st["items"]["debugger"] == 1 and st["sent"] == 0
+    assert st["items"]["debugger"] == 0 and st["items"]["shuffle"] == 1 and st["sent"] == 0
+    assert st["score"] == 1 + E.PVP_SELF_FIX_POINTS and st["duelShuffleEarned"]
     b.drain()
     assert "incoming" not in b.log_types()
 
@@ -498,7 +533,9 @@ def test_next_is_idempotent_and_hints_cost_the_streak(duo, tc):
                                                      "match_id": a.mid, "match_token": a.tok})
     a.until("sent")
     st = a.wait(lambda s: s["phase"] == "play")
-    assert st["streak"] == 0 and 100 * 0.5 - 1 <= st["score"] - 1 <= 100 * 0.5 + 1   # hint level 3: x0.5 and no streak
+    assert st["streak"] == 0
+    # The hint halves the lock reward. The placement and the all-clear each keep their full value.
+    assert st["score"] == 1 + 50 + E.ALL_CLEAR_POINTS
 
 
 def test_debugger_is_spent_when_the_first_puzzle_of_a_lock_is_served(duo, tc):
@@ -818,6 +855,42 @@ def test_queue_pairs_by_level_and_never_with_yourself(tc):
     assert c1.until("lobby")["opponent"]["nickname"] == nick(4)
     for c in (c1, c2, c3, c4):
         c.close()
+
+
+@pytest.mark.parametrize("ratings,first,second", [
+    ((880, 1000, 1000), {"input_kind": "touch", "grammar_skill": 8}, {}),
+    ((1000, 1000, 1000), {"input_kind": "pointer"}, {"input_kind": "touch"}),
+    ((1000, 1000, 1000), {"grammar_skill": 3}, {"grammar_skill": 8}),
+])
+def test_queue_prefers_closer_opponents_already_waiting(tc, monkeypatch, ratings, first, second):
+    pending_ratings = iter(ratings)
+    monkeypatch.setattr(ranked, "pvp_rating", lambda _device: next(pending_ratings))
+    device = dev()
+    first_ticket = queue(tc, "beginner", 1, device, **first)
+    second_ticket = queue(tc, "beginner", 2, device, **second)
+    ticket = queue(tc, "beginner", 3, input_kind="touch", grammar_skill=8)
+    player = Client(tc, ticket)
+    lobby = player.until("lobby")
+    assert lobby["opponent"]["nickname"] == nick(2)
+    assert not {"queue_input", "queue_grammar", "input_kind", "grammar_skill"} & lobby["opponent"].keys()
+    assert pvp._tickets[first_ticket].match is None
+    assert pvp._tickets[second_ticket].queue_input is None
+    assert pvp._tickets[second_ticket].queue_grammar is None
+    player.close()
+
+
+def test_queue_pairs_incompatible_and_missing_hints_without_waiting(tc, monkeypatch):
+    pending_ratings = iter((700, 1400, 900, 1000))
+    monkeypatch.setattr(ranked, "pvp_rating", lambda _device: next(pending_ratings))
+    queue(tc, "beginner", 1, input_kind="pointer", grammar_skill=0)
+    ticket = queue(tc, "beginner", 2, input_kind="touch", grammar_skill=10)
+    assert pvp._tickets[ticket].match is not None
+
+    unknown = queue(tc, "intermediate", 3, input_kind=["bad hint"], grammar_skill=True)
+    assert pvp._tickets[unknown].queue_input is None
+    assert pvp._tickets[unknown].queue_grammar is None
+    ticket = queue(tc, "intermediate", 4)
+    assert pvp._tickets[ticket].match is pvp._tickets[unknown].match is not None
 
 
 def test_leaving_the_queue(tc):

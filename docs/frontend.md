@@ -572,6 +572,9 @@ mode is for UI work only, never for judging correctness. Coverage:
 | `mode=rescue\|practice`, `level=beginner\|intermediate\|advanced` | used by the Wort Rescue demo hooks below |
 | `demo=board` (or any value not listed below, such as `lock`) | start Wort Rescue with a prepared board: mixed topics, one error row, score 1240, streak 3, one Bom, one Hoàn tác, light NGUY; the random generator is seeded (`mulberry(7)`) so trays repeat |
 | `demo=lock` | the same board with row 5 completed and the lock open |
+| `demo=cross-clear` | solo-practice prototype. Put the single block at the intersection, then answer the question below or beside the board. The correct answer clears the cross and makes room for the 3×3 block. Use `mock=1` for a repeatable question. |
+| `demo=all-clear` | start the All-clear challenge with a prepared board and one tray. The same challenge is available from the Wort Rescue setup. |
+| `daily=YYYY-MM-DD` | open that date’s Daily All-clear. The date determines the board and tray. The home button starts the current day in Vietnam time, and sharing a result links to its date. |
 | `demo=puzzle-fill-blank`, `puzzle-predict-output`, `puzzle-parsons`, `puzzle-find-bug` | as `lock`, then open a puzzle of that type immediately. With the real API the client keeps requesting puzzles until the type appears (up to 80 tries); with the mock it picks the matching mock puzzle |
 | `demo=end` | the Wort Rescue result screen with two sample mistakes and a crash; also stores a high score of at least 1500 |
 | `demo=skills` | the skill map with sample data (shown only, never saved) |

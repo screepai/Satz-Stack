@@ -178,6 +178,7 @@ class NextRequest(BaseModel):
     level: Level = "intermediate"
     kind: Kind = "rescue"
     template_id: Optional[str] = Field(default=None, max_length=80)
+    different_from: Optional[str] = Field(default=None, min_length=1, max_length=80)
     # list caps: far above real play (a game sees well under 200 puzzles; the client sends the last 500)
     exclude_ids: list[str] = Field(default_factory=list, max_length=1000)
     exclude_templates: list[str] = Field(default_factory=list, max_length=50)
@@ -385,6 +386,12 @@ class PvpStartRequest(BaseModel):
     device_id: str = Field(max_length=64)
 
 
+class PvpQueueRequest(PvpStartRequest):
+    # The queue treats unrecognized hints as missing so an optional hint cannot block a match.
+    input_kind: Any = None
+    grammar_skill: Any = None
+
+
 class PvpBotRequest(PvpStartRequest):
     misaki: Optional[int] = Field(default=None, ge=1, le=4)   # Misaki's ladder level (docs/pvp.md section 5)
     training: bool = False
@@ -442,6 +449,8 @@ def puzzle_next(req: NextRequest):
     if req.grammar is not None:
         if req.grammar not in bank.KEYS or any(x is not None for x in (req.set_id, req.run_id, req.run_token, req.match_id, req.match_token, req.room, req.player_token)):
             raise HTTPException(422, "Invalid grammar filter or incompatible play context.")
+    if req.different_from is not None and (req.grammar is None or req.kind != "rescue"):
+        raise HTTPException(422, "A required alternate puzzle needs a rescue grammar filter.")
     if req.room or req.player_token:
         room_puzzle = rooms.serve_puzzle(req.room, req.player_token, req.exclude_ids)
         if room_puzzle is not None:
@@ -463,6 +472,8 @@ def puzzle_next(req: NextRequest):
         row, level = run
         return bank.public_puzzle(row, level)
     def pick(exclude_ids):
+        if req.different_from is not None:
+            exclude_ids = [*exclude_ids, req.different_from]
         return bank.select_puzzle(
             kind=req.kind, topic=req.topic, tier=req.tier, level=req.level, template_id=req.template_id,
             exclude_ids=exclude_ids, exclude_templates=req.exclude_templates, grammar=req.grammar,
@@ -865,8 +876,9 @@ def races_get(code: str, device_id: Optional[str] = Query(default=None, max_leng
 
 
 @app.post("/api/pvp/queue")
-def pvp_queue(req: PvpStartRequest, request: Request):
-    return pvp.queue_join(req.level, req.nickname, req.device_id, _client_ip(request))
+def pvp_queue(req: PvpQueueRequest, request: Request):
+    return pvp.queue_join(req.level, req.nickname, req.device_id, _client_ip(request),
+                          input_kind=req.input_kind, grammar_skill=req.grammar_skill)
 
 
 @app.delete("/api/pvp/queue/{ticket}", status_code=204)

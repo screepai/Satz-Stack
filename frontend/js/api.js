@@ -395,7 +395,7 @@ function mockQr(code) {
 // ---- Real-time 1v1 "Đối kháng" (docs/pvp.md). Tickets come from HTTP, the match itself runs over a WebSocket (pvp.js). ----
 const duel = (code) => '/api/pvp/private/' + encodeURIComponent(code);
 
-/** body: { level, nickname, device_id } -> { ticket }. Joins the quick-match queue for that level. */
+/** body: { level, nickname, device_id, input_kind?, grammar_skill? } -> { ticket }. Joins quick match. */
 export async function pvpQueue(body) {
   if (isMock) return (await mock()).pvpQueue(body);
   return request('POST', '/api/pvp/queue', body);

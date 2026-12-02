@@ -19,6 +19,7 @@ const TITLES = {
   'screen-race': 'Đấu tốc độ — Satz Stack',
   'screen-pvp': 'Đối kháng 1v1 — Satz Stack',
   'screen-pvp-end': 'Kết quả đối kháng — Satz Stack',
+  'screen-pvp-replay': 'Thử lại nước đi — Satz Stack',
 };
 
 export function setScreenTitle(id) {

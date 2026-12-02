@@ -6,18 +6,18 @@ What this is, and is not (keep it true in every sentence the product says about 
 * She is a **search-based game AI**. On her turn she looks at every order of her tray pieces and every legal position,
   keeps the best ``beam`` candidates after each piece (beam search), simulates the board with the rules engine's own
   rules (a completed row or column is a lock; incoming bug lines land after the first placement that makes no lock) and
-  scores the result with a hand-written evaluation function. She plays the first placement of the best plan and
-  re-plans after every placement.
+  scores the result with a hand-written evaluation function. Expert and Master also test whether representative
+  future trays fit after the current tray, using the Block Blast mod's whole-tray planning approach. She plays the
+  first placement of the best plan and re-plans after every placement.
 * She is **not trained and does not learn**: no data, no model, no memory between matches. The evaluation weights below
   were tuned by hand against simulated matches (``tests/misaki_sim.py``), nothing more.
 * She does **not read the code**: whether she answers a puzzle right is a dice roll at the accuracy of her level
   (``LADDER``), after a "thinking" pause; she never opens a hint.
 
-The search runs on 64-bit integers (bit ``r * 8 + c`` is the cell in row ``r``, column ``c``; row 0 is the top) so that a
-decision stays well under 50 ms even at beam 32. The rules themselves are never re-implemented here: the board rules the
-search relies on (``find_lock``: full rows and columns of normal blocks; ``land_pending``: every cell moves up k rows,
-the bottom k rows become bug rows, a non-empty cell above row 0 is a top-out) are mirrored bit-for-bit and checked
-against ``rescue_engine.RescueGame`` in ``tests/test_misaki.py``.
+The search runs on 64-bit integers (bit ``r * 8 + c`` is the cell in row ``r``, column ``c``; row 0 is the top).
+It mirrors the engine's lock and landing geometry. Completed rows and columns must contain only normal blocks.
+Incoming rows push blocks upward, add bug cells at the bottom, and discard blocks pushed off the top.
+``tests/test_misaki.py`` checks the geometry against ``rescue_engine.RescueGame``.
 """
 from __future__ import annotations
 
@@ -244,12 +244,78 @@ class _State(NamedTuple):
     first_lines: int
     reward: float
     steps: int
+    combo_left: int
 
 
 MOBILITY_POOL = 4         # candidates that get the (more expensive) mobility term even at beam 1
+PROBE_FINALISTS = 8
+PROBE_BUDGET = 72
+COMBO_REWARD = 8.0
+ALL_CLEAR_REWARD = 22.0
 
 
-def search(occ: int, normal: int, tray: list, pending: int, beam: int, accuracy: float = 0.9) -> Optional[Plan]:
+def _probe_placements(shape: str, rotated: bool = False) -> tuple[int, ...]:
+    cells = E._normalize(E._BASE[shape][0])
+    if rotated:
+        cells = E._rotate(cells)
+    return tuple(mask for _, _, mask, _, _ in placements(cells))
+
+
+# Difficult and ordinary Satz Stack trays. These come from the shape catalog, never the live deal or its RNG.
+_NEXT_HANDS = (
+    (_probe_placements("sq3"), _probe_placements("i5"), _probe_placements("l4")),
+    (_probe_placements("sq3"), _probe_placements("i5", True), _probe_placements("i2")),
+    (_probe_placements("i4", True), _probe_placements("sq2"), _probe_placements("z")),
+    (_probe_placements("i3"), _probe_placements("t", True), _probe_placements("j4")),
+    (_probe_placements("sq2"), _probe_placements("l3"), _probe_placements("dot")),
+    (_probe_placements("i2", True), _probe_placements("s"), _probe_placements("i3")),
+)
+
+
+def _probe_hand(occ: int, normal: int, pending: int, hand: tuple, needs_clear: bool) -> tuple[bool, bool]:
+    """Bounded search in every tray order. Return whether the whole tray fits and whether it can also clear."""
+    seen = set()
+    limit = (1 << len(hand)) - 1
+    budget = PROBE_BUDGET
+    fits = False
+
+    def visit(o: int, n: int, pend: int, used: int, cleared: bool) -> bool:
+        nonlocal budget, fits
+        if used == limit:
+            fits = True
+            return cleared or not needs_clear
+        key = (o, n, pend, used, cleared)
+        if key in seen or budget <= 0:
+            return False
+        seen.add(key)
+        for i, masks in enumerate(hand):
+            bit = 1 << i
+            if used & bit:
+                continue
+            for mask in masks:
+                if mask & o:
+                    continue
+                if budget <= 0:
+                    return False
+                budget -= 1
+                o2, n2, p2 = o | mask, n | mask, pend
+                lines, clear = lock_lines(n2)
+                if lines:
+                    o2, n2 = o2 & ~clear, n2 & ~clear
+                    p2 = max(0, p2 - E.PVP_SEND[min(lines, 4)])
+                elif p2:
+                    o2, n2, _ = land(o2, n2, p2)
+                    p2 = 0
+                if visit(o2, n2, p2, used | bit, cleared or bool(lines)):
+                    return True
+        return False
+
+    renewed = visit(occ, normal, pending, 0, False) and needs_clear
+    return fits, renewed
+
+
+def search(occ: int, normal: int, tray: list, pending: int, beam: int, accuracy: float = 0.9,
+           combo_left: int = 0, *, first_move: Optional[tuple[int, int, int]] = None) -> Optional[Plan]:
     """Beam search over the tray: the best plan's first placement, or None when no piece fits.
 
     Every order of the pieces and every legal position is tried, the best ``beam`` boards are kept after each piece
@@ -260,7 +326,8 @@ def search(occ: int, normal: int, tray: list, pending: int, beam: int, accuracy:
     if not pieces:
         return None
     depth = len(pieces) if beam > 1 else 1
-    frontier = [_State(occ, normal, pending, 0, None, 0, 0.0, 0)]
+    lookahead = beam >= LADDER[3]["beam"]
+    frontier = [_State(occ, normal, pending, 0, None, 0, 0.0, 0, combo_left if lookahead else 0)]
     finals: list[tuple[float, _State]] = []
     fallback: Optional[_State] = None
     for stage in range(depth):
@@ -269,11 +336,11 @@ def search(occ: int, normal: int, tray: list, pending: int, beam: int, accuracy:
             expanded = False
             for i, cells in pieces:
                 bit = 1 << i
-                if st.used & bit:
+                if st.used & bit or stage == 0 and first_move and i != first_move[0]:
                     continue
                 used = st.used | bit
                 for r, c, m, rowm, colm in placements(cells):
-                    if m & st.occ:
+                    if m & st.occ or stage == 0 and first_move and (r, c) != first_move[1:]:
                         continue
                     o2, n2 = st.occ | m, st.normal | m
                     clear = 0
@@ -287,23 +354,31 @@ def search(occ: int, normal: int, tray: list, pending: int, beam: int, accuracy:
                             clear |= cm
                             lines += 1
                     p2, reward = st.pend, st.reward
+                    left = max(0, st.combo_left - 1)
                     if lines:
                         o2 &= ~clear
                         n2 &= ~clear
                         reward += LINE_REWARD[min(lines, 4)] * accuracy
+                        if lookahead:
+                            if st.combo_left:
+                                reward += COMBO_REWARD * accuracy
+                            if not o2:
+                                reward += ALL_CLEAR_REWARD * accuracy
+                            left = E.COMBO_PLACEMENTS
+                            p2 = max(0, p2 - E.PVP_SEND[min(lines, 4)])
                     elif p2:
                         o2, n2, lost = land(o2, n2, p2)
                         reward -= W_LOST * lost             # blocks pushed off the top are gone (not fatal)
                         p2 = 0
                     expanded = True
-                    key = (o2, n2, used, p2)
+                    key = (o2, n2, used, p2, left)
                     old = nxt.get(key)
                     if old is not None and old[1].reward >= reward:
                         continue
                     first = st.first or (i, r, c)
                     fl = st.first_lines if st.first else lines
                     sc = reward + board_score(o2, n2, p2)
-                    nxt[key] = (sc, _State(o2, n2, p2, used, first, fl, reward, st.steps + 1))
+                    nxt[key] = (sc, _State(o2, n2, p2, used, first, fl, reward, st.steps + 1, left))
             if not expanded and st.first:                   # the rest of the tray fits nowhere: the plan ends here
                 left = len(pieces) - bin(st.used).count("1")
                 finals.append((st.reward + board_score(st.occ, st.normal, st.pend) - W_UNPLACED * left, st))
@@ -314,9 +389,15 @@ def search(occ: int, normal: int, tray: list, pending: int, beam: int, accuracy:
             finals.extend((scores[id(s)], s) for s in frontier)
         if not frontier:
             break
+    if lookahead and finals:
+        most = max(st.steps for _, st in finals)
+        finals = sorted(((sc, st) for sc, st in finals if st.steps == most), key=lambda v: -v[0])[:PROBE_FINALISTS]
     best: Optional[tuple[float, _State]] = None
     for sc, st in finals:
         total = sc + W_MOBILITY * mobility(st.occ)
+        if lookahead and st.steps == depth:
+            probes = [_probe_hand(st.occ, st.normal, st.pend, hand, st.combo_left >= len(hand)) for hand in _NEXT_HANDS]
+            total += sum(26 * fit + 8 * renew for fit, renew in probes) / len(probes)
         if best is None or total > best[0]:
             best = (total, st)
     if best is None:                                         # every placement tops her out (or nothing fits)
@@ -445,7 +526,8 @@ class BotBrain:
         occ, normal = board_bits(g.grid)
         pend = len(g.pending)
         t0 = _clock()
-        plan = search(occ, normal, g.tray, pend, self.beam, self.accuracy)
+        combo = g.clear_combo()
+        plan = search(occ, normal, g.tray, pend, self.beam, self.accuracy, combo["left"] if combo else 0)
         self.search_s += _clock() - t0
         self.decisions += 1
         if plan is None:                                     # cannot happen: no fit ends the game
@@ -499,7 +581,8 @@ def suggest(g: E.RescueGame) -> Optional[Suggestion]:
         return None
     occ, normal = board_bits(g.grid)
     pend = len(g.pending)
-    plan = search(occ, normal, g.tray, pend, LADDER[MAX_LEVEL]["beam"], SUGGEST_ACCURACY)
+    combo = g.clear_combo()
+    plan = search(occ, normal, g.tray, pend, LADDER[MAX_LEVEL]["beam"], SUGGEST_ACCURACY, combo["left"] if combo else 0)
     if plan is None or plan.topped:
         plan = _any_legal(g, occ, normal, pend)
         if plan is None:

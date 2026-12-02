@@ -543,7 +543,7 @@ export class Board {
     }
     // Failed drop / cancel: the piece flies back to its tray slot.
     this.clearPreview();
-    const overTray = !cancelled && !!document.elementFromPoint(e.clientX, e.clientY)?.closest('#tray-zone');
+    const overTray = !cancelled && this.trayEl.closest('.tray-zone')?.contains(document.elementFromPoint(e.clientX, e.clientY));
     if (!cancelled && !overTray) sfx('nope');
     const done = () => {
       ghost.remove();
@@ -576,18 +576,35 @@ export class Board {
   }
 
   /** Correct: caps pop up and away, staggered from the end nearest the last placed piece. */
-  async animateClear(cells, { points = 0, color } = {}) {
+  async animateClear(cells, { points = 0, color, cross = null, lines = 1, allClear = false } = {}) {
     if (!cells.length) return;
-    const from = this.lastPlaced && this.lastPlaced.length
+    const from = cross ?? (this.lastPlaced && this.lastPlaced.length
       ? [this.lastPlaced.reduce((a, [r]) => a + r, 0) / this.lastPlaced.length, this.lastPlaced.reduce((a, [, c]) => a + c, 0) / this.lastPlaced.length]
-      : [(SIZE - 1) / 2, (SIZE - 1) / 2];
-    const ordered = cells.slice().sort((a, b) => Math.hypot(a[0] - from[0], a[1] - from[1]) - Math.hypot(b[0] - from[0], b[1] - from[1]));
+      : [(SIZE - 1) / 2, (SIZE - 1) / 2]);
+    const distance = ([r, c]) => Math.hypot(r - from[0], c - from[1]);
+    const ordered = cells.slice().sort((a, b) => distance(a) - distance(b));
     const step = Math.min(22, 560 / ordered.length);
+    const farthest = distance(ordered.at(-1));
+    if (lines > 1 || allClear) {
+      const impact = el('i', { class: 'clear-impact', 'aria-hidden': 'true', style: { '--impact-color': color || 'var(--yellow)' } });
+      this.boardEl.append(impact);
+      const pulse = anim(impact, [{ opacity: allClear ? 0.88 : 0.58 }, { opacity: 0 }], { duration: 220, easing: EASE.out });
+      pulse.finished.then(() => impact.remove(), () => impact.remove());
+      this.fx.push(pulse);
+    }
+    if (cross) {
+      for (const frame of this.lockEls) {
+        this.fx.push(anim(frame, [{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: EASE.out, fill: 'forwards' }));
+      }
+    }
     const done = ordered.map(([r, c], i) => {
+      // Expose the socket under the fading cap. The next render resets the cell class.
+      this.cell(r, c).classList.add('is-clearing');
+      const delay = cross ? 84 * Math.sqrt(distance([r, c]) / farthest) : i * step;
       const a = anim(this.keyOf(r, c), [
         { transform: 'translateY(0) rotate(0deg) scale(1)', opacity: 1 },
-        { transform: `translateY(-16px) rotate(${(Math.random() < 0.5 ? -1 : 1) * rand(4, 8)}deg) scale(.92)`, opacity: 0 },
-      ], { duration: 260, delay: i * step, easing: EASE.out, fill: 'forwards' });
+        { transform: cross ? 'translateY(-12px) scale(.94)' : `translateY(-16px) rotate(${(Math.random() < 0.5 ? -1 : 1) * rand(4, 8)}deg) scale(.92)`, opacity: 0 },
+      ], { duration: cross ? 190 : 260, delay, easing: EASE.out, fill: 'forwards' });
       this.fx.push(a);
       return a.finished;
     });
@@ -599,7 +616,7 @@ export class Board {
       floatText('+' + points, (r0.left + r1.right) / 2, (r0.top + r1.bottom) / 2, color || 'var(--matcha)');
     }
     await Promise.all(done);
-    if (reducedMotion()) await wait(150);
+    if (!cross && reducedMotion()) await wait(150);
   }
 
   /** Wrong: caps shake (3 cycles, 6px, 300ms), then crossfade to Error caps with a 2px blur masking the swap. */

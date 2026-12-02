@@ -26,11 +26,15 @@ import math
 from typing import Any, Callable, Iterable, Optional
 
 SIZE = 8
+COMBO_PLACEMENTS = 3
+COMBO_POINTS = 50
+ALL_CLEAR_POINTS = 200
 TOPICS = ("variables", "conditions", "loops", "functions")
 LEVELS = ("beginner", "intermediate", "advanced")
 BASE_POINTS = (0, 100, 250, 450, 700)  # index = number of lines (4 = 4+)
 HINT_FACTOR = (1, 0.9, 0.75, 0.5)
 BUG_FIX_POINTS = 150
+PVP_SELF_FIX_POINTS = 50
 PVP_SEND = (0, 1, 2, 3, 4)  # lines sent by a correct lock answer, index = min(lock count, 4)
 MODES = ("rescue", "pvp")
 ITEM_CAP = 3
@@ -158,6 +162,9 @@ class RescueGame:
         self.grid: list[list[Optional[dict]]] = [[None] * SIZE for _ in range(SIZE)]
         self.tray: list[Optional[Piece]] = []
         self.score = 0
+        self.placements = 0
+        self.combo: Optional[dict] = None
+        self.duel_shuffle_earned = False
         self.streak = 0
         self.best_streak = 0
         self.mistakes = 0  # 0 = stable, 1 = warning
@@ -208,6 +215,7 @@ class RescueGame:
             "grid": [[dict(c) if c else None for c in row] for row in self.grid],
             "tray": list(self.tray),
             "score": self.score,
+            "placements": self.placements,
             "bug_lines": [dict(b) for b in self.bug_lines],
             "pending": [dict(e) for e in self.pending],
         }
@@ -224,6 +232,7 @@ class RescueGame:
         for dr, dc in piece.cells:
             self.grid[r + dr][c + dc] = {"topic": piece.topic, "bug": False, "bug_id": None}
         self.score += len(piece.cells)
+        self.placements += 1
         self.tray[idx] = None
         if all(p is None for p in self.tray):
             self.refill_tray()
@@ -274,16 +283,35 @@ class RescueGame:
     def free_hint_level(self, debugger_active: bool) -> int:
         return max(1 if self.level == "beginner" else 0, 2 if debugger_active else 0)
 
+    def clear_combo(self) -> Optional[dict]:
+        if self.combo is None:
+            return None
+        left = self.combo["until"] - self.placements
+        return {"count": self.combo["count"], "left": left} if left > 0 or (left == 0 and self.lock) else None
+
     def reward(self, base: int, max_hint: int, free: int) -> dict:
         pl = 0 if max_hint <= free else max_hint
         clean = pl == 0
         new_streak = self.streak + 1 if clean else 1
         points = js_round(base * HINT_FACTOR[pl] * streak_factor(new_streak))
+        if self.pvp:
+            if self.clear_combo():
+                points += COMBO_POINTS
+            if self.lock and sum(bool(cell) for row in self.grid for cell in row) == len(self.lock["cells"]):
+                points += ALL_CLEAR_POINTS
         return {"points": points, "clean": clean, "penalty_level": pl}
 
     def _add_item(self, name: str) -> None:
         if self.items[name] < ITEM_CAP:
             self.items[name] += 1
+
+    def can_earn_duel_shuffle(self) -> bool:
+        return not self.duel_shuffle_earned and self.items["shuffle"] < ITEM_CAP
+
+    def _earn_duel_shuffle(self) -> None:
+        if self.can_earn_duel_shuffle():
+            self._add_item("shuffle")
+            self.duel_shuffle_earned = True
 
     def apply_correct(self, base: int, max_hint: int, free: int, lines: int) -> dict:
         r = self.reward(base, max_hint, free)
@@ -300,6 +328,10 @@ class RescueGame:
             self._add_item("undo")
         self.best_streak = max(self.best_streak, self.streak)
         if self.pvp:
+            combo = self.clear_combo()
+            self.combo = {"count": (combo["count"] if combo else 0) + 1, "until": self.placements + COMBO_PLACEMENTS}
+            if combo:
+                self._earn_duel_shuffle()
             send = PVP_SEND[min(lines, 4)] + (1 if r["clean"] and self.streak >= 3 else 0)
             cancelled = min(send, len(self.pending))
             del self.pending[:cancelled]
@@ -334,9 +366,12 @@ class RescueGame:
         self.topic_misses[topic] = self.topic_misses.get(topic, 0) + 1
         self.wrong_log.append({"topic": topic, "template_id": template_id, "kind": kind})
 
-    def apply_wrong(self, topic: str, template_id: str) -> str:
+    def apply_wrong(self, topic: str, template_id: str, source: Optional[dict] = None) -> str:
         """Wrong answer to a lock puzzle. Returns ``'bug'`` or ``'crash'``."""
+        recover_combo = self.pvp and self.clear_combo() is not None
         self._log_wrong(topic, template_id, "rescue")
+        if self.pvp:
+            self.combo = None
         if not self.pvp and self.mistakes >= 1:
             self.end_reason = "crash"
             self.phase = "over"
@@ -348,7 +383,12 @@ class RescueGame:
         for r, c in cells:
             self.grid[r][c]["bug"] = True
             self.grid[r][c]["bug_id"] = bug_id
-        self.bug_lines.append({"id": bug_id, "cells": cells, "topic": topic, "template_id": template_id})
+        bug_line = {"id": bug_id, "cells": cells, "topic": topic, "template_id": template_id}
+        if self.pvp:
+            bug_line.update(self_caused=True, recover_combo=recover_combo)
+        if self.pvp and source and source.get("grammar"):
+            bug_line.update(grammar=source["grammar"], puzzle_id=source["puzzle_id"], tier=source["tier"])
+        self.bug_lines.append(bug_line)
         if not self.pvp:
             self.mistakes = 1
         self.lock = None
@@ -368,17 +408,20 @@ class RescueGame:
         self.refresh_status()
         return "crash"
 
-    def fix_bug(self, bug_id: int) -> bool:
+    def fix_bug(self, bug_id: int, *, grammar: Optional[str] = None, puzzle_id: Optional[str] = None) -> bool:
         b = next((x for x in self.bug_lines if x["id"] == bug_id), None)
         if b is None:
             return False
         for r, c in b["cells"]:
             self.grid[r][c] = None
         self.bug_lines = [x for x in self.bug_lines if x["id"] != bug_id]
-        self.score += BUG_FIX_POINTS
+        self.score += PVP_SELF_FIX_POINTS if b.get("self_caused") else BUG_FIX_POINTS
         self.bugs_fixed += 1
         self.mistakes = 0
-        self._add_item("debugger")
+        if not b.get("self_caused"):
+            self._add_item("debugger")
+        if b.get("recover_combo") and grammar and b.get("grammar") == grammar and puzzle_id and b.get("puzzle_id") != puzzle_id:
+            self._earn_duel_shuffle()
         self.refresh_status()
         if self.pvp:
             self.check_no_fit()
@@ -453,6 +496,7 @@ class RescueGame:
         self.grid = sn["grid"]
         self.tray = sn["tray"]
         self.score = sn["score"]
+        self.placements = sn["placements"]
         self.bug_lines = sn["bug_lines"]
         if self.pvp:  # the queue before the placement that made the lock, then the rows that arrived since
             self.pending = sn["pending"] + self.pending[len(sn["pending"]):]
@@ -559,7 +603,7 @@ class RescueGame:
             self.finish_lock()
             return {"result": "ok", "send": r["send"], "cancelled": r["cancelled"], "topic": last["topic"],
                     "template_id": last["template_id"]}
-        self.apply_wrong(failed["topic"], failed["template_id"])
+        self.apply_wrong(failed["topic"], failed["template_id"], failed)
         return {"result": "bug", "send": 0, "cancelled": 0, "topic": failed["topic"],
                 "template_id": failed["template_id"]}
 

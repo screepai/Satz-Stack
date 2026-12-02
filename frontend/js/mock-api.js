@@ -1,7 +1,7 @@
 // Mock of the real API (docs/api-contract.md). Used ONLY with ?mock=1.
 // Answers live here and are checked client-side for the mock only; the real client never sees them.
 
-import { pvpServed, pvpAnswered, pvpHinted } from './mock-pvp.js';
+import { pvpRepairFilter, pvpServed, pvpAnswered, pvpHinted } from './mock-pvp.js';
 import { lang, t } from './i18n.js';
 
 // ---- German bank (?mock=1): one puzzle per type, public shape of the "lang": "de" contract ----
@@ -18,6 +18,12 @@ const DE_BANK = [
         { id: 'c', text: 'Ich fahre mit den Bus zur Arbeit.' }, { id: 'd', text: 'Ich fahre mit Bus zur Arbeit dem.' }] }),
     priv: { gender_marks: [{ word: 'Bus', gender: 'm' }, { word: 'Arbeit', gender: 'f' }], answer: 'a', group: 'wrong_case', solution: 'Ich fahre mit dem Bus zur Arbeit.', explain: 'Giới từ "mit" luôn đi với Dativ. Der Bus (giống đực) ở Dativ là "dem Bus".',
       hints: ['"mit" là giới từ đi với một cách cố định.', 'mit + Dativ.', 'Giống đực ở Dativ: dem.'] } },
+  { grammarOnly: true,
+    pub: dePub({ id: 'de_train_fill__001', template_id: 'de_train_fill', topic: 'conditions', type: 'fill_blank', grammar: 'dativ',
+      prompt: 'Điền mạo từ đúng vào chỗ trống.', code: 'Ich fahre mit ___ Zug nach Berlin.',
+      options: [{ id: 'a', text: 'dem' }, { id: 'b', text: 'den' }, { id: 'c', text: 'der' }] }),
+    priv: { gender_marks: [{ word: 'Zug', gender: 'm' }], answer: 'a', group: 'wrong_case', solution: 'Ich fahre mit dem Zug nach Berlin.',
+      explain: 'Giới từ "mit" luôn đi với Dativ.', hints: ['mit + Dativ.', 'Giống đực ở Dativ: dem.', 'der → dem.'] } },
   { pub: dePub({ id: 'de_buy_parsons__001', template_id: 'de_buy_parsons', topic: 'functions', type: 'parsons', tier: 2, grammar: 'v2',
       prompt: 'Sắp xếp các từ thành câu đúng: "Hôm nay tôi mua một quả táo."',
       lines: [{ id: 'l4', text: 'einen' }, { id: 'l1', text: 'heute' }, { id: 'l5', text: 'Apfel' }, { id: 'l3', text: 'ich' }, { id: 'l2', text: 'kaufe' }] }),
@@ -157,7 +163,13 @@ function publicCopy(entry, level) {
 }
 
 export async function nextPuzzle(req) {
-  const puzzle = await nextPuzzleBase(req);
+  const repair = pvpRepairFilter(req);
+  let puzzle;
+  if (repair) {
+    try { puzzle = await nextPuzzleBase({ ...req, ...repair }); }
+    catch (e) { if (e.status !== 404) throw e; }
+  }
+  puzzle ??= await nextPuzzleBase(req);
   // like the server: `speech` only when asked for (listen), only for sentence ordering, never in a ranked run, match or classroom
   if (req.listen && puzzle.type === 'parsons' && !req.match_id && !req.run_id && !req.room) {
     puzzle.speech = byId(puzzle.id)?.priv.solution;
@@ -191,7 +203,12 @@ async function nextPuzzleBase(req) {
   firstCall = false;
 
   if (req.grammar) {
-    pool = DE_BANK.filter((b) => b.pub.grammar === req.grammar && !ex.has(b.pub.id));
+    const matching = DE_BANK.filter((b) => b.pub.grammar === req.grammar && b.pub.id !== req.different_from);
+    pool = matching.filter((b) => !ex.has(b.pub.id));
+    if (req.different_from) {
+      if (!matching.length) throw mockFail(404, 'No other puzzle matches this grammar point.');
+      return publicCopy(pick(pool.length ? pool : matching), req.level);
+    }
     if (!pool.length) pool = GENERAL_BANK.filter((b) => !ex.has(b.pub.id));
     if (!pool.length) pool = GENERAL_BANK;
     return publicCopy(pick(pool), req.level);

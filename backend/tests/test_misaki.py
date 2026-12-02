@@ -135,6 +135,22 @@ def test_search_avoids_losing_a_block_when_it_can():
     assert plan is not None and not plan.topped and plan.score > -1e5
 
 
+def test_next_tray_probe_reorders_the_tray_to_make_room_for_a_square():
+    grid = [[{"bug": False} for _ in range(8)] for _ in range(8)]
+    grid[0][0] = None
+    for r in (1, 2):
+        for c in range(3):
+            grid[r][c] = None
+    for i in range(3, 8):
+        grid[i][i] = None
+    occ, normal = pvp_bot.board_bits(grid)
+    square = pvp_bot._probe_placements("sq3")
+    dot = pvp_bot._probe_placements("dot")
+    assert all(mask & occ for mask in square)
+    assert pvp_bot._probe_hand(occ, normal, 0, (square, dot), True) == (True, True)
+    assert pvp_bot._probe_hand(0, 0, 0, (dot, dot, dot), True) == (True, False)
+
+
 def test_decision_time_stays_small_at_beam_32():
     times = []
     for seed in range(25):

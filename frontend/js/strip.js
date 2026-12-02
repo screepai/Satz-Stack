@@ -61,6 +61,18 @@ export function setStreak(n) {
   s.setAttribute('aria-label', `Chuỗi ${n} câu đúng liên tiếp`);
 }
 
+export function setClearCombo(combo) {
+  const label = $('practice-combo');
+  const text = !combo ? 'Dọn một hàng để bắt đầu combo.' : combo.left === 0
+    ? `Combo ×${combo.count} · Giải đố này để giữ combo.`
+    : `Combo ×${combo.count} · Dọn tiếp trong ${combo.left} lượt`;
+  if (label.dataset.label !== text) {
+    label.dataset.label = text;
+    label.textContent = text;
+  }
+  label.classList.toggle('is-live', !!combo);
+}
+
 const LED_MODES = {
   rescue: { labels: ['ỔN', 'NGUY', 'SẬP'], colors: ['var(--ok)', 'var(--warn)', 'var(--crash)'], index: { ok: 0, warn: 1, crash: 2 },
     aria: { ok: 'Trạng thái: ổn định', warn: 'Trạng thái: cảnh báo', crash: 'Trạng thái: sập' } },

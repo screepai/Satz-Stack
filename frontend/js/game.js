@@ -6,7 +6,11 @@ export const BASE_POINTS = [0, 100, 250, 450, 700]; // index = number of lines (
 export const HINT_FACTOR = [1, 0.9, 0.75, 0.5];
 export const HINT_PENALTY_PCT = [0, 10, 25, 50];
 export const BUG_FIX_POINTS = 150;
+export const PVP_SELF_FIX_POINTS = 50;
 export const PRACTICE_BUG_LIFETIME = 5;
+export const COMBO_PLACEMENTS = 3;
+const COMBO_POINTS = 50;
+const ALL_CLEAR_POINTS = 200;
 export const PVP_SEND = [0, 1, 2, 3, 4]; // pvp: lines sent by a correct lock answer, index = min(lock.count, 4)
 const ITEM_CAP = 3;
 
@@ -20,7 +24,7 @@ export function streakFactor(n) {
 const emptyGrid = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
 const cloneGrid = (g) => g.map((row) => row.map((c) => (c ? { ...c } : null)));
 
-export function newGame({ mode = 'rescue', level = 'beginner', focusTopic = null, rng = Math.random } = {}) {
+export function newGame({ mode = 'rescue', level = 'beginner', focusTopic = null, rng = Math.random, oneTray = false } = {}) {
   const s = {
     mode,
     level,
@@ -49,10 +53,13 @@ export function newGame({ mode = 'rescue', level = 'beginner', focusTopic = null
     snapshot: null,
     endReason: null,
   };
+  if (mode === 'practice' || mode === 'pvp') s.combo = null;
+  if (mode === 'practice') s.oneTray = oneTray;
   if (mode === 'pvp') {
     s.pending = []; // incoming rows ({ topic, templateId }, oldest first) that land after a placement without a lock
     s.sent = 0; // rows sent to the opponent (after cancelling)
     s.received = 0; // rows queued by the opponent / overtime
+    s.duelShuffleEarned = false;
   }
   refillTray(s);
   return s;
@@ -139,7 +146,7 @@ export function place(s, idx, r, c) {
   s.tray[idx] = null;
   s.placements++;
   const expired = tickBugLines(s);
-  if (s.tray.every((p) => !p)) refillTray(s);
+  if (!s.oneTray && s.tray.every((p) => !p)) refillTray(s);
   const lock = findLock(s);
   s.lock = lock;
   if (s.mode === 'pvp') {
@@ -272,11 +279,23 @@ export function penaltyLevel(maxViewed, free) {
   return maxViewed <= free ? 0 : maxViewed;
 }
 
+export function clearCombo(s) {
+  if (!s.combo) return null;
+  const left = s.combo.until - s.placements;
+  return left > 0 || (left === 0 && s.lock) ? { count: s.combo.count, left } : null;
+}
+
+export function allClearOnLock(s) {
+  return !!s.lock && s.grid.reduce((n, row) => n + row.filter(Boolean).length, 0) === s.lock.cells.length;
+}
+
 export function reward(s, { base, maxHint, free }) {
   const pl = penaltyLevel(maxHint, free);
   const clean = pl === 0;
   const newStreak = clean ? s.streak + 1 : 1;
-  const points = Math.round(base * HINT_FACTOR[pl] * streakFactor(newStreak));
+  const comboPoints = clearCombo(s) ? COMBO_POINTS : 0;
+  const clearPoints = (s.mode === 'practice' || s.mode === 'pvp') && allClearOnLock(s) ? ALL_CLEAR_POINTS : 0;
+  const points = Math.round(base * HINT_FACTOR[pl] * streakFactor(newStreak)) + comboPoints + clearPoints;
   return { points, clean, penaltyLevel: pl };
 }
 
@@ -287,7 +306,7 @@ export function noteSeen(s, puzzle) {
 }
 
 function addItem(s, name, list, label) {
-  if (s.items[name] < ITEM_CAP) {
+  if (!s.oneTray && s.items[name] < ITEM_CAP) {
     s.items[name]++;
     list.push(label);
   }
@@ -295,8 +314,13 @@ function addItem(s, name, list, label) {
 
 export function applyCorrect(s, { base, maxHint, free, lines }) {
   const r = reward(s, { base, maxHint, free });
+  const combo = clearCombo(s);
+  if (s.mode === 'practice' || s.mode === 'pvp') {
+    s.combo = { count: (combo?.count || 0) + 1, until: s.placements + COMBO_PLACEMENTS };
+  }
   s.score += r.points;
   const newItems = [];
+  if (s.mode === 'pvp' && combo) earnDuelShuffle(s, newItems);
   if (r.clean) {
     s.streak++;
     if (s.streak === 3) addItem(s, 'bomb', newItems, 'Bom');
@@ -360,7 +384,9 @@ function logWrong(s, puzzle, response, kind, answer) {
 
 // Wrong rescue answer. Returns {result: 'bug' | 'crash'}.
 export function applyWrong(s, { puzzle, response, answer }) {
+  const recoverCombo = s.mode === 'pvp' && !!clearCombo(s);
   logWrong(s, puzzle, response, 'rescue', answer);
+  if (s.mode === 'practice' || s.mode === 'pvp') s.combo = null;
   if (s.mode === 'rescue' && s.mistakes >= 1) {
     s.endReason = 'crash';
     s.phase = 'over';
@@ -376,6 +402,8 @@ export function applyWrong(s, { puzzle, response, answer }) {
     topic: puzzle.topic,
     templateId: puzzle.template_id,
     placementsLeft: PRACTICE_BUG_LIFETIME,
+    ...(s.mode === 'pvp' ? { selfCaused: true, recoverCombo } : {}),
+    ...((s.mode === 'practice' || s.mode === 'pvp') && puzzle.grammar ? { grammar: puzzle.grammar, puzzleId: puzzle.id, tier: puzzle.tier } : {}),
   });
   if (s.mode === 'rescue') s.mistakes = 1;
   s.lock = null;
@@ -398,19 +426,34 @@ export function applyDebugWrong(s, { puzzle, response, answer }) {
   return { result: 'stay' };
 }
 
-export function fixBug(s, bugId) {
+export function canEarnDuelShuffle(s) {
+  return !s.duelShuffleEarned && s.items.shuffle < ITEM_CAP;
+}
+
+function earnDuelShuffle(s, items) {
+  if (!canEarnDuelShuffle(s)) return;
+  addItem(s, 'shuffle', items, 'Xáo khối');
+  s.duelShuffleEarned = true;
+}
+
+export function fixBug(s, bugId, puzzle = null) {
   const b = s.bugLines.find((x) => x.id === bugId);
   if (!b) return null;
   for (const [r, c] of b.cells) s.grid[r][c] = null;
   s.bugLines = s.bugLines.filter((x) => x.id !== bugId);
-  s.score += BUG_FIX_POINTS;
+  const points = b.selfCaused ? PVP_SELF_FIX_POINTS : BUG_FIX_POINTS;
+  s.score += points;
   s.bugsFixed++;
   s.mistakes = 0;
   const newItems = [];
-  addItem(s, 'debugger', newItems, 'Soi lỗi');
+  if (!b.selfCaused) addItem(s, 'debugger', newItems, 'Soi lỗi');
+  if (b.grammar && puzzle?.grammar === b.grammar && puzzle.id && puzzle.id !== b.puzzleId) {
+    if (s.mode === 'practice') addItem(s, 'shuffle', newItems, 'Xáo khối');
+    else if (b.recoverCombo) earnDuelShuffle(s, newItems);
+  }
   refreshStatus(s);
   if (s.mode === 'pvp') checkNoFit(s);
-  return { points: BUG_FIX_POINTS, newItems, cells: b.cells };
+  return { points, newItems, cells: b.cells };
 }
 
 export function lastCommitTopic(s) {
