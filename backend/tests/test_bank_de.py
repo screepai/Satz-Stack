@@ -23,7 +23,7 @@ def german_bank(de_path, monkeypatch):
 
 
 @pytest.mark.slow
-def test_generator_schema_coverage_and_determinism(de_path, de_rows):
+def test_generator_schema_metadata_and_coverage(de_path, de_rows):
     primary = [row for row in de_rows if not row["debug_only"]]
     templates = Counter(row["template_id"] for row in primary)
     cells = Counter((row["topic"], row["tier"]) for row in primary)
@@ -36,8 +36,9 @@ def test_generator_schema_coverage_and_determinism(de_path, de_rows):
     with sqlite3.connect(de_path) as con, sqlite3.connect(bank.DB_PATH) as committed:
         assert con.execute("SELECT sql FROM sqlite_master ORDER BY name").fetchall() == committed.execute(
             "SELECT sql FROM sqlite_master ORDER BY name").fetchall()
-    # Fresh generation reproduces the committed bytes, including deterministic serialization.
-    assert de_path.read_bytes() == bank.DB_PATH.read_bytes()
+        # SQLite writes its own version into the header. Bank freshness checks the stored puzzle rows.
+        assert con.execute("SELECT key, value FROM meta ORDER BY key").fetchall() == committed.execute(
+            "SELECT key, value FROM meta ORDER BY key").fetchall()
 
 
 @pytest.mark.slow

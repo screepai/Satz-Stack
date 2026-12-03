@@ -379,7 +379,7 @@ new `id`) needs only a new file and a regenerate.
 | No `{` left in prompt, explanation or hints; 3 non-empty hints | `test_every_puzzle_is_consistent` |
 | Public view never leaks the answer | `test_public_views_never_leak`, `test_public_contract_has_no_solution_fields` |
 | A failed coverage check leaves the old bank untouched | `test_failed_coverage_preserves_existing_bank` |
-| Same seed gives the same file | `test_generator_schema_coverage_and_determinism` |
+| Same seed gives the committed schema, metadata and puzzle rows across SQLite versions | `test_generator_schema_metadata_and_coverage`, `test_committed_bank_matches_a_fresh_build` |
 
 ## 8. Determinism
 
