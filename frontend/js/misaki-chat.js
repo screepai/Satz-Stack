@@ -17,7 +17,7 @@ import { createVoicePlayer, voiceSupported } from './misaki-voice.js';
 import { createFollowAlong } from './misaki-follow-along.js';
 import { isMuted, onMuteChange, prepareAudio } from './sound.js';
 import { lang, t } from './i18n.js';
-import { normLevel } from './rank-ui.js';
+import { LEVELS } from './rank-ui.js';
 import { load as loadReviews, focusId, noteGrammarMiss, skipVariant, misakiNudge, markMisakiDay } from './reviews.js';
 import { changed as syncChanged } from './sync-ui.js';
 import { openGrammarCard } from './grammar-card.js';
@@ -32,7 +32,6 @@ const MAX_INPUT = 500; // API: 1 to 500 characters per message
 const MAX_MESSAGES = 12; // API: 1 to 12 messages per request
 const MAX_KEPT = 60;
 const VOICE_START_TIMEOUT_MS = 15000;
-const LEVELS = ['beginner', 'intermediate', 'advanced'];
 const VOICE_LANGUAGES = ['vi', 'en', 'ja'];
 
 const GREETINGS = {
@@ -66,7 +65,7 @@ const SAY = {
   },
 };
 
-let nav = { show: () => {}, home: () => {}, level: () => 'beginner', run: {} };
+let nav = { show: () => {}, home: () => {}, level: () => 'easy', run: {} };
 let ui = null; // DOM nodes, built once
 let stage = null;
 let playbackScreen = null; // the screen whose visibility the playing voice follows
@@ -103,7 +102,7 @@ export function cleanAction(a) {
     case 'rescue': {
       const focus = a.focus_topic || null;
       if (!['rescue', 'practice'].includes(a.mode) || !LEVELS.includes(a.level) || (focus && !TOPICS.includes(focus))) return null;
-      return { type: 'rescue', mode: a.mode, level: normLevel(a.level), focus_topic: focus };
+      return { type: 'rescue', mode: a.mode, level: a.level, focus_topic: focus };
     }
     case 'rows':
       return typeof a.level_id === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(a.level_id) ? { type: 'rows', level_id: a.level_id } : null;

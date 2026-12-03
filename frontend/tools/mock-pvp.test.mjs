@@ -12,7 +12,7 @@ test('mock timed landings apply the shared PvP game rules', { timeout: 2000 }, a
 
   const policy = await pvpPolicy();
   assert.equal(policy.overtime_at_s, 20);
-  const { ticket } = await pvpBot({ level: 'beginner', nickname: 'Test' });
+  const { ticket } = await pvpBot({ level: 'easy', nickname: 'Test' });
   const socket = new MockPvpSocket(ticket);
   t.after(() => socket.close());
   await socket.open();

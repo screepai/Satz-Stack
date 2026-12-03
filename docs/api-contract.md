@@ -96,7 +96,7 @@ Topic keys are the original internal keys; only their names changed. They also n
 - `topic`: `"variables" | "conditions" | "loops" | "functions"`
 - `type`: `"parsons" | "fill_blank" | "predict_output" | "find_bug"`, shown as Sắp xếp câu (put the words in order), Điền chỗ trống (fill the gap), Chọn câu đúng (pick the right sentence) and Sửa lỗi (fix the mistake)
 - `tier`: `1 | 2 | 3` (1 row cleared → 1, 2 rows → 2, 3+ rows → 3; a 4+ "Boss" clear = the client requests two tier-3 puzzles)
-- `level`: `"beginner" | "intermediate" | "advanced"`. The game offers two choices, **Dễ** (`beginner`: 3 options, the first hint free) and **Chuẩn** (`intermediate`: 4 options). The API still accepts `advanced` (old clients and stored data; it behaves like `intermediate` for options) and the browser shows it as Chuẩn. Ranked boards merge `advanced` runs into the Chuẩn board.
+- `level`: `"easy" | "standard"`. The game offers two choices, **Dễ** (`easy`: 3 options, the first hint free) and **Chuẩn** (`standard`: 4 options).
 - `kind`: `"rescue" | "debug" | "last_commit"`. `debug` is the "Sửa lỗi" puzzle for a ✕ error row; `last_commit` is "Cơ hội cuối" (Last Chance). The names are kept for compatibility.
 - `error_group` of a checked sentence: `"empty" | "missing_comma" | "clause_needs_verb" | "split_particle_in_sub" | "sub_verb_position" | "missing_element" | "verb_position" | "wrong_auxiliary" | "participle_position" | "participle_form" | "extra_word" | "wrong_preposition" | "wrong_conjunction" | "comparison_word" | "wrong_case" | "pronoun_case" | "relative_pronoun" | "pronoun_order" | "wrong_article" | "adjective_ending" | "genitive_ending" | "comparative_form" | "wrong_conjugation" | "wrong_meaning"`, in priority order (see [validator-and-safety.md](validator-and-safety.md#2-error-groups-and-priority)). Fix-the-mistake puzzles also use `"wrong_line"` (a word that was not the wrong one) and `"wrong_fix"` (right word, wrong replacement).
 
@@ -114,7 +114,7 @@ Request:
 {
   "topic": "variables",
   "tier": 1,
-  "level": "beginner",
+  "level": "easy",
   "kind": "rescue",
   "template_id": null,
   "exclude_ids": ["artikel_fill__007"],
@@ -126,7 +126,7 @@ Request:
 - `kind: "last_commit"` selects like `rescue`, but `topic` is optional (a random topic is picked) and `tier` defaults to 3. `kind: "rescue"` requires `topic` and `tier`.
 - `kind: "debug"` requires `template_id` (the template of the puzzle the player got wrong). Returns a different variant of that same template, as type `find_bug` if the template family has a find_bug form (the four `*_fill` templates also have debug-only forms), otherwise the same type. `topic` and `tier` are ignored for debug; the client excludes the puzzle that was just answered with `exclude_ids`.
 - `exclude_templates` is a soft preference (ignored if it would leave nothing). `exclude_ids` is hard, with one exception: when `exclude_ids` is not empty and every puzzle that matches the other filters is excluded, the server repeats a seen puzzle (it picks again without `exclude_ids`) instead of answering 404. The browser keeps the last 500 puzzles it has seen across games, so a small topic and tier can run out. This applies only here. A valid `run_id` / `run_token` (ranked runs and races), a live match and a set-based room keep their own rules and never repeat a puzzle this way.
-- `level` changes option count: beginner max 3 options, intermediate/advanced 4.
+- `level` changes option count: `easy` shows up to three options and `standard` up to four.
 - `grammar` (optional, a `key` from `GET /api/grammar-points`) restricts the pick to that grammar point. `topic` then defaults to the point's topic and `tier` to 3; when that tier has no puzzle, any tier of the point is used. 422 for an unknown key, or together with `set_id`, `run_id`/`run_token`, `match_id`/`match_token` or `room`/`player_token`. See [puzzle-bank.md](puzzle-bank.md#42a-the-grammar-filter).
 - `different_from` excludes one source puzzle from a solo `rescue` request that sets `grammar`. The source stays excluded when seen ids are exhausted. If no alternative matches the request, the server returns 404.
 - `listen: true` adds the listening fields to a `parsons` puzzle, see [Listening audio](#listening-audio).
@@ -195,16 +195,16 @@ Response:
 Authored text from the template. With `coach=true` the server builds a tutor context from the puzzle and returns a tutor hint instead (`source: "ai"`, or the authored hint as `"canned"`).
 
 ## POST /api/puzzle/{id}/explain
-Accepts the same attempt fields as the answer endpoint. A correct answer returns 422 "This answer is already correct" (an unknown puzzle id returns 404, invalid placements 422), except with `coach=true`, where a correct answer is allowed and `reveal` is taken from the request (query: `coach=true&level=beginner|intermediate|advanced`). A wrong answer returns `{ "text": "...", "source": "ai" }` or `"canned"` fallback (the authored note and explanation). With `coach=true` and a correct answer after an earlier miss, the body may add `previous` (the earlier attempt) so Misaki can compare them. The server rebuilds the learner's sentence from option and chunk ids; the client sends no sentence text.
+Accepts the same attempt fields as the answer endpoint. A correct answer returns 422 "This answer is already correct" (an unknown puzzle id returns 404, invalid placements 422), except with `coach=true`, where a correct answer is allowed and `reveal` is taken from the request (query: `coach=true&level=easy|standard`). A wrong answer returns `{ "text": "...", "source": "ai" }` or `"canned"` fallback (the authored note and explanation). With `coach=true` and a correct answer after an earlier miss, the body may add `previous` (the earlier attempt) so Misaki can compare them. The server rebuilds the learner's sentence from option and chunk ids; the client sends no sentence text.
 
-## GET /api/puzzle/{id}/rematch?level=beginner
-`level` is optional (default `intermediate`) and only affects option count. Returns `{ "puzzle": { ... }, "text": "...", "source": "ai" }`, with `"canned"` as fallback.
+## GET /api/puzzle/{id}/rematch?level=easy
+`level` is optional (default `standard`) and only affects option count. Returns `{ "puzzle": { ... }, "text": "...", "source": "ai" }`, with `"canned"` as fallback.
 The puzzle is a different verified variant of the same template and tier. Its shape matches `POST /api/puzzle/next`.
 
 ## POST /api/rescue/debrief
 End-of-run summary for Wort Rescue.
 ```json
-{ "level": "intermediate", "mode": "rescue", "end_reason": "crash",
+{ "level": "standard", "mode": "rescue", "end_reason": "crash",
   "wrong": [ { "puzzle_id": "kasus_context__007", "kind": "rescue", "option_id": "b" } ],
   "right": [] }
 ```
@@ -223,7 +223,7 @@ The authored catalogue of grammar points (`backend/content/grammar_points.yaml`)
 `count` is the number of playable (not debug-only) bank puzzles of that point. The 14 keys are `genus`, `plural`, `possessiv`, `akkusativ`, `dativ`, `wechselpraepositionen`, `pronomen`, `konjugation`, `trennbare_verben`, `modalverben`, `perfekt`, `verb_praeposition`, `v2` and `weil_dass`. The skill map lists a point only when `count` is above 0; its "Luyện" button asks `POST /api/puzzle/next` with `grammar`.
 
 ## GET /api/drill/articles?level=&n=
-Practice-only nouns for the der/die/das drill. `level` is `beginner` (A1 nouns only) or `intermediate` / `advanced` (A1 and A2), default `intermediate`; `n` is 5 to 40, default 20 (422 outside that range). Response: `{ "nouns": [ { "lemma": "Hund", "gender": "m", "plural": "Hunde", "vi": "con chó", "en": "dog" } ] }`, a random sample of lexicon nouns that have both glosses (fewer than `n` if the lexicon has fewer). Nothing is recorded.
+Practice-only nouns for the der/die/das drill. `level` is `easy` (A1 nouns only) or `standard` (A1 and A2), default `standard`; `n` is 5 to 40, default 20 (422 outside that range). Response: `{ "nouns": [ { "lemma": "Hund", "gender": "m", "plural": "Hunde", "vi": "con chó", "en": "dog" } ] }`, a random sample of lexicon nouns that have both glosses (fewer than `n` if the lexicon has fewer). Nothing is recorded.
 
 ## Listening audio
 `POST /api/puzzle/next` with `"listen": true` adds two fields to a **`parsons`** puzzle (other types, and every request that carries room, run or match credentials, get neither):
@@ -242,9 +242,9 @@ Puzzles made from pasted German sentences. The checker verifies the sentences an
 ## POST /api/custom/sets
 ```json
 { "text": "Wir rufen die Oma an.
-Das Buch liegt im Regal.", "level": "intermediate" }
+Das Buch liegt im Regal.", "level": "standard" }
 ```
-`level` is optional and defaults to `intermediate`. It changes the option count as in
+`level` is optional and defaults to `standard`. It changes the option count as in
 `POST /api/puzzle/next`. `text` holds 1 to 5 sentences, one per line or separated by a
 period, with up to 600 characters in total and 120 per sentence. Each sentence is a main
 clause the checker accepts, optionally followed by one `weil`, `dass`, `wenn` or `ob` clause
@@ -316,10 +316,10 @@ It returns `audio/wav`. With `stream: true` and a server-side Gemini key it retu
 ## Misaki writes a puzzle set
 ```http
 POST /api/misaki/puzzle
-{ "topic": "functions", "idea": "Perfekt mit sein", "level": "intermediate",
+{ "topic": "functions", "idea": "Perfekt mit sein", "level": "standard",
   "from_puzzles": ["kasus_fill__003"], "voice": false, "voice_language": "vi" }
 ```
-`topic` is required; `idea` is optional (at most 200 characters); `level` defaults to `intermediate`; `voice` and `voice_language` work as in chat. `from_puzzles` (optional, 1 to 5 bank puzzle ids, each at most 80 characters) builds the set from the solutions of puzzles the learner got wrong: the web client sends up to five recent mistakes when Misaki's `make_puzzle` action has `from_mistakes: true`. Ids of custom `c-` puzzles are skipped; when no sentence can be made from them the request goes on as a normal one.
+`topic` is required; `idea` is optional (at most 200 characters); `level` defaults to `standard`; `voice` and `voice_language` work as in chat. `from_puzzles` (optional, 1 to 5 bank puzzle ids, each at most 80 characters) builds the set from the solutions of puzzles the learner got wrong: the web client sends up to five recent mistakes when Misaki's `make_puzzle` action has `from_mistakes: true`. Ids of custom `c-` puzzles are skipped; when no sentence can be made from them the request goes on as a normal one.
 
 Without `from_puzzles` the server asks the tutor for 1 to 4 German main-clause sentences about the topic (task `misaki_puzzle`) and, if the tutor is off, over quota or its sentences are rejected, uses an authored sentence set for the topic. Either way the sentences go through the same creation as `POST /api/custom/sets` (checker verification, the 30-day expiry, the shared 10 sets per client per hour limit). Response:
 ```json
@@ -456,12 +456,12 @@ expires 12 hours after its last student activity (create, join, answer, progress
 All errors are `{ "detail": "<message in the request's language>" }`. Room codes are case-insensitive.
 
 ## POST /api/rooms
-`{ "level": "beginner"|"intermediate"|"advanced", "title"?: str (max 40, no control characters), "names"?: "random"|"free" (default "random"), "set_id"?: str }` ->
+`{ "level": "easy"|"standard", "title"?: str (max 40, no control characters), "names"?: "random"|"free" (default "random"), "set_id"?: str }` ->
 ```json
 { "code": "K7M2Q", "teacher_key": "<32 hex, secret>", "join_url": "https://host/?room=K7M2Q",
-  "level": "intermediate", "title": "Lớp 10A", "names": "random" }
+  "level": "standard", "title": "Lớp 10A", "names": "random" }
 ```
-A room can instead be made **from a custom set**: send `set_id` (the set's 8-character id, with or without the `c-` prefix) and no `level`; a request with both is rejected with 422. `404` when the set does not exist or has expired. The room then keeps a copy of the set's puzzles, so it stays playable after the set expires, and its response, `GET /api/rooms/{code}`, the join response and the summary carry `"set_id": "c-ab3d7fq2"`. The room level is `intermediate`. In such a room, `POST /api/puzzle/next` with a valid `room` and `player_token` serves the set's puzzles in order (skipping `exclude_ids`; `404` once the player has done them all), and `POST /api/puzzle/{c-id}/answer` with the room fields is logged for the dashboard.
+A room can instead be made **from a custom set**: send `set_id` (the set's 8-character id, with or without the `c-` prefix) and no `level`; a request with both is rejected with 422. `404` when the set does not exist or has expired. The room then keeps a copy of the set's puzzles, so it stays playable after the set expires, and its response, `GET /api/rooms/{code}`, the join response and the summary carry `"set_id": "c-ab3d7fq2"`. The room level is `standard`. In such a room, `POST /api/puzzle/next` with a valid `room` and `player_token` serves the set's puzzles in order (skipping `exclude_ids`; `404` once the player has done them all), and `POST /api/puzzle/{c-id}/answer` with the room fields is logged for the dashboard.
 
 `code` is 5 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`. `title` is `""` when omitted. `join_url` is
 built from the request, honouring `X-Forwarded-Proto` / `X-Forwarded-Host`; the env var
@@ -508,7 +508,7 @@ token; a closed room ignores it (204). Satz Rows sends nothing to a room.
 
 ## GET /api/rooms/{code}/summary   (header `X-Teacher-Key`; 403 if wrong or missing)
 ```json
-{ "code": "K7M2Q", "title": "Lớp 10A", "level": "intermediate", "open": true, "created_at": 1767225600,
+{ "code": "K7M2Q", "title": "Lớp 10A", "level": "standard", "open": true, "created_at": 1767225600,
   "totals": { "players": 12, "answers": 140, "correct": 96 },
   "players": [ { "player_id": "p1a2b3c4", "nickname": "An", "score": 420, "status": "playing", "answers": 14, "correct": 11, "last_seen_s": 8 } ],
   "grid": { "conditions": { "fill_blank": { "answers": 9, "correct": 6 }, "predict_output": {}, "parsons": {}, "find_bug": {} } },

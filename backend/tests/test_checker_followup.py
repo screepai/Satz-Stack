@@ -1,4 +1,4 @@
-"""Preserve ordinary German while enforcing the requested beginner rules."""
+"""Preserve ordinary German while enforcing the requested easy rules."""
 import pytest
 
 from app.checker import check_sentence, sentence_tokens

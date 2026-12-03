@@ -234,7 +234,7 @@ def sample(all_rows, step=5):
                      if t not in seen]
 
 
-@pytest.mark.parametrize("level", ["beginner", "advanced"])
+@pytest.mark.parametrize("level", ["easy", "standard"])
 def test_a_puzzle_in_both_languages_differs_only_in_text(all_rows, level):
     for row in sample(all_rows):
         full = bank.get_puzzle(row["id"])
@@ -253,7 +253,7 @@ def test_the_language_never_changes_which_puzzle_is_picked():
             rng = random.Random(4242)
             out = []
             for topic, tier in (("loops", 2), ("variables", 1), ("functions", 3), ("conditions", 2)):
-                out.append(bank.select_puzzle(kind="rescue", topic=topic, tier=tier, level="intermediate",
+                out.append(bank.select_puzzle(kind="rescue", topic=topic, tier=tier, level="standard",
                                               template_id=None, exclude_ids=[], exclude_templates=[], rng=rng)["id"])
             return out
         finally:
@@ -300,7 +300,7 @@ def pick_row(all_rows, typ="fill_blank"):
 
 
 def test_puzzle_next_hint_answer_and_errors_follow_the_header(client, all_rows):
-    body = {"kind": "rescue", "topic": "loops", "tier": 2, "level": "intermediate"}
+    body = {"kind": "rescue", "topic": "loops", "tier": 2, "level": "standard"}
     en = client.post("/api/puzzle/next", json=body, headers=EN).json()
     full = bank.get_puzzle(en["id"])
     assert en["prompt"] == full["prompt_en"] and en["prompt"] != full["prompt"]
@@ -353,7 +353,7 @@ def test_canned_tutor_fallbacks_follow_the_header(client, all_rows, monkeypatch)
     assert r_vi["source"] == r_en["source"] == "canned"
     assert r_vi["text"].endswith(full["explanation"]) and r_en["text"].endswith(full["explanation_en"])
     # debrief
-    d = {"level": "intermediate", "mode": "rescue", "end_reason": "crash",
+    d = {"level": "standard", "mode": "rescue", "end_reason": "crash",
          "wrong": [{"puzzle_id": row["id"], "kind": "rescue", "option_id": wrong["id"]}]}
     d_vi = client.post("/api/rescue/debrief", json=d).json()
     d_en = client.post("/api/rescue/debrief", json=d, headers=EN).json()
@@ -443,7 +443,7 @@ def test_every_tutor_task_sends_the_language_of_the_request(client, all_rows, n8
         client.post(f"/api/puzzle/{row['id']}/explain", json={"option_id": wrong["id"]}, headers=header)
         client.get(f"/api/puzzle/{row['id']}/rematch", headers=header)
         client.post("/api/rescue/debrief", headers=header, json={
-            "level": "intermediate", "mode": "rescue", "end_reason": "crash",
+            "level": "standard", "mode": "rescue", "end_reason": "crash",
             "wrong": [{"puzzle_id": row["id"], "kind": "rescue", "option_id": wrong["id"]}]})
         client.post("/api/rows/levels/d1/hint",params={"level":2},headers=header,
                     json={"rows":rows.practice_rows(rows.get_level("d1"))})
@@ -575,9 +575,9 @@ def test_bad_ticket_and_http_errors_of_pvp_in_english(tc):
     assert msg["code"] == "bad_ticket" and msg["message"] == "The ticket is not valid or the match is already over."
     with tc.websocket_connect("/api/pvp/ws?ticket=nope") as ws:
         assert ws.receive_json()["message"] == "Vé không hợp lệ hoặc trận đấu đã kết thúc."
-    r_vi = tc.post("/api/pvp/bot", json={"level": "intermediate", "nickname": nick(1), "device_id": dev(),
+    r_vi = tc.post("/api/pvp/bot", json={"level": "standard", "nickname": nick(1), "device_id": dev(),
                                          "misaki": 2})
-    r_en = tc.post("/api/pvp/bot", json={"level": "intermediate", "nickname": nick(1), "device_id": dev(),
+    r_en = tc.post("/api/pvp/bot", json={"level": "standard", "nickname": nick(1), "device_id": dev(),
                                          "misaki": 2}, headers=EN)
     assert r_vi.status_code == r_en.status_code == 403
     assert r_vi.json()["detail"].startswith("Bạn chưa mở khóa")
@@ -633,10 +633,10 @@ def test_nickname_endpoint_rooms_and_ranked_follow_the_header(client, tmp_path, 
     # a ranked run accepts a generated name of either language, whatever the header; other names are refused
     for header in (EN, {}):
         for name in (en, vi):
-            r = client.post("/api/runs", json={"kind": "ranked", "level": "beginner", "nickname": name,
+            r = client.post("/api/runs", json={"kind": "ranked", "level": "easy", "nickname": name,
                                                "device_id": secrets_hex()}, headers=header)
             assert r.status_code == 200, r.text
-    bad = client.post("/api/runs", json={"kind": "ranked", "level": "beginner", "nickname": "Blue Wolf 42",
+    bad = client.post("/api/runs", json={"kind": "ranked", "level": "easy", "nickname": "Blue Wolf 42",
                                          "device_id": secrets_hex()}, headers=EN)
     assert bad.status_code == 422 and bad.json()["detail"] == "Please use the randomly generated name."
     rooms.reset_rate_limits()

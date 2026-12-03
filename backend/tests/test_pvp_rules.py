@@ -132,7 +132,7 @@ def cell(topic="loops", bug=False, bug_id=None):
     return {"topic": topic, "bug": bug, "bug_id": bug_id}
 
 
-def pvp(seed=3, level="intermediate"):
+def pvp(seed=3, level="standard"):
     return E.RescueGame(seed, level, "pvp")
 
 
@@ -325,7 +325,7 @@ def test_both_players_get_the_same_pieces_even_after_locks():
 def test_replay_pvp_rejects_illegal_events():
     def bad(events):
         with pytest.raises(E.Rejected) as e:
-            E.replay_pvp(5, "beginner", events)
+            E.replay_pvp(5, "easy", events)
         return e.value.reason
 
     assert bad([{"t": "place", "i": 0, "r": 7, "c": 7}]) == "illegal_place"
@@ -341,5 +341,5 @@ def test_replay_pvp_rejects_illegal_events():
     assert bad({"t": "end"}) == "too_many_moves"
     with pytest.raises(E.Rejected):
         E.replay_pvp(5, "wizard", [])
-    out = E.replay_pvp(5, "beginner", [{"t": "place", "i": 0, "r": 0, "c": 0}, {"t": "end", "reason": "resign"}])
+    out = E.replay_pvp(5, "easy", [{"t": "place", "i": 0, "r": 0, "c": 0}, {"t": "end", "reason": "resign"}])
     assert out["end_reason"] == "resign" and out["phase"] == "over"

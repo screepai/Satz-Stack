@@ -18,7 +18,7 @@ TICK_S = 0.1
 LIMIT_S = 1200.0           # a match cannot outlast the overtime (it always ends long before this)
 
 
-def run_match(levels: tuple[int, int], seed: int, level: str = "intermediate", training: bool = False):
+def run_match(levels: tuple[int, int], seed: int, level: str = "standard", training: bool = False):
     """Play one match between Misaki ``levels[0]`` (seat 0) and ``levels[1]`` (seat 1) on the seed; returns the finished
     ``Match`` (``winner``: seat index or None, ``reason``, ``elapsed_s`` = virtual match time)."""
     clock = [0.0]

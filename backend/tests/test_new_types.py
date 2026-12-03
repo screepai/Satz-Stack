@@ -104,7 +104,7 @@ def test_cant_listen_swap_and_session_flag(client, all_rows):
 
 
 def test_mix_is_per_type_and_met_grammar(all_rows):
-    kwargs = dict(kind="rescue", topic="variables", tier=1, level="intermediate", template_id=None, exclude_ids=[], exclude_templates=[])
+    kwargs = dict(kind="rescue", topic="variables", tier=1, level="standard", template_id=None, exclude_ids=[], exclude_templates=[])
     rng = random.Random(42)
     for _ in range(40):
         assert bank.select_puzzle(**kwargs, rng=rng)["type"] in bank.BASE_TYPES

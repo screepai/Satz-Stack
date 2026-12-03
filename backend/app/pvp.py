@@ -28,6 +28,7 @@ from typing import Any, Optional
 
 from . import bank, client_limits, i18n, nicknames, play_links, player_identity, pvp_bot, pvp_coach, ranked
 from .i18n import tr
+from .difficulty import LEVELS
 from . import rescue_engine as E
 
 log = logging.getLogger("syntax_stack.pvp")
@@ -79,7 +80,6 @@ def timing_policy() -> dict[str, float]:
     }
 
 
-LEVELS = E.LEVELS
 # Error texts sent over the socket: ``(Vietnamese, English)``, chosen by the receiving player's ``lang``.
 _ERR = {
     "bad_message": ("Tin nhắn không hợp lệ.", "That message is not valid."),
@@ -567,7 +567,7 @@ class Match:
             p.land_at = p.lock_at = None
             p.away_used = 0.0
             if p.bot:
-                chosen = p.misaki or pvp_bot.LEGACY_LEVEL[self.level]
+                chosen = p.misaki or pvp_bot.DEFAULT_BOT_LEVEL[self.level]
                 p.brain = pvp_bot.BotBrain(self.seed, pvp_bot.effective_level(chosen, p.training), p.training,
                                            stream=f"bot:{p.index}")
                 p.brain.next_at = self.started_at + p.brain.place_delay()

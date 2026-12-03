@@ -30,7 +30,7 @@ const rand = (a) => a[Math.floor(Math.random() * a.length)];
 
 const rooms = new Map();
 
-function newRoom(code, level = 'beginner', title = '', names = 'random', set_id = null) {
+function newRoom(code, level = 'easy', title = '', names = 'random', set_id = null) {
   const r = { code, level, title, names, set_id, open: true, created: Date.now(), players: [], grid: {}, mistakes: {}, unsolved: UNSOLVED.map((u) => ({ ...u, attempts: 0, who: new Set() })), recent: [], lastStep: 0, key: 'mock-key', sim: false };
   for (const t of TOPICS) {
     r.grid[t] = {};
@@ -41,7 +41,7 @@ function newRoom(code, level = 'beginner', title = '', names = 'random', set_id 
 }
 
 // ?mock=1&room=SET01 / &teach=SET01: a demo classroom that runs a custom set
-const demoRoom = (code) => newRoom(code, 'beginner', 'Lớp Deutsch 10A (mô phỏng)', 'random', /^SET/.test(code) ? 'c-mock0001' : null);
+const demoRoom = (code) => newRoom(code, 'easy', 'Lớp Deutsch 10A (mô phỏng)', 'random', /^SET/.test(code) ? 'c-mock0001' : null);
 
 function step(r, now) {
   if (!r.open) return;
@@ -104,7 +104,7 @@ export async function createRoom(body) {
   if (set_id && body.level) throw fail(422, 'set_id cannot be combined with level or topic');
   if (set_id && /gone|expired/i.test(set_id)) throw fail(404, 'Bộ câu đố đã hết hạn hoặc không tồn tại'); // an unknown or expired set (try ?set=gone0000)
   const code = Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-  const level = body.level || 'intermediate';
+  const level = body.level || 'standard';
   newRoom(code, level, body.title || '', body.names === 'free' ? 'free' : 'random', set_id);
   return { code, teacher_key: 'mock-key', join_url: `${location.origin}/?room=${code}`, level, title: body.title || '', names: body.names === 'free' ? 'free' : 'random', ...(set_id ? { set_id } : {}) };
 }

@@ -115,7 +115,7 @@ export function createPuzzleSession({ run, match, room } = {}) {
       return request('GET', puzzlePath(id, 'hint') + '?' + query, null, coach ? { timeout: TUTOR_TIMEOUT_MS } : undefined);
     },
 
-    async explainChoice(id, answer, { coach = false, level = 'intermediate' } = {}) {
+    async explainChoice(id, answer, { coach = false, level = 'standard' } = {}) {
       const body = { ...answer, ...credentials };
       if (isMock) {
         if (coach) return (await mock()).coachChoice(id, body, level);
@@ -189,7 +189,7 @@ export async function rowsHint(id, level, errorGroup, attempt) {
 }
 
 // ---- Article drill (der/die/das): practice only, nothing is posted ----
-/** level: beginner|intermediate|advanced -> { nouns: [{ lemma, gender: 'm'|'f'|'n', plural: string|null, vi, en }] } */
+/** level: easy|standard -> { nouns: [{ lemma, gender: 'm'|'f'|'n', plural: string|null, vi, en }] } */
 export async function articleDrill(level, n = 20) {
   if (isMock) return (await mock()).articleDrill(level, n);
   return request('GET', '/api/drill/articles?level=' + encodeURIComponent(level) + '&n=' + n, null, { timeout: 8000 });

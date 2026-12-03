@@ -130,12 +130,20 @@ test('met grammar and seen tips: union without junk, capped; opened cards stay l
 });
 
 test('prefs, theme, sound, listen: local wins when set, otherwise remote', () => {
-  const m = merge({ 'satz-theme': 'dark', 'syntaxstack.rescue.prefs': { mode: 'rescue', level: 'beginner' } },
-    { 'satz-theme': 'light', 'syntaxstack.sound': 'off', 'syntaxstack.practice.listen': '1', 'syntaxstack.rescue.prefs': { mode: 'practice', level: 'advanced' } });
+  const m = merge({ 'satz-theme': 'dark', 'syntaxstack.rescue.prefs': { mode: 'rescue', level: 'easy' } },
+    { 'satz-theme': 'light', 'syntaxstack.sound': 'off', 'syntaxstack.practice.listen': '1', 'syntaxstack.rescue.prefs': { mode: 'practice', level: 'standard' } });
   assert.equal(m['satz-theme'], 'dark');
   assert.equal(m['syntaxstack.sound'], 'off');
   assert.equal(m['syntaxstack.practice.listen'], '1');
-  assert.deepEqual(m['syntaxstack.rescue.prefs'], { mode: 'rescue', level: 'beginner' });
+  assert.deepEqual(m['syntaxstack.rescue.prefs'], { mode: 'rescue', level: 'easy' });
+});
+
+test('sync upgrades saved difficulties before writing and sends the new value back', () => {
+  const key = 'syntaxstack.rescue.prefs';
+  const remote = blob({ [key]: { mode: 'practice', level: 'advanced' } });
+  const upgraded = mergeBlobs(null, remote);
+  assert.deepEqual(upgraded.keys[key], { mode: 'practice', level: 'standard' });
+  assert.equal(sameBlob(upgraded, remote), false);
 });
 
 test('merging is idempotent and does not change its inputs', () => {

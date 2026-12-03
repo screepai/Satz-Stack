@@ -25,7 +25,7 @@ def test_plural_only_readings_and_drills():
     assert check('Die Eltern sind alt.').ok
     assert check('Eine Eltern sind alt.').error_group == 'wrong_article'
     assert gender_marks('Die Eltern sind alt.', {}) == [{'word': 'Eltern', 'gender': 'pl'}]
-    assert not {n.lemma for n in nouns} & {n['lemma'] for n in drill.articles('advanced', 10000)['nouns']}
+    assert not {n.lemma for n in nouns} & {n['lemma'] for n in drill.articles('standard', 10000)['nouns']}
 
 
 @pytest.mark.parametrize('text', [

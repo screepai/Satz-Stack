@@ -11,14 +11,14 @@ import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { activityUrl, copyLink, replaceActivityUrl } from './browser-links.js';
 import { TOPICS } from './pieces.js';
-import { LEVEL_NAME, normLevel, fmtTime } from './rank-ui.js';
+import { LEVEL_NAME, validLevel, fmtTime } from './rank-ui.js';
 import { LADDER, misakiTitle, misakiAvatar } from './misaki.js';
 
 const $ = (id) => document.getElementById(id);
 const BOT_OFFER_S = 20;
 const NAME_CARD = { title: 'Tên của bạn trong trận đối kháng', confirmLabel: 'Dùng tên này' };
 
-let nav = { show: () => {}, home: () => {}, level: () => 'beginner', getBoard: () => null };
+let nav = { show: () => {}, home: () => {}, level: () => 'easy', getBoard: () => null };
 let S = null; // the live session, see newSession()
 let flow = 0; // bumps on every start / leave so a late HTTP answer cannot revive a cancelled flow
 let creating = false;
@@ -161,7 +161,7 @@ function pane(name) {
 }
 
 function selectedLevel() {
-  return document.querySelector('input[name=pv-level]:checked')?.value || 'beginner';
+  return document.querySelector('input[name=pv-level]:checked')?.value || 'easy';
 }
 
 export function openPvp() {
@@ -171,7 +171,7 @@ export function openPvp() {
   showStrip(true, { back: backFromPvp, backLabel: 'Quay lại' });
   setMode('ĐỐI KHÁNG');
   setStreak(null);
-  const r = document.querySelector(`input[name=pv-level][value=${normLevel(nav.level())}]`);
+  const r = document.querySelector(`input[name=pv-level][value=${validLevel(nav.level())}]`);
   if (r) r.checked = true;
   $('pv-title').textContent = 'Đối kháng 1v1';
   showErr('');
@@ -439,7 +439,7 @@ function startMatch(lobby, { again = null } = {}) {
   s.matched = true;
   const you = again ? again.you : typeof lobby.you === 'string' ? { nickname: lobby.you } : lobby.you || {};
   const board = nav.getBoard();
-  storeTicket({ ticket: s.ticket, kind: s.kind, level: lobby.level || s.level || 'beginner', nickname: s.nickname, misaki: s.misaki, training: s.training });
+  storeTicket({ ticket: s.ticket, kind: s.kind, level: lobby.level || s.level || 'easy', nickname: s.nickname, misaki: s.misaki, training: s.training });
   const resumed = !!s.resuming;
   s.resuming = false;
   s.match = new PvpMatch({
@@ -450,7 +450,7 @@ function startMatch(lobby, { again = null } = {}) {
     show: nav.show,
     you: { nickname: s.nickname, ...you },
     opponent: withMisaki(lobby.opponent || {}, s),
-    level: lobby.level || s.level || 'beginner',
+    level: lobby.level || s.level || 'easy',
     onRematch: () => rematch(),
     onMisaki: (opts) => playMisaki(opts),
     onHome: () => nav.home(),
@@ -500,7 +500,7 @@ export function resumeIfAny() {
   if (!t) return false;
   stopSession();
   nav.show('screen-pvp');
-  S = newSession(t.kind || 'quick', t.level || 'beginner');
+  S = newSession(t.kind || 'quick', t.level || 'easy');
   S.ticket = t.ticket;
   S.nickname = t.nickname || getNickname();
   S.misaki = t.misaki || null;

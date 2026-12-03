@@ -35,7 +35,7 @@ def test_streamed_body_over_the_limit_is_cut_off(client):
 
 
 def test_normal_requests_still_work(client):
-    body = {"topic": "loops", "tier": 1, "level": "beginner", "kind": "rescue",
+    body = {"topic": "loops", "tier": 1, "level": "easy", "kind": "rescue",
             "exclude_ids": [f"verben_fill__{i:03d}" for i in range(500)], "exclude_templates": []}
     assert client.post(NEXT, json=body).status_code == 200
 

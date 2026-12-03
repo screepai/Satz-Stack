@@ -228,7 +228,7 @@ def play_long_game(seed, level, max_steps):
 
 @pytest.fixture(scope="module")
 def engine_games():
-    return [play_long_game(910_000 + k, E.LEVELS[k % 3], 2500 if k % 4 == 0 else 500)
+    return [play_long_game(910_000 + k, E.LEVELS[k % len(E.LEVELS)], 2500 if k % 4 == 0 else 500)
             for k in range(240)]
 
 
@@ -237,7 +237,7 @@ def test_ceiling_bounds_long_random_games_played_with_the_engine(engine_games):
     long_games = 0
     best = 0.0
     for k, (score, facts, steps) in enumerate(engine_games):
-        level = E.LEVELS[k % 3]
+        level = E.LEVELS[k % len(E.LEVELS)]
         check(score, facts, f"engine game {k} ({level})")
         best = max(best, score / ceiling_of(facts))
         long_games += steps >= 400
@@ -259,6 +259,6 @@ def test_the_bound_test_notices_a_ceiling_that_is_too_low(monkeypatch):
     monkeypatch.setattr(rooms, "PER_ANSWER_CEILING", {1: 150, 2: 400, 3: 700})
     broken = 0
     for k in range(60):
-        score, facts, _ = play_long_game(910_000 + k, E.LEVELS[k % 3], 500)
+        score, facts, _ = play_long_game(910_000 + k, E.LEVELS[k % len(E.LEVELS)], 500)
         broken += score > ceiling_of(facts)
     assert broken >= 1

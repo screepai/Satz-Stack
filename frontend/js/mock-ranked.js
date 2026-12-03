@@ -15,7 +15,7 @@ export async function fetchNickname() {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   return { nickname: `${pick(ANIMALS)} ${pick(COLORS)} ${10 + Math.floor(Math.random() * 90)}` };
 }
-const LEVEL_BASE = { beginner: 5200, intermediate: 7800, advanced: 10400 };
+const LEVEL_BASE = { easy: 5200, standard: 7800 };
 const PERIOD_COUNT = { day: 9, week: 31, all: 60 };
 
 function hash(str) {
@@ -25,7 +25,6 @@ function hash(str) {
 }
 
 function sample(level, period) {
-  if (level === 'advanced' && period === 'day') return []; // shows the empty state
   let h = hash(level + period);
   const rnd = () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296);
   const n = PERIOD_COUNT[period];
@@ -125,7 +124,7 @@ function raceFor(code) {
   if (!r) {
     const now = Date.now();
     r = {
-      code, level: 'beginner', seed: hash(code), created_by: 'Minh', created_at: new Date(now - 14 * 60000).toISOString(),
+      code, level: 'easy', seed: hash(code), created_by: 'Minh', created_at: new Date(now - 14 * 60000).toISOString(),
       expires_at: new Date(now + 7 * 86400000).toISOString(), playing: 1,
       results: [
         { nickname: 'Lan Anh', score: 2140, locks: 7, mistakes: 2, duration_s: 412, finished_at: new Date(now - 6 * 60000).toISOString() },

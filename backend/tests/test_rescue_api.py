@@ -6,7 +6,7 @@ TOPICS = ["variables", "conditions", "loops", "functions"]
 
 
 def nxt(client, **kw):
-    body = {"topic": "loops", "tier": 1, "level": "intermediate", "kind": "rescue"}
+    body = {"topic": "loops", "tier": 1, "level": "standard", "kind": "rescue"}
     body.update(kw)
     return client.post("/api/puzzle/next", json=body)
 
@@ -42,7 +42,7 @@ def test_next_reaches_all_four_types_and_never_leaks(client):
     seen = set()
     for topic in TOPICS:
         for tier in (1, 2, 3):
-            for level in ("beginner", "advanced"):
+            for level in ("easy", "standard"):
                 for _ in range(25):
                     r = nxt(client, topic=topic, tier=tier, level=level)
                     assert r.status_code == 200, r.text
@@ -73,9 +73,9 @@ def test_next_reaches_all_four_types_and_never_leaks(client):
 
 def test_option_count_by_level(client):
     for _ in range(30):
-        b = nxt(client, level="beginner", topic="conditions", tier=2).json()
-        i = nxt(client, level="intermediate", topic="conditions", tier=2).json()
-        a = nxt(client, level="advanced", topic="conditions", tier=2).json()
+        b = nxt(client, level="easy", topic="conditions", tier=2).json()
+        i = nxt(client, level="standard", topic="conditions", tier=2).json()
+        a = nxt(client, level="standard", topic="conditions", tier=2).json()
         if b["options"]:
             assert len(b["options"]) == min(3,len(bank.get_puzzle(b["id"])["data"]["options"]))
         if i["options"]:
@@ -111,11 +111,12 @@ def test_exclude_all_ids_repeats_a_seen_puzzle(client, all_rows):
 
 
 def test_next_validation(client):
-    assert client.post("/api/puzzle/next", json={"kind": "rescue", "level": "beginner"}).status_code == 422
-    assert client.post("/api/puzzle/next", json={"kind": "debug", "level": "beginner"}).status_code == 422
+    assert client.post("/api/puzzle/next", json={"kind": "rescue", "level": "easy"}).status_code == 422
+    assert client.post("/api/puzzle/next", json={"kind": "debug", "level": "easy"}).status_code == 422
     assert nxt(client, topic="cooking").status_code == 422
     assert nxt(client, tier=9).status_code == 422
-    assert nxt(client, level="expert").status_code == 422
+    for invalid in ("expert", "beginner", "intermediate", "advanced"):
+        assert nxt(client, level=invalid).status_code == 422
     assert client.post("/api/puzzle/next", content="not json",
                        headers={"content-type": "application/json"}).status_code == 422
 
@@ -190,7 +191,7 @@ def test_find_bug_wrong_line_and_wrong_fix(client, all_rows):
 
 
 def test_find_bug_next_exposes_line_tied_options(client):
-    for level in ("beginner", "intermediate"):
+    for level in ("easy", "standard"):
         for _ in range(40):
             p = client.post("/api/puzzle/next", json={"kind": "debug", "template_id": "verben_fill",
                                                       "level": level}).json()
@@ -198,7 +199,7 @@ def test_find_bug_next_exposes_line_tied_options(client):
             line_ids = {l["id"] for l in p["lines"]}
             assert all(set(o) == {"id", "line_id", "text"} and o["line_id"] in line_ids for o in p["options"])
             assert all(o["line_id"] in line_ids for o in p["options"])
-            assert len(p["options"]) == min(3 if level == "beginner" else 4,len(bank.get_puzzle(p["id"])["data"]["options"]))
+            assert len(p["options"]) == min(3 if level == "easy" else 4,len(bank.get_puzzle(p["id"])["data"]["options"]))
 
 
 def test_parsons_error_groups(client,all_rows):
@@ -283,7 +284,7 @@ def test_debug_errors(client, all_rows):
 
 
 def test_last_commit_defaults_to_tier_3(client):
-    r = client.post("/api/puzzle/next", json={"kind": "last_commit", "level": "intermediate"})
+    r = client.post("/api/puzzle/next", json={"kind": "last_commit", "level": "standard"})
     assert r.status_code == 200 and r.json()["tier"] == 3
 
 

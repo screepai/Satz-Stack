@@ -32,7 +32,7 @@ full stops, at most 120 characters each and 600 in all, each optionally followed
 after a comma, the Perfekt allowed), made only of words in the lexicon. The grammar
 checker verifies every generated puzzle and wrong option without code execution or AI; the set also gets a
 Satz Rows scene served as c-<set_id> through the normal /api/rows/levels endpoints. Shared
-GET /api/custom/sets/{set_id}?level=intermediate hides the source text; old Python sets return 404.
+GET /api/custom/sets/{set_id}?level=standard hides the source text; old Python sets return 404.
 See ../docs/api-contract.md.
 POST /api/misaki/puzzle lets Misaki write such a set (or build one from recent mistakes with from_puzzles);
 every sentence still goes through the same checker and the same rate limit.
@@ -43,8 +43,7 @@ GET /api/listen/{token}.wav (app/listen_tts.py: Piper 1.8.0, GPL-3.0-or-later, r
 CC0 Thorsten medium voice; needs SATZ_LISTEN_SECRET, SATZ_TTS_VOICE and SATZ_TTS_CACHE, see
 ../docs/operations.md); sync codes under /api/sync (app/sync.py, database SATZ_SYNC_DB, default sync.sqlite
 beside the custom database); rooms from a custom set (`set_id`) and CSV exports (app/room_exports.py, header
-X-Teacher-Key). The level switch has two choices (Dễ = beginner, Chuẩn = intermediate); the API still accepts
-`advanced`, and ranked boards merge it into Chuẩn.
+X-Teacher-Key). The level switch has two choices (Dễ = `easy`, Chuẩn = `standard`).
 
 The optional tutor uses SYNTAX_STACK_TUTOR_URL and SYNTAX_STACK_TUTOR_TOKEN for n8n, or
 SYNTAX_STACK_GEMINI_API_KEY for the direct provider. Both use the same German prompts and native chat

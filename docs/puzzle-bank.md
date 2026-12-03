@@ -257,7 +257,7 @@ rows are not `lang: de` is refused (`Malformed`).
 
 ### 4.1 Request
 
-`POST /api/puzzle/next` body: `topic`, `tier`, `level` (default `intermediate`), `kind` (default `rescue`),
+`POST /api/puzzle/next` body: `topic`, `tier`, `level` (default `standard`), `kind` (default `rescue`),
 `template_id`, `exclude_ids`, `exclude_templates`. `kind: "rescue"` needs `topic` and `tier`;
 `kind: "debug"` needs `template_id`; otherwise 422. Fields for ranked runs and matches are in
 [api-contract.md](api-contract.md).
@@ -273,11 +273,9 @@ rows are not `lang: de` is refused (`Malformed`).
 
 | Level | fill_blank | parsons | predict_output | find_bug |
 | --- | --- | --- | --- | --- |
-| beginner | 3 | 3 | 2 | 1 |
-| intermediate | 2 | 2 | 2 | 2 |
-| advanced | 1 | 1 | 3 | 3 |
+| `easy` | 3 | 3 | 2 | 1 |
+| `standard` | 2 | 2 | 2 | 2 |
 
-The game now offers only Dễ (`beginner`) and Chuẩn (`intermediate`); `advanced` is still accepted by the API.
 
 Because the weight is per row, the real chance of a type is the weight times the number of rows of that
 type in the pool.
@@ -320,7 +318,7 @@ expected_output (null), lines, options, lang ("de"), grammar` (custom `c-` puzzl
 - `parsons`: `code` is `""`, `options` is `null`, `lines` is `[{id, text}]`.
 - `find_bug`: `lines` carries `indent` (0); each option carries `line_id`.
 
-`option_policy.visible_options` selects up to three options for `beginner` and four otherwise. It includes the
+`option_policy.visible_options` selects up to three options for `easy` and four otherwise. It includes the
 correct answer even if an older row stores it outside that slice, then shuffles with a seed derived from the
 puzzle ID and level. Option IDs remain stable and the public response strips correctness metadata.
 

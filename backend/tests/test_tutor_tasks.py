@@ -42,7 +42,7 @@ def wrong_fill(all_rows, topic, n=0):
 
 
 def debrief(client, wrong, **extra):
-    body = {"level": "intermediate", "mode": "rescue", "end_reason": "crash", "wrong": wrong, **extra}
+    body = {"level": "standard", "mode": "rescue", "end_reason": "crash", "wrong": wrong, **extra}
     return client.post(DEBRIEF, json=body)
 
 
@@ -68,12 +68,12 @@ def test_debrief_fallback_when_tutor_unconfigured(client, all_rows, unconfigured
 
 def test_debrief_context_comes_from_the_bank(client, all_rows, sent):
     a, puzzle, option = wrong_fill(all_rows, "conditions")
-    r = debrief(client, [a], mode="practice", level="beginner")
+    r = debrief(client, [a], mode="practice", level="easy")
     assert r.json() == {"text": "Giải thích của gia sư.", "source": "ai", "focus_topic": "conditions"}
     (call,) = sent
     assert call["task"] == "debrief"
     context=call["context"]
-    assert context["level"] == "beginner" and context["mode"] == "practice" and context["lang"] == "de"
+    assert context["level"] == "easy" and context["mode"] == "practice" and context["lang"] == "de"
     assert context["topic_counts"] == {"conditions":1} and context["focus_topic"] == "conditions"
     mistake,=context["mistakes"]
     assert mistake["template_id"] == puzzle["template_id"] and mistake["prompt"] == puzzle["prompt"]
@@ -114,7 +114,7 @@ def test_code_rescue_coach_hides_solution_until_result_and_supplies_checked_foll
     assert "solution" not in sent[-1]["context"] and "expected_output" not in sent[-1]["context"]
     wrong = next(o for o in puzzle["data"]["options"] if not o["correct"])
     answer = next(o for o in puzzle["data"]["options"] if o["correct"])
-    review = root + "/explain?coach=true&level=beginner"
+    review = root + "/explain?coach=true&level=easy"
     assert "follow_up" not in client.post(review, json={"option_id": wrong["id"]}).json()
     assert sent[-1]["context"]["solution"] is None and sent[-1]["context"]["expected_output"] is None
     result = client.post(review, json={"option_id": answer["id"], "previous": {"option_id": wrong["id"]}}).json()
@@ -173,7 +173,7 @@ def test_debrief_focus_topic_is_the_most_missed_with_first_seen_tie_break(client
 
 def test_debrief_sends_no_client_text_only_ids(client, all_rows, sent):
     a, _, _ = wrong_fill(all_rows, "loops")
-    r = client.post(DEBRIEF, json={"level": "advanced", "mode": "rescue", "end_reason": "nofit",
+    r = client.post(DEBRIEF, json={"level": "standard", "mode": "rescue", "end_reason": "nofit",
                                    "wrong": [{**a, "line_id": "SECRET", "extra": "SECRET"}],
                                    "note": "SECRET"})
     assert r.status_code == 200
@@ -188,7 +188,7 @@ def test_debrief_counts_against_the_visitor_quota(client, all_rows, monkeypatch)
     monkeypatch.setattr(tutor, "request_tutor", lambda url, payload, *, timeout: {"text": "AI"})
 
     def post(mode, ip):
-        body = {"level": "beginner", "mode": mode, "end_reason": "nofit", "wrong": [a]}
+        body = {"level": "easy", "mode": mode, "end_reason": "nofit", "wrong": [a]}
         return client.post(DEBRIEF, json=body, headers={"CF-Connecting-IP": ip}).json()["source"]
 
     assert post("rescue", "203.0.113.7") == "ai"
@@ -198,7 +198,7 @@ def test_debrief_counts_against_the_visitor_quota(client, all_rows, monkeypatch)
 
 def test_misaki_puzzle_task_requests_and_parses_german_sentence_json():
     body = {"task": "misaki_puzzle", "lang": "en", "context": {
-        "topic": "conditions", "idea": "Wo or Wohin", "level": "intermediate"}}
+        "topic": "conditions", "idea": "Wo or Wohin", "level": "standard"}}
     request = tutor_prompts.build_request(body, tutor_prompts.DEFAULT_MODEL)
     assert request["systemInstruction"]["parts"][0]["text"] == tutor_prompts.MISAKI_PUZZLE + tutor_prompts.LANG_EN
     assert json.loads(request["contents"][0]["parts"][0]["text"]) == body

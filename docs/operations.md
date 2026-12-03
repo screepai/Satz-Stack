@@ -446,6 +446,14 @@ ssh <user>@<server> bash /opt/stacks/satz-stack/deploy/update.sh --force   # dep
 ssh <user>@<server> tail -n 30 ~/satz-stack-update.log                     # what happened
 ```
 
+### Difficulty ID upgrade
+
+The browser and API use `easy` (Dễ) and `standard` (Chuẩn). Open tabs from an earlier release need a reload.
+Stored rooms, races, and ranked runs are converted on first database access. Their codes, seeds, scores, and
+recorded puzzle attempts are retained. A converted race uses its new difficulty for subsequent puzzle selection.
+Saved browser and synced preferences are converted when loaded. If rolling back to a release that requires the
+former IDs, restore pre-upgrade copies of `rooms.sqlite` and `ranked.sqlite` together with the old release.
+
 First-time setup, when the server is ready: `ssh <user>@<host> 'bash -s' < deploy/server-setup.sh`. It clones the
 repository into `/opt/stacks/satz-stack` (or, if the directory exists, backs it up to
 `~/satz-stack-backup-<date>.tgz` and turns it into a checkout), deploys, and installs the cron job. It is safe to

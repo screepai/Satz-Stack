@@ -38,6 +38,7 @@ import yaml
 from . import bank, custom, dashboard_updates, nicknames, play_links, player_identity, rescue_engine
 from . import i18n
 from .diagnostics import group_label
+from .difficulty_upgrade import migrate_difficulties
 from .i18n import tr
 
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_ROOMS_DB", Path(os.environ.get("SYNTAX_STACK_CUSTOM_DB", Path(__file__).resolve().parents[1] / "data" / "custom.sqlite")).parent / "rooms.sqlite"))
@@ -227,6 +228,8 @@ def _connect() -> sqlite3.Connection:
                 con.execute("ALTER TABLE rooms ADD COLUMN set_puzzles TEXT")
             if "tier" not in [r["name"] for r in con.execute("PRAGMA table_info(answers)")]:
                 con.execute("ALTER TABLE answers ADD COLUMN tier INTEGER")  # older rows stay NULL = counted as tier 3
+            with con:
+                migrate_difficulties(con, "rooms")
             _ready.add(key)
     return con
 

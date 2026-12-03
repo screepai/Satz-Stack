@@ -2,6 +2,14 @@
 const HS_KEY = 'syntaxstack.rescue.highscore';
 export const RESCUE_PREFS_KEY = 'syntaxstack.rescue.prefs';
 
+// Convert stored values during upgrade. Game inputs use the current IDs directly.
+const RENAMED_LEVELS = new Map([['beginner', 'easy'], ['intermediate', 'standard'], ['advanced', 'standard']]);
+
+export function upgradeStoredDifficulty(record) {
+  const level = RENAMED_LEVELS.get(record?.level);
+  return level ? { ...record, level } : record;
+}
+
 export function getHighScore() {
   try {
     return Number(localStorage.getItem(HS_KEY)) || 0;
@@ -20,7 +28,10 @@ export function setHighScore(n) {
 
 export function loadPrefs() {
   try {
-    return JSON.parse(localStorage.getItem(RESCUE_PREFS_KEY)) || {};
+    const saved = JSON.parse(localStorage.getItem(RESCUE_PREFS_KEY)) || {};
+    const prefs = upgradeStoredDifficulty(saved);
+    if (prefs !== saved) savePrefs(prefs);
+    return prefs;
   } catch {
     return {};
   }

@@ -30,7 +30,7 @@ def device():
 GEN = "Mèo Xanh 42"   # a generated-format nickname; runs and races accept nothing else
 
 
-def start(client, kind="ranked", level="beginner", nickname=GEN, dev=None, race=None, expect=200):
+def start(client, kind="ranked", level="easy", nickname=GEN, dev=None, race=None, expect=200):
     body = {"kind": kind, "nickname": nickname, "device_id": dev or device()}
     if level:
         body["level"] = level
@@ -52,13 +52,13 @@ def play_and_finish(client, run, wrong=(), hint_level=0, max_moves=60, expect=20
     return bot, moves, r.json()
 
 
-def make_race(client, level="beginner", nickname=GEN, dev=None):
+def make_race(client, level="easy", nickname=GEN, dev=None):
     r = client.post("/api/races", json={"level": level, "nickname": nickname, "device_id": dev or device()})
     assert r.status_code == 200, r.text
     return r.json()
 
 
-def put_run(kind="ranked", level="beginner", score=100, dev=None, nickname="X", finished=None, status="verified",
+def put_run(kind="ranked", level="easy", score=100, dev=None, nickname="X", finished=None, status="verified",
             race=None, duration=60.0):
     """Insert a finished run straight into the database (for ordering / period tests)."""
     now = time.time() if finished is None else finished
@@ -80,7 +80,7 @@ def test_create_ranked_run_shape(client):
     run = start(client)
     assert set(run) == {"run_id", "run_token", "seed", "level", "kind"}
     assert len(run["run_id"]) == 16 and len(run["run_token"]) == 32 and int(run["run_token"], 16) >= 0
-    assert 0 <= run["seed"] < 2**32 and run["level"] == "beginner" and run["kind"] == "ranked"
+    assert 0 <= run["seed"] < 2**32 and run["level"] == "easy" and run["kind"] == "ranked"
 
 
 def test_run_token_and_device_are_stored_hashed(client):
@@ -101,7 +101,7 @@ def test_create_run_validation(client):
     assert start(client, level=None, expect=422)                         # ranked needs a level
     assert client.post("/api/runs", json={"kind": "ranked", "level": "expert", "nickname": GEN,
                                           "device_id": device()}).status_code == 422
-    assert client.post("/api/runs", json={"kind": "weekly", "level": "beginner", "nickname": GEN,
+    assert client.post("/api/runs", json={"kind": "weekly", "level": "easy", "nickname": GEN,
                                           "device_id": device()}).status_code == 422
     assert start(client, race="ABCDE", expect=422)                       # ranked runs have no race
     assert start(client, kind="race", level=None, expect=422)            # race needs a code
@@ -115,7 +115,7 @@ def test_run_rate_limit_is_30_per_hour_per_client(client):
         start(client, dev=dev)
     assert start(client, dev=dev, expect=429)
     start(client)
-    r = client.post("/api/runs", json={"kind": "ranked", "level": "beginner", "nickname": GEN,
+    r = client.post("/api/runs", json={"kind": "ranked", "level": "easy", "nickname": GEN,
                                        "device_id": device()}, headers={"CF-Connecting-IP": "9.9.9.9"})
     assert r.status_code == 200   # another client is not affected
 
@@ -125,7 +125,7 @@ def test_run_rate_limit_is_30_per_hour_per_client(client):
 
 def test_invalid_run_fields_are_ignored_and_never_break_the_request(client):
     run = start(client)
-    base = {"topic": "loops", "tier": 1, "level": "beginner", "kind": "rescue"}
+    base = {"topic": "loops", "tier": 1, "level": "easy", "kind": "rescue"}
     for extra in ({}, {"run_id": run["run_id"]}, {"run_id": run["run_id"], "run_token": "0" * 32},
                   {"run_id": "nope", "run_token": run["run_token"]}, {"run_id": "f" * 16, "run_token": "a" * 32}):
         r = client.post("/api/puzzle/next", json={**base, **extra})
@@ -141,9 +141,9 @@ def test_invalid_run_fields_are_ignored_and_never_break_the_request(client):
 
 
 def test_next_hint_and_answer_are_recorded_for_a_valid_run(client):
-    run = start(client, level="intermediate")
+    run = start(client, level="standard")
     auth = {"run_id": run["run_id"], "run_token": run["run_token"]}
-    p = client.post("/api/puzzle/next", json={"topic": "loops", "tier": 2, "level": "beginner", "kind": "rescue",
+    p = client.post("/api/puzzle/next", json={"topic": "loops", "tier": 2, "level": "easy", "kind": "rescue",
                                               **auth}).json()
     pid = p["id"]
     for level in (1, 3, 2):
@@ -159,9 +159,9 @@ def test_next_hint_and_answer_are_recorded_for_a_valid_run(client):
     assert (rec["puzzle_id"], rec["kind"], rec["req_topic"], rec["req_tier"], rec["topic"]) \
         == (pid, "rescue", "loops", 2, "loops")
     assert rec["hint"] == 3 and rec["correct"] == 0 and rec["seq"] == 1
-    # the run's level, not the request's, decides how the puzzle is shown (beginner would show 3 options)
+    # the run's level, not the request's, decides how the puzzle is shown (easy would show 3 options)
     if p["type"] in ("fill_blank", "predict_output"):
-        assert p["options"] == bank.public_puzzle(row, "intermediate")["options"]
+        assert p["options"] == bank.public_puzzle(row, "standard")["options"]
 
 
 def test_a_race_puzzle_sequence_is_the_same_for_every_player(client):
@@ -174,7 +174,7 @@ def test_a_race_puzzle_sequence_is_the_same_for_every_player(client):
     for run in runs:
         ids = []
         for topic, tier, kind, tpl in requests:
-            body = {"topic": topic, "tier": tier, "kind": kind, "level": "beginner",
+            body = {"topic": topic, "tier": tier, "kind": kind, "level": "easy",
                     "run_id": run["run_id"], "run_token": run["run_token"],
                     # the client's own exclude lists must not steer the pick
                     "exclude_ids": ids[:1] if run is runs[1] else [], "exclude_templates": []}
@@ -189,7 +189,7 @@ def test_debug_puzzles_are_deterministic_too(client):
     picks = []
     for _ in range(2):
         run = start(client, kind="race", level=None, race=race["code"])
-        body = {"topic": "loops", "tier": 1, "kind": "debug", "template_id": "verben_fill", "level": "beginner",
+        body = {"topic": "loops", "tier": 1, "kind": "debug", "template_id": "verben_fill", "level": "easy",
                 "run_id": run["run_id"], "run_token": run["run_token"]}
         r = client.post("/api/puzzle/next", json=body)
         assert r.status_code == 200, r.text
@@ -216,7 +216,7 @@ def test_full_ranked_run_is_replayed_and_scored_by_the_server(client, monkeypatc
 
 def test_hints_cost_points_on_the_server(client):
     # two runs with the same seed would be needed for a strict comparison: use a race
-    race = make_race(client, level="advanced")
+    race = make_race(client, level="standard")
     scores = []
     for hint in (0, 3):
         run = start(client, kind="race", level=None, race=race["code"])
@@ -259,7 +259,7 @@ def test_rejected_runs_are_stored_and_never_ranked(client):
     bot, moves, res = play_and_finish(client, run, max_moves=40, tamper=lambda m: m[:2] + [
         {"t": "place", "i": 0, "r": 0, "c": 0}] + m[2:])
     assert res["status"] == "rejected" and res["reason"] == "illegal_place"
-    board = client.get("/api/leaderboard", params={"level": "beginner", "period": "all"}).json()
+    board = client.get("/api/leaderboard", params={"level": "easy", "period": "all"}).json()
     assert board["entries"] == []
     with closing(ranked._connect()) as con:
         row = con.execute("SELECT status, reason, score, client_score FROM runs").fetchone()
@@ -310,31 +310,41 @@ def test_leaderboard_best_run_per_device_and_ordering(client):
     put_run(score=500, dev=device(), nickname="Race", kind="race", finished=now)            # not ranked
     put_run(score=999, dev=device(), nickname="Rejected", status="rejected")
     put_run(score=0, dev=device(), nickname="Zero")
-    put_run(score=800, dev=device(), nickname="Other level", level="advanced")
-    board = client.get("/api/leaderboard", params={"level": "beginner", "period": "all", "device_id": dev_b}).json()
+    put_run(score=800, dev=device(), nickname="Other level", level="standard")
+    board = client.get("/api/leaderboard", params={"level": "easy", "period": "all", "device_id": dev_b}).json()
     assert [(e["rank"], e["nickname"], e["score"]) for e in board["entries"]] \
         == [(1, "A-high", 900), (2, "B", 500), (3, "C-later-tie", 500)]
     assert set(board["entries"][0]) == {"rank", "nickname", "score", "locks", "at"}
-    assert board["level"] == "beginner" and board["period"] == "all" and board["you"] == {"rank": 2, "score": 500}
-    nobody = client.get("/api/leaderboard", params={"level": "beginner", "device_id": device()}).json()
+    assert board["level"] == "easy" and board["period"] == "all" and board["you"] == {"rank": 2, "score": 500}
+    nobody = client.get("/api/leaderboard", params={"level": "easy", "device_id": device()}).json()
     assert nobody["you"] is None and nobody["period"] == "all"
-    assert client.get("/api/leaderboard", params={"level": "beginner", "device_id": "bad"}).json()["you"] is None
+    assert client.get("/api/leaderboard", params={"level": "easy", "device_id": "bad"}).json()["you"] is None
     assert client.get("/api/leaderboard", params={"level": "expert"}).status_code == 422
-    assert client.get("/api/leaderboard", params={"level": "beginner", "period": "year"}).status_code == 422
+    assert client.get("/api/leaderboard", params={"level": "easy", "period": "year"}).status_code == 422
     assert client.get("/api/leaderboard").status_code == 422
 
 
-def test_intermediate_board_merges_advanced_runs_and_ranks(client):
-    adv = device()
-    mid = device()
-    put_run(score=700, dev=adv, nickname="Advanced", level="advanced")
-    put_run(score=600, dev=mid, nickname="Intermediate", level="intermediate")
-    put_run(score=900, nickname="Beginner", level="beginner")
-    board = client.get("/api/leaderboard", params={"level": "intermediate", "period": "all", "device_id": adv}).json()
-    assert [(e["nickname"], e["score"]) for e in board["entries"]] == [("Advanced", 700), ("Intermediate", 600)]
+def test_difficulty_upgrade_preserves_ranked_scores_and_race_seeds(client, monkeypatch):
+    device_id = device()
+    put_run(score=700, dev=device_id, nickname="First", level="advanced")
+    put_run(score=600, nickname="Second", level="intermediate")
+    put_run(score=900, nickname="Third", level="beginner")
+    race = make_race(client, level="standard")
+    with closing(ranked._connect()) as con, con:
+        con.execute("UPDATE races SET level = 'advanced' WHERE code = ?", (race["code"],))
+        seed = con.execute("SELECT seed FROM races WHERE code = ?", (race["code"],)).fetchone()[0]
+    monkeypatch.setattr(ranked, "_ready", set())
+
+    board = client.get("/api/leaderboard", params={"level": "standard", "period": "all", "device_id": device_id}).json()
+    assert [(e["nickname"], e["score"]) for e in board["entries"]] == [("First", 700), ("Second", 600)]
     assert board["you"] == {"rank": 1, "score": 700}
-    assert client.get("/api/leaderboard", params={"level": "advanced", "period": "all"}).json()["entries"] == board["entries"]
-    assert [e["nickname"] for e in client.get("/api/leaderboard", params={"level": "beginner", "period": "all"}).json()["entries"]] == ["Beginner"]
+    assert [e["nickname"] for e in client.get("/api/leaderboard", params={"level": "easy"}).json()["entries"]] == ["Third"]
+    run = start(client, kind="race", level=None, race=race["code"])
+    assert (run["level"], run["seed"]) == ("standard", seed)
+
+    for removed in ("beginner", "intermediate", "advanced"):
+        assert client.get("/api/leaderboard", params={"level": removed}).status_code == 422
+        start(client, level=removed, expect=422)
 
 
 def test_leaderboard_is_limited_to_50_and_you_is_found_outside_it(client):
@@ -342,7 +352,7 @@ def test_leaderboard_is_limited_to_50_and_you_is_found_outside_it(client):
     for i in range(55):
         put_run(score=1000 - i, nickname=f"p{i}")
     put_run(score=1, dev=me, nickname="me")
-    board = client.get("/api/leaderboard", params={"level": "beginner", "device_id": me}).json()
+    board = client.get("/api/leaderboard", params={"level": "easy", "device_id": me}).json()
     assert len(board["entries"]) == 50 and board["entries"][-1]["score"] == 951
     assert board["you"] == {"rank": 56, "score": 1}
 
@@ -369,7 +379,7 @@ def test_leaderboard_periods_use_vietnam_time(client):
     put_run(score=200, nickname="last-week", finished=week_start - 3600)
     put_run(score=300, nickname="yesterday", finished=day_start - 60)
     names = lambda period: [e["nickname"] for e in client.get(   # noqa: E731
-        "/api/leaderboard", params={"level": "beginner", "period": period}).json()["entries"]]
+        "/api/leaderboard", params={"level": "easy", "period": period}).json()["entries"]]
     assert names("day") == ["today"]
     assert "yesterday" in names("week") or day_start == week_start    # Monday: yesterday is last week
     assert names("all") == ["yesterday", "last-week", "today"]
@@ -380,8 +390,8 @@ def test_best_run_is_chosen_within_the_period(client):
     day_start = ranked.period_start("day")
     put_run(score=900, dev=dev, nickname="old", finished=day_start - 60)
     put_run(score=100, dev=dev, nickname="new")
-    day = client.get("/api/leaderboard", params={"level": "beginner", "period": "day"}).json()
-    allt = client.get("/api/leaderboard", params={"level": "beginner", "period": "all"}).json()
+    day = client.get("/api/leaderboard", params={"level": "easy", "period": "day"}).json()
+    allt = client.get("/api/leaderboard", params={"level": "easy", "period": "all"}).json()
     assert [(e["nickname"], e["score"]) for e in day["entries"]] == [("new", 100)]
     assert [(e["nickname"], e["score"]) for e in allt["entries"]] == [("old", 900)]
 
@@ -391,38 +401,38 @@ def test_best_run_is_chosen_within_the_period(client):
 
 def test_create_race_and_read_it(client):
     host = device()
-    race = make_race(client, level="intermediate", nickname="Gấu Sáng 19", dev=host)
+    race = make_race(client, level="standard", nickname="Gấu Sáng 19", dev=host)
     assert set(race) == {"code", "level", "url"}        # no seed: the deal is only revealed when a run starts
     assert len(race["code"]) == 5 and set(race["code"]) <= CODE_CHARS
     assert race["url"] == f"http://testserver/?race={race['code']}"
     info = client.get(f"/api/races/{race['code'].lower()}").json()
     assert set(info) == {"code", "level", "created_by", "created_at", "expires_at", "results", "playing",
                          "practice_runs"}
-    assert info["code"] == race["code"] and info["level"] == "intermediate" and info["created_by"] == "Gấu Sáng 19"
+    assert info["code"] == race["code"] and info["level"] == "standard" and info["created_by"] == "Gấu Sáng 19"
     assert info["expires_at"] - info["created_at"] == 7 * 24 * 3600 and info["results"] == [] and info["playing"] == 0
     assert info["practice_runs"] == 0
-    proxied = client.post("/api/races", json={"level": "beginner", "nickname": GEN, "device_id": device()},
+    proxied = client.post("/api/races", json={"level": "easy", "nickname": GEN, "device_id": device()},
                           headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "sextax.example.com"}).json()
     assert proxied["url"] == f"https://sextax.example.com/?race={proxied['code']}"
 
 
 def test_race_validation_and_rate_limit(client):
-    assert client.post("/api/races", json={"level": "beginner", "nickname": "", "device_id": device()}).status_code == 422
-    assert client.post("/api/races", json={"level": "beginner", "nickname": GEN, "device_id": "x"}).status_code == 422
+    assert client.post("/api/races", json={"level": "easy", "nickname": "", "device_id": device()}).status_code == 422
+    assert client.post("/api/races", json={"level": "easy", "nickname": GEN, "device_id": "x"}).status_code == 422
     assert client.post("/api/races", json={"nickname": GEN, "device_id": device()}).status_code == 422
     assert client.get("/api/races/ZZZZZ").status_code == 404
     assert client.get("/api/races/bad").status_code == 404
     dev = device()
     for _ in range(ranked.RACE_RATE_LIMIT):
         make_race(client, dev=dev)
-    r = client.post("/api/races", json={"level": "beginner", "nickname": GEN, "device_id": dev})
+    r = client.post("/api/races", json={"level": "easy", "nickname": GEN, "device_id": dev})
     assert r.status_code == 429
 
 
 def test_race_runs_take_level_and_seed_from_the_race(client):
-    race = make_race(client, level="advanced")
-    run = start(client, kind="race", level="beginner", race=race["code"])   # a level sent by the client is ignored
-    assert run["level"] == "advanced" and 0 <= run["seed"] < 2**32 and run["race"] == race["code"]
+    race = make_race(client, level="standard")
+    run = start(client, kind="race", level="easy", race=race["code"])   # a level sent by the client is ignored
+    assert run["level"] == "standard" and 0 <= run["seed"] < 2**32 and run["race"] == race["code"]
     assert run["kind"] == "race" and run["practice"] is False
     with closing(ranked._connect()) as con:      # the run got the race's own seed
         assert con.execute("SELECT seed FROM races WHERE code = ?", (race["code"],)).fetchone()["seed"] == run["seed"]
@@ -467,7 +477,7 @@ def test_race_results_rank_by_score_then_duration_and_mark_your_row(client):
     stranger = client.get(f"/api/races/{race['code']}", params={"device_id": device()}).json()
     assert [r["you"] for r in stranger["results"]] == [False, False, False]
     # race runs never reach the ranked leaderboard
-    assert client.get("/api/leaderboard", params={"level": "beginner"}).json()["entries"] == []
+    assert client.get("/api/leaderboard", params={"level": "easy"}).json()["entries"] == []
 
 
 def test_finishing_a_race_run_returns_the_race_and_skips_the_leaderboard(client):
@@ -480,12 +490,12 @@ def test_finishing_a_race_run_returns_the_race_and_skips_the_leaderboard(client)
     assert [(r["nickname"], r["score"]) for r in res["race"]["results"]] == [("Thỏ Nhanh 20", bot.g.score)]
     assert res["race"]["results"][0]["you"] is True and res["race"]["playing"] == 0
     assert res["practice"] is False and res["race"]["practice"] is False and res["race"]["practice_runs"] == 0
-    assert client.get("/api/leaderboard", params={"level": "beginner"}).json()["entries"] == []
+    assert client.get("/api/leaderboard", params={"level": "easy"}).json()["entries"] == []
 
 
 @pytest.mark.slow
 def test_only_the_first_run_of_a_device_counts_later_runs_are_practice(client):
-    race = make_race(client, level="advanced")
+    race = make_race(client, level="standard")
     dev, rival = device(), device()
     first = start(client, kind="race", level=None, race=race["code"], dev=dev, nickname="Thỏ Nhanh 20")
     assert first["practice"] is False
@@ -511,7 +521,7 @@ def test_only_the_first_run_of_a_device_counts_later_runs_are_practice(client):
     _, _, reso = play_and_finish(client, other, hint_level=0, max_moves=40)
     assert reso["practice"] is False
     assert [r["score"] for r in reso["race"]["results"]] == sorted([reso["score"], res1["score"]], reverse=True)
-    assert client.get("/api/leaderboard", params={"level": "advanced"}).json()["entries"] == []
+    assert client.get("/api/leaderboard", params={"level": "standard"}).json()["entries"] == []
 
 
 def test_abandoned_first_run_leaves_the_device_without_an_official_result(client):
@@ -561,7 +571,7 @@ def test_ranked_rank_counts_better_devices(client):
     _, _, res = play_and_finish(client, run, max_moves=40)
     assert res["status"] == "verified" and res["score"] > 0
     assert res["rank"] == {"day": 2, "week": 2, "all": 2}
-    board = client.get("/api/leaderboard", params={"level": "beginner", "device_id": ""}).json()
+    board = client.get("/api/leaderboard", params={"level": "easy", "device_id": ""}).json()
     assert [e["nickname"] for e in board["entries"]] == ["Giant", "Cú Tím 21"]
 
 

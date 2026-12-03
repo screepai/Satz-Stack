@@ -27,6 +27,7 @@ from typing import NamedTuple, Optional
 
 from . import i18n
 from . import rescue_engine as E
+from .difficulty import EASY, STANDARD
 
 SIZE = E.SIZE
 _FULL = (1 << 64) - 1
@@ -45,8 +46,8 @@ TRAINING_DELAY_SCALE = 1.5               # training mode: she is one level lower
 # (min, max) seconds to answer one puzzle, by tier; scaled down at higher levels and kept inside 3-8 s
 PUZZLE_S = {1: (3.0, 5.0), 2: (4.0, 6.5), 3: (5.5, 8.0)}
 PUZZLE_SPEED = {1: 1.0, 2: 0.95, 3: 0.9, 4: 0.85}
-# the old "simple bot" of a match without a chosen level: the ladder level that matches the game level
-LEGACY_LEVEL = {"beginner": 1, "intermediate": 2, "advanced": 3}
+# The generic bot uses the first two ladder levels, one per board difficulty.
+DEFAULT_BOT_LEVEL = {EASY: 1, STANDARD: 2}
 
 
 def title(level: int, lang: Optional[str] = None) -> str:

@@ -29,7 +29,7 @@ import { mulberry } from './rng.js';
 import * as RunLog from './runlog.js';
 import * as Ranked from './ranked.js';
 import { initLeaderboard, openLeaderboard } from './leaderboard.js';
-import { LEVEL_NAME, normLevel } from './rank-ui.js';
+import { LEVEL_NAME, validLevel } from './rank-ui.js';
 import { initRace, openRace } from './race.js';
 import { activityUrl, copyText } from './browser-links.js';
 import { crossClearSetup, demoEndSetup, demoPuzzleSelector, demoSetup, demoSkills } from './rescue-demo.js';
@@ -60,7 +60,7 @@ let busy = false;
 let closeInlinePuzzle = null;
 let ui = { selected: null, bomb: false };
 let prefs = loadRescuePrefs();
-const LEVEL_NOTE = { beginner: 'Dễ: 3 đáp án, gợi ý đầu miễn phí.', intermediate: 'Chuẩn: 4 đáp án, không có gợi ý miễn phí.' };
+const LEVEL_NOTE = { easy: 'Dễ: 3 đáp án, gợi ý đầu miễn phí.', standard: 'Chuẩn: 4 đáp án, không có gợi ý miễn phí.' };
 
 function show(id) {
   setScreenTitle(id);
@@ -98,7 +98,7 @@ function goHome() {
 
 function loadRescuePrefs() {
   const saved = store.loadPrefs();
-  return { mode: saved.mode || 'rescue', level: normLevel(saved.level || 'beginner') };
+  return { mode: saved.mode || 'rescue', level: validLevel(saved.level || 'easy') };
 }
 
 function paintRescuePrefs() {
@@ -175,9 +175,9 @@ function showPractice() {
     ['Sửa lỗi trên bàn', () => openPracticeRows(level, 'repair', back, level === saved.levelId ? saved.rows : null), 'alert', 'Bàn có sẵn một câu sai, tìm và sửa']];
   items.push(['Thử lại Wort Rescue', async () => {
     const seed = saved.puzzleId || (await api.nextPuzzle({
-      topic, level: 'beginner', tier: 1, kind: 'rescue',
+      topic, level: 'easy', tier: 1, kind: 'rescue',
     })).id;
-    const result = await api.rematch(seed, 'beginner');
+    const result = await api.rematch(seed, 'easy');
     if ($('screen-practice').hidden) return;
     await openPuzzle({ puzzle: result.puzzle, topic, title: 'Thử lại Wort Rescue',
       tag: 'luyện tập', penalties: false, standalone: true, intro: result.text, introSource: result.source, closeLabel: 'Về bài luyện' });
@@ -281,7 +281,7 @@ async function playRun(kind, level, race = null) {
     const res = await Ranked.beginRun({ kind, level, race });
     if (!res) return;
     if (res.unranked) startGame({ mode: 'rescue', level });
-    else startGame({ mode: 'rescue', level: normLevel(res.run.level) }, null, res.run);
+    else startGame({ mode: 'rescue', level: validLevel(res.run.level) }, null, res.run);
   } finally {
     runStarting = false;
   }
@@ -1043,7 +1043,7 @@ function startAllClear(level) {
 }
 
 function startDailyClear(day) {
-  startGame({ mode: 'practice', level: 'beginner', oneTray: true, day }, (s) => {
+  startGame({ mode: 'practice', level: 'easy', oneTray: true, day }, (s) => {
     Object.assign(s, dailyBoard(day));
     if (isMock) s.seenIds = [];
   });
@@ -1099,7 +1099,7 @@ async function boot() {
   initLeaderboard({ show, home: goHome, level: () => prefs.level, playRun });
   initRace({ show, home: goHome, level: () => prefs.level, playRun });
   Pvp.initPvp({ show, home: goHome, level: () => prefs.level, getBoard: () => { ensureBoard(); return board; } });
-  Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? normLevel(level) : prefs.level }) });
+  Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? validLevel(level) : prefs.level }) });
   if (Pvp.resumeIfAny()) return;
   const duelCode = params.get('duel');
   if (duelCode) return Pvp.openDuel(duelCode);
@@ -1117,8 +1117,8 @@ async function boot() {
   }
   const demo = params.get('demo');
   if (!demo) return;
-  if (demo === 'all-clear') return startAllClear(normLevel(params.get('level') || 'beginner'));
-  if (demo === 'cross-clear') return startGame({ mode: 'practice', level: 'beginner', crossClearDemo: true }, crossClearSetup);
+  if (demo === 'all-clear') return startAllClear(validLevel(params.get('level') || 'easy'));
+  if (demo === 'cross-clear') return startGame({ mode: 'practice', level: 'easy', crossClearDemo: true }, crossClearSetup);
   if (demo === 'skills') return openSkills({ sample: demoSkills() });
   if (demo === 'custom') return openCustom();
   if (demo === 'misaki') return openMisakiChat();
@@ -1129,14 +1129,14 @@ async function boot() {
   if (demo === 'end') {
     // ?mock=1&demo=end&run=ranked|race[&rcode=DEMO1] shows the ranked / race end screen (needs a saved nickname)
     const kind = params.get('run');
-    const begun = kind ? await Ranked.beginRun({ kind, level: normLevel(params.get('level') || 'beginner'), race: kind === 'race' ? params.get('rcode') || 'DEMO1' : null }) : null;
-    startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, (s) => demoEndSetup(s, isMock), begun?.run || null);
+    const begun = kind ? await Ranked.beginRun({ kind, level: validLevel(params.get('level') || 'easy'), race: kind === 'race' ? params.get('rcode') || 'DEMO1' : null }) : null;
+    startGame({ mode, level: validLevel(params.get('level') || 'easy') }, (s) => demoEndSetup(s, isMock), begun?.run || null);
     Game.endGame(G, 'crash');
     RunLog.end('crash');
     store.setHighScore(1500);
     return showEnd();
   }
-  startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, (s) => demoSetup(s, demo, isMock));
+  startGame({ mode, level: validLevel(params.get('level') || 'easy') }, (s) => demoSetup(s, demo, isMock));
   if (demo.startsWith('puzzle-')) await runLock();
 }
 boot();

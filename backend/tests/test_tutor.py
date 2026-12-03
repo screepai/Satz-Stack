@@ -70,10 +70,10 @@ def test_wrong_choice_explanation_and_verified_rematch(client, all_rows, monkeyp
     assert explanation.status_code == 200
     assert explanation.json()["text"]
     assert explanation.json()["source"] == "canned"
-    rematch = client.get(path + "/rematch?level=beginner")
+    rematch = client.get(path + "/rematch?level=easy")
     assert rematch.status_code == 200
     puzzle = rematch.json()["puzzle"]
     assert puzzle["id"] != original["id"]
     assert puzzle["template_id"] == original["template_id"]
     assert puzzle["tier"] == original["tier"]
-    assert puzzle == bank.public_puzzle(bank.get_puzzle(puzzle["id"]), "beginner")
+    assert puzzle == bank.public_puzzle(bank.get_puzzle(puzzle["id"]), "easy")

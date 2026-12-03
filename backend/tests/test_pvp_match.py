@@ -162,7 +162,7 @@ def post(tc, path, expect=200, **body):
     return r.json() if r.content else None
 
 
-def queue(tc, level="intermediate", i=0, d=None, **hints):
+def queue(tc, level="standard", i=0, d=None, **hints):
     return post(tc, "/api/pvp/queue", level=level, nickname=nick(i), device_id=d or dev(), **hints)["ticket"]
 
 
@@ -230,7 +230,7 @@ def legal(state):
 
 def solve(tc, c, correct=True, hint=0, bug=None, kind="rescue"):
     """Ask the server for the puzzle of the current lock (or bug line) and answer it. Returns (puzzle, answer)."""
-    body = {"kind": kind, "match_id": c.mid, "match_token": c.tok, "level": "intermediate"}
+    body = {"kind": kind, "match_id": c.mid, "match_token": c.tok, "level": "standard"}
     if kind == "rescue":
         lk = c.state["lock"]
         body.update(topic=lk["topic"], tier=lk["tier"])
@@ -255,7 +255,7 @@ def test_lobby_countdown_start_and_same_pieces(tc):
     ta = queue(tc, i=1)
     a = Client(tc, ta)
     first = a.until("lobby")
-    assert first["opponent"] is None and first["starts_in"] is None and first["level"] == "intermediate"
+    assert first["opponent"] is None and first["starts_in"] is None and first["level"] == "standard"
     assert first["you"]["rating"] == 1000
     b = Client(tc, queue(tc, i=2))
     lob = a.until("lobby")
@@ -273,7 +273,7 @@ def test_lobby_countdown_start_and_same_pieces(tc):
     b.until("state")
     assert a.start["seed"] == b.start["seed"] and a.start["match_id"] == b.start["match_id"]
     assert a.start["match_token"] != b.start["match_token"] and len(a.start["match_token"]) == 32
-    assert a.start["level"] == "intermediate" and a.start["at"] > 1.7e9
+    assert a.start["level"] == "standard" and a.start["at"] > 1.7e9
     policy = pvp.timing_policy()
     for field in ("overtime_at_s", "overtime_every_s", "suggest_every_s"):
         assert a.start[field] == policy[field] == b.start[field]
@@ -367,7 +367,7 @@ def test_cancel_own_pending_before_sending(duo, tc):
 @pytest.mark.parametrize("overtime", [False, True])
 def test_unseen_incoming_rows_do_not_turn_an_in_flight_move_into_a_loss(tc, bot, overtime):
     if bot:
-        ticket = post(tc, "/api/pvp/bot", level="intermediate", nickname=nick(), device_id=dev())["ticket"]
+        ticket = post(tc, "/api/pvp/bot", level="standard", nickname=nick(), device_id=dev())["ticket"]
         a = Client(tc, ticket)
         a.until("lobby")
         a.send(t="ready")
@@ -496,7 +496,7 @@ def test_answers_without_or_with_a_wrong_match_token_are_not_applied(duo, tc):
     prime_lock(a)
     a.act(t="place", i=0, r=7, c=0)
     lk = a.state["lock"]
-    good = {"kind": "rescue", "topic": lk["topic"], "tier": lk["tier"], "level": "intermediate"}
+    good = {"kind": "rescue", "topic": lk["topic"], "tier": lk["tier"], "level": "standard"}
     # next with a wrong token: an ordinary random puzzle (nothing recorded)
     r = tc.post("/api/puzzle/next", json={**good, "match_id": a.mid, "match_token": "0" * 32})
     assert r.status_code == 200
@@ -803,7 +803,7 @@ def test_a_full_match_between_two_clients_ends_and_rates_both(duo, tc, monkeypat
 def test_bot_match_runs_to_the_end_without_rating(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 300.0)
     d = dev()
-    t = post(tc, "/api/pvp/bot", level="beginner", nickname=nick(5), device_id=d)["ticket"]
+    t = post(tc, "/api/pvp/bot", level="easy", nickname=nick(5), device_id=d)["ticket"]
     c = Client(tc, t)
     lob = c.until("lobby")
     assert lob["opponent"]["bot"] is True and lob["opponent"]["nickname"].startswith("Máy ")
@@ -823,7 +823,7 @@ def test_bot_match_runs_to_the_end_without_rating(tc, monkeypatch):
 def test_bot_plays_fairly_with_the_engine(tc, monkeypatch):
     """The bot places pieces, solves locks and fixes bugs through the same server code (and sends lines)."""
     monkeypatch.setattr(pvp, "SPEED", 100.0)
-    t = post(tc, "/api/pvp/bot", level="advanced", nickname=nick(6), device_id=dev())["ticket"]
+    t = post(tc, "/api/pvp/bot", level="standard", nickname=nick(6), device_id=dev())["ticket"]
     c = Client(tc, t)
     c.until("lobby")
     c.send(t="ready")
@@ -851,18 +851,18 @@ def test_bot_plays_fairly_with_the_engine(tc, monkeypatch):
 
 def test_queue_pairs_by_level_and_never_with_yourself(tc):
     d = dev()
-    t1 = queue(tc, "beginner", 1, d)
+    t1 = queue(tc, "easy", 1, d)
     c1 = Client(tc, t1)
     c1.until("lobby")
-    t2 = queue(tc, "beginner", 2, d)             # same device: not paired with itself
+    t2 = queue(tc, "easy", 2, d)             # same device: not paired with itself
     c2 = Client(tc, t2)
     c2.until("lobby")
     c1.drain()
     assert all(m["opponent"] is None for m in c1.log if m["t"] == "lobby")
-    t3 = queue(tc, "advanced", 3)                # another level
+    t3 = queue(tc, "standard", 3)                # another level
     c3 = Client(tc, t3)
     assert c3.until("lobby")["opponent"] is None
-    c4 = Client(tc, queue(tc, "beginner", 4))    # pairs with the first one waiting on beginner
+    c4 = Client(tc, queue(tc, "easy", 4))    # pairs with the first one waiting on easy
     assert c4.until("lobby")["opponent"]["nickname"] == nick(1)
     assert c1.until("lobby")["opponent"]["nickname"] == nick(4)
     for c in (c1, c2, c3, c4):
@@ -878,9 +878,9 @@ def test_queue_prefers_closer_opponents_already_waiting(tc, monkeypatch, ratings
     pending_ratings = iter(ratings)
     monkeypatch.setattr(ranked, "pvp_rating", lambda _device: next(pending_ratings))
     device = dev()
-    first_ticket = queue(tc, "beginner", 1, device, **first)
-    second_ticket = queue(tc, "beginner", 2, device, **second)
-    ticket = queue(tc, "beginner", 3, input_kind="touch", grammar_skill=8)
+    first_ticket = queue(tc, "easy", 1, device, **first)
+    second_ticket = queue(tc, "easy", 2, device, **second)
+    ticket = queue(tc, "easy", 3, input_kind="touch", grammar_skill=8)
     player = Client(tc, ticket)
     lobby = player.until("lobby")
     assert lobby["opponent"]["nickname"] == nick(2)
@@ -894,23 +894,23 @@ def test_queue_prefers_closer_opponents_already_waiting(tc, monkeypatch, ratings
 def test_queue_pairs_incompatible_and_missing_hints_without_waiting(tc, monkeypatch):
     pending_ratings = iter((700, 1400, 900, 1000))
     monkeypatch.setattr(ranked, "pvp_rating", lambda _device: next(pending_ratings))
-    queue(tc, "beginner", 1, input_kind="pointer", grammar_skill=0)
-    ticket = queue(tc, "beginner", 2, input_kind="touch", grammar_skill=10)
+    queue(tc, "easy", 1, input_kind="pointer", grammar_skill=0)
+    ticket = queue(tc, "easy", 2, input_kind="touch", grammar_skill=10)
     assert pvp._tickets[ticket].match is not None
 
-    unknown = queue(tc, "intermediate", 3, input_kind=["bad hint"], grammar_skill=True)
+    unknown = queue(tc, "standard", 3, input_kind=["bad hint"], grammar_skill=True)
     assert pvp._tickets[unknown].queue_input is None
     assert pvp._tickets[unknown].queue_grammar is None
-    ticket = queue(tc, "intermediate", 4)
+    ticket = queue(tc, "standard", 4)
     assert pvp._tickets[ticket].match is pvp._tickets[unknown].match is not None
 
 
 def test_leaving_the_queue(tc):
     d1 = dev()
-    t1 = queue(tc, "beginner", 1, d1)
+    t1 = queue(tc, "easy", 1, d1)
     assert tc.delete(f"/api/pvp/queue/{t1}").status_code == 204
     assert tc.delete(f"/api/pvp/queue/{t1}").status_code == 404
-    c2 = Client(tc, queue(tc, "beginner", 2))
+    c2 = Client(tc, queue(tc, "easy", 2))
     assert c2.until("lobby")["opponent"] is None      # the first one is gone, nobody to pair with
     c2.close()
     with tc.websocket_connect(f"/api/pvp/ws?ticket={t1}") as ws:
@@ -918,17 +918,17 @@ def test_leaving_the_queue(tc):
 
 
 def test_queue_validation_and_limits(tc):
-    post(tc, "/api/pvp/queue", expect=422, level="beginner", nickname="Hacker", device_id=dev())
-    post(tc, "/api/pvp/queue", expect=422, level="beginner", nickname=nick(1), device_id="nope")
+    post(tc, "/api/pvp/queue", expect=422, level="easy", nickname="Hacker", device_id=dev())
+    post(tc, "/api/pvp/queue", expect=422, level="easy", nickname=nick(1), device_id="nope")
     post(tc, "/api/pvp/queue", expect=422, level="wizard", nickname=nick(1), device_id=dev())
     device = dev()
     for _ in range(ranked.PVP_RATE_LIMIT):
-        post(tc, "/api/pvp/bot", level="beginner", nickname=nick(1), device_id=device)
-    post(tc, "/api/pvp/queue", expect=429, level="beginner", nickname=nick(1), device_id=device)
+        post(tc, "/api/pvp/bot", level="easy", nickname=nick(1), device_id=device)
+    post(tc, "/api/pvp/queue", expect=429, level="easy", nickname=nick(1), device_id=device)
 
 
 def test_private_duel_codes(tc, monkeypatch):
-    made = post(tc, "/api/pvp/private", level="intermediate", nickname=nick(1), device_id=dev())
+    made = post(tc, "/api/pvp/private", level="standard", nickname=nick(1), device_id=dev())
     code = made["code"]
     assert len(code) == 5 and set(code) <= set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
     assert made["url"] == f"http://testserver/?duel={code}"
@@ -942,21 +942,21 @@ def test_private_duel_codes(tc, monkeypatch):
     assert host.until("lobby")["opponent"]["nickname"] == nick(2)
     post(tc, f"/api/pvp/private/{code}/join", expect=409, nickname=nick(3), device_id=dev())
     start_match(host, guest)
-    assert host.start["level"] == "intermediate" and host.state["tray"] == guest.state["tray"]
+    assert host.start["level"] == "standard" and host.state["tray"] == guest.state["tray"]
     host.close()
     guest.close()
     # a code nobody joined expires after 10 minutes
-    made2 = post(tc, "/api/pvp/private", level="beginner", nickname=nick(1), device_id=dev())
+    made2 = post(tc, "/api/pvp/private", level="easy", nickname=nick(1), device_id=dev())
     monkeypatch.setattr(pvp, "PRIVATE_TTL_S", -1)
     post(tc, f"/api/pvp/private/{made2['code']}/join", expect=410, nickname=nick(2), device_id=dev())
 
 
 def test_live_match_limit(tc, monkeypatch):
     monkeypatch.setattr(pvp, "MAX_LIVE_MATCHES", 2)
-    post(tc, "/api/pvp/bot", level="beginner", nickname=nick(1), device_id=dev())
-    post(tc, "/api/pvp/bot", level="beginner", nickname=nick(1), device_id=dev())
-    post(tc, "/api/pvp/bot", expect=503, level="beginner", nickname=nick(1), device_id=dev())
-    post(tc, "/api/pvp/private", expect=503, level="beginner", nickname=nick(1), device_id=dev())
+    post(tc, "/api/pvp/bot", level="easy", nickname=nick(1), device_id=dev())
+    post(tc, "/api/pvp/bot", level="easy", nickname=nick(1), device_id=dev())
+    post(tc, "/api/pvp/bot", expect=503, level="easy", nickname=nick(1), device_id=dev())
+    post(tc, "/api/pvp/private", expect=503, level="easy", nickname=nick(1), device_id=dev())
 
 
 def test_a_lobby_nobody_gets_ready_in_is_cancelled(tc, monkeypatch):
@@ -1008,7 +1008,7 @@ def test_csp_allows_the_own_websocket_origin_only(tc):
 
 
 def private_pair(tc):
-    made = post(tc, "/api/pvp/private", level="beginner", nickname=nick(1), device_id=dev())
+    made = post(tc, "/api/pvp/private", level="easy", nickname=nick(1), device_id=dev())
     host = Client(tc, made["ticket"])
     host.until("lobby")
     ticket = post(tc, f"/api/pvp/private/{made['code']}/join", nickname=nick(2), device_id=dev())["ticket"]
@@ -1073,7 +1073,7 @@ def test_rematch_is_refused_while_playing(tc):
 
 
 def test_a_reloaded_page_resumes_the_lobby_and_the_match_with_the_same_ticket(tc, monkeypatch):
-    made = post(tc, "/api/pvp/private", level="beginner", nickname=nick(1), device_id=dev())
+    made = post(tc, "/api/pvp/private", level="easy", nickname=nick(1), device_id=dev())
     h1 = Client(tc, made["ticket"])
     assert h1.until("lobby")["opponent"] is None
     h1.close()                                            # reload
@@ -1096,9 +1096,9 @@ def test_exhausted_family_reuses_completed_puzzles_without_replacing_active_ones
     family=[r for r in all_rows if r["template_id"] == "verben_bug" and r["type"] == "find_bug"]
     assert len(family) > 1
     def pick():
-        match=pvp.Match("beginner","bot")
+        match=pvp.Match("easy","bot")
         match.seed=123
-        player=pvp.Player("beginner",nick(1),None,"bot")
+        player=pvp.Player("easy",nick(1),None,"bot")
         for i,row in enumerate(family):
             served=pvp.Served(row,"debug",1,None)
             served.answered=i != 0

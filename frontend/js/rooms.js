@@ -1,6 +1,7 @@
 // Live classroom ("Lớp học trực tiếp"): teacher create + dashboard, student join, progress reporting.
 // Pure presentation + thin API glue. The server owns all data; nothing here decides scores.
 import * as api from './api.js';
+import { upgradeStoredDifficulty } from './storage.js';
 import { watchDashboard } from './dashboard-watch.js';
 import { createProgressReporter } from './room-progress.js';
 import { activityUrl, replaceActivityUrl } from './browser-links.js';
@@ -11,12 +12,12 @@ import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 
 const $ = (id) => document.getElementById(id);
-import { LEVEL_NAME, normLevel } from './rank-ui.js';
+import { LEVEL_NAME, validLevel } from './rank-ui.js';
 const ROOMS_KEY = 'syntaxstack.rooms';
 const SESSION_KEY = 'syntaxstack.room';
 const STALE_S = 60;
 
-let nav = { show: () => {}, home: () => {}, play: () => {}, level: () => 'beginner' };
+let nav = { show: () => {}, home: () => {}, play: () => {}, level: () => 'easy' };
 let joinEpoch = 0;
 const ownsJoin = (epoch) => epoch === joinEpoch && !$('screen-room-join').hidden;
 
@@ -107,7 +108,8 @@ export function getStudent() {
   if (student !== undefined) return student;
   try {
     const v = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    student = v && v.code && v.player_token ? v : null;
+    student = v && v.code && v.player_token ? upgradeStoredDifficulty(v) : null;
+    if (student && student !== v) setStudent(student);
   } catch {
     student = null;
   }
@@ -178,7 +180,7 @@ export function openRoomNew({ set = null } = {}) {
   showStrip(true, { back: () => nav.home(), backLabel: 'Về màn hình chính' });
   setMode('LỚP HỌC');
   setStreak(null);
-  const lv = normLevel(nav.level());
+  const lv = validLevel(nav.level());
   const r = document.querySelector(`input[name=room-level][value=${lv}]`);
   if (r) r.checked = true;
   showErr('room-new-err', '');
@@ -204,7 +206,7 @@ export function openRoomNew({ set = null } = {}) {
       setBusy(key, true, 'Mở phòng');
       showErr('room-new-err', '');
       try {
-        const level = document.querySelector('input[name=room-level]:checked')?.value || 'beginner';
+        const level = document.querySelector('input[name=room-level]:checked')?.value || 'easy';
         const title = $('room-title-in').value.trim();
         const names = document.querySelector('input[name=room-names]:checked')?.value === 'free' ? 'free' : 'random';
         const fromSet = document.querySelector('input[name=room-source]:checked')?.value === 'set';

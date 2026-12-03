@@ -13,7 +13,7 @@ import { loadGrammarCards, cachedGrammarCard, openGrammarCard, isGrammarNew } fr
 import { runPuzzles } from './puzzle-run.js';
 
 const $ = (id) => document.getElementById(id);
-let nav = { show: () => {}, home: () => {}, practice: () => {}, play: () => {}, level: () => 'beginner' };
+let nav = { show: () => {}, home: () => {}, practice: () => {}, play: () => {}, level: () => 'easy' };
 let sel = null; // { topic, type }
 let view = null; // { map, mastered, stars }
 let sampleSkills = null; // QA demo: skills shown instead of storage

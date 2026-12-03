@@ -17,7 +17,7 @@ const ART = { m: 'der', f: 'die', n: 'das' };
 const HOTKEY = { 1: 'm', d: 'm', 2: 'f', i: 'f', 3: 'n', a: 'n' };
 const KEYLABEL = { m: '1 · D', f: '2 · I', n: '3 · A' };
 
-let nav = { show: () => {}, home: () => {}, level: () => 'beginner' };
+let nav = { show: () => {}, home: () => {}, level: () => 'easy' };
 let rd = null; // the DOM of the round in play (null on the other views)
 let st = freshRound();
 let roundId = 0; // bumped on every open / restart: late async work of an old round is dropped

@@ -10,7 +10,7 @@ import { changed as syncChanged } from './sync-ui.js';
 import * as Reviews from './reviews.js';
 
 const $ = (id) => document.getElementById(id);
-let level = () => 'beginner';
+let level = () => 'easy';
 let onDone = () => {};
 let running = false;
 

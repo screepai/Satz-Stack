@@ -11,7 +11,7 @@ from .checker import (
     sentence_tokens, takes_activity_infinitive, waiting_pp_kind,
 )
 from .lexicon import LexiconError, load_lexicon
-from .option_policy import OPTION_LIMIT, stored_order
+from .option_policy import STANDARD_LIMIT, stored_order
 
 CONTRACTION_PAIRS = {"im": "ins", "ins": "im", "am": "ans", "ans": "am"}
 
@@ -221,7 +221,7 @@ def _verify_options(row, candidates, rng):
             option.update(sentence=sentence, note=diag.message("vi", reveal=True),
                           note_en=diag.message("en", reveal=True))
         options.append(option)
-        if len(options) == OPTION_LIMIT:
+        if len(options) == STANDARD_LIMIT:
             break
     if not correct or len(options) < 2:
         return False

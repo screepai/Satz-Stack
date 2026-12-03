@@ -21,7 +21,7 @@ from .test_pvp_match import (Client, dev, legal, match_of, nick, post, prime_loc
 def random_midgame(seed: int, target: int):
     """A pvp game after random legal play (locks cleared at once) until about ``target`` blocks are on the board."""
     r = random.Random(seed)
-    g = E.RescueGame(seed, "intermediate", "pvp")
+    g = E.RescueGame(seed, "standard", "pvp")
     for _ in range(400):
         if sum(1 for row in g.grid for x in row if x) >= target:
             break
@@ -59,7 +59,7 @@ def test_transpose_flips_the_matrix():
 def test_lock_lines_and_land_mirror_the_engine():
     rng = random.Random(2)
     for n in range(150):
-        g = E.RescueGame(n, "beginner", "pvp")
+        g = E.RescueGame(n, "easy", "pvp")
         for r in range(8):
             for c in range(8):
                 if rng.random() < 0.55:
@@ -90,7 +90,7 @@ def test_lock_lines_and_land_mirror_the_engine():
 
 
 def test_search_takes_a_line_and_returns_a_legal_placement():
-    g = E.RescueGame(5, "intermediate", "pvp")
+    g = E.RescueGame(5, "standard", "pvp")
     for c in range(1, 8):
         g.grid[7][c] = {"topic": "loops", "bug": False, "bug_id": None}
     g.tray = [E.Piece("dot", ((0, 0),), "loops"), E.Piece("i3", ((0, 0), (0, 1), (0, 2)), "loops"), None]
@@ -111,14 +111,14 @@ def test_search_plans_are_legal_on_many_boards_and_none_when_nothing_fits():
             plan = pvp_bot.search(occ, normal, g.tray, seed % 3, beam)
             if plan is not None:
                 assert g.can_place(g.tray[plan.i], plan.r, plan.c)
-    g = E.RescueGame(1, "beginner", "pvp")
+    g = E.RescueGame(1, "easy", "pvp")
     g.grid = [[{"topic": "loops", "bug": True, "bug_id": 1} for _ in range(8)] for _ in range(8)]
     occ, normal = pvp_bot.board_bits(g.grid)
     assert pvp_bot.search(occ, normal, g.tray, 0, 32) is None
 
 
 def test_search_avoids_losing_a_block_when_it_can():
-    g = E.RescueGame(3, "intermediate", "pvp")
+    g = E.RescueGame(3, "standard", "pvp")
     g.grid[0][0] = {"topic": "loops", "bug": False, "bug_id": None}      # a block in the top row
     for c in range(1, 8):
         g.grid[7][c] = {"topic": "loops", "bug": False, "bug_id": None}
@@ -242,7 +242,7 @@ def test_suggestions_are_legal_on_the_current_state():
 
 @pytest.mark.slow
 def test_suggestion_reasons_and_none():
-    g = E.RescueGame(5, "intermediate", "pvp")
+    g = E.RescueGame(5, "standard", "pvp")
     for c in range(1, 8):
         g.grid[7][c] = {"topic": "loops", "bug": False, "bug_id": None}
     g.tray = [E.Piece("dot", ((0, 0),), "loops"), None, None]
@@ -253,7 +253,7 @@ def test_suggestion_reasons_and_none():
     g.grid = [[{"topic": "loops", "bug": True, "bug_id": 1} for _ in range(8)] for _ in range(8)]
     assert pvp_bot.suggest(g) is None
     # no placement while a lock is open
-    g2 = E.RescueGame(5, "intermediate", "pvp")
+    g2 = E.RescueGame(5, "standard", "pvp")
     g2.phase = "locked"
     assert pvp_bot.suggest(g2) is None
 
@@ -303,7 +303,7 @@ def test_the_coach_prefers_the_more_important_deferred_event():
 
 
 def test_coach_state_kinds_danger_bugline_and_nofit():
-    g = E.RescueGame(3, "intermediate", "pvp")
+    g = E.RescueGame(3, "standard", "pvp")
     c = pvp_coach.Coach(9)
     assert c.observe(g, 0.0) is None
     g.grid[0][3] = {"topic": "loops", "bug": False, "bug_id": None}
@@ -313,7 +313,7 @@ def test_coach_state_kinds_danger_bugline_and_nofit():
     assert c.observe(g, 6.0) is None                     # not again within 15 s while it lasts
     assert c.observe(g, 17.0)["kind"] == "danger"
     # a bug line unfixed for 30 s (once per bug line)
-    g2 = E.RescueGame(4, "intermediate", "pvp")
+    g2 = E.RescueGame(4, "standard", "pvp")
     g2.bug_lines = [{"id": 1, "cells": [(7, 0)], "topic": "loops", "template_id": "verben_bug"}]
     c2 = pvp_coach.Coach(9)
     assert c2.observe(g2, 100.0) is None
@@ -322,7 +322,7 @@ def test_coach_state_kinds_danger_bugline_and_nofit():
     assert m["kind"] == "bugline"
     assert c2.observe(g2, 200.0) is None
     # only one piece still fits
-    g3 = E.RescueGame(4, "intermediate", "pvp")
+    g3 = E.RescueGame(4, "standard", "pvp")
     g3.grid = [[{"topic": "loops", "bug": True, "bug_id": 1} for _ in range(8)] for _ in range(8)]
     g3.grid[7][7] = None
     g3.tray = [E.Piece("dot", ((0, 0),), "loops"), E.Piece("i3", ((0, 0), (0, 1), (0, 2)), "loops"),
@@ -352,7 +352,7 @@ def start_bot(tc, d=None, misaki=1, training=False, expect=200, **extra):
         d = dev()
         for lv in range(1, (misaki or 1)):             # a device that has beaten the levels below
             ranked.misaki_record(device_hash(d), lv, True)
-    body = dict(level="intermediate", nickname=nick(7), device_id=d, **extra)
+    body = dict(level="standard", nickname=nick(7), device_id=d, **extra)
     if misaki is not None:
         body["misaki"] = misaki
     if training:
@@ -380,9 +380,9 @@ def test_misaki_status_and_validation(tc):
     assert tc.get("/api/pvp/misaki", params={"device_id": "nope"}).status_code == 422
     assert tc.get("/api/pvp/misaki").status_code == 422
     for bad in (0, 5):
-        assert tc.post("/api/pvp/bot", json={"level": "beginner", "nickname": nick(1), "device_id": d,
+        assert tc.post("/api/pvp/bot", json={"level": "easy", "nickname": nick(1), "device_id": d,
                                              "misaki": bad}).status_code == 422
-    assert tc.post("/api/pvp/bot", json={"level": "beginner", "nickname": nick(1), "device_id": d,
+    assert tc.post("/api/pvp/bot", json={"level": "easy", "nickname": nick(1), "device_id": d,
                                          "training": True}).status_code == 422
 
 
@@ -427,7 +427,7 @@ def test_the_lobby_describes_misaki_and_she_needs_no_generated_name(tc, fast):
     assert bot.brain.level == 2 and bot.brain.delay == (lo * 1.5, hi * 1.5)
     c2.close()
     # the generic bot keeps the old look
-    t = post(tc, "/api/pvp/bot", level="beginner", nickname=nick(5), device_id=dev())["ticket"]
+    t = post(tc, "/api/pvp/bot", level="easy", nickname=nick(5), device_id=dev())["ticket"]
     c3 = Client(tc, t)
     lob3 = c3.until("lobby")
     assert lob3["opponent"]["nickname"].startswith("Máy ") and "misaki" not in lob3["opponent"]
@@ -482,7 +482,7 @@ def test_suggest_outside_training_is_an_error(tc, fast):
     c.send(t="suggest")
     assert c.until("error")["code"] == "not_training"
     c.close()
-    t = post(tc, "/api/pvp/bot", level="beginner", nickname=nick(5), device_id=dev())["ticket"]
+    t = post(tc, "/api/pvp/bot", level="easy", nickname=nick(5), device_id=dev())["ticket"]
     g = Client(tc, t)
     g.until("lobby")
     g.send(t="ready")

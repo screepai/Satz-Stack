@@ -8,9 +8,9 @@ export const fmtTime = (s) => {
 
 export const fmtScore = (n) => String(Math.round(Number(n) || 0));
 
-// Two choices: Dễ (beginner) and Chuẩn (intermediate). A stored 'advanced' (old runs, rooms, races, prefs) reads as Chuẩn.
-export const LEVEL_NAME = { beginner: 'Dễ', intermediate: 'Chuẩn', advanced: 'Chuẩn' };
-export const normLevel = (v) => (v === 'advanced' ? 'intermediate' : v);
+export const LEVEL_NAME = { easy: 'Dễ', standard: 'Chuẩn' };
+export const LEVELS = Object.keys(LEVEL_NAME);
+export const validLevel = (value) => LEVELS.includes(value) ? value : 'easy';
 
 const MEDAL = { 1: 'gold', 2: 'silver', 3: 'bronze' };
 const MEDAL_WORD = { 1: 'hạng nhất', 2: 'hạng nhì', 3: 'hạng ba' };

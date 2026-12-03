@@ -44,7 +44,7 @@ def test_grammar_api(client, all_rows):
 
 def test_grammar_fallback(all_rows):
     point = next(r for r in all_rows if not r['debug_only'] and r['grammar']=='possessiv')
-    row = bank.select_puzzle(kind='rescue', topic=point['topic'], tier=1, level='intermediate', template_id=None, exclude_ids=[], exclude_templates=[], grammar='possessiv')
+    row = bank.select_puzzle(kind='rescue', topic=point['topic'], tier=1, level='standard', template_id=None, exclude_ids=[], exclude_templates=[], grammar='possessiv')
     assert row['grammar']=='possessiv'
 
 

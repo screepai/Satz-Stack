@@ -59,7 +59,7 @@ export class PvpMatch {
     this.o = opts;
     this.board = opts.board;
     this.client = opts.client;
-    this.level = opts.level || 'beginner';
+    this.level = opts.level || 'easy';
     this.you = opts.you || {};
     this.opponent = opts.opponent || {};
     this.started = false;

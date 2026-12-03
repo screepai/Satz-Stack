@@ -7,6 +7,7 @@ import sqlite3
 import pytest
 
 from app import bank, custom, custom_gen, misaki_voice, pvp, ranked, rooms, rows, tutor
+from app.difficulty import LEVELS
 from app.checker import check_sentence, sentence_tokens
 from .ranked_bot import answer_body
 
@@ -85,7 +86,7 @@ def test_requested_sets_and_all_answers_over_http(client, sentence, topic):
                     assert option["note_en"] == diag.message("en", reveal=True)
             if row["type"] == "find_bug":
                 assert any(o["line_id"] != row["data"]["bug_line"] for o in options)
-        for level in bank.LEVELS:
+        for level in LEVELS:
             view = bank.public_puzzle(row, level)
             if view["options"]:
                 assert any(o["id"] == answer_body(row, True)["option_id"] for o in view["options"])
@@ -197,11 +198,11 @@ def test_punctuation_never_makes_a_known_word_unknown(client):
 
 
 def test_shared_view_normalization_and_language(client, custom_db):
-    made = create(client, "  Wir rufen die Oma an  ", level="beginner")
+    made = create(client, "  Wir rufen die Oma an  ", level="easy")
     assert made["text"] == "Wir rufen die Oma an."
-    shared = client.get(f"/api/custom/sets/{made['id']}?level=beginner")
+    shared = client.get(f"/api/custom/sets/{made['id']}?level=easy")
     assert shared.status_code == 200 and shared.json() == {**made, "text": None, "sentences": None}
-    shared_en = client.get(f"/api/custom/sets/{made['id']}?level=advanced", headers={"X-Lang": "en"})
+    shared_en = client.get(f"/api/custom/sets/{made['id']}?level=standard", headers={"X-Lang": "en"})
     assert shared_en.status_code == 200 and shared_en.json()["text"] is None
     for puzzle in shared_en.json()["puzzles"]:
         assert puzzle["prompt"] == custom.get_puzzle(puzzle["id"])["prompt_en"]

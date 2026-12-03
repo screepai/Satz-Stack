@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from . import bank, custom, drill, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
 from .i18n import tr
+from .difficulty import Level, STANDARD
 from . import dashboard_updates, play_links, room_exports, sync
 from . import listen_tts
 from .puzzle_sessions import PlayCredentials, PlayContext
@@ -164,7 +165,6 @@ async def _level_not_found(_, exc: rows.LevelNotFound):
 # --------------------------------------------------------------------------- models
 
 Topic = Literal["variables", "conditions", "loops", "functions"]
-Level = Literal["beginner", "intermediate", "advanced"]
 Kind = Literal["rescue", "debug", "last_commit"]
 
 
@@ -176,7 +176,7 @@ class NextRequest(PlayCredentials):
     met_grammar: list[str] = Field(default_factory=list, max_length=80)
     topic: Optional[Topic] = None
     tier: Optional[Literal[1, 2, 3]] = None
-    level: Level = "intermediate"
+    level: Level = STANDARD
     kind: Kind = "rescue"
     template_id: Optional[str] = Field(default=None, max_length=80)
     different_from: Optional[str] = Field(default=None, min_length=1, max_length=80)
@@ -190,7 +190,7 @@ class NextRequest(PlayCredentials):
 class CustomSetRequest(BaseModel):
     # Sentence validation belongs to custom, so errors use the request's language.
     text: str
-    level: Level = "intermediate"
+    level: Level = STANDARD
 
 
 class MisakiMessage(BaseModel):
@@ -271,7 +271,7 @@ class MisakiVoiceRequest(BaseModel):
 class MisakiPuzzleRequest(MisakiVoiceOptions):
     topic: Topic
     idea: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
-    level: Level = "intermediate"
+    level: Level = STANDARD
     from_puzzles: Optional[list[Annotated[str, StringConstraints(max_length=80)]]] = Field(
         default=None, min_length=1, max_length=5)
 
@@ -288,7 +288,7 @@ class MisakiReviewPuzzleRequest(BaseModel):
     puzzle_id: Optional[str] = Field(default=None, max_length=80)
     level_id: Optional[str] = Field(default=None, pattern=r"^d[0-9]{1,3}$")
     row: Optional[int] = Field(default=None, ge=0, le=29)
-    level: Level = "intermediate"
+    level: Level = STANDARD
     exclude_ids: list[Annotated[str, StringConstraints(max_length=80)]] = Field(default_factory=list, max_length=4)
 
 
@@ -309,7 +309,7 @@ class AnswerRequest(PuzzleSubmission, PlayCredentials):
 
 
 class RoomCreateRequest(BaseModel):
-    level: Level = "intermediate"
+    level: Level = STANDARD
     title: Optional[str] = Field(default=None, max_length=200)  # real limit (40) is a 422 in rooms.py
     names: Literal["random", "free"] = "random"
     set_id: Optional[str] = Field(default=None, max_length=80)
@@ -424,7 +424,7 @@ def health():
 
 
 @app.get("/api/drill/articles")
-def article_drill(level: Level = "intermediate", n: int = Query(default=20, ge=5, le=40)):
+def article_drill(level: Level = STANDARD, n: int = Query(default=20, ge=5, le=40)):
     return drill.articles(level, n)
 
 
@@ -558,7 +558,7 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
 
 @app.post("/api/puzzle/{puzzle_id}/explain")
 def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: bool = False,
-                   level: Level = "intermediate"):
+                   level: Level = STANDARD):
     play = req.resolve()
     puzzle, _ = play.puzzle(puzzle_id)
     order = [item.model_dump() for item in req.order] if req.order is not None else None
@@ -591,7 +591,7 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
 
 
 @app.get("/api/puzzle/{puzzle_id}/rematch")
-def puzzle_rematch(puzzle_id: str, request: Request, level: Level = "intermediate"):
+def puzzle_rematch(puzzle_id: str, request: Request, level: Level = STANDARD):
     if custom.is_custom_id(puzzle_id):
         custom.get_puzzle(puzzle_id)
         raise HTTPException(422, tr("Câu đố tự tạo không có bản luyện lại.", "Custom puzzles have no rematch."))
@@ -691,7 +691,7 @@ def custom_create(req: CustomSetRequest, request: Request):
 
 
 @app.get("/api/custom/sets/{set_id}")
-def custom_get(set_id: str, level: Level = "intermediate"):
+def custom_get(set_id: str, level: Level = STANDARD):
     return custom.get_set(set_id, level)
 
 

@@ -123,11 +123,11 @@ def test_a_rematch_resets_the_budget(clock):
 
 
 def test_the_bot_is_not_limited(clock):
-    m = pvp.Match("intermediate", "bot")
+    m = pvp.Match("standard", "bot")
     m.seed = 7
-    h = pvp.Player("intermediate", "H", None, "queue")
+    h = pvp.Player("standard", "H", None, "queue")
     h.conn, h.connected, h.ready = None, True, True
-    bot = pvp.Player("intermediate", "Bot", None, "bot", bot=True)
+    bot = pvp.Player("standard", "Bot", None, "bot", bot=True)
     m.seat(h, 0)
     m.seat(bot, 1)
     m.start()

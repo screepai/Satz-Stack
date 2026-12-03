@@ -4,6 +4,7 @@
 import { pvpRepairFilter, pvpServed, pvpAnswered, pvpHinted } from './mock-pvp.js';
 import { lang, t } from './i18n.js';
 import { rowsRun } from './mock-rows.js';
+import { LEVELS } from './rank-ui.js';
 
 // ---- German bank (?mock=1): one puzzle per type, public shape of the "lang": "de" contract ----
 const dePub = (o) => ({ lang: 'de', tier: 1, code: null, expected_output: null, lines: null, options: null, grammar: null, ...o });
@@ -163,7 +164,7 @@ function mockClip() {
 
 function publicCopy(entry, level) {
   const p = JSON.parse(JSON.stringify(entry.pub));
-  if (p.options && level === 'beginner') p.options = p.options.slice(0, 3);
+  if (p.options && level === 'easy') p.options = p.options.slice(0, 3);
   for (const k of ['prompt', 'instruction', 'bubble_translation']) if (p[k] && typeof p[k] === 'object') p[k] = p[k][lang()] || p[k].vi; // text the server localizes by X-Lang
   return p;
 }
@@ -390,7 +391,7 @@ export async function misakiChat(body) {
   const last = [...(body?.messages || [])].reverse().find((m) => m.role === 'user');
   if (!last) throw mockFail(422, 'Thiếu tin nhắn của bạn.');
   const f = fold(last.text);
-  const level = ['beginner', 'intermediate', 'advanced'].includes(body?.context?.level) ? body.context.level : 'intermediate';
+  const level = LEVELS.includes(body?.context?.level) ? body.context.level : 'standard';
   if (MK_CRISIS.test(f)) {
     return {
       text: 'Mình rất vui vì bạn đã nói với mình. Chuyện này quan trọng lắm, nhưng mình chỉ là một nhân vật trong trò chơi nên không giúp bạn đủ được. Bạn hãy nói ngay với một người lớn bạn tin tưởng hoặc thầy cô nhé. Bạn cũng có thể gọi Tổng đài quốc gia bảo vệ trẻ em 111 (miễn phí, 24/7).',

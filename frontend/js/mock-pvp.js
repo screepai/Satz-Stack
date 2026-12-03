@@ -23,7 +23,7 @@ const ANIMALS = ['Mèo', 'Cáo', 'Gấu', 'Hổ', 'Cú', 'Rùa', 'Thỏ', 'Sói'
 const COLORS = ['Xanh', 'Đỏ', 'Vàng', 'Tím', 'Cam', 'Hồng', 'Nâu', 'Bạc'];
 const humanName = () => `${pick(ANIMALS)} ${pick(COLORS)} ${10 + Math.floor(Math.random() * 90)}`;
 const TEMPLATE = { variables: 'de_buy_bug', conditions: 'de_buy_bug', loops: 'de_buy_bug', functions: 'de_buy_bug' };
-const ACCURACY = { beginner: 0.7, intermediate: 0.8, advanced: 0.88 };
+const ACCURACY = { easy: 0.7, standard: 0.8 };
 const RATING_KEY = 'syntaxstack.pvp.rating';
 const MK_KEY = 'syntaxstack.mock.misaki';
 const MK_NAMES = ['', 'Tập sự', 'Khá', 'Giỏi', 'Bậc thầy'];
@@ -126,7 +126,7 @@ export async function pvpJoinPrivate(code, body) {
   const d = duels.get(code);
   if (d && d.expiresAt <= Date.now()) throw fail(410, 'Mã đã hết hạn');
   const ticket = 'mock-j-' + seq++;
-  tickets.set(ticket, { kind: 'join', level: d?.level || 'beginner', nickname: body.nickname, code, hostNick: d?.host && d.host !== body.nickname ? d.host : humanName() });
+  tickets.set(ticket, { kind: 'join', level: d?.level || 'easy', nickname: body.nickname, code, hostNick: d?.host && d.host !== body.nickname ? d.host : humanName() });
   return { ticket };
 }
 
@@ -281,7 +281,7 @@ class Sim {
     this.rec = rec;
     this.policy = policy;
     this.kind = rec.kind;
-    this.level = rec.level || 'beginner';
+    this.level = rec.level || 'easy';
     this.sock = null;
     this.seed = Math.floor(Math.random() * 4294967296);
     this.matchId = 'mock-m-' + seq++;
@@ -720,7 +720,7 @@ class Sim {
       return this.finish('you', s.endReason);
     }
     if (s.lock) {
-      const base = this.level === 'advanced' ? 4000 : this.level === 'intermediate' ? 5200 : 6200;
+      const base = this.level === 'easy' ? 6200 : 5200;
       this.oppSolving = { until: Date.now() + (this.aggr ? 3000 : rand(base, base + 3000) * (this.misaki ? this.pace : 1)) };
     }
     this.sendOpp();

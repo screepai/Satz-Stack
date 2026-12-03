@@ -25,12 +25,13 @@ from __future__ import annotations
 import math
 from typing import Any, Callable, Iterable, Optional
 
+from .difficulty import EASY, LEVELS
+
 SIZE = 8
 COMBO_PLACEMENTS = 3
 COMBO_POINTS = 50
 ALL_CLEAR_POINTS = 200
 TOPICS = ("variables", "conditions", "loops", "functions")
-LEVELS = ("beginner", "intermediate", "advanced")
 BASE_POINTS = (0, 100, 250, 450, 700)  # index = number of lines (4 = 4+)
 HINT_FACTOR = (1, 0.9, 0.75, 0.5)
 BUG_FIX_POINTS = 150
@@ -281,7 +282,7 @@ class RescueGame:
         return BASE_POINTS[min(lock["count"], 4)]
 
     def free_hint_level(self, debugger_active: bool) -> int:
-        return max(1 if self.level == "beginner" else 0, 2 if debugger_active else 0)
+        return max(1 if self.level == EASY else 0, 2 if debugger_active else 0)
 
     def clear_combo(self) -> Optional[dict]:
         if self.combo is None:

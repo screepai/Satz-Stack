@@ -22,7 +22,7 @@ function mulberry(a) {
   };
 }
 
-const LEVELS = ['beginner', 'intermediate', 'advanced'];
+const LEVELS = ['easy', 'standard'];
 const LETTER = { variables: 'v', conditions: 'c', loops: 'l', functions: 'f' };
 
 function gridRows(s) {
@@ -620,7 +620,7 @@ const pvp = process.argv[4] === 'pvp';
 const out = [];
 for (let i = 0; i < games; i++) {
   const seed = Math.imul(i + seed0, 2654435761) >>> 0; // spread over the full unsigned 32-bit range
-  const level = LEVELS[Math.floor(i / 4) % 3];
+  const level = LEVELS[Math.floor(i / 4) % LEVELS.length];
   out.push(pvp ? playPvp(seed, level, i) : playGame(seed, level, i));
 }
 process.stdout.write(JSON.stringify(out));

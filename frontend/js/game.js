@@ -24,7 +24,7 @@ export function streakFactor(n) {
 const emptyGrid = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
 const cloneGrid = (g) => g.map((row) => row.map((c) => (c ? { ...c } : null)));
 
-export function newGame({ mode = 'rescue', level = 'beginner', focusTopic = null, rng = Math.random, oneTray = false } = {}) {
+export function newGame({ mode = 'rescue', level = 'easy', focusTopic = null, rng = Math.random, oneTray = false } = {}) {
   const s = {
     mode,
     level,
@@ -272,7 +272,7 @@ export function baseFor(lock) {
 
 // Highest hint level that is free for this player/puzzle.
 export function freeHintLevel(s, debuggerActive) {
-  return Math.max(s.level === 'beginner' ? 1 : 0, debuggerActive ? 2 : 0);
+  return Math.max(s.level === 'easy' ? 1 : 0, debuggerActive ? 2 : 0);
 }
 
 export function penaltyLevel(maxViewed, free) {

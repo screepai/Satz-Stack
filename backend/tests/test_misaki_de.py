@@ -74,7 +74,7 @@ def test_german_prompts_and_tools_selected_by_content(task, lang):
 
 @pytest.mark.parametrize("topic", misaki.TOPICS)
 def test_practice_intent_uses_german_bank(topic):
-    raw={"type":"rescue","mode":"practice","level":"intermediate","focus_topic":topic}
+    raw={"type":"rescue","mode":"practice","level":"standard","focus_topic":topic}
     action=misaki.validate_action(raw)
     assert action == raw
     reply=misaki.validate_chat_reply({"function_calls":[{"name":"rescue","args":{
@@ -85,14 +85,14 @@ def test_practice_intent_uses_german_bank(topic):
 @pytest.mark.parametrize("text,topic", [("Mạo từ", "variables"), ("Cách và giới từ", "conditions"),
                                        ("Động từ", "loops"), ("Trật tự câu", "functions")])
 def test_canned_german_topics_offer_practice(text, topic):
-    reply = misaki.canned_chat([{"role": "user", "text": text}], {"level": "beginner"})
-    assert reply["action"] == {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": topic}
+    reply = misaki.canned_chat([{"role": "user", "text": text}], {"level": "easy"})
+    assert reply["action"] == {"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": topic}
     assert "Python" not in reply["text"]
 
 
 def test_rows_recommendation_and_safety(client):
     reply = client.post("/api/misaki/chat", json={"messages": [{"role": "user", "text": "Nên chơi gì?"}],
-                                               "context": {"level": "beginner"}}).json()
+                                               "context": {"level": "easy"}}).json()
     assert reply["action"] == {"type": "rows", "level_id": "d1"}
     assert misaki.rows_level_ids() == {"d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18", "d19"}
     assert misaki.validate_action({"type": "rows", "level_id": "r1"}) is None
@@ -135,7 +135,7 @@ def test_rescue_tutor_evidence(client, puzzle, feedback, lang):
     assert client.get(url + "/hint?level=1&coach=true", headers={"X-Lang": lang}).status_code == 200
     assert_evidence(feedback[-1][1])
     # Debrief uses checked attempts, including their actual sentence and phrase evidence.
-    response = client.post("/api/rescue/debrief", json={"level": "beginner", "mode": "rescue", "end_reason": "nofit",
+    response = client.post("/api/rescue/debrief", json={"level": "easy", "mode": "rescue", "end_reason": "nofit",
         "wrong": [{"puzzle_id": puzzle["id"], "kind": "rescue", **answer(puzzle, False)}],
         "right": [{"puzzle_id": puzzle["id"], "kind": "rescue", **answer(puzzle)}]}, headers={"X-Lang": lang})
     assert response.status_code == 200

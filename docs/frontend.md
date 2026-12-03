@@ -134,8 +134,8 @@ flowchart LR
 ```
 
 Level and mode (`rescue`, `practice`, `ranked`) are radio keys on the start screen, saved in `localStorage`. The level
-has two choices, **Dễ** (`beginner`: 3 options, first hint free) and **Chuẩn** (`intermediate`: 4 options, no free
-hint). A stored `advanced` (old runs, rooms, races, preferences) reads as Chuẩn (`rank-ui.js: normLevel`). They affect Wort Rescue only. Satz Rows ignores them.
+has two choices, **Dễ** (`easy`: 3 options, first hint free) and **Chuẩn** (`standard`: 4 options, no free
+hint). These settings apply to Wort Rescue. Satz Rows follows its own scene progression.
 
 ## 3. Wort Rescue state machine (`game.js`)
 
@@ -477,7 +477,7 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 | Key | Value | Written by |
 | --- | --- | --- |
 | `syntaxstack.rescue.highscore` | number as string; only updated when higher | `setHighScore` at the end of a Rescue run |
-| `syntaxstack.rescue.prefs` | JSON `{"mode":"rescue\|practice","level":"beginner\|intermediate\|advanced"}` | start screen radio keys |
+| `syntaxstack.rescue.prefs` | JSON `{"mode":"rescue\|practice","level":"easy\|standard"}` | start screen radio keys |
 | `syntaxstack.rows.progress` | JSON `{ "d1": {"stars": 3, "score": 400}, ... }`, best values | `recordRowsResult` on a normal pass |
 | `syntaxstack.skills`, `syntaxstack.skills.seen` | per-template outcomes for the skill map; which scenes the map has shown | `recordSkill` in `puzzle-modal.js` |
 | `syntaxstack.grammar` | JSON `{ "v": 1, "points": { "<key>": { "recent": [1, 0, ...], "updatedAt": ms } } }`: the last 10 outcomes per grammar point | `recordGrammar` in `puzzle-modal.js` (not for custom puzzles) |
@@ -520,7 +520,7 @@ Trật tự câu `d5`). Three items:
    the sentence breakdown.
 2. **Sửa lỗi trên bàn**: opens the board the learner failed with if it is for the same scene, else the authored
    mistake board; the learner fixes it and checks.
-3. **Thử lại Wort Rescue**: takes the remembered puzzle id (or a new beginner tier 1 puzzle of the topic), calls
+3. **Thử lại Wort Rescue**: takes the remembered puzzle id (or a new Easy tier 1 puzzle of the topic), calls
    `GET /rematch`, and opens the verified variant in a standalone puzzle panel with the tutor sentence.
 
 Practice sessions do not write stars, progress or mistake history (`returnTo` is set), and the standalone
@@ -569,7 +569,7 @@ mode is for UI work only, never for judging correctness. Coverage:
 | `mock=1` | use the in-browser mocks |
 | `lang=en` | start in English |
 | `diag=1` | adds a hidden `<pre id="errlog">` collecting runtime errors, unhandled rejections, `console.error` text and, after 3.5 s, `W <scrollWidth>/<innerWidth>` for overflow checks (used by headless checks) |
-| `mode=rescue\|practice`, `level=beginner\|intermediate\|advanced` | used by the Wort Rescue demo hooks below |
+| `mode=rescue\|practice`, `level=easy\|standard` | used by the Wort Rescue demo hooks below |
 | `demo=board` (or any value not listed below, such as `lock`) | start Wort Rescue with a prepared board: mixed topics, one error row, score 1240, streak 3, one Bom, one Hoàn tác, light NGUY; the random generator is seeded (`mulberry(7)`) so trays repeat |
 | `demo=lock` | the same board with row 5 completed and the lock open |
 | `demo=cross-clear` | solo-practice prototype. Put the single block at the intersection, then answer the question below or beside the board. The correct answer clears the cross and makes room for the 3×3 block. Use `mock=1` for a repeatable question. |

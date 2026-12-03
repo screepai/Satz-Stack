@@ -6,12 +6,12 @@ import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { askNickname, getDeviceId, getNickname } from './identity.js';
-import { rankMark, fmtScore, normLevel } from './rank-ui.js';
+import { rankMark, fmtScore, validLevel } from './rank-ui.js';
 
 const $ = (id) => document.getElementById(id);
-let nav = { show: () => {}, home: () => {}, level: () => 'beginner', playRun: () => {} };
+let nav = { show: () => {}, home: () => {}, level: () => 'easy', playRun: () => {} };
 let token = 0;
-let view = { level: 'beginner', period: 'day' };
+let view = { level: 'easy', period: 'day' };
 
 export function initLeaderboard(n) {
   nav = { ...nav, ...n };
@@ -45,7 +45,7 @@ export function openLeaderboard({ level = null } = {}) {
   showStrip(true, { back: () => nav.home(), backLabel: 'Về màn hình chính' });
   setMode('BẢNG XẾP HẠNG');
   setStreak(null);
-  view.level = normLevel(level || nav.level());
+  view.level = validLevel(level || nav.level());
   const lv = document.querySelector(`input[name=lb-level][value=${view.level}]`);
   if (lv) lv.checked = true;
   const pe = document.querySelector(`input[name=lb-period][value=${view.period}]`);

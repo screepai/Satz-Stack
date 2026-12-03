@@ -79,7 +79,7 @@ Outside `docs/`:
 | **Type** (puzzle type) | `fill_blank` (Điền chỗ trống, fill the gap), `predict_output` (Chọn câu đúng, pick the right sentence), `parsons` (Sắp xếp câu, put the words in order), `find_bug` (Sửa lỗi, fix the mistake). |
 | **Chunk** | One tile of a word-order puzzle; it can be several words (*mit dem Bus*). |
 | **Tier** | Puzzle difficulty 1 to 3 = number of rows cleared at once (3 means 3 or more). A Boss clear (4+) asks two tier 3 puzzles. Not the same as level. |
-| **Level (player level)** | Two choices in the game: **Dễ** (`beginner`: 3 options, first hint free) and **Chuẩn** (`intermediate`: 4 options). The API still accepts `advanced` (shown as Chuẩn; ranked boards merge it into Chuẩn). Decides how many options are shown and which puzzle types are favoured. |
+| **Level (player level)** | Two choices in the game: **Dễ** (`easy`: 3 options, first hint free) and **Chuẩn** (`standard`: 4 options). Decides how many options are shown and which puzzle types are favoured. |
 | **Scene** | One authored Satz Rows challenge, `d1` to `d19`, defined in a YAML file. The code and API still call it a "level". |
 | **Custom set** | Puzzles and one Satz Rows scene made from one to five German sentences, pasted by the learner ("Tạo câu đố từ câu") or written by Misaki (`POST /api/misaki/puzzle`). Puzzle ids are `c-<set>-<n>`, the scene is `c-<set>`; sets live 30 days in `custom.sqlite`. A classroom room can be opened for one. |
 | **Grammar point** | One of 14 authored skills (`genus`, `perfekt`, `weil_dass`, ...) from `backend/content/grammar_points.yaml`. Every template block and bank row has a `grammar` key; the skill map's "Điểm ngữ pháp" section practises one point with the `grammar` filter of `POST /api/puzzle/next`. |

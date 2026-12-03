@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import bank, pvp, ranked, rooms
+from app.difficulty import LEVELS
 from app.checker import check_sentence, sentence_text, sentence_tokens
 from app.main import app
 from scripts import generate_bank_de as gen
@@ -153,7 +154,7 @@ def keys(node):
             yield from keys(item)
 
 
-@pytest.mark.parametrize("level", bank.LEVELS)
+@pytest.mark.parametrize("level", LEVELS)
 @pytest.mark.parametrize("lang", ["vi", "en"])
 @pytest.mark.slow
 def test_public_contract_has_no_solution_fields(de_rows, level, lang):
@@ -248,10 +249,10 @@ def test_find_bug_wrong_word_and_wrong_fix(de_rows, german_bank):
 @pytest.mark.parametrize("topic", bank.TOPICS)
 def test_debug_forms_and_pvp_default_bug_family(de_rows, german_bank, topic):
     for template in {r["template_id"] for r in de_rows if r["topic"] == topic and r["type"] == "fill_blank"}:
-        row = bank.select_puzzle(kind="debug", topic=topic, tier=1, level="intermediate", template_id=template,
+        row = bank.select_puzzle(kind="debug", topic=topic, tier=1, level="standard", template_id=template,
                                  exclude_ids=[], exclude_templates=[])
         assert row["type"] == "find_bug" and row["debug_only"]
-    row = bank.select_puzzle(kind="debug", topic=topic, tier=1, level="intermediate", template_id=f"{topic}_bug",
+    row = bank.select_puzzle(kind="debug", topic=topic, tier=1, level="standard", template_id=f"{topic}_bug",
                              exclude_ids=[], exclude_templates=[])
     assert row["topic"] == topic and row["type"] == "find_bug"
 
@@ -288,7 +289,7 @@ def de_client(german_bank, tmp_path, monkeypatch):
 
 
 def test_rescue_run_and_ranked_fetch(de_client):
-    response = de_client.post("/api/runs", json=dict(kind="ranked", level="beginner", nickname="Mèo Xanh 42",
+    response = de_client.post("/api/runs", json=dict(kind="ranked", level="easy", nickname="Mèo Xanh 42",
                                                    device_id=secrets.token_hex(16)))
     assert response.status_code == 200, response.text
     run = response.json()
@@ -302,7 +303,7 @@ def test_rescue_run_and_ranked_fetch(de_client):
 
 
 def test_room_fetch_logging_and_sentence_contexts(de_client, de_rows):
-    made = de_client.post("/api/rooms", json=dict(level="intermediate", title="German", names="free"))
+    made = de_client.post("/api/rooms", json=dict(level="standard", title="German", names="free"))
     assert made.status_code == 200, made.text
     room = made.json()
     joined = de_client.post(f"/api/rooms/{room['code']}/join", json={"nickname": "An"}).json()
@@ -331,7 +332,7 @@ def test_room_fetch_logging_and_sentence_contexts(de_client, de_rows):
 def test_pvp_match_start_and_german_puzzle(de_client):
     from .test_pvp_match import Client, prime_lock, solve
 
-    response = de_client.post("/api/pvp/bot", json=dict(level="beginner", nickname="Mèo Xanh 42",
+    response = de_client.post("/api/pvp/bot", json=dict(level="easy", nickname="Mèo Xanh 42",
                                                       device_id=secrets.token_hex(16)))
     assert response.status_code == 200, response.text
     player = Client(de_client, response.json()["ticket"])

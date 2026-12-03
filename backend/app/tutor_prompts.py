@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .difficulty import LEVELS
 from .grammar import KEYS
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
@@ -135,7 +136,7 @@ CHAT_TOOLS = [
     _chat_tool("rescue", "Offer German vocabulary practice or Wort Rescue. Topics: variables = Mạo từ (articles), "
                "conditions = Cách & giới từ (cases/prepositions), loops = Động từ (verbs), functions = Trật tự câu (word order).",
                fields={"mode": {"type": "STRING", "enum": ["rescue", "practice"]},
-                       "level": {"type": "STRING", "enum": ["beginner", "intermediate", "advanced"]},
+                       "level": {"type": "STRING", "enum": list(LEVELS)},
                        "focus_topic": _TOPIC}, required=("mode", "level")),
     _chat_tool("rows", "Offer a German sentence scene (d1–d19). Choose its ID from context.rows_levels.",
                fields={"level_id": {"type": "STRING"}}, required=("level_id",)),

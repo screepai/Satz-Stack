@@ -13,6 +13,7 @@ from .grammar import POINTS, KEYS
 from . import hints, i18n
 from .i18n import tr
 from .checker import gender_marks, check_sentence, sentence_text, sentence_tokens, tutor_evidence
+from .difficulty import EASY, STANDARD
 from .option_policy import visible_options
 
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_DB", Path(__file__).resolve().parents[1] / "data" / "puzzles_de.sqlite"))
@@ -21,13 +22,10 @@ TOPICS = ("variables", "conditions", "loops", "functions")
 BASE_TYPES = ("parsons", "fill_blank", "predict_output", "find_bug")
 TYPES = (*BASE_TYPES, "transform", "listen", "reply")
 TILE_TYPES = ("parsons", "transform", "listen", "reply")
-LEVELS = ("beginner", "intermediate", "advanced")
-
-# Selection weights per level (spec 4.2): advanced favours find_bug / predict_output.
+# Easy favours fill-in and word-order puzzles. Standard weights the four base types equally.
 TYPE_WEIGHTS = {
-    "beginner": {"fill_blank": 3, "parsons": 3, "predict_output": 2, "find_bug": 1},
-    "intermediate": {"fill_blank": 2, "parsons": 2, "predict_output": 2, "find_bug": 2},
-    "advanced": {"fill_blank": 1, "parsons": 1, "predict_output": 3, "find_bug": 3},
+    EASY: {"fill_blank": 3, "parsons": 3, "predict_output": 2, "find_bug": 1},
+    STANDARD: {"fill_blank": 2, "parsons": 2, "predict_output": 2, "find_bug": 2},
 }
 
 
@@ -169,7 +167,7 @@ def review_variant(original: dict, focus: dict, exclude_ids=()) -> Optional[dict
 # --------------------------------------------------------------------------- public view
 
 
-def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = None) -> dict:
+def public_puzzle(row: dict, level: str = STANDARD, lang: Optional[str] = None) -> dict:
     """The player-facing puzzle. Never contains the answer. ``lang`` (default: the request's) only picks the
     language of the prompt; the code, the options and their order are the same in both languages."""
     typ, data = row["type"], row["data"]
@@ -299,7 +297,7 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
         if kind == "debug":
             chosen = rand.choice(pool)
         else:
-            weights = TYPE_WEIGHTS.get(level, TYPE_WEIGHTS["intermediate"])
+            weights = TYPE_WEIGHTS[level]
             # Pick a type first: bank volume must not distort the intended mix.
             types = sorted({r["type"] for r in pool})
             mix = {**{t: 0.5 * w / sum(weights.values()) for t, w in weights.items()},

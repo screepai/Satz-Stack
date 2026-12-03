@@ -88,7 +88,7 @@ def test_chat_validation_is_422(client, body):
 def test_chat_limits_accept_the_edges(client):
     history = [{"role": "misaki" if n % 2 == 0 else "user", "text": "x" * 500} for n in range(11)]
     body = {"messages": [*history, {"role": "user", "text": "y" * 500}],
-            "context": {"level": "beginner", "weak_topics": ["loops", "functions", "variables", "conditions"]}}
+            "context": {"level": "easy", "weak_topics": ["loops", "functions", "variables", "conditions"]}}
     assert len(body["messages"]) == 12
     assert client.post(CHAT, json=body).status_code == 200
     assert client.post(CHAT, json={"messages": [{"role": "user", "text": "a"}]}).status_code == 200
@@ -132,16 +132,16 @@ def test_safety_applies_even_when_the_tutor_is_off(client):
 
 def test_ai_reply_is_returned_with_source_ai(client, ai):
     ai.reply["misaki_chat"] = {"text": 'Động từ đứng sau chủ ngữ.', "mood": "thinking",
-                               "action": {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}}
+                               "action": {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}}
     r = client.post(CHAT, json=say('Mình hay sai động từ',
-                                   [{"role": "misaki", "text": 'Chào bạn!'}]) | {"context": {"level": "beginner", "weak_topics": ["loops"]}})
+                                   [{"role": "misaki", "text": 'Chào bạn!'}]) | {"context": {"level": "easy", "weak_topics": ["loops"]}})
     assert r.json() == {"text": 'Động từ đứng sau chủ ngữ.', "source": "ai", "mood": "thinking",
-                        "action": {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}}
+                        "action": {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}}
     sent = ai.calls[0]
     assert sent["task"] == "misaki_chat" and sent["lang"] == "vi"
     assert sent["context"]["messages"][-1] == {"role": "user", "text": 'Mình hay sai động từ'}
     assert sent["context"]["rows_levels"] == sorted(rows.load_levels())
-    assert sent["context"]["learner"] == {"level": "beginner", "weak_topics": ["loops"]}
+    assert sent["context"]["learner"] == {"level": "easy", "weak_topics": ["loops"]}
 
 
 @pytest.mark.parametrize("action", [
@@ -150,9 +150,9 @@ def test_ai_reply_is_returned_with_source_ai(client, ai):
     {"type": "pvp_training", "misaki": 9},
     {"type": "pvp_training", "misaki": "2"},
     {"type": "pvp_training", "misaki": True},
-    {"type": "rescue", "mode": "hard", "level": "beginner", "focus_topic": None},
+    {"type": "rescue", "mode": "hard", "level": "easy", "focus_topic": None},
     {"type": "rescue", "mode": "rescue", "level": "god", "focus_topic": None},
-    {"type": "rescue", "mode": "rescue", "level": "beginner", "focus_topic": "magic"},
+    {"type": "rescue", "mode": "rescue", "level": "easy", "focus_topic": "magic"},
     {"type": "make_puzzle", "topic": "magic", "idea": ""},
     {"type": "make_puzzle", "topic": "loops", "idea": "x" * 201},
     {"type": "delete_account"},
@@ -169,16 +169,16 @@ def test_invalid_tool_falls_back_instead_of_publishing_its_message(client, ai, a
     ("vi", 'Mình hay sai động từ',
      'Bạn bấm nút bên dưới để luyện tập nhé.', {"type": "rescue", "mode": "practice"}),
     ("en", 'I keep getting verbs wrong', "Let's practice articles.",
-     {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "variables"}),
+     {"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": "variables"}),
     ("en", 'I keep getting verbs wrong', 'Try a puzzle about articles.',
-     {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'variables'}),
+     {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'variables'}),
 ])
 def test_unusable_button_recommendation_falls_back_to_the_requested_topic(client, ai, lang, request_text, reply_text, action):
     ai.reply["misaki_chat"] = {"text": reply_text, "mood": "happy", "action": action}
-    request = say(request_text) | {"context": {"level": "beginner", "weak_topics": ["variables"]}}
+    request = say(request_text) | {"context": {"level": "easy", "weak_topics": ["variables"]}}
     body = client.post(CHAT, json=request, headers={"X-Lang": lang}).json()
     assert body["source"] == "canned"
-    assert body["action"] == {'type': 'rescue', 'mode': 'practice', 'level': 'beginner', 'focus_topic': 'loops'}
+    assert body["action"] == {'type': 'rescue', 'mode': 'practice', 'level': 'easy', 'focus_topic': 'loops'}
     assert ("verbs" if lang == "en" else 'động từ') in body["text"].lower()
 
 
@@ -336,10 +336,10 @@ def test_button_decision_comes_from_the_tool_even_when_text_is_identical(client,
     ai.reply["misaki_chat"] = {"function_calls": [{"name": "reply", "args": {"text": text, "mood": "happy", "type": "rescue", "focus_topic": "loops"}}]}
     assert client.post(CHAT, json=say('How do verbs work?'), headers={"X-Lang": "en"}).json()["action"] is None
     ai.reply["misaki_chat"] = {"function_calls": [{"name": "rescue", "args": {
-        "text": text, "mood": "happy", "type": "reply", "focus_topic": "loops", "mode": "practice", "level": "intermediate",
+        "text": text, "mood": "happy", "type": "reply", "focus_topic": "loops", "mode": "practice", "level": "standard",
     }}]}
     body = client.post(CHAT, json=say('Make a puzzle about verbs'), headers={"X-Lang": "en"}).json()
-    assert body["text"] == text and body["action"] == {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}
+    assert body["text"] == text and body["action"] == {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}
 
 
 def test_old_webhook_without_native_call_uses_authored_fallback(client, ai):
@@ -350,7 +350,7 @@ def test_old_webhook_without_native_call_uses_authored_fallback(client, ai):
 
 def test_only_repeat_offer_tool_reuses_the_immediately_previous_action(client, ai):
     offer = {"role": "misaki", "text": 'Shall we practice verbs?'}
-    action = {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "loops"}
+    action = {"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": "loops"}
     body = say('yes please', [offer]) | {"context": {"previous_action": action}}
     headers = {"X-Lang": "en"}
     ai.reply["misaki_chat"] = {"text": 'Of course!', "mood": "happy", "action": None}
@@ -397,16 +397,16 @@ def test_valid_actions_pass_with_only_their_own_fields(client, ai):
     first_level = sorted(rows.load_levels())[0]
     cases = [
         ({"type": "rows", "level_id": first_level, "extra": "x"}, {"type": "rows", "level_id": first_level}),
-        ({"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "loops", "hack": 1},
-         {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "loops"}),
-        ({"type": "rescue", "mode": "rescue", "level": "advanced", "focus_topic": ""},
-         {"type": "rescue", "mode": "rescue", "level": "advanced", "focus_topic": None}),
+        ({"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": "loops", "hack": 1},
+         {"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": "loops"}),
+        ({"type": "rescue", "mode": "rescue", "level": "standard", "focus_topic": ""},
+         {"type": "rescue", "mode": "rescue", "level": "standard", "focus_topic": None}),
         ({"type": "practice_tray", "level": "x"}, {"type": "practice_tray"}),
         ({"type": "skills"}, {"type": "skills"}),
         ({"type": "pvp_training", "misaki": 3}, {"type": "pvp_training", "misaki": 3}),
         ({"type": "make_puzzle", "topic": "variables", "idea": "articles", "extra": 1},
          {"type": "make_puzzle", "topic": "variables", "idea": "articles"}),
-        ({'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'functions'}, {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'functions'}),
+        ({'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'functions'}, {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'functions'}),
     ]
     for n, (given, expected) in enumerate(cases):
         ai.reply["misaki_chat"] = {"text": f"Ok {n}", "mood": "happy", "action": given}
@@ -431,7 +431,7 @@ def test_mood_is_normalised(client, ai, mood):
 def test_urls_are_stripped_and_text_is_capped(client, ai):
     ai.reply["misaki_chat"] = {
         "text": 'Xem https://evil.example/x?a=1 và www.bad.vn hoặc evil.com/path nhé, `range(3)` ok.',
-        "mood": "happy", "action": {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}}
+        "mood": "happy", "action": {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}}
     body = client.post(CHAT, json=say("a")).json()
     assert "http" not in body["text"] and "www" not in body["text"] and "evil" not in body["text"]
     assert "`range(3)`" in body["text"]
@@ -467,20 +467,20 @@ def test_chat_replies_are_cached_per_language(client, ai):
 
 
 @pytest.mark.parametrize('text, lang, expected', [
-    ('Mình hay sai động từ', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}),
-    ('minh khong hieu dong tu', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}),
-    ('I always get verbs wrong', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}),
-    ('verbs are confusing', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'loops'}),
-    ('trật tự câu là gì vậy', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'functions'}),
-    ('how does word order work', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'functions'}),
-    ('cách và giới từ', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'conditions'}),
-    ('explain cases', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'conditions'}),
-    ('mạo từ là gì', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'variables'}),
-    ('what is an article', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'intermediate', 'focus_topic': 'variables'}),
+    ('Mình hay sai động từ', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}),
+    ('minh khong hieu dong tu', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}),
+    ('I always get verbs wrong', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}),
+    ('verbs are confusing', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'loops'}),
+    ('trật tự câu là gì vậy', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'functions'}),
+    ('how does word order work', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'functions'}),
+    ('cách và giới từ', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'conditions'}),
+    ('explain cases', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'conditions'}),
+    ('mạo từ là gì', "vi", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'variables'}),
+    ('what is an article', "en", {'type': 'rescue', 'mode': 'practice', 'level': 'standard', 'focus_topic': 'variables'}),
     ('cho mình luyện tập động từ', "vi",
-     {"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": "loops"}),
+     {"type": "rescue", "mode": "practice", "level": "standard", "focus_topic": "loops"}),
     ('practice word order please', "en",
-     {"type": "rescue", "mode": "practice", "level": "intermediate", "focus_topic": "functions"}),
+     {"type": "rescue", "mode": "practice", "level": "standard", "focus_topic": "functions"}),
     ('Mình chán quá', "vi", {"type": "pvp_training", "misaki": 1}),
     ("I'm bored", "en", {"type": "pvp_training", "misaki": 1}),
     ('what if I am so bored', "en", {"type": "pvp_training", "misaki": 1}),
@@ -510,8 +510,8 @@ def test_canned_text_follows_the_request_language(client):
 
 
 def test_canned_rescue_uses_the_context_level(client):
-    body = client.post(CHAT, json={**say('practice verbs'), "context": {"level": "advanced"}}).json()
-    assert body["action"]["level"] == "advanced"
+    body = client.post(CHAT, json={**say('practice verbs'), "context": {"level": "standard"}}).json()
+    assert body["action"]["level"] == "standard"
 
 
 # --- small talk and recommendations (canned, accent-insensitive, both languages)
@@ -570,14 +570,14 @@ def test_canned_thanks_is_a_short_reply(client, text, lang):
     ('làm gì tiếp đây', "vi"),
 ])
 def test_what_to_play_with_weak_topics_is_a_focused_rescue_practice(client, text, lang):
-    r = canned(client, text, lang, context={"level": "beginner", "weak_topics": ["loops", "functions"]})
-    assert r["action"] == {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "loops"}
+    r = canned(client, text, lang, context={"level": "easy", "weak_topics": ["loops", "functions"]})
+    assert r["action"] == {"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": "loops"}
     assert ("động từ" if lang == "vi" else "verbs") in r["text"].lower()
 
 
 @pytest.mark.parametrize('text, lang', [('what should I play next?', "en"), ('nên chơi gì nhỉ', "vi")])
 def test_what_to_play_for_a_beginner_is_a_syntax_rows_level(client, text, lang):
-    r = canned(client, text, lang, context={"level": "beginner", "weak_topics": []})
+    r = canned(client, text, lang, context={"level": "easy", "weak_topics": []})
     first = min(rows.load_levels().values(), key=lambda lv: lv["order"])
     assert r["action"] == {"type": "rows", "level_id": first["id"]}
     assert misaki.validate_action(r["action"]) == r["action"]
@@ -585,7 +585,7 @@ def test_what_to_play_for_a_beginner_is_a_syntax_rows_level(client, text, lang):
 
 
 @pytest.mark.parametrize('context, level', [
-    (None, "intermediate"), ({"level": "advanced"}, "advanced"), ({"level": "intermediate", "weak_topics": []}, "intermediate"),
+    (None, "standard"), ({"level": "standard", "weak_topics": []}, "standard"),
 ])
 def test_what_to_play_otherwise_is_code_rescue_at_the_learner_level(client, context, level):
     for text, lang in (('what should I play next?', "en"), ('nên chơi gì', "vi")):
@@ -595,8 +595,8 @@ def test_what_to_play_otherwise_is_code_rescue_at_the_learner_level(client, cont
 
 def test_what_to_play_ignores_unknown_weak_topics_and_levels(client):
     r = canned(client, 'what should I play next', "en", context=None)
-    assert r["action"]["type"] == "rescue" and r["action"]["level"] == "intermediate"
-    assert misaki.canned_chat(say('what should I play')["messages"], {"level": "bogus", "weak_topics": ["nope"]})["action"] ==         {"type": "rescue", "mode": "rescue", "level": "intermediate", "focus_topic": None}
+    assert r["action"]["type"] == "rescue" and r["action"]["level"] == "standard"
+    assert misaki.canned_chat(say('what should I play')["messages"], {"level": "bogus", "weak_topics": ["nope"]})["action"] ==         {"type": "rescue", "mode": "rescue", "level": "standard", "focus_topic": None}
 
 
 def test_topic_and_mood_rules_still_win_over_small_talk(client):
@@ -687,7 +687,7 @@ def test_ask_json_returns_the_validated_dict_and_a_dict_fallback(monkeypatch):
 
 
 def _prediction_answers(set_view=None):
-    puzzle=bank.select_puzzle(kind="rescue",topic="loops",tier=1,level="intermediate",template_id="verben_context",exclude_ids=[],exclude_templates=[])
+    puzzle=bank.select_puzzle(kind="rescue",topic="loops",tier=1,level="standard",template_id="verben_context",exclude_ids=[],exclude_templates=[])
     options=puzzle["data"]["options"]
     return puzzle,next(o for o in options if o["correct"]),next(o for o in options if not o["correct"])
 
@@ -747,7 +747,7 @@ def test_review_ignores_unknown_ids_and_invalid_submissions(client,ai):
 
 
 def test_review_checks_the_players_sentence_order(client,ai):
-    puzzle=bank.select_puzzle(kind="rescue",topic="loops",tier=1,level="intermediate",template_id="verben_parsons",exclude_ids=[],exclude_templates=[])
+    puzzle=bank.select_puzzle(kind="rescue",topic="loops",tier=1,level="standard",template_id="verben_parsons",exclude_ids=[],exclude_templates=[])
     attempts=[{"puzzle_id":puzzle["id"],"order":[{"line_id":l["id"],"indent":0} for l in puzzle["data"]["lines"]]},
               {"puzzle_id":puzzle["id"],"order":puzzle["data"]["solution"]}]
     body=say('Review my attempts') | {"context":{"puzzle_request":"review","puzzle_review":{"attempts":attempts}}}
@@ -784,7 +784,7 @@ def test_vietnamese_reply_to_a_vietnamese_learner_is_kept(client, ai):
 def test_every_authored_sentence_set_passes_the_creator(topic):
     assert len(misaki.AUTHORED[topic]) >= 3
     for text in misaki.AUTHORED[topic]:
-        made = custom.create_set(text, "beginner", "authored-check")
+        made = custom.create_set(text, "easy", "authored-check")
         assert made["topic"] == topic and len(made["sentences"]) in range(2, 5)
         assert len(made["puzzles"]) >= 3 and made["rows_level"]
         scene = custom.get_rows_level(made["rows_level"])
@@ -811,13 +811,13 @@ def test_puzzle_without_ai_returns_creator_view_and_shared_set(client, topic, la
 def test_ai_sentences_go_through_creator_with_request_context(client, ai):
     text = "Ich trinke Kaffee.\nDu trinkst Tee."
     ai.reply["misaki_puzzle"] = {"sentences": text, "note": "Watch the verb endings."}
-    body = client.post(PUZZLE, json={"topic": "loops", "idea": "du", "level": "beginner"},
+    body = client.post(PUZZLE, json={"topic": "loops", "idea": "du", "level": "easy"},
                        headers={"X-Lang": "en"}).json()
     assert body["source"] == "ai" and body["note"] == "Watch the verb endings."
     assert body["set"]["text"] == text and body["set"]["rows_level"]
     assert custom.misaki_puzzles(body["set"]["id"])
     assert ai.calls[0]["task"] == "misaki_puzzle"
-    assert ai.calls[0]["context"] == {"topic": "loops", "idea": "du", "level": "beginner"}
+    assert ai.calls[0]["context"] == {"topic": "loops", "idea": "du", "level": "easy"}
 
 
 @pytest.mark.parametrize("reply", [
@@ -908,11 +908,11 @@ def _custom_review(made, *attempts):
 
 
 def test_misaki_set_review_rechecks_and_ignores_forged_attempts(client, ai):
-    made = custom.create_set(misaki.AUTHORED["loops"][0], "intermediate", "test", from_misaki=True)
+    made = custom.create_set(misaki.AUTHORED["loops"][0], "standard", "test", from_misaki=True)
     puzzle = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "predict_output")
     right = next(o for o in puzzle["data"]["options"] if o["correct"])
     wrong = next(o for o in puzzle["data"]["options"] if not o["correct"])
-    other = custom.create_set(misaki.AUTHORED["variables"][0], "intermediate", "test", from_misaki=True)
+    other = custom.create_set(misaki.AUTHORED["variables"][0], "standard", "test", from_misaki=True)
     body = _custom_review(made,
         {"puzzle_id": puzzle["id"], "option_id": wrong["id"], "correct": True, "solution": "FORGED"},
         {"puzzle_id": other["puzzles"][0]["id"], "option_id": "a"},
@@ -929,7 +929,7 @@ def test_misaki_set_review_rechecks_and_ignores_forged_attempts(client, ai):
 
 
 def test_misaki_set_review_without_ai_and_learner_set_rejection(client):
-    made = custom.create_set(misaki.AUTHORED["loops"][0], "intermediate", "test", from_misaki=True)
+    made = custom.create_set(misaki.AUTHORED["loops"][0], "standard", "test", from_misaki=True)
     puzzle = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "predict_output")
     options = sorted(puzzle["data"]["options"], key=lambda o: o["correct"])
     wrong, right = options[0], options[-1]
@@ -946,7 +946,7 @@ def test_misaki_set_review_without_ai_and_learner_set_rejection(client):
 
 
 def test_review_offers_a_checked_retry_on_the_same_rule_after_a_corrected_miss(client):
-    made = custom.create_set("Ich fahre mit dem Bus.", "beginner", "test", from_misaki=True)
+    made = custom.create_set("Ich fahre mit dem Bus.", "easy", "test", from_misaki=True)
     original = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "fill_blank")
     options = original["data"]["options"]
     wrong = next(o for o in options if not o["correct"])
@@ -1017,7 +1017,7 @@ def test_satz_rows_review_rechecks_the_board_and_follows_the_fixed_verb(client):
 
 
 def test_misaki_review_rechecks_orders_and_limits_attempt_history(client, ai):
-    made = custom.create_set(misaki.AUTHORED["functions"][0], "intermediate", "test", from_misaki=True)
+    made = custom.create_set(misaki.AUTHORED["functions"][0], "standard", "test", from_misaki=True)
     puzzle = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "parsons")
     wrong = [{"line_id": line["id"], "indent": 0} for line in puzzle["data"]["lines"]]
     body = _custom_review(made, {"puzzle_id": puzzle["id"], "order": wrong},
@@ -1046,7 +1046,7 @@ def test_puzzle_voice_uses_note_translation_without_changing_german_sentences(cl
 
 
 def test_puzzle_cannot_review_forged_set_ids_or_unscoped_custom_attempts(client, ai):
-    made = custom.create_set(misaki.AUTHORED["loops"][0], "intermediate", "test", from_misaki=True)
+    made = custom.create_set(misaki.AUTHORED["loops"][0], "standard", "test", from_misaki=True)
     body = _custom_review(made, {"puzzle_id": made["puzzles"][0]["id"], "option_id": "a"})
     body["context"]["puzzle_review"].pop("set_id")
     assert client.post(CHAT, json=body).json()["source"] == "canned"

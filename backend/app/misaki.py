@@ -9,12 +9,12 @@ from functools import partial
 from typing import Any, Optional
 
 from . import bank, custom, custom_gen, i18n, rows, tutor, tutor_prompts
+from .difficulty import EASY, LEVELS, STANDARD
 from .i18n import tr
 
 logger = logging.getLogger(__name__)
 
 TOPICS = ("variables", "conditions", "loops", "functions")
-LEVELS = ("beginner", "intermediate", "advanced")
 MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "dizzy")
 MAX_TEXT = 600          # reply text sent to the client
 MAX_RAW_TEXT = 2500     # what we accept from the tutor before cutting it down
@@ -316,7 +316,7 @@ def _topic_of(folded: str, mood_word: bool) -> Optional[str]:
 def canned_chat(messages: list[dict], context: Optional[dict] = None) -> dict:
     """Rule-based Misaki: ``{"text", "mood", "action"}``. Works with no AI at all (Vietnamese or English by request)."""
     context = context or {}
-    level = context.get("level") if context.get("level") in LEVELS else "intermediate"
+    level = context.get("level") if context.get("level") in LEVELS else STANDARD
     last = next((m["text"] for m in reversed(messages) if m.get("role") == "user"), "")
     folded = fold(last)
     bored, stuck = bool(_BORED.search(folded)), bool(_STUCK.search(folded))
@@ -371,7 +371,7 @@ def _recommendation(context: dict, level: str) -> dict:
                            f"You've been tripping on {name} lately, so I'd go with some {name} practice. Press the button below to jump in!"),
                 "mood": "excited",
                 "action": {"type": "rescue", "mode": "practice", "level": level, "focus_topic": weak}}
-    if level == "beginner":
+    if level == EASY:
         levels = {lid: lv for lid, lv in rows.load_levels().items() if lid in rows_level_ids()}
         if levels:
             first = min(levels.values(), key=lambda lv: lv.get("order", 0))
@@ -549,7 +549,7 @@ def _offer_review_retry(reply: dict, review: list[dict], context: dict) -> dict:
     if not retry:
         return reply
     return {**reply, "action": {"type": "retry_puzzle", "focus": miss["review_focus"],
-                                "puzzle": bank.public_puzzle(retry, context.get("level") or "intermediate")}}
+                                "puzzle": bank.public_puzzle(retry, context.get("level") or STANDARD)}}
 
 
 def _ai_context(messages: list[dict], context: Optional[dict], review: list[dict]) -> dict:

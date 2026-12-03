@@ -113,7 +113,7 @@ The board sits in a "case": `--case` background, 18px radius, 14px padding, a 1p
 
 ## Screens
 
-1. **Start.** The title as two rows of keycaps: **SATZ** over **STACK**, one letter per key (4 keys over 5; four random letters take a topic colour). On first load the keys press in a wave, once. Under it the line "Học tiếng Đức bằng cách xếp khối từ" and two mode cards: **Wort Rescue** ("Xếp khối, giải đố từ vựng để dọn hàng. Sai 2 lần là sập.") and **Satz Rows** ("Mỗi hàng là một câu tiếng Đức. Động từ có sẵn; thêm giới từ, mạo từ và danh từ cho đúng."). Each card has a tiny live preview. Below: level keys (Beginner / Intermediate / Advanced) and a Rescue / Luyện tập / Xếp hạng switch. The hub groups the other features: Học, Thi đấu, Giáo viên.
+1. **Start.** The title as two rows of keycaps: **SATZ** over **STACK**, one letter per key (4 keys over 5; four random letters take a topic colour). On first load the keys press in a wave, once. Under it the line "Học tiếng Đức bằng cách xếp khối từ" and two mode cards: **Wort Rescue** ("Xếp khối, giải đố từ vựng để dọn hàng. Sai 2 lần là sập.") and **Satz Rows** ("Mỗi hàng là một câu tiếng Đức. Động từ có sẵn; thêm giới từ, mạo từ và danh từ cho đúng."). Each card has a tiny live preview. Below: level keys (Dễ / Chuẩn) and a Rescue / Luyện tập / Xếp hạng switch. The hub groups the other features: Học, Thi đấu, Giáo viên.
 2. **Wort Rescue game.**
 3. **Satz Rows level select:** the five scenes as wide keycaps with number, title and stars; locked scenes show a lock.
 4. **Satz Rows game:** goal, board, tray and a side panel with the built sentences, hints, the sentence breakdown and the result.

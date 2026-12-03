@@ -13,7 +13,7 @@ def test_teacher_watch_checks_key_and_wakes_after_a_join(monkeypatch):
 
     async def scenario():
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            response = await client.post("/api/rooms", json={"level": "beginner"})
+            response = await client.post("/api/rooms", json={"level": "easy"})
             assert response.status_code == 200
             room = response.json()
             path = f"/api/rooms/{room['code']}"
@@ -38,7 +38,7 @@ def test_race_watch_wakes_when_a_run_starts(monkeypatch):
     async def scenario():
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             identity = {"nickname": "Mèo Xanh 42", "device_id": secrets.token_hex(16)}
-            response = await client.post("/api/races", json={"level": "beginner", **identity})
+            response = await client.post("/api/races", json={"level": "easy", **identity})
             assert response.status_code == 200
             code = response.json()["code"]
             path = f"/api/races/{code}/updates"

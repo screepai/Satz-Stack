@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import bank, custom, custom_gen, drill, lexicon, misaki, rooms, tutor, tutor_prompts
+from app.difficulty import LEVELS
 from .ranked_bot import answer_body
 
 
@@ -25,7 +26,7 @@ def isolated(tmp_path, monkeypatch):
     rooms.reset_rate_limits()
 
 
-@pytest.mark.parametrize("level", bank.LEVELS)
+@pytest.mark.parametrize("level", LEVELS)
 @pytest.mark.parametrize("n", [5, 20, 40])
 def test_article_shape_and_sample(client, level, n):
     response = client.get("/api/drill/articles", params={"level": level, "n": n})
@@ -39,10 +40,10 @@ def test_article_shape_and_sample(client, level, n):
         assert noun["gender"] in {"m", "f", "n"}
         assert noun["plural"] is None or isinstance(noun["plural"], str)
         assert noun["vi"].strip() and noun["en"].strip()
-        assert levels[noun["lemma"]] in ({"A1"} if level == "beginner" else {"A1", "A2"})
+        assert levels[noun["lemma"]] in ({"A1"} if level == "easy" else {"A1", "A2"})
 
 
-@pytest.mark.parametrize("level", bank.LEVELS)
+@pytest.mark.parametrize("level", LEVELS)
 def test_article_pool_levels_and_missing_glosses(client, monkeypatch, level):
     noun = lexicon.load_lexicon().nouns["Hund"]
     nouns = {name: replace(noun, lemma=name, **extra) for name, extra in [
@@ -50,7 +51,7 @@ def test_article_pool_levels_and_missing_glosses(client, monkeypatch, level):
     monkeypatch.setattr(lexicon, "load_lexicon", lambda: SimpleNamespace(nouns=nouns))
     monkeypatch.setattr(drill, "_noun_levels", lambda path: dict(A="A1", B="A2", C="A1", D="A1", E="B1"))
     response = client.get("/api/drill/articles", params={"level": level, "n": 5})
-    assert {n["lemma"] for n in response.json()["nouns"]} == ({"A"} if level == "beginner" else {"A", "B"})
+    assert {n["lemma"] for n in response.json()["nouns"]} == ({"A"} if level == "easy" else {"A", "B"})
 
 
 @pytest.mark.parametrize("query", ["n=4", "n=41", "n=no", "level=expert"])
@@ -174,7 +175,7 @@ def test_from_puzzles_bounds(client, ids):
 
 
 def make_room(client, *, from_misaki=False, prefixed=True):
-    made = custom.create_set("Wir rufen die Oma an.", "intermediate", "test", from_misaki=from_misaki)
+    made = custom.create_set("Wir rufen die Oma an.", "standard", "test", from_misaki=from_misaki)
     response = client.post("/api/rooms", json={"set_id": ("c-" if prefixed else "") + made["id"], "title": "Class"})
     assert response.status_code == 200, response.text
     room = response.json()
@@ -244,13 +245,13 @@ def test_room_unknown_set(client, set_id):
 
 
 def test_room_expired_set(client):
-    made = custom.create_set("Wir rufen die Oma an.", "intermediate", "test")
+    made = custom.create_set("Wir rufen die Oma an.", "standard", "test")
     with sqlite3.connect(custom.DB_PATH) as con:
         con.execute("UPDATE custom_sets SET created_at = ?", (custom._now() - custom.TTL_S - 1,))
     assert client.post("/api/rooms", json={"set_id": "c-" + made["id"]}).status_code == 404
 
 
-@pytest.mark.parametrize("choice", [{"level": "intermediate"}, {"topic": "variables"}, {"level": "beginner", "topic": "loops"}])
+@pytest.mark.parametrize("choice", [{"level": "standard"}, {"topic": "variables"}, {"level": "easy", "topic": "loops"}])
 def test_room_rejects_mixed_sources(client, choice):
     assert client.post("/api/rooms", json={"set_id": "c-aaaaaaaa", **choice}).status_code == 422
 
@@ -259,7 +260,7 @@ def test_room_set_auth_and_membership(client, all_rows):
     made, room, player = make_room(client)
     auth = {"room": room["code"], "player_token": player["player_token"]}
     assert client.post("/api/puzzle/next", json={**auth, "player_token": "bad"}).status_code == 403
-    other = custom.create_set("Der Hund ist hier.", "intermediate", "test")
+    other = custom.create_set("Der Hund ist hier.", "standard", "test")
     row = custom.get_puzzle(other["puzzles"][0]["id"])
     assert client.post(f"/api/puzzle/{row['id']}/answer", json={**auth, **answer_body(row, True)}).status_code == 404
     row = all_rows[0]

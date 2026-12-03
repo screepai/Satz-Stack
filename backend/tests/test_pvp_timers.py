@@ -44,7 +44,7 @@ def clock(monkeypatch):
     return t
 
 
-def new_match(clock, level="intermediate"):
+def new_match(clock, level="standard"):
     m = pvp.Match(level, "bot")                 # kind "bot": no rating is touched when it ends
     m.seed = 7
     players = []
@@ -472,7 +472,7 @@ def test_over_the_socket_a_lock_timeout_and_a_late_answer(live, monkeypatch):
     a.send(t="place", i=0, r=7, c=0)
     st = a.wait(lambda s: s["phase"] == "locked")
     assert 0 < st["lock_in"] <= 40.0
-    body = {"kind": "rescue", "match_id": a.mid, "match_token": a.tok, "level": "intermediate",
+    body = {"kind": "rescue", "match_id": a.mid, "match_token": a.tok, "level": "standard",
             "topic": st["lock"]["topic"], "tier": st["lock"]["tier"]}
     r = tc.post("/api/puzzle/next", json=body)
     assert r.status_code == 200, r.text

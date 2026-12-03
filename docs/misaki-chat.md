@@ -42,7 +42,7 @@ Request:
     {"role": "misaki", "text": "Chào bạn! Hôm nay bạn đang vướng chỗ nào?"},
     {"role": "user", "text": "Mình hay nhầm Akkusativ và Dativ"}
   ],
-  "context": {"level": "beginner", "weak_topics": ["conditions"], "rows_completed": ["d1"]}
+  "context": {"level": "easy", "weak_topics": ["conditions"], "rows_completed": ["d1"]}
 }
 ```
 
@@ -74,7 +74,7 @@ Response:
   "text": "Mit luôn đi với Dativ, nên ta nói mit dem Bus. Thử vài câu về Cách & giới từ nhé?",
   "source": "ai",
   "mood": "thinking",
-  "action": {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "conditions"}
+  "action": {"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": "conditions"}
 }
 ```
 
@@ -200,7 +200,7 @@ and English, accent-insensitive). Topic words lead to a focused Wort Rescue prac
 `die`, `das`, `article`, `plural` (Mạo từ); `cách`, `giới từ`, `Akkusativ`, `Dativ`, `Nominativ`, `preposition`
 (Cách & giới từ); `động từ`, `chia động từ`, `verb`, `warten`, `helfen` (Động từ); `trật tự câu`, `word order`,
 `V2`, `separable`, `modal`, `weil`, `dass`, `Satzbau` (Trật tự câu). "What should I play?" gives one concrete
-pick from the learner's own weak topic, or the first Satz Rows scene for a beginner, or a Wort Rescue round.
+pick from the learner's own weak topic, or the first Satz Rows scene for a learner on Easy, or a Wort Rescue round.
 "chán" / "bored" leads to `pvp_training`. "khó" / "stuck" / "sai hoài" leads to `practice_tray`. Greetings, thanks
 and "how are you" get a friendly line, and anything else gets a question that lists what she can help with. A
 locked scene is replaced with the first scene the learner may play. `?mock=1` mirrors the authored chat in

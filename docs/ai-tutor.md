@@ -77,7 +77,7 @@ and an optional `previous` attempt, so Misaki can compare an earlier miss with t
 
 ### Task `rematch`
 
-Endpoint: `GET /api/puzzle/{id}/rematch?level=beginner|intermediate|advanced`. The server picks a
+Endpoint: `GET /api/puzzle/{id}/rematch?level=easy|standard`. The server picks a
 different verified variant (same template and tier), then asks the tutor for a short bridging
 sentence. Context:
 

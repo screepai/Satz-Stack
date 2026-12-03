@@ -8,12 +8,12 @@ import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { ensureNickname, renewNickname, getNickname, getDeviceId } from './identity.js';
-import { rankMark, fmtTime, fmtScore, LEVEL_NAME, normLevel } from './rank-ui.js';
+import { rankMark, fmtTime, fmtScore, LEVEL_NAME, validLevel } from './rank-ui.js';
 import { activityUrl, copyLink, replaceActivityUrl } from './browser-links.js';
 
 const $ = (id) => document.getElementById(id);
 
-let nav = { show: () => {}, home: () => {}, level: () => 'beginner', playRun: () => {} };
+let nav = { show: () => {}, home: () => {}, level: () => 'easy', playRun: () => {} };
 let lobbyToken = 0;
 let lobbyWatch = null;
 
@@ -152,7 +152,7 @@ export function openRaceNew() {
   showStrip(true, { back: () => nav.home(), backLabel: 'Về màn hình chính' });
   setMode('ĐẤU TỐC ĐỘ');
   setStreak(null);
-  const r = document.querySelector(`input[name=race-level][value=${normLevel(nav.level())}]`);
+  const r = document.querySelector(`input[name=race-level][value=${validLevel(nav.level())}]`);
   if (r) r.checked = true;
   showErr('race-new-err', '');
   const act = $('race-new-act');
@@ -175,7 +175,7 @@ export function openRaceNew() {
         const cardOpts = { title: 'Tên của bạn trong trận', confirmLabel: 'Dùng tên này' };
         let nickname = await ensureNickname(cardOpts);
         if (!nickname) return;
-        const level = document.querySelector('input[name=race-level]:checked')?.value || 'beginner';
+        const level = document.querySelector('input[name=race-level]:checked')?.value || 'easy';
         let res;
         try {
           res = await api.createRace({ level, nickname, device_id: getDeviceId() });

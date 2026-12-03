@@ -178,10 +178,10 @@ def test_unusable_plain_reply_falls_back(gemini, reply):
 
 def test_native_gemini_call_is_parsed_and_validated(gemini):
     gemini.reply = candidate("", extra_parts=[{"thought": True, "text": "hidden"},
-        chat_call("rescue", text="Practice loops with a Wort Rescue round.", mode="practice", level="beginner", focus_topic="loops")])
+        chat_call("rescue", text="Practice loops with a Wort Rescue round.", mode="practice", level="easy", focus_topic="loops")])
     out = tutor.ask_json("misaki_chat", {"m": 1}, {"text": "canned"}, misaki.validate_chat_reply, lang="en")
     assert out == {"text": "Practice loops with a Wort Rescue round.", "mood": "happy", "source": "ai",
-                   "action": {"type": "rescue", "mode": "practice", "level": "beginner", "focus_topic": "loops"}}
+                   "action": {"type": "rescue", "mode": "practice", "level": "easy", "focus_topic": "loops"}}
 
 
 @pytest.mark.parametrize("reply", [

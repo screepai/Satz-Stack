@@ -21,7 +21,7 @@ const ROWS_TEXT = 'Ghép câu trên bàn, có mảnh gây nhiễu.';
 const rowsText = (n) => (n > 1 ? `Ghép ${n} câu trên bàn, có mảnh gây nhiễu.` : ROWS_TEXT);
 const EXAMPLES = ['Wir rufen die Oma an.', 'Ich warte auf den Bus.', 'Der Mann gibt dem Kind einen Apfel.'];
 
-let nav = { show: () => {}, home: () => {}, level: () => 'beginner' };
+let nav = { show: () => {}, home: () => {}, level: () => 'easy' };
 let ed = null; // form nodes, built once so the typed sentence survives leaving and re-entering the screen
 let st = { view: null, set: null, preset: null, done: new Set(), playing: false, busy: false, token: 0 };
 

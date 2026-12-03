@@ -80,12 +80,12 @@ def test_runs_and_races_reject_free_names(client):
     dev = "ab" * 16
     msg = "Hãy dùng tên được tạo ngẫu nhiên."
     for name in ("An", "Fuck", "Mèo Xanh", "Mèo Xanh 5"):
-        r = client.post("/api/runs", json={"kind": "ranked", "level": "beginner", "nickname": name, "device_id": dev})
+        r = client.post("/api/runs", json={"kind": "ranked", "level": "easy", "nickname": name, "device_id": dev})
         assert r.status_code == 422 and r.json()["detail"] == msg, name
-        r = client.post("/api/races", json={"level": "beginner", "nickname": name, "device_id": dev})
+        r = client.post("/api/races", json={"level": "easy", "nickname": name, "device_id": dev})
         assert r.status_code == 422 and r.json()["detail"] == msg, name
     nick = client.get("/api/nickname").json()["nickname"]
-    assert client.post("/api/runs", json={"kind": "ranked", "level": "beginner", "nickname": nick,
+    assert client.post("/api/runs", json={"kind": "ranked", "level": "easy", "nickname": nick,
                                           "device_id": dev}).status_code == 200
-    assert client.post("/api/races", json={"level": "beginner", "nickname": nick,
+    assert client.post("/api/races", json={"level": "easy", "nickname": nick,
                                            "device_id": dev}).status_code == 200

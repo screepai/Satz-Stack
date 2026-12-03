@@ -23,7 +23,7 @@ def _isolated(tmp_path, monkeypatch):
 
 def make_room(client, **extra):
     extra.setdefault("names", "free")   # most tests choose their own nicknames; random mode has its own tests
-    r = client.post("/api/rooms", json={"level": "intermediate", "title": "Lớp 10A", **extra})
+    r = client.post("/api/rooms", json={"level": "standard", "title": "Lớp 10A", **extra})
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -104,14 +104,14 @@ def test_create_room_shape(client):
     assert len(room["code"]) == 5 and set(room["code"]) <= CODE_CHARS
     assert len(room["teacher_key"]) == 32 and int(room["teacher_key"], 16) >= 0
     assert room["join_url"] == f"http://testserver/?room={room['code']}"
-    assert room["level"] == "intermediate" and room["title"] == "Lớp 10A"
+    assert room["level"] == "standard" and room["title"] == "Lớp 10A"
 
 
 def test_create_room_validation(client):
     assert client.post("/api/rooms", json={"level": "expert"}).status_code == 422
-    assert client.post("/api/rooms", json={"level": "beginner", "title": "x" * 41}).status_code == 422
-    assert client.post("/api/rooms", json={"level": "beginner", "title": "bad\x07title"}).status_code == 422
-    ok = client.post("/api/rooms", json={"level": "beginner"})
+    assert client.post("/api/rooms", json={"level": "easy", "title": "x" * 41}).status_code == 422
+    assert client.post("/api/rooms", json={"level": "easy", "title": "bad\x07title"}).status_code == 422
+    ok = client.post("/api/rooms", json={"level": "easy"})
     assert ok.status_code == 200 and ok.json()["title"] == ""
 
 
@@ -120,7 +120,7 @@ def test_get_room_case_insensitive_and_unknown(client):
     join(client, room["code"], "An")
     r = client.get(f"/api/rooms/{room['code'].lower()}")
     assert r.status_code == 200
-    assert r.json() == {"code": room["code"], "level": "intermediate", "title": "Lớp 10A",
+    assert r.json() == {"code": room["code"], "level": "standard", "title": "Lớp 10A",
                         "open": True, "players": 1, "names": "free"}
     assert client.get("/api/rooms/ZZZZZ").status_code == 404
     assert client.get("/api/rooms/abc").status_code == 404
@@ -130,7 +130,7 @@ def test_join_returns_credentials_and_uppercases_code(client):
     room = make_room(client)
     p = join(client, room["code"].lower(), "  Minh  ")
     assert set(p) == {"player_id", "player_token", "nickname", "level"}
-    assert p["nickname"] == "Minh" and p["level"] == "intermediate"
+    assert p["nickname"] == "Minh" and p["level"] == "standard"
     assert len(p["player_token"]) == 32
     assert client.post("/api/rooms/ZZZZZ/join", json={"nickname": "An"}).status_code == 404
 
@@ -513,6 +513,20 @@ def test_answers_logged_before_tiers_were_stored_count_as_tier_3(client, tmp_pat
     assert stored(p)[0] == 64 + 927
 
 
+def test_room_difficulty_upgrade_keeps_player_and_progress(client, monkeypatch):
+    room = make_room(client)
+    player = join(client, room["code"])
+    post_progress(client, room, player, 42)
+    with sqlite3.connect(rooms.DB_PATH) as con:
+        con.execute("UPDATE rooms SET level = 'beginner' WHERE code = ?", (room["code"],))
+    monkeypatch.setattr(rooms, "_ready", set())
+
+    assert client.get(f"/api/rooms/{room['code']}").json()["level"] == "easy"
+    assert stored(player)[0] == 42
+    post_progress(client, room, player, 43)
+    assert stored(player)[0] == 43
+
+
 @pytest.mark.parametrize("bad", [
     {"score": -1}, {"score": 10**7 + 1}, {"status": "won"}, {"bugs_fixed": "many"}, {"score": 1.5}])
 def test_progress_validation(client, bad):
@@ -606,38 +620,38 @@ def test_lazy_purge_on_create_and_activity_extends_life(client, all_rows, monkey
 
 def test_rate_limit_five_rooms_per_hour_per_ip(client):
     for _ in range(5):
-        assert client.post("/api/rooms", json={"level": "beginner"}).status_code == 200
-    r = client.post("/api/rooms", json={"level": "beginner"})
+        assert client.post("/api/rooms", json={"level": "easy"}).status_code == 200
+    r = client.post("/api/rooms", json={"level": "easy"})
     assert r.status_code == 429 and "detail" in r.json()
-    other = client.post("/api/rooms", json={"level": "beginner"}, headers={"CF-Connecting-IP": "203.0.113.9"})
+    other = client.post("/api/rooms", json={"level": "easy"}, headers={"CF-Connecting-IP": "203.0.113.9"})
     assert other.status_code == 200  # another visitor is not limited
 
 
 def test_rate_limit_window_expires(client, monkeypatch):
     for _ in range(5):
-        client.post("/api/rooms", json={"level": "beginner"})
-    assert client.post("/api/rooms", json={"level": "beginner"}).status_code == 429
+        client.post("/api/rooms", json={"level": "easy"})
+    assert client.post("/api/rooms", json={"level": "easy"}).status_code == 429
     real = rooms._now
     monkeypatch.setattr(rooms, "_now", lambda: real() + rooms.RATE_WINDOW_S + 5)
-    assert client.post("/api/rooms", json={"level": "beginner"}).status_code == 200
+    assert client.post("/api/rooms", json={"level": "easy"}).status_code == 200
 
 
 def test_join_url_honours_forwarded_headers(client):
-    r = client.post("/api/rooms", json={"level": "beginner"},
+    r = client.post("/api/rooms", json={"level": "easy"},
                     headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "stack.example.vn"})
     assert r.json()["join_url"] == f"https://stack.example.vn/?room={r.json()['code']}"
     # first value of a proxy chain; hostile host values are ignored
-    r = client.post("/api/rooms", json={"level": "beginner"},
+    r = client.post("/api/rooms", json={"level": "easy"},
                     headers={"X-Forwarded-Proto": "https, http", "X-Forwarded-Host": "a.example.vn, b"})
     assert r.json()["join_url"].startswith("https://a.example.vn/?room=")
-    r = client.post("/api/rooms", json={"level": "beginner"},
+    r = client.post("/api/rooms", json={"level": "easy"},
                     headers={"X-Forwarded-Proto": "javascript", "X-Forwarded-Host": "evil.com/x?y"})
     assert r.json()["join_url"].startswith("http://testserver/?room=")
 
 
 def test_join_url_env_override(client, monkeypatch):
     monkeypatch.setenv("SYNTAX_STACK_PUBLIC_URL", "https://syntaxstack.example/")
-    r = client.post("/api/rooms", json={"level": "beginner"},
+    r = client.post("/api/rooms", json={"level": "easy"},
                     headers={"X-Forwarded-Proto": "http", "X-Forwarded-Host": "ignored.example"})
     assert r.json()["join_url"] == f"https://syntaxstack.example/?room={r.json()['code']}"
 
@@ -679,7 +693,7 @@ def test_every_template_mistake_has_a_short_dashboard_label(all_rows):
 
 def test_random_mode_is_the_default_and_ignores_a_supplied_nickname(client):
     from app import nicknames
-    room = client.post("/api/rooms", json={"level": "beginner"}).json()
+    room = client.post("/api/rooms", json={"level": "easy"}).json()
     assert room["names"] == "random"
     assert client.get(f"/api/rooms/{room['code']}").json()["names"] == "random"
     a = client.post(f"/api/rooms/{room['code']}/join", json={"nickname": "Fuck You"}).json()
@@ -691,13 +705,13 @@ def test_random_mode_is_the_default_and_ignores_a_supplied_nickname(client):
 
 @pytest.mark.slow
 def test_random_names_are_unique_within_a_room(client):
-    room = client.post("/api/rooms", json={"level": "beginner"}).json()
+    room = client.post("/api/rooms", json={"level": "easy"}).json()
     got = [client.post(f"/api/rooms/{room['code']}/join", json={}).json()["nickname"] for _ in range(rooms.MAX_PLAYERS)]
     assert len({n.casefold() for n in got}) == rooms.MAX_PLAYERS
 
 
 def test_random_name_redraws_on_collision(client, monkeypatch):
-    room = client.post("/api/rooms", json={"level": "beginner"}).json()
+    room = client.post("/api/rooms", json={"level": "easy"}).json()
     seq = iter(["Mèo Xanh 42", "Mèo Xanh 42", "mèo xanh 42", "Cáo Vui 10"])
     monkeypatch.setattr(rooms.nicknames, "generate", lambda rng=None: next(seq))
     assert client.post(f"/api/rooms/{room['code']}/join", json={}).json()["nickname"] == "Mèo Xanh 42"
