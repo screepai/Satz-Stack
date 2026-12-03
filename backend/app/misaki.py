@@ -485,8 +485,28 @@ def _checked_review(pending: dict) -> list[dict]:
             continue
         counts[puzzle_id] = counts.get(puzzle_id, 0) + 1
         checked.append({**evidence, "puzzle_id": puzzle_id, "topic": puzzle["topic"], "correct": result["correct"],
-                        "error_group": result["error_group"]})
+                        "error_group": result["error_group"], "review_focus": result.get("review_focus")})
     return list(reversed(checked))
+
+
+def _checked_rows_review(pending: dict) -> list[dict]:
+    level_id = pending["level_id"]
+    lv = rows.get_level(level_id)
+    current = rows.run_level(lv, pending["rows"])
+    previous = rows.run_level(lv, pending["previous_rows"]) if pending.get("previous_rows") is not None else None
+    target = current["row"] if current["row"] is not None else previous["row"] if previous else None
+    row = target if target is not None else 0
+    checked = []
+    for result in (previous, current):
+        if result is None or (result is previous and (result["passed"] or result["row"] != row)):
+            continue
+        evidence = result["sentences"][row]
+        correct = row in result["rows_passed"]
+        checked.append({**evidence, "puzzle_id": f"{level_id}:{row}", "type": "rows", "topic": lv["concept"],
+                        "choice": evidence["sentence"], "correct": correct, "diagnosis": result["message"],
+                        "solution": evidence["sentence"] if correct else None, "reference": None,
+                        "error_group": result["error_group"], "review_focus": result.get("review_focus")})
+    return checked
 
 
 def _review_reply(review: list[dict]) -> dict:
@@ -497,15 +517,39 @@ def _review_reply(review: list[dict]) -> dict:
     latest_wrong = next((attempt for attempt in reversed(review) if not attempt["correct"]), None)
     if latest_wrong:
         detail = latest_wrong["reference"] or latest_wrong["diagnosis"]
-        if latest_wrong["type"] == "predict_output":
+        if latest_wrong["choice"]:
             choice = " · ".join(latest_wrong["choice"].splitlines())
             detail = tr(f"Bạn chọn `{choice}`. ", f"You chose `{choice}`. ") + detail
         details.append(detail)
     latest_right = next((attempt for attempt in reversed(review) if attempt["correct"]), None)
     if latest_right:
-        details.append(tr("Ở lượt đúng gần nhất, bạn đã giải được câu đố. ", "On your latest correct try, you solved it. ")
-                       + latest_right["choice"])
+        choice = latest_right["choice"]
+        reference = latest_right["reference"] or ""
+        if choice and choice not in reference:
+            details.append(tr(f"Bạn đã trả lời đúng: `{choice}`", f"You got it right: `{choice}`"))
+        if reference and not latest_wrong:
+            details.append(reference)
     return {"text": clean_text(" ".join(details), MAX_TEXT), "mood": "thinking" if wrong else "happy", "action": None}
+
+
+def _offer_review_retry(reply: dict, review: list[dict], context: dict) -> dict:
+    miss = next((attempt for attempt in reversed(review) if attempt["review_focus"]), None)
+    if not miss:
+        return reply
+    try:
+        puzzle_id = miss["puzzle_id"]
+        if miss["type"] == "rows":
+            level_id, row = puzzle_id.split(":")
+            original = rows.review_source(rows.get_level(level_id), int(row))
+        else:
+            original = custom.get_puzzle(puzzle_id) if custom.is_custom_id(puzzle_id) else bank.get_puzzle(puzzle_id)
+        retry = bank.review_variant(original, miss["review_focus"])
+    except (bank.NotFound, custom.CustomError):
+        return reply
+    if not retry:
+        return reply
+    return {**reply, "action": {"type": "retry_puzzle", "focus": miss["review_focus"],
+                                "puzzle": bank.public_puzzle(retry, context.get("level") or "intermediate")}}
 
 
 def _ai_context(messages: list[dict], context: Optional[dict], review: list[dict]) -> dict:
@@ -556,10 +600,16 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
     folded = fold(last)
     configured = tutor.configured()
     pending = context.get("puzzle_review")
+    rows_pending = context.get("rows_review")
     puzzle_request = context.get("puzzle_request")
     follow_up = puzzle_request == "follow_up"
-    wants_review = bool(puzzle_request or (pending and _CANNED_REVIEW_QUESTION.search(folded)))
-    review = _checked_review(pending) if pending and (configured or wants_review) else []
+    wants_review = bool(puzzle_request or ((pending or rows_pending) and _CANNED_REVIEW_QUESTION.search(folded)))
+    review = []
+    if configured or wants_review:
+        if rows_pending:
+            review = _checked_rows_review(rows_pending)
+        elif pending:
+            review = _checked_review(pending)
     review_topic = review[-1]["topic"] if review else None
     if wants_review and not review:
         canned = {"text": tr("Mình chưa tìm thấy lượt làm đã chấm. Bạn thử trả lời một câu đố mới của mình nhé.",
@@ -572,23 +622,25 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                   "mood": "thinking", "action": validate_action({"type": "make_puzzle", "topic": review_topic, "idea": ""})}
     else:
         canned = _review_reply(review) if wants_review else canned_chat(messages, context)
-    if not configured:
-        return _respect_rows_unlocks({**canned, "source": "canned"}, context.get("rows_completed"))
-    previous_action = None
-    if len(messages) > 1 and messages[-2]["role"] == "misaki":
-        previous_action = validate_action(context.get("previous_action"))
-    ai_context = _ai_context([{**m, "text": _redact_chat(m["text"]) if m["role"] == "user" else m["text"]} for m in messages], context, review)
-    if voice_language:
-        ai_context["voice_language"] = voice_language
-    if previous_action:
-        ai_context["previous_action"] = previous_action
-    if puzzle_request:
-        ai_context["puzzle_request"] = puzzle_request
-    topics = _strong_topics(folded)
-    requested_topic = review_topic if follow_up else topics[0] if len(topics) == 1 else None
-    validate = partial(validate_chat_reply, requested_topic=requested_topic, follow_up=follow_up,
-                       previous_action=previous_action, review_topic=review_topic, voice_language=voice_language)
-    reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate, client=client)
+    reply = {**canned, "source": "canned"}
+    if configured:
+        previous_action = None
+        if len(messages) > 1 and messages[-2]["role"] == "misaki":
+            previous_action = validate_action(context.get("previous_action"))
+        ai_context = _ai_context([{**m, "text": _redact_chat(m["text"]) if m["role"] == "user" else m["text"]} for m in messages], context, review)
+        if voice_language:
+            ai_context["voice_language"] = voice_language
+        if previous_action:
+            ai_context["previous_action"] = previous_action
+        if puzzle_request:
+            ai_context["puzzle_request"] = puzzle_request
+        topics = _strong_topics(folded)
+        requested_topic = review_topic if follow_up else topics[0] if len(topics) == 1 else None
+        validate = partial(validate_chat_reply, requested_topic=requested_topic, follow_up=follow_up,
+                           previous_action=previous_action, review_topic=review_topic, voice_language=voice_language)
+        reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate, client=client)
+    if wants_review and not follow_up and (puzzle_request == "review" or (pending and pending.get("set_id"))):
+        reply = _offer_review_retry(reply, review, context)
     return _respect_rows_unlocks(reply, context.get("rows_completed"))
 
 

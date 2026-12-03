@@ -199,6 +199,14 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 /* Chat controls in the title bar */
 .mk-bar-r { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; }
 .mk-voice-language { display: inline-flex; align-items: center; gap: 4px; color: var(--blue-text); }
+.mk-voice-language[hidden] { display: none; }
+.mk-autoplay {
+  display: grid; place-items: center; min-width: 30px; min-height: 30px; padding: 0;
+  border: 2px solid transparent; border-radius: var(--r-ctl); background: transparent; color: var(--muted); cursor: pointer;
+}
+.mk-autoplay[aria-pressed="true"] { border-color: var(--ink); background: var(--case); color: var(--blue-text); }
+.mk-autoplay:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mk-autoplay:disabled { opacity: 0.45; cursor: default; }
 .mk-language {
   min-height: 30px;
   padding: 0 4px 0 7px;
@@ -220,7 +228,7 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   .mk-toggle-t { display: none; }
   .mk-toggle .cap-top { padding: 0 11px; }
 }
-@media (pointer: coarse) { .mk-language, .mk-toggle .cap-top { min-height: 38px; } }
+@media (pointer: coarse) { .mk-language, .mk-autoplay, .mk-toggle .cap-top { min-height: 38px; } }
 
 /* learner bubble: a blue block with white text; Misaki's replies are the paper .tutor card; her avatar is a yellow circle block */
 .mk-bubble { --cap: var(--blue); --legend: var(--on-blue); }

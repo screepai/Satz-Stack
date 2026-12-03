@@ -353,6 +353,7 @@ class Sim {
     this.lastCoach = 0;
     this.lastSuggest = 0;
     this.coachSeen = new Set();
+    this.coachTip = null;
     this.bugSince = 0;
     this.nofitAt = 0;
   }
@@ -365,6 +366,7 @@ class Sim {
     this.lastCoach = now;
     const list = COACH[kind];
     const msg = { t: 'coach', kind, text: fill(list[Math.floor(Math.random() * list.length)], vars) };
+    if (!this.coachTip || kind === 'danger') this.coachTip = { at: Math.floor((now - this.t0) / 1000), text: msg.text };
     if (cells && cells.length) msg.cells = cells;
     this.emit(msg);
   }
@@ -848,6 +850,7 @@ class Sim {
         mkWrite(d);
       }
       msg.misaki = { level: this.misaki, unlocked_now: unlocked };
+      if (this.training && this.coachTip) msg.coach_tip = this.coachTip;
     }
     if (this.kind !== 'bot') {
       const before = readRating();

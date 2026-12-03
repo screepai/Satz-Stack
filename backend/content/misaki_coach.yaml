@@ -87,3 +87,23 @@ suggestion_en:
   danger: "Place it here to stay out of the red zone that is about to be pushed up."
   fit: "This spot leaves the most room for the next blocks."
   none: "Nothing fits anymore. Solve a row or use an item."
+
+recap:
+  danger: "Có {n} dòng chờ đẩy bàn lên. Lần sau, giữ trống các hàng trên cùng hoặc giải một hàng sớm để chặn bớt."
+  wrong: "Một hàng {topic} đã biến thành dòng lỗi. Lần sau, hãy chạm vào dòng mới để sửa và lấy lại chỗ trống."
+  nofit_risk: "Chỉ còn một khối đặt vừa. Khi bàn chật như vậy, hãy ưu tiên chỗ đặt giúp hoàn thành một hàng."
+  bugline: "Một dòng lỗi {topic} đã nằm lâu trên bàn. Sửa nó sớm sẽ mở thêm chỗ cho các khối sau."
+  cancel: "Bạn chặn được {n} dòng lỗi. Hãy làm lại như vậy khi thấy các dòng bắt đầu xếp hàng."
+  good: "Bạn giải được {n} hàng cùng lúc. Hãy tìm lại cơ hội xếp khối để hoàn thành nhiều hàng trong một lượt."
+  streak: "Bạn giải đúng {n} câu liên tiếp. Hãy giữ nhịp đó để gửi thêm dòng lỗi sang đối thủ."
+  incoming: "Dòng lỗi đầu tiên đã đến. Khi thấy dòng chờ ở thanh bên, hãy tìm một hàng có thể giải sớm để chặn."
+
+recap_en:
+  danger: "{n} queued lines threatened to push your board up. Keep the top rows clear or solve a row early to cancel some."
+  wrong: "A row on {topic} turned into a bug line. Next time, tap the new line to fix it and make room."
+  nofit_risk: "Only one piece could fit. When the board gets that tight, look for a placement that completes a row."
+  bugline: "A bug line on {topic} stayed on the board. Fix it sooner to make room for your next pieces."
+  cancel: "You blocked {n} bug lines. Try that again when you see lines start to queue up."
+  good: "You solved {n} rows at once. Look for another placement that can complete several rows in one move."
+  streak: "You solved {n} puzzles in a row. Keep that rhythm to send extra bug lines."
+  incoming: "The first bug line arrived. When you see lines queue up, look for a row you can solve early to block them."

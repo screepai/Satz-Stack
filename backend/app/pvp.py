@@ -945,8 +945,11 @@ class Match:
                 msg["rating"] = {"before": before, "after": after}
             if ladder is not None:
                 msg["misaki"] = dict(ladder)
-            if reason != "server_restart" and (lesson := replay_lesson(p.replay_moves)) is not None:
-                msg["replay"] = lesson
+            if reason != "server_restart":
+                if (lesson := replay_lesson(p.replay_moves)) is not None:
+                    msg["replay"] = lesson
+                if p.coach is not None and (tip := p.coach.result_tip(self.started_at, p.lang)):
+                    msg["coach_tip"] = tip
             p.replay_moves.clear()
             p.final = msg
             if p.game is not None:

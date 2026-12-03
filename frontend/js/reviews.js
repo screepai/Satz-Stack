@@ -53,6 +53,43 @@ function save(state) {
 /** Only bank puzzles qualify: custom sets ("c-" ids) never enter the schedule. */
 export const reviewable = (puzzle) => !!puzzle && typeof puzzle.id === 'string' && !puzzle.id.startsWith('c-');
 
+export const focusId = ({ grammar, prep, conjunction, verb }) => `rule:${[grammar, verb, prep || conjunction].filter(Boolean).join(':')}`;
+
+export function noteGrammarMiss(focus, source) {
+  if (!focus?.grammar) return false;
+  const s = load();
+  const id = focusId(focus);
+  const old = s.items[id];
+  const today = dateKey();
+  const tomorrow = addDays(today, 1);
+  const previousPuzzle = old?.source?.puzzle_id !== source.puzzle_id ? old?.source?.puzzle_id : null;
+  delete s.retired[id];
+  s.items[id] = {
+    focus, source, variants: [...new Set([...(old?.variants || []), previousPuzzle].filter(Boolean))].slice(-4), step: 0,
+    due: old && old.due < tomorrow ? old.due : tomorrow, added: old?.added ?? Date.now(), lastSeen: today,
+  };
+  trimItems(s);
+  save(s);
+  return true;
+}
+
+/** Keep sentences shown as retries out of the next review. */
+export function skipVariant(id, puzzleId) {
+  const s = load();
+  const item = s.items[id];
+  if (!item?.focus) return;
+  item.variants = [...(item.variants || []).filter((p) => p !== puzzleId), puzzleId].slice(-4);
+  save(s);
+}
+
+export function retireUnavailable(id) {
+  const s = load();
+  if (!s.items[id]?.focus) return;
+  delete s.items[id];
+  s.retired[id] = dateKey();
+  save(s);
+}
+
 /** A wrong answer on a new or already scheduled puzzle: back to step 0, due tomorrow. */
 export function noteMistake(puzzle, topic) {
   if (!reviewable(puzzle)) return;
@@ -69,12 +106,16 @@ export function noteMistake(puzzle, topic) {
     added: old?.added ?? Date.now(),
     lastSeen: today,
   };
+  trimItems(s);
+  save(s);
+}
+
+function trimItems(s) {
   const ids = Object.keys(s.items);
   if (ids.length > MAX_ITEMS) {
     ids.sort((a, b) => (s.items[a].added || 0) - (s.items[b].added || 0));
     for (const id of ids.slice(0, ids.length - MAX_ITEMS)) delete s.items[id];
   }
-  save(s);
 }
 
 /** Items due today or earlier, oldest due first: [{ id, ...item }]. */
@@ -98,11 +139,11 @@ export function sessionItems() {
 }
 
 /** Result of one review. Correct: step + 1 (retired after the 14-day step). Wrong: step 0, due tomorrow. */
-export function recordResult(id, correct) {
+export function recordResult(id, correct, label) {
   const s = load();
   const it = s.items[id];
-  if (!it) return null;
   const today = dateKey();
+  if (!it || it.due > today || s.day.done >= DAILY_CAP) return null;
   s.day.done += 1;
   let out;
   if (!correct) {
@@ -116,6 +157,7 @@ export function recordResult(id, correct) {
     s.items[id] = { ...it, step: it.step + 1, due: addDays(today, INTERVALS[it.step + 1]), lastSeen: today };
     out = { retired: false, due: s.items[id].due };
   }
+  if (it.focus && s.items[id]) s.items[id].firstTry = { correct, label, at: Date.now() };
   save(s);
   return out;
 }

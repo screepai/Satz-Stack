@@ -59,6 +59,12 @@ function mergeReviews(a, b) {
       const la = String(ia.lastSeen || '');
       const lb = String(ib.lastSeen || '');
       items[k] = lb > la ? ib : la > lb ? ia : ib.step < ia.step ? ib : ia;
+      if (items[k].focus) {
+        const other = items[k] === ia ? ib : ia;
+        const variants = [...(Array.isArray(other.variants) ? other.variants : []),
+          ...(Array.isArray(items[k].variants) ? items[k].variants : [])].filter((id) => typeof id === 'string');
+        items[k] = { ...items[k], variants: [...new Set(variants.reverse())].slice(0, 4).reverse() };
+      }
     } else items[k] = ia || ib;
     if (!items[k]) delete items[k];
   }

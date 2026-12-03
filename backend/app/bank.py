@@ -92,6 +92,79 @@ def get_puzzle(puzzle_id: str) -> dict:
     return _row_to_dict(r)
 
 
+def review_focus(grammar: Optional[str], goal: dict, issue=None) -> Optional[dict]:
+    """The checked grammar point, narrowed to its governing word where the rule depends on one."""
+    if grammar not in KEYS:
+        return None
+    conjunction = (goal.get("subordinate") or {}).get("conjunction")
+    if grammar == "nebensaetze" and conjunction in {"weil", "dass"}:
+        grammar = "weil_dass"
+    focus = {"grammar": grammar}
+    if grammar in {"weil_dass", "nebensaetze"} and conjunction:
+        focus["conjunction"] = conjunction
+    if grammar in {"dativ", "akkusativ", "genitiv", "wechselpraepositionen"} and issue is not None:
+        if prep := issue._values.get("prep"):
+            focus["prep"] = prep
+    if grammar == "verb_praeposition":
+        preps = {pp["prep"] for pp in goal.get("pps", []) if pp.get("prep")}
+        if len(preps) == 1:
+            focus.update(verb=goal["verb"], prep=next(iter(preps)))
+    return focus
+
+
+def review_label(focus: dict) -> str:
+    if verb := focus.get("verb"):
+        return f"{verb} {focus['prep']}" if focus.get("prep") else verb
+    if word := focus.get("conjunction"):
+        return tr(f"Trật tự từ sau {word}", f"Word order after {word}")
+    point = next(p for p in POINTS if p["key"] == focus["grammar"])
+    title = tr(point["vi"], point["en"])
+    if word := focus.get("prep"):
+        return tr(f"{title} sau {word}", f"{title} after {word}")
+    return title
+
+
+def review_variant(original: dict, focus: dict, exclude_ids=()) -> Optional[dict]:
+    """Find a new bank sentence that exercises the checked rule."""
+    goal = original["data"]["goal"]
+    conjunction = focus.get("conjunction")
+    prep = focus.get("prep")
+    prepositions = {pp["prep"]: pp.get("noun") for pp in goal.get("pps", []) if pp.get("prep")}
+    con = _connect()
+    try:
+        rows = con.execute("SELECT * FROM puzzles WHERE grammar = ? AND debug_only = 0 "
+                           "AND type IN ('fill_blank', 'parsons', 'predict_output', 'find_bug')", (focus["grammar"],)).fetchall()
+        excluded = {tuple(word.casefold() for word in sentence_tokens(original["solution_code"]))}
+        if exclude_ids:
+            placeholders = ",".join("?" for _ in exclude_ids)
+            for row in con.execute(f"SELECT solution_code FROM puzzles WHERE id IN ({placeholders})", tuple(exclude_ids)):
+                excluded.add(tuple(word.casefold() for word in sentence_tokens(row["solution_code"])))
+    finally:
+        con.close()
+
+    def preference(row):
+        candidate = row["data"]["goal"]
+        shared = [pp for pp in candidate.get("pps", []) if pp.get("prep") in prepositions]
+        new_noun = any(pp.get("noun") and pp["noun"] != prepositions[pp["prep"]] for pp in shared)
+        return bool(shared), row["type"] == "fill_blank", new_noun, row["type"] == original["type"]
+
+    candidates = []
+    for row in rows:
+        if tuple(word.casefold() for word in sentence_tokens(row["solution_code"])) in excluded:
+            continue
+        candidate = _row_to_dict(row)
+        target = candidate["data"]["goal"]
+        if conjunction and (target.get("subordinate") or {}).get("conjunction") != conjunction:
+            continue
+        if prep and not any(pp.get("prep") == prep for pp in target.get("pps", [])):
+            continue
+        if focus.get("verb") and target.get("verb") != focus["verb"]:
+            continue
+        candidates.append(candidate)
+    random.shuffle(candidates)
+    return max(candidates, key=preference, default=None)
+
+
 # --------------------------------------------------------------------------- public view
 
 
@@ -391,6 +464,10 @@ def _check_german(row, option_id, order, reveal, lang, mistake_counts, scored, h
         message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
     issue = diag.issues[0] if diag.issues else None
     result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang, issue)
+    if not diag.ok and not scored:
+        grammar = result["grammar"] or (feedback_card(diag.error_group, issue) if group == "wrong_fix" else None)
+        if focus := review_focus(grammar, data["goal"], issue):
+            result["review_focus"] = focus
     if mistake_counts is not None:
         result["feedback"] = hints.puzzle_feedback(row, result, issue, mistake_counts, scored=scored, lang=lang)
     result["sentence"] = sentence

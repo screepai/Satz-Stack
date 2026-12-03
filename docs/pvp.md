@@ -344,6 +344,9 @@ alternate): see section 7.
 
 ### 5.4 Training mode ("Luyện tập cùng Misaki")
 Same match, but Misaki also coaches. Nothing in training mode is ranked or unlocks levels.
+
+The training `end` message can include `coach_tip: {at, text}`. It shows one recorded coaching moment,
+with `at` in seconds since the match started and an actionable tip in the player's language.
 - Misaki plays one level lower than chosen (min 1) and her think delay per placement is ×1.5 (puzzle answer
   times are unchanged).
 - Server → client `{"t":"coach", "kind": "<kind>", "text": "<Vietnamese or English, ≤ 120 chars>", "cells"?: [[r,c]...]}`

@@ -4,6 +4,9 @@ import * as api from './api.js';
 import { runPuzzles } from './puzzle-run.js';
 import { confirmDialog, toast } from './ui.js';
 import { TOPIC_NAMES } from './pieces.js';
+import { recordGrammar } from './storage.js';
+import { lang, t } from './i18n.js';
+import { changed as syncChanged } from './sync-ui.js';
 import * as Reviews from './reviews.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +33,11 @@ export function syncBadge() {
 /** A sibling variant from the same template; falls back to the rematch endpoint when none (or the same puzzle) comes back. */
 async function variantFor(item) {
   const lvl = level();
+  if (item.focus) {
+    const variant = await api.misakiReviewPuzzle({ ...item.source, focus: item.focus, level: lvl, exclude_ids: item.variants || [] });
+    Reviews.skipVariant(item.id, variant.puzzle.id);
+    return variant;
+  }
   try {
     const p = await api.nextPuzzle({ kind: 'rescue', template_id: item.templateId, tier: item.tier, level: lvl, topic: item.topic, exclude_ids: [item.id] });
     if (p && p.id !== item.id) return { puzzle: p };
@@ -53,17 +61,32 @@ export async function startReviewSession() {
   try {
     ({ asked, right } = await runPuzzles(items, {
       load: variantFor,
-      onLoadError: (e) => { toast('Không tải được câu ôn: ' + e.message); }, // leave the item due; try the next one
+      onLoadError: (e, item) => {
+        if (item.focus && e.status === 404) {
+          Reviews.retireUnavailable(item.id);
+          syncChanged();
+        }
+        toast('Không tải được câu ôn: ' + e.message);
+      },
       open: (v, item) => {
         const topic = v.puzzle.topic || item.topic;
-        return {
+        const options = {
           puzzle: v.puzzle, topic, title: `Ôn tập · ${TOPIC_NAMES[topic] || ''}`.replace(/ · $/, ''),
           tag: 'ôn tập', noReview: true, track: false,
           intro: v.intro || '', introSource: v.introSource || 'canned',
           closeLabel: 'Dừng ôn tập',
         };
+        if (!item.focus) return options;
+        return { ...options, allowHints: false,
+          awardText: () => `${t('Đúng ngay lần đầu')} · ${v.label}`,
+          onAttempt: (_answer, result) => {
+            if (Reviews.recordResult(item.id, result.correct, { text: v.label, language: lang() })) {
+              recordGrammar(item.focus.grammar, result.correct);
+              syncChanged();
+            }
+          } };
       },
-      onAnswered: (item, res) => Reviews.recordResult(item.id, res.correct),
+      onAnswered: (item, res) => { if (!item.focus) Reviews.recordResult(item.id, res.correct); },
     }));
   } finally {
     running = false;

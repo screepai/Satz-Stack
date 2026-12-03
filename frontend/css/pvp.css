@@ -133,6 +133,8 @@
 .pvp-end-card[data-outcome='draw'] h1, .pvp-end-card[data-outcome='cancel'] h1, .pvp-end-card[data-outcome='unknown'] h1 { color: var(--yellow-text); }
 .pvp-end-card h1 { font-size: 40px; }
 .pe-rating-panel { gap: 6px; }
+.pe-coach-tip { text-align: start; }
+.pe-coach-time { margin-inline-start: auto; color: var(--muted); font: 700 12px/1 var(--f-mono); }
 .pe-rate-l { font: 800 11px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .pe-rate { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font: 800 20px/1.2 var(--f-ui); font-variant-numeric: tabular-nums; }
 .pe-rate-b { color: var(--muted); }

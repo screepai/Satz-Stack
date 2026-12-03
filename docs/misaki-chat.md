@@ -62,9 +62,10 @@ Request:
   (`puzzle_id`, `option_id` or `order`, `reveal`). With a `set_id` (8 characters) the attempts are at the `c-` puzzles
   of a set that Misaki made (any other custom set answers 422); without one they are Wort Rescue bank puzzles. The
   server re-checks each submission against the stored puzzle and gives Misaki the verdict, the learner's sentence
-  and the diagnosis. The web client sends it for sets Misaki made: after such a set, "Mình đã làm đúng và sai ở đâu
-  trong bộ câu đố này?" opens the chat and asks for the review. The review of a finished Satz Rows scene goes
-  through `POST /api/rows/levels/{id}/hint` with `review: true` instead.
+  and the diagnosis. The client sends it for sets Misaki made and when a learner asks about a checked solo
+  Wort Rescue answer. The learner can return to the game from the chat.
+- `context.rows_review` holds `level_id`, `rows`, and optionally `previous_rows` from a built-in Satz Rows scene.
+  The server rechecks the board before explaining a failed row or comparing it with the corrected row.
 
 Response:
 
@@ -96,12 +97,22 @@ Response:
 | `pvp_training` | `misaki`: 1 to 4 | opens 1v1 with Misaki in training mode at that level |
 | `article_drill` | none | `openDrill()`: the 60-second der/die/das drill |
 | `make_puzzle` | `topic`, `idea` (at most 200 characters), optional `from_mistakes: true` | calls `POST /api/misaki/puzzle`, then opens the set in the custom-set screen |
+| `retry_puzzle` | `puzzle`: one public bank puzzle; `focus`: the checked grammar point and any governing word | opens standalone practice and brings checker feedback back to the chat |
 
 The topic keys in `focus_topic` are the internal ones: `variables` (Mạo từ), `conditions` (Cách & giới từ), `loops`
 (Động từ), `functions` (Trật tự câu). The client shows the validated action as one keycap button under Misaki's
 bubble. A player click starts the activity. The tool call supplies the action, and the app supplies the button
-label. The model's tool call `follow_up_puzzle` becomes the `rescue` practice action on the topic of the checked
-attempt; `repeat_offer` repeats the previous action when the learner accepts it.
+label. The model's tool call `follow_up_puzzle` offers a puzzle set on the topic of the checked attempt.
+`repeat_offer` repeats the previous action when the learner accepts it. A checked game review can offer one
+`retry_puzzle` on the diagnosed rule. It uses a different bank sentence that keeps the governing preposition,
+verb, or conjunction when the checker identified one.
+
+**Spaced follow-up.** A recognized grammar miss in solo Wort Rescue, a built-in Satz Rows scene, or a set
+Misaki made adds one review for the next day. Misses of the same rule share an item. When it is due,
+`POST /api/misaki/review-puzzle` returns a fresh bank puzzle and a localized rule label. The client sends
+the checked focus, the original puzzle ID or scene row, and up to four IDs of recent examples to exclude.
+The delayed review records one unaided attempt. Correct results extend the normal review interval, and a
+miss brings the rule back the next day. The chat can use the latest result to suggest focused practice.
 
 **Puzzle sets.** `make_puzzle` shows the button "Viết câu đố cho mình" (or "Ôn lại lỗi sai của mình" with
 `from_mistakes`). A click sends `POST /api/misaki/puzzle` ([api-contract.md](api-contract.md#misaki-writes-a-puzzle-set)).
@@ -134,15 +145,15 @@ The web client shows a "Nghe" button (`sentence-voice.js`) that sends only the t
 
 ### Listening to a reply
 
-Misaki reads new chat replies, German sentences and checked reviews aloud. Her voice selector for chat replies
-chooses Vietnamese, English, or Japanese and remembers the choice separately from the game's Vietnamese or English
-text setting. A reply whose voice language is not German-only is read with German pronunciation for German words
-and the selected language for the explanation. The game header's sound button stops playback and makes new chat
-requests text-only, skipping speech translation and synthesis.
+Misaki can read chat replies, German sentences and checked reviews aloud. Chat replies are manual by default.
+The voice selector remembers Vietnamese, English, Japanese or Voice off separately from the game's text language.
+The adjacent autoplay button remembers whether new replies should play automatically. Voice off and the game-wide
+mute both stop playback and skip speech translation and synthesis for new replies. German words in a spoken
+explanation keep their German pronunciation.
 
 When the voice language differs from the text language, the tutor can include a spoken translation with its reply
-(`speech_text`). If the translation is missing or unusable, the server can request it separately
-(`misaki_voice_translation`). Safety replies are text-only.
+(`speech_text`). If the translation is missing or unusable, the web client requests a signed ticket that lets the
+server translate when the audio is requested (`defer_voice_translation: true`). Safety replies are text-only.
 
 The browser sends `{ticket, stream: true}` to `POST /api/misaki/voice`. The signed ticket expires after four hours
 and limits speech to the issued transcript and language (`lang` is part of the signature; old tickets without a
@@ -152,9 +163,9 @@ without the direct key, receives a WAV through its configured tutor. Gemini 3.8 
 with Gemini 3.8 Flash TTS as the rate-limit fallback. Speech shares the tutor's quotas. Real pronunciation has not
 been listened to yet (no AI key was available locally); the tests mock the speech provider.
 
-The browser buffers about 300 ms of audio before starting playback and revealing the text. If audio fails or has
-not started after 15 seconds, the text appears and autoplay is canceled. While audio plays, the current phrase is
-highlighted with estimated timing from the clip and transcript.
+The browser shows the reply and its action when they arrive. It buffers about 300 ms of audio before starting
+playback and cancels autoplay if audio fails or takes longer than 15 seconds to start. While audio plays, the
+current phrase is highlighted with estimated timing from the clip and transcript.
 
 The browser estimates vowel shapes from the speech audio and blends the rig's mouth opening, form, pucker and funnel
 during playback. The current expression takes over when playback ends. Sending a new message or leaving the playback

@@ -38,6 +38,7 @@ BUGLINE_AFTER_S = 30.0
 COOLDOWN_S = {"danger": 15.0, "nofit_risk": 20.0}
 PRIORITY = {"wrong": 6, "danger": 5, "incoming": 4, "good": 4, "cancel": 3, "streak": 2, "nofit_risk": 2, "bugline": 1}
 EVENT_KINDS = ("incoming", "cancel", "streak", "wrong", "good")      # deferred while throttled
+RECAP_PRIORITY = ("danger", "wrong", "nofit_risk", "bugline", "cancel", "good", "streak", "incoming")
 TOPIC_VI = {"variables": "Mạo từ", "conditions": "Cách & giới từ", "loops": "Động từ", "functions": "Trật tự câu"}
 TOPIC_EN = {"variables": "Articles", "conditions": "Cases & prepositions", "loops": "Verbs", "functions": "Word order"}
 MAX_TEXT = 120
@@ -99,6 +100,14 @@ class Coach:
         self.incoming_told = False
         self.bug_first_seen: dict[int, float] = {}
         self.bug_told: set[int] = set()
+        self.recap: Optional[tuple[str, float, Optional[int], Optional[str]]] = None
+
+    def result_tip(self, started_at: float, lang: Optional[str] = None) -> Optional[dict]:
+        if self.recap is None:
+            return None
+        kind, t, n, topic = self.recap
+        text = _format(_lines("recap", lang)[kind], n, topic, lang)
+        return {"at": max(0, int(t - started_at)), "text": text}
 
     # ---- the line ----
     def text(self, kind: str, n: Optional[int] = None, topic: Optional[str] = None,
@@ -124,6 +133,8 @@ class Coach:
     # ---- events (something just happened) ----
     def event(self, kind: str, t: float, *, n: Optional[int] = None, topic: Optional[str] = None,
               cells: Optional[list] = None, lang: Optional[str] = None) -> Optional[dict]:
+        if self.recap is None or RECAP_PRIORITY.index(kind) < RECAP_PRIORITY.index(self.recap[0]):
+            self.recap = (kind, t, n, topic)
         if kind == "incoming":
             if self.incoming_told:
                 return None

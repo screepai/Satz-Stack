@@ -9,6 +9,7 @@ from typing import Optional
 import yaml
 
 from .grammar_cards import feedback_card
+from .bank import review_focus
 from . import i18n
 from .checker import check_sentence, sentence_text, tutor_evidence
 from .i18n import tr
@@ -199,6 +200,8 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
             result.update(passed=False, grammar=feedback_card(checked.error_group, checked.issues[0]), error_group=checked.error_group, row=i,
                           tile=line.token_ids[checked.tile] if checked.tile is not None else None,
                           message=checked.message(lang, reveal=False))
+            if focus := review_focus(result["grammar"], sentence["check"], checked.issues[0]):
+                result["review_focus"] = focus
         if include_trace:
             for phrase in checked.phrases:
                 bindings = {tr("vai trò", "role", lang): tr(*PHRASE_ROLES[phrase.role], lang)}
@@ -215,6 +218,13 @@ def _run_satz(lv: dict, lines: list[AsmLine], include_trace: bool,
         result.update(message=checked.message(lang, reveal=False),
                       unused_distractors=sum(t["is_distractor"] and t["id"] not in used for t in lv["tokens"]))
     return result
+
+
+def review_source(lv: dict, row: int) -> dict:
+    if not 0 <= row < len(lv["sentences"]):
+        raise RowsError("Unknown row.")
+    sentence = lv["sentences"][row]
+    return {"type": "rows", "solution_code": sentence["target"], "data": {"goal": sentence["check"]}}
 
 
 def tutor_context(lv: dict, result: dict) -> dict:

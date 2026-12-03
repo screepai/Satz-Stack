@@ -229,6 +229,16 @@ export function saveMisakiVoiceLanguage(language) {
   try { localStorage.setItem(MISAKI_LANGUAGE_KEY, language); } catch { /* keep the choice in memory */ }
 }
 
+const MISAKI_AUTOPLAY_KEY = 'syntaxstack.misaki.autoplay';
+
+export function loadMisakiAutoplay() {
+  try { return localStorage.getItem(MISAKI_AUTOPLAY_KEY) === '1'; } catch { return false; }
+}
+
+export function saveMisakiAutoplay(enabled) {
+  try { localStorage.setItem(MISAKI_AUTOPLAY_KEY, enabled ? '1' : '0'); } catch { /* keep the choice in memory */ }
+}
+
 // ---- Chat with Misaki: which body her model shows ('chibi' is the default, 'normal' the tall form) ----
 const BODY_KEY = 'syntaxstack.misaki.body';
 

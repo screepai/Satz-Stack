@@ -20,18 +20,24 @@ def _signature(key: bytes, payload: str) -> str:
     return hmac.digest(key, b"misaki-voice:" + payload.encode(), "sha256").hex()
 
 
-def issue(text: str, lang: str | None = None) -> dict | None:
+def issue(text: str, lang: str | None = None, *, translate_to: str | None = None) -> dict | None:
     key = _key()
-    text = text.replace("`", "").strip()[:MAX_SPEECH]
-    if not key or not text or tutor.daily_limit() == 0:
+    if not translate_to:
+        text = text.replace("`", "")
+    text = text.strip()[:MAX_SPEECH]
+    if not key or not text.replace("`", "").strip() or tutor.daily_limit() == 0:
         return None
     expires = int(time.time()) + TICKET_TTL
     transcript = base64.urlsafe_b64encode(text.encode()).decode()
     if lang not in (None, "de", "vi", "en", "ja"):
         raise ValueError("Unsupported speech language")
-    payload = f"{expires}.{lang or ''}.{transcript}"
-    return {"ticket": f"{payload}.{_signature(key, payload)}", "expires": expires, "transcript": text,
-            **({"lang": lang} if lang else {})}
+    if translate_to not in (None, "vi", "en", "ja"):
+        raise ValueError("Unsupported translation language")
+    language = f"{lang}:{translate_to}" if translate_to else (lang or "")
+    payload = f"{expires}.{language}.{transcript}"
+    spoken_language = translate_to or lang
+    return {"ticket": f"{payload}.{_signature(key, payload)}", "expires": expires, "transcript": text.replace("`", ""),
+            **({"lang": spoken_language} if spoken_language else {})}
 
 
 def read_ticket(ticket: str) -> dict | None:
@@ -47,7 +53,9 @@ def read_ticket(ticket: str) -> dict | None:
         expires, lang, transcript = parts
     if int(expires) <= time.time():
         return None
-    return {"text": base64.urlsafe_b64decode(transcript).decode(), **({"lang": lang} if lang else {})}
+    lang, _, translate_to = lang.partition(":")
+    return {"text": base64.urlsafe_b64decode(transcript).decode(), **({"lang": lang} if lang else {}),
+            **({"translate_to": translate_to} if translate_to else {})}
 
 
 def _validate_wave(raw: dict) -> dict:

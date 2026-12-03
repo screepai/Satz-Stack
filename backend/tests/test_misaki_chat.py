@@ -308,6 +308,29 @@ def test_missing_spoken_translation_gets_a_voice_ticket(client, ai):
     assert ai.calls[-1]["context"] == {"text": text, "voice_language": "ja"}
 
 
+def test_missing_spoken_translation_can_wait_until_audio_is_requested(client, ai, monkeypatch):
+    text = 'Try `mit dem Bus`.'
+    spoken = '「`mit dem Bus`」を試してね。'
+    ai.reply["misaki_chat"] = {"text": text, "mood": "happy", "action": None}
+    ai.reply["misaki_voice_translation"] = {"text": spoken}
+    synthesized = []
+
+    def synthesize(speech, client):
+        synthesized.append(speech)
+        return b"test audio"
+
+    monkeypatch.setattr(misaki_voice, "synthesize", synthesize)
+    reply = client.post(CHAT, json={**say('How should I say it?'), "voice": True, "voice_language": "ja",
+                                   "defer_voice_translation": True}, headers={"X-Lang": "en"}).json()
+    assert reply["text"] == text and reply["voice"]["lang"] == "ja"
+    assert [call["task"] for call in ai.calls] == ["misaki_chat"] and not synthesized
+
+    audio = client.post("/api/misaki/voice", json={"ticket": reply["voice"]["ticket"]})
+    assert audio.content == b"test audio"
+    assert ai.calls[-1]["context"] == {"text": text, "voice_language": "ja"}
+    assert synthesized == [{"text": spoken.replace("`", ""), "lang": "ja"}]
+
+
 def test_button_decision_comes_from_the_tool_even_when_text_is_identical(client, ai):
     text = "Let's practice verbs."
     ai.reply["misaki_chat"] = {"function_calls": [{"name": "reply", "args": {"text": text, "mood": "happy", "type": "rescue", "focus_topic": "loops"}}]}
@@ -920,6 +943,77 @@ def test_misaki_set_review_without_ai_and_learner_set_rejection(client):
         {"puzzle_id": own["puzzles"][0]["id"], "option_id": "a"}), headers={"X-Lang": "en"})
     assert response.status_code == 422
     assert response.json()["detail"] == "Misaki doesn't review custom puzzle sets."
+
+
+def test_review_offers_a_checked_retry_on_the_same_rule_after_a_corrected_miss(client):
+    made = custom.create_set("Ich fahre mit dem Bus.", "beginner", "test", from_misaki=True)
+    original = next(p for p in custom.misaki_puzzles(made["id"]).values() if p["type"] == "fill_blank")
+    options = original["data"]["options"]
+    wrong = next(o for o in options if not o["correct"])
+    right = next(o for o in options if o["correct"])
+    miss = {"puzzle_id": original["id"], "option_id": wrong["id"]}
+    hit = {"puzzle_id": original["id"], "option_id": right["id"]}
+
+    reply = client.post(CHAT, json=_custom_review(made, miss, hit)).json()
+    assert reply["action"]["type"] == "retry_puzzle"
+    public = reply["action"]["puzzle"]
+    assert public["grammar"] == "dativ" and "Bus" not in public["code"]
+    assert "solution_code" not in public and all("correct" not in option for option in public["options"])
+    retry = bank.get_puzzle(public["id"])
+    assert "mit dem" in retry["solution_code"] and "Bus" not in retry["solution_code"]
+    answer = next(o for o in retry["data"]["options"] if o["correct"])
+    result = client.post(f"/api/puzzle/{public['id']}/answer", json={"option_id": answer["id"]}).json()
+    assert result["correct"] and result["explanation"]
+    clean_review = client.post(CHAT, json=_custom_review(made, hit)).json()
+    assert clean_review["action"] is None
+
+
+@pytest.mark.parametrize(("language", "label"), [("vi", "Tặng cách sau mit"), ("en", "Dative after mit")])
+def test_wort_rescue_review_and_delayed_check_use_distinct_sentences(client, language, label):
+    original = bank.get_puzzle("kasus_fill__001")
+    miss = next(o for o in original["data"]["options"] if not o["correct"] and
+                bank.check_answer(original, option_id=o["id"]).get("review_focus", {}).get("prep") == "mit")
+    submitted = {"puzzle_id": original["id"], "option_id": miss["id"]}
+    headers = {"X-Lang": language}
+    result = client.post(f"/api/puzzle/{original['id']}/answer", json=submitted, headers=headers).json()
+    assert result["review_focus"] == {"grammar": "dativ", "prep": "mit"}
+    body = say("Can you explain the answer I just gave?") | {
+        "context": {"puzzle_request": "review", "puzzle_review": {"attempts": [submitted]}}}
+    reply = client.post(CHAT, json=body, headers=headers).json()
+    assert result["sentence"] in reply["text"] and original["solution_code"] not in reply["text"]
+    retry = reply["action"]["puzzle"]
+    delayed = client.post("/api/misaki/review-puzzle", headers=headers, json={
+        "focus": result["review_focus"], "puzzle_id": original["id"], "exclude_ids": [retry["id"]],
+    }).json()
+    public = delayed["puzzle"]
+    assert delayed["label"] == label and public["grammar"] == "dativ"
+    assert "solution_code" not in public and all("correct" not in option for option in public["options"])
+    solutions = [bank.get_puzzle(p["id"])["solution_code"] for p in (retry, public)]
+    assert all("mit dem" in solution for solution in solutions)
+    assert len({original["solution_code"], *solutions}) == 3
+
+
+def test_satz_rows_review_rechecks_the_board_and_follows_the_fixed_verb(client):
+    level_id = "d1"
+    lv = rows.get_level(level_id)
+    board = rows.canonical_rows(lv)
+    board[0]["tokens"][3]["id"] = "t16"  # dem instead of den in warten auf den Bus
+    headers = {"X-Lang": "en"}
+    diagnosis = client.post(f"/api/rows/levels/{level_id}/run", json={"rows": board}, headers=headers).json()
+    assert diagnosis["review_focus"] == {"grammar": "verb_praeposition", "verb": "warten", "prep": "auf"}
+    body = say("Review this answer") | {"context": {"puzzle_request": "review", "rows_review": {
+        "level_id": level_id, "rows": board, "correct": True, "sentence": ["forged"],
+    }}}
+    reply = client.post(CHAT, json=body, headers=headers).json()
+    assert "Ich warte auf dem Bus." in reply["text"] and lv["sentences"][0]["target"] not in reply["text"]
+    retry = bank.get_puzzle(reply["action"]["puzzle"]["id"])
+    assert retry["data"]["goal"]["verb"] == "warten"
+    assert retry["solution_code"] != lv["sentences"][0]["target"]
+    delayed = client.post("/api/misaki/review-puzzle", headers=headers, json={
+        "focus": diagnosis["review_focus"], "level_id": level_id, "row": diagnosis["row"], "exclude_ids": [retry["id"]],
+    }).json()
+    assert delayed["label"] == "warten auf"
+    assert bank.get_puzzle(delayed["puzzle"]["id"])["solution_code"] != retry["solution_code"]
 
 
 def test_misaki_review_rechecks_orders_and_limits_attempt_history(client, ai):

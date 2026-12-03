@@ -14,6 +14,8 @@ import { sfx } from './sound.js';
 import { sentenceListen } from './sentence-voice.js';
 import { rowMarks } from './gender.js';
 import { grammarLink } from './grammar-card.js';
+import { noteGrammarMiss } from './reviews.js';
+import { changed as syncChanged } from './sync-ui.js';
 
 const $ = (id) => document.getElementById(id);
 let nav = { show: () => {}, home: () => {} };
@@ -418,6 +420,9 @@ function showValidator(resp) {
   if (grammar) line.classList.add('has-grammar');
   if (offer) line.classList.add('has-reveal');
   G.parts.vwrap.replaceChildren(line);
+  if (!G.custom && G.resp && resp.error_group !== 'empty' && !api.inCompetition()) {
+    G.parts.vwrap.append(reviewButton(G));
+  }
   anim(line, [
     { transform: 'translateY(-10px)', opacity: 0, clipPath: 'inset(0 0 100% 0)' },
     { transform: 'translateY(0)', opacity: 1, clipPath: 'inset(0 0 0 0)' },
@@ -488,6 +493,9 @@ function onFail(resp, { local = false } = {}) {
     store.recordMistake({ topic: G.concept, levelId: s.level.id, errorGroup: resp.error_group,
       rows: local ? null : G.lastAttempt?.rows });
   }
+  if (!local && !G.custom && !api.inCompetition() && noteGrammarMiss(resp.review_focus, { level_id: s.level.id, row: resp.row })) {
+    syncChanged();
+  }
   s.errorRow = resp.row ?? null;
   s.lastGroup = resp.error_group;
   R.noteMistake(s, resp.row, resp.error_group); // stepped feedback: only this row's diagnosed group goes up
@@ -533,21 +541,24 @@ async function onPass(resp) {
   setScore(R.totals(levels, progress).score, { roll: true });
 }
 
-function reviewResult(game) {
-  const note = el('div', { 'aria-live': 'polite' });
-  const button = el('button', { class: 'btn', type: 'button', text: 'Hỏi Misaki', onclick: async () => {
-    button.disabled = true;
-    note.replaceChildren(tutorNote({ loading: true, named: true }));
-    try {
-      const feedback = await api.rowsReview(game.state.level.id, game.lastAttempt, game.previousFailed);
-      note.replaceChildren(tutorNote({ text: feedback.text, source: feedback.source, named: true }));
-      button.hidden = true;
-    } catch (e) {
-      note.textContent = e.message;
-      button.disabled = false;
-    }
+function reviewButton(game) {
+  const button = el('button', { class: 'btn', type: 'button', text: 'Hỏi Misaki về câu này', onclick: () => {
+    if (game !== G || game.busy || !game.lastAttempt || api.inCompetition()) return;
+    const { state, returnTo } = game;
+    nav.askMisaki({ rows_review: { level_id: state.level.id, rows: game.lastAttempt.rows,
+      previous_rows: state.passed ? game.previousFailed?.rows : undefined } }, () => {
+      nav.show('screen-rows');
+      showStrip(true, { back: returnTo || openSelect, backLabel: returnTo ? 'Về bài luyện' : 'Về danh sách màn' });
+      setMode(`SATZ ROWS · MÀN ${state.level.order}`);
+      setLevelTitle(state.level.order, state.level.title);
+      setLedMode('rows');
+      setStreak(null);
+      setScore(R.totals(levels, progress).score);
+      setStatus(state.passed ? 'pass' : 'fail');
+      button.focus();
+    });
   } });
-  return el('div', {}, button, note);
+  return button;
 }
 
 function showResult() {
@@ -556,7 +567,7 @@ function showResult() {
   if (game.returnTo) {
     G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
       el('h2', { text: game.custom ? 'Bạn đã ghép đúng!' : 'Hoàn thành bài luyện!' }),
-      game.custom ? null : reviewResult(game), // the review endpoint rejects custom scenes (422)
+      game.custom || api.inCompetition() ? null : reviewButton(game),
       el('div', { class: 'res-actions' }, el('div', { class: 'res-keys' },
         enterKey(game.custom ? 'Về bộ câu đố' : 'Về bài luyện', game.returnTo)))));
     return;
@@ -571,7 +582,7 @@ function showResult() {
     el('dl', { class: 'receipt', 'aria-label': 'Kết quả màn chơi' },
       ...receiptRows.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) })))),
     r.stars < 3 ? note('Chơi lại để lấy thêm sao: đạt ngay lần kiểm tra đầu, không dùng gợi ý.') : null,
-    reviewResult(game),
+    api.inCompetition() ? null : reviewButton(game),
     el('div', { class: 'res-actions' },
       el('div', { class: 'res-keys' },
         next ? enterKey('Màn tiếp theo', () => openLevel(next.id), { id: 'rows-next' }) : enterKey('Chọn màn', openSelect, { id: 'rows-next' })),

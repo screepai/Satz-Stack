@@ -197,14 +197,6 @@ export async function rowsHint(id, level, errorGroup, attempt) {
   return request('GET', path + (errorGroup ? '&error_group=' + encodeURIComponent(errorGroup) : ''));
 }
 
-export async function rowsReview(id, attempt, previous) {
-  if (isMock) {
-    const result = await (await mock()).rowsRun(id, attempt);
-    return { text: result.message, source: 'canned' };
-  }
-  return rowsHint(id, 1, null, { ...attempt, review: true, previous_rows: previous?.rows });
-}
-
 // ---- Article drill (der/die/das): practice only, nothing is posted ----
 /** level: beginner|intermediate|advanced -> { nouns: [{ lemma, gender: 'm'|'f'|'n', plural: string|null, vi, en }] } */
 export async function articleDrill(level, n = 20) {
@@ -240,6 +232,11 @@ export async function misakiChat(body) {
 export async function misakiPuzzle(body) {
   if (isMock) return (await mock()).misakiPuzzle(body);
   return request('POST', '/api/misaki/puzzle', body, { timeout: MISAKI_PUZZLE_TIMEOUT_MS });
+}
+
+export async function misakiReviewPuzzle(body) {
+  if (isMock) return (await mock()).misakiReviewPuzzle(body);
+  return request('POST', '/api/misaki/review-puzzle', body);
 }
 
 export function misakiVoice(ticket, signal) {

@@ -529,6 +529,21 @@ def coach_messages(c):
     return [m for m in c.log if m["t"] == "coach"]
 
 
+def test_training_end_replays_one_localized_tip_from_the_match(tc, fast):
+    c, _ = go(tc, start_bot(tc, misaki=1, training=True))
+    with pvp._lock:
+        match, player = match_of(c), side_of(c)
+        player.lang = "en"
+        player.coach.event("incoming", match.started_at)
+        assert player.coach.event("wrong", match.started_at + 2, topic="loops") is None  # throttled in play
+        match.finish(player.index, "nofit")
+    end = c.until("end")
+    assert end["coach_tip"]["at"] == 2
+    assert end["coach_tip"]["text"].startswith("A row on Verbs turned into a bug line.")
+    assert side_of(c).final["coach_tip"] == end["coach_tip"]
+    c.close()
+
+
 @pytest.mark.slow
 def test_training_coach_reacts_to_a_wrong_answer_and_a_streak_and_is_throttled(tc, monkeypatch):
     monkeypatch.setattr(pvp, "SPEED", 5.0)

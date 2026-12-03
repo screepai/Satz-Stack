@@ -11,19 +11,22 @@ import { titleBar, richText } from './editor.js';
 import { misakiAvatar, misakiTitle } from './misaki.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { openCustom } from './custom.js';
+import { openPuzzle } from './puzzle-modal.js';
 import { mountStage } from './misaki-stage.js';
 import { createVoicePlayer, voiceSupported } from './misaki-voice.js';
 import { createFollowAlong } from './misaki-follow-along.js';
 import { isMuted, onMuteChange, prepareAudio } from './sound.js';
 import { lang, t } from './i18n.js';
 import { normLevel } from './rank-ui.js';
-import { misakiNudge, markMisakiDay } from './reviews.js';
+import { load as loadReviews, focusId, noteGrammarMiss, skipVariant, misakiNudge, markMisakiDay } from './reviews.js';
+import { changed as syncChanged } from './sync-ui.js';
 import { openGrammarCard } from './grammar-card.js';
 
 const $ = (id) => document.getElementById(id);
 const CHAT_KEY = 'syntaxstack.misaki.chat';
 const REVIEW_KEY = 'syntaxstack.misaki.review';
 const REVIEW_QUESTION = 'Mình đã làm đúng và sai ở đâu trong bộ câu đố này?';
+const ANSWER_QUESTION = 'Bạn giải thích giúp mình câu vừa làm được không?';
 const MAX_REVIEW_ATTEMPTS = 8;
 const MAX_INPUT = 500; // API: 1 to 500 characters per message
 const MAX_MESSAGES = 12; // API: 1 to 12 messages per request
@@ -37,6 +40,14 @@ const GREETINGS = {
   en: 'Hi! What are you stuck on today?',
 };
 const CHIPS = ['Giải thích Akkusativ và Dativ', 'Khi nào dùng im, khi nào dùng ins?', 'Gợi ý mình nên chơi gì', 'Mình bị kẹt rồi'];
+const GRAMMAR_CHIPS = {
+  weil_dass: 'Luyện trật tự từ sau weil và dass',
+  v2: 'Luyện động từ ở vị trí thứ hai',
+  dativ: 'Luyện Dativ',
+  akkusativ: 'Luyện Akkusativ',
+  genus: 'Luyện giống danh từ',
+  konjugation: 'Luyện chia động từ',
+};
 const DISCLAIMER = 'Do AI tạo, có thể chưa chính xác. Hãy đối chiếu với đáp án và giải thích của trò chơi.';
 const SAY = {
   vi: {
@@ -60,17 +71,19 @@ let ui = null; // DOM nodes, built once
 let stage = null;
 let playbackScreen = null; // the screen whose visibility the playing voice follows
 let review = loadReview(); // { set_id, attempts } of the last puzzle set Misaki wrote, sent with the next chat message
+let gameplayAttempt = null;
 const voicePlayer = createVoicePlayer((sample) => stage?.setVoiceSampler(sample));
 onMuteChange((muted) => {
   if (muted) voicePlayer.stop();
-  document.querySelectorAll('.mk-voice').forEach((button) => { button.disabled = muted; });
+  document.querySelectorAll('.mk-voice').forEach((button) => { button.disabled = muted || voiceLanguage === 'off'; });
 });
 let msgs = null; // [{ role: 'misaki' | 'user', text, mood?, action?, local? }]
 let busy = false;
 let onScreen = false; // the stage is in view (the screen is open)
 let soloed = false; // the learner hid the stage panel
 const savedLanguage = store.loadMisakiVoiceLanguage();
-let voiceLanguage = VOICE_LANGUAGES.includes(savedLanguage) ? savedLanguage : lang();
+let voiceLanguage = [...VOICE_LANGUAGES, 'off'].includes(savedLanguage) ? savedLanguage : lang();
+let autoplay = store.loadMisakiAutoplay();
 
 export function initMisakiChat(n) {
   nav = { ...nav, ...n, run: { ...(n.run || {}) } };
@@ -81,6 +94,12 @@ const isInt = (v) => Number.isInteger(v);
 export function cleanAction(a) {
   if (!a || typeof a !== 'object') return null;
   switch (a.type) {
+    case 'retry_puzzle': {
+      const p = a.puzzle;
+      return typeof p?.id === 'string' && TOPICS.includes(p.topic)
+        && ['fill_blank', 'parsons', 'predict_output', 'find_bug'].includes(p.type)
+        ? { type: a.type, puzzle: p, focus: a.focus } : null;
+    }
     case 'rescue': {
       const focus = a.focus_topic || null;
       if (!['rescue', 'practice'].includes(a.mode) || !LEVELS.includes(a.level) || (focus && !TOPICS.includes(focus))) return null;
@@ -116,6 +135,7 @@ function actionLabel(a) {
       return n ? `Chơi Satz Rows · Màn ${n[1]}` : 'Chơi Satz Rows';
     }
     case 'make_puzzle': return a.from_mistakes ? 'Ôn lại lỗi sai của mình' : 'Viết câu đố cho mình';
+    case 'retry_puzzle': return 'Thử một câu tương tự';
     case 'article_drill': return 'Luyện der/die/das';
     case 'practice_tray': return 'Luyện theo lỗi';
     case 'review': return 'Ôn ngay';
@@ -186,15 +206,17 @@ function saveReview(value) {
   }
 }
 
-/** Keeps the last try of each puzzle of the set (up to 8 in all); the server re-checks them, so only the answer is stored. */
-function recordAttempt(setId, puzzleId, answer) {
+/** Keep the two newest tries per puzzle so a later correct answer can be compared to the miss. */
+function recordAttempt(setId, puzzleId, answer, result) {
   const attempt = { puzzle_id: puzzleId };
   if (typeof answer?.option_id === 'string') attempt.option_id = answer.option_id;
   if (Array.isArray(answer?.order)) attempt.order = answer.order.map((o) => ({ line_id: o.line_id, indent: o.indent }));
   if (answer?.reveal) attempt.reveal = true;
   const attempts = review?.set_id === setId ? review.attempts : [];
+  const previous = attempts.findLast((entry) => entry.puzzle_id === puzzleId);
   saveReview({ set_id: setId,
-    attempts: [...attempts.filter((entry) => entry.puzzle_id !== puzzleId), attempt].slice(-MAX_REVIEW_ATTEMPTS) });
+    attempts: [...attempts.filter((entry) => entry.puzzle_id !== puzzleId || entry === previous), attempt].slice(-MAX_REVIEW_ATTEMPTS) });
+  if (!result.correct && noteGrammarMiss(result.review_focus, { puzzle_id: puzzleId })) syncChanged();
 }
 
 /** The request body's messages: the last 12 that were really exchanged (local apologies are skipped). */
@@ -213,7 +235,7 @@ function voiceKey({ voice, text }, screen = ui.root) {
   const follow = createFollowAlong(text, voice.transcript);
   const idleLabel = t('Nghe Misaki');
   const activeLabel = t('Dừng giọng Misaki');
-  const button = el('button', { class: 'mk-voice', type: 'button', disabled: isMuted() });
+  const button = el('button', { class: 'mk-voice', type: 'button', disabled: isMuted() || voiceLanguage === 'off' });
   const setState = (active) => {
     if (!active) follow.stop();
     const label = active ? activeLabel : idleLabel;
@@ -241,7 +263,7 @@ function voiceKey({ voice, text }, screen = ui.root) {
 }
 
 function canPlayVoice(screen) {
-  return !screen.hidden && !document.hidden && !isMuted();
+  return autoplay && voiceLanguage !== 'off' && !screen.hidden && !document.hidden && !isMuted();
 }
 
 async function playVoice(voice) {
@@ -253,7 +275,6 @@ async function playVoice(voice) {
     }, VOICE_START_TIMEOUT_MS);
   })]);
   clearTimeout(timer);
-  voice.button.disabled = isMuted();
 }
 
 function actionKey(action) {
@@ -276,13 +297,40 @@ function rowFor(m, voice = voiceKey(m)) {
     m.action ? actionKey(m.action) : null);
 }
 
-function chipsRow() {
+function practiceChip() {
+  const progress = store.loadGrammar();
+  const missedReview = Object.values(loadReviews().items)
+    .filter((item) => {
+      const recent = progress[item.focus?.grammar]?.recent;
+      return item.firstTry?.correct === false && Array.isArray(recent) && recent.at(-1) === 0;
+    })
+    .sort((a, b) => b.firstTry.at - a.firstTry.at)[0];
+  if (missedReview) {
+    const label = missedReview.firstTry.label;
+    const text = label?.language === lang() ? `${t('Luyện lại')} · ${label.text}` : t('Luyện lại quy tắc vừa ôn');
+    return { text, action: { type: 'practice_review', item: missedReview } };
+  }
+  const grammar = Object.keys(GRAMMAR_CHIPS)
+    .filter((key) => Array.isArray(progress[key]?.recent) && progress[key].recent.at(-1) === 0)
+    .sort((a, b) => progress[b].updatedAt - progress[a].updatedAt)[0];
+  if (grammar) return { text: GRAMMAR_CHIPS[grammar], action: { type: 'practice_grammar', grammar } };
+  const [topic] = store.weakTopics(TOPICS, 1);
+  if (topic) {
+    const action = { type: 'rescue', mode: 'practice', level: nav.level(), focus_topic: topic };
+    return { text: actionLabel(action), action };
+  }
+  return null;
+}
+
+function chipsRow(suggestion, fresh) {
   const row = el('li', { class: 'mk-row mk-row-chips', dataset: { chips: '' } },
     el('div', { class: 'mk-chips', role: 'group', 'aria-label': 'Gợi ý câu hỏi' }));
-  for (const text of CHIPS) {
+  const chips = fresh ? CHIPS.slice(suggestion ? 1 : 0).map((text) => ({ text })) : [];
+  if (suggestion) chips.unshift(suggestion);
+  for (const { text, action } of chips) {
     const c = keycap({ tag: 'button', topic: 'neutral', legend: text, legendClass: 'kb-label', variant: 'btn', cls: 'mk-chip' });
     c.type = 'button';
-    c.addEventListener('click', () => send(text));
+    c.addEventListener('click', () => action ? runAction(action, c) : send(t(text)));
     row.firstChild.append(c);
   }
   return row;
@@ -301,14 +349,16 @@ function scrollToEnd(smooth = true) {
 
 function renderAll() {
   ui.log.replaceChildren(...msgs.map((message) => rowFor(message)));
-  if (!msgs.some((m) => m.role === 'user')) ui.log.children[0]?.after(chipsRow());
+  const fresh = !msgs.some((m) => m.role === 'user');
+  const suggestion = practiceChip();
+  if (fresh || suggestion) ui.log.lastElementChild?.after(chipsRow(suggestion, fresh));
   scrollToEnd(false);
 }
 
 function append(m, row = rowFor(m)) {
   msgs.push(m);
   save();
-  ui.log.querySelector('[data-chips]')?.remove();
+  if (m.role === 'user') ui.log.querySelector('[data-chips]')?.remove();
   ui.log.append(row);
   scrollToEnd();
 }
@@ -333,20 +383,20 @@ function setMood(m) {
 }
 
 // ---- chat --------------------------------------------------------------------------------------------------------
-async function send(raw, puzzleRequest) {
+async function send(raw, puzzleRequest, checked = gameplayAttempt) {
   const text = String(raw || '').trim().slice(0, MAX_INPUT);
   if (!text || busy) return;
   voicePlayer.stop();
-  const requestVoice = voiceSupported && !isMuted();
+  const requestVoice = voiceSupported && voiceLanguage !== 'off' && !isMuted();
   // Use the send gesture to unlock audio, before the reply arrives.
-  if (requestVoice) prepareAudio();
+  if (requestVoice && autoplay) prepareAudio();
   const previous = msgs.at(-1);
   append({ role: 'user', text });
   ui.input.value = '';
   grow();
   ui.input.focus({ preventScroll: true });
   setBusy(true);
-  let wait = typing('Misaki đang nghĩ');
+  const wait = typing('Misaki đang nghĩ');
   setMood('loading');
   const language = lang();
   const offline = SAY[language].offline;
@@ -358,12 +408,15 @@ async function send(raw, puzzleRequest) {
       .map(([id]) => id);
     const context = { level: nav.level(), weak_topics: store.weakTopics(TOPICS, 4), rows_completed: rowsCompleted,
       recent_mistakes: store.recentMistakePuzzleIds(1).length > 0 }; // Misaki only offers "practise my mistakes" when there are some
-    if (review?.attempts.length) context.puzzle_review = { set_id: review.set_id, attempts: review.attempts };
+    if (checked) Object.assign(context, checked);
+    else if (review?.attempts.length) context.puzzle_review = { set_id: review.set_id, attempts: review.attempts };
     if (puzzleRequest) context.puzzle_request = puzzleRequest;
-    if (previous?.role === 'misaki' && previous.action && previous.action.type !== 'review') context.previous_action = previous.action;
+    if (previous?.role === 'misaki' && previous.action && !['review', 'retry_puzzle'].includes(previous.action.type)) {
+      context.previous_action = previous.action;
+    }
     reply = await api.misakiChat({
       messages: payload(), context,
-      voice: liveVoice, voice_language: liveVoice ? voiceLanguage : undefined,
+      voice: liveVoice, voice_language: liveVoice ? voiceLanguage : undefined, defer_voice_translation: liveVoice,
     });
   } catch {
     reply = { text: offline, mood: 'worried', action: null, local: true };
@@ -373,22 +426,18 @@ async function send(raw, puzzleRequest) {
     voice: reply?.voice,
     language, local: !!reply?.local || text2 === offline };
   const voice = voiceKey(message);
-  if (voice && canPlayVoice(ui.root)) {
-    const preparing = typingRow('Misaki đang chuẩn bị giọng nói');
-    wait.replaceWith(preparing);
-    wait = preparing;
-    await playVoice(voice);
-  }
   wait.remove();
   append(message, rowFor(message, voice));
   setMood(reply?.mood);
   setBusy(false);
+  if (voice && canPlayVoice(ui.root)) void playVoice(voice);
 }
 
 async function runAction(a, key) {
   if (busy) return;
   voicePlayer.stop();
   if (a.type === 'make_puzzle') return makePuzzle(a, key);
+  if (['retry_puzzle', 'practice_grammar', 'practice_review'].includes(a.type)) return practiceOne(a, key);
   if (a.type === 'open_grammar_card') return openGrammarCard(a.key, { opener: key }); // focus returns to her action key
   try {
     if (a.type === 'rows') {
@@ -406,9 +455,40 @@ async function runAction(a, key) {
   }
 }
 
+async function practiceOne(action, key) {
+  setBusy(true);
+  key.disabled = true;
+  try {
+    const item = action.item;
+    const puzzle = item ? (await api.misakiReviewPuzzle({ ...item.source, focus: item.focus, level: nav.level(),
+      exclude_ids: item.variants || [] })).puzzle
+      : action.puzzle || await api.nextPuzzle({ kind: 'rescue', grammar: action.grammar, level: nav.level() });
+    if (ui.root.hidden) return;
+    const focus = action.focus || item?.focus;
+    if (focus?.grammar) {
+      skipVariant(focusId(focus), puzzle.id);
+      syncChanged();
+    }
+    const { response } = await openPuzzle({ puzzle, topic: puzzle.topic, title: 'Câu đố từ Misaki',
+      closeLabel: 'Về cuộc trò chuyện', standalone: true, maxAttempts: 3, penalties: false, noReview: true, track: !item });
+    if (response && action.type === 'retry_puzzle') {
+      const text = [response.message, response.explanation].filter(Boolean).join(' ');
+      const mood = response.correct ? 'happy' : 'thinking';
+      append({ role: 'misaki', text: text.slice(0, 600), language: lang(), mood, local: true });
+      setMood(mood);
+    }
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    setBusy(false);
+    key.disabled = false;
+    if (!ui.root.hidden && key.isConnected) key.focus({ preventScroll: true });
+  }
+}
+
 async function makePuzzle(a, key) {
-  const liveVoice = voiceSupported && !isMuted();
-  if (liveVoice) prepareAudio();
+  const liveVoice = voiceSupported && voiceLanguage !== 'off' && !isMuted();
+  if (liveVoice && autoplay) prepareAudio();
   setBusy(true);
   key.disabled = true;
   const wait = typing('Misaki đang viết câu đố…');
@@ -423,7 +503,7 @@ async function makePuzzle(a, key) {
     if (a.from_mistakes && !fromPuzzles.length) throw Object.assign(new Error('no mistakes'), { status: -1 });
     res = await api.misakiPuzzle({ topic: a.topic, idea: a.idea || '', level: nav.level(),
       ...(fromPuzzles ? { from_puzzles: fromPuzzles } : {}),
-      voice: liveVoice, voice_language: liveVoice ? voiceLanguage : undefined });
+      voice: liveVoice, voice_language: liveVoice ? voiceLanguage : undefined, defer_voice_translation: liveVoice });
     if (!Array.isArray(res?.set?.puzzles) || !res.set.puzzles.length) res = null;
   } catch (e) {
     status = e.status || 0;
@@ -447,24 +527,17 @@ async function makePuzzle(a, key) {
   if (ui.root.hidden) return; // the learner left while she was writing: the note waits in the chat
   saveReview({ set_id: res.set.id, attempts: [] });
   const voice = voiceKey(message, $('screen-custom'));
-  const noteContent = voice && el('span', { class: 'cu-voiced-note' });
-  const reveal = () => noteContent.replaceChildren(
+  const noteContent = voice && el('span', { class: 'cu-voiced-note' },
     el('span', { lang: language, translate: 'no' }, voice.spans), voice.button);
-  const autoplay = voice && !document.hidden && !isMuted();
-  if (autoplay) noteContent.textContent = t('Misaki đang chuẩn bị giọng nói');
-  else if (voice) reveal();
   openCustom({ preset: {
     set: res.set, note, noteContent, back: openMisakiChat, backLabel: 'Về cuộc trò chuyện',
-    onAttempt: (id, answer) => recordAttempt(res.set.id, id, answer),
+    onAttempt: (id, answer, result) => recordAttempt(res.set.id, id, answer, result),
     onReview: () => {
       openMisakiChat();
       send(t(REVIEW_QUESTION), 'review');
     },
   } });
-  if (autoplay) {
-    await playVoice(voice);
-    reveal();
-  }
+  if (voice && canPlayVoice($('screen-custom'))) void playVoice(voice);
 }
 
 // ---- composer ----------------------------------------------------------------------------------------------------
@@ -479,6 +552,7 @@ function newChat() {
   voicePlayer.stop();
   msgs = [greeting()];
   saveReview(null);
+  gameplayAttempt = null;
   setBusy(false);
   save();
   renderAll();
@@ -514,15 +588,31 @@ function build() {
   bar.querySelector('.ed-tab').style.setProperty('--accent', 'var(--mustard)');
   const voiceLabel = 'Ngôn ngữ giọng nói của Misaki';
   const language = el('select', { class: 'mk-language', 'aria-label': voiceLabel },
+    el('option', { value: 'off', text: 'Tắt giọng' }),
     VOICE_LANGUAGES.map((code) => el('option', { value: code, text: code.toUpperCase() })));
+  const autoLabel = t('Tự phát giọng Misaki');
+  const auto = el('button', { class: 'mk-autoplay', type: 'button', 'aria-label': autoLabel, title: autoLabel });
+  const updateAuto = () => {
+    auto.disabled = voiceLanguage === 'off';
+    auto.setAttribute('aria-pressed', String(autoplay && !auto.disabled));
+    auto.replaceChildren(icon(autoplay && !auto.disabled ? 'volume' : 'volume-x', { size: 16 }));
+  };
+  auto.addEventListener('click', () => {
+    autoplay = !autoplay;
+    store.saveMisakiAutoplay(autoplay);
+    if (!autoplay) voicePlayer.stop();
+    updateAuto();
+  });
   language.value = voiceLanguage;
   language.addEventListener('change', () => {
     voiceLanguage = language.value;
     store.saveMisakiVoiceLanguage(voiceLanguage);
     voicePlayer.stop();
+    document.querySelectorAll('.mk-voice').forEach((button) => { button.disabled = voiceLanguage === 'off' || isMuted(); });
+    updateAuto();
   });
-  const voiceControl = el('label', { class: 'mk-voice-language', title: voiceLabel },
-    icon('volume', { size: 14 }), language);
+  updateAuto();
+  const voiceControl = el('div', { class: 'mk-voice-language', hidden: !voiceSupported }, auto, language);
   const fresh = el('button', { class: 'btn mk-new', type: 'button', text: 'Cuộc trò chuyện mới' });
   fresh.addEventListener('click', newChat);
   // hide / show Misaki's stage panel: a small keycap icon button, pressed while she is hidden
@@ -562,9 +652,17 @@ function setSolo(hidden, { save = true } = {}) {
 }
 
 // ---- screen ------------------------------------------------------------------------------------------------------
-export function openMisakiChat() {
+export function openMisakiFromAnswer(attempt, back) {
+  if (busy) return toast(t('Misaki đang nghĩ'));
+  openMisakiChat({ back });
+  gameplayAttempt = attempt;
+  void send(t(ANSWER_QUESTION), 'review');
+}
+
+export function openMisakiChat({ back } = {}) {
+  gameplayAttempt = null;
   nav.show('screen-misaki');
-  showStrip(true, { back: nav.home, backLabel: 'Về màn hình chính' });
+  showStrip(true, { back: back || nav.home, backLabel: back ? 'Về bài vừa làm' : 'Về màn hình chính' });
   setMode('TRÒ CHUYỆN VỚI MISAKI');
   setStreak(null);
   if (!ui) {

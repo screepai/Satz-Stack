@@ -1560,8 +1560,13 @@ export class PvpMatch {
       rp.hidden = false;
       const unlocked = Number(msg.misaki?.unlocked_now) || 0;
       const note = this.training ? 'Luyện tập không tính điểm và không mở khoá cấp mới.' : 'Đấu với Misaki không tính xếp hạng.';
+      const tip = this.training && msg.coach_tip;
       rp.replaceChildren(...[
         unlocked ? el('p', { class: 'pe-unlock', role: 'status' }, misakiAvatar({ cls: 'pe-unlock-av' }), el('span', {}, el('b', { text: 'Đã mở khoá: ' + misakiTitle(unlocked) }), el('i', { text: 'Cấp mới đã sẵn sàng.' }))) : null,
+        tip?.text ? el('div', { class: 'tutor pe-coach-tip' },
+          el('div', { class: 'tutor-head' }, misakiAvatar({ cls: 'tutor-badge' }),
+            el('span', { class: 'tutor-label', text: 'Gợi ý từ Misaki' }), el('span', { class: 'pe-coach-time', text: fmtClock(tip.at) })),
+          el('p', { class: 'tutor-body', text: tip.text })) : null,
         el('p', { class: 'rk-note', text: note }),
       ].filter((x) => x != null));
       if (unlocked) anim(rp.firstElementChild, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1.03)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 200, easing: EASE.out, fill: 'backwards' });

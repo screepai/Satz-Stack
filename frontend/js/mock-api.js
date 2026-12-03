@@ -3,6 +3,7 @@
 
 import { pvpRepairFilter, pvpServed, pvpAnswered, pvpHinted } from './mock-pvp.js';
 import { lang, t } from './i18n.js';
+import { rowsRun } from './mock-rows.js';
 
 // ---- German bank (?mock=1): one puzzle per type, public shape of the "lang": "de" contract ----
 const dePub = (o) => ({ lang: 'de', tier: 1, code: null, expected_output: null, lines: null, options: null, grammar: null, ...o });
@@ -96,6 +97,11 @@ const DE_BANK = [
       message: 'Danh từ không có mạo từ thì phủ định bằng kein: keine Zeit. Nicht không đứng trước danh từ.',
       solution: 'Ich habe keine Zeit.', explain: 'Danh từ không có mạo từ (Zeit) được phủ định bằng kein, không dùng nicht. Động từ chia vẫn đứng thứ hai.',
       hints: ['Xem từ phủ định.', 'Kein phủ định danh từ có ein hoặc không có mạo từ.', 'Ich habe keine Zeit.'] } },
+  { grammarOnly: true, pub: dePub({ id: 'de_bike_dativ__001', template_id: 'de_bike_dativ',
+      topic: 'conditions', type: 'fill_blank', grammar: 'dativ', prompt: t('Chọn từ đúng để điền vào chỗ trống.'),
+      code: 'Ich fahre mit ___ Fahrrad.', options: [{ id: 'a', text: 'dem' }, { id: 'b', text: 'der' }, { id: 'c', text: 'den' }] }),
+    priv: { answer: 'a', group: 'wrong_case', solution: 'Ich fahre mit dem Fahrrad.',
+      explain: t('Mit đi với Dativ.'), hints: ['Mit + Dativ.'] } },
 ];
 const GENERAL_BANK = DE_BANK.filter((b) => !b.grammarOnly);
 const DE_ALL = DE_BANK; // nextPuzzleBase shadows the two banks with the listen_disabled view
@@ -279,6 +285,7 @@ async function submitAnswerBase(id, body) {
     error_group: r.group,
     feedback: stepped(entry, r, body),
     grammar: entry.pub.grammar || null, // the real server sends the card of the mistake group; the mock uses the puzzle's own point
+    ...(entry.pub.grammar === 'dativ' ? { review_focus: { grammar: 'dativ', prep: 'mit' } } : {}),
 
     message: r.message,
     actual_output: null,
@@ -390,11 +397,18 @@ export async function misakiChat(body) {
       source: 'safety', mood: 'worried', action: null,
     };
   }
+  const rowReview = body.context?.rows_review;
+  if (rowReview && body.context?.puzzle_request === 'review') {
+    const checked = await rowsRun(rowReview.level_id, { rows: rowReview.rows });
+    const choice = checked.sentences?.[checked.row ?? 0]?.sentence;
+    return { text: [choice && `\`${choice}\``, t(checked.message)].filter(Boolean).join(' '), source: 'canned',
+      mood: checked.passed ? 'happy' : 'thinking', action: null };
+  }
   const review = body.context?.puzzle_review;
   if (review && body.context?.puzzle_request === 'review') {
     const checked = review.attempts.flatMap((attempt) => {
       const entry = byId(attempt.puzzle_id);
-      return entry ? [checkDe(entry, attempt)] : [];
+      return entry ? [{ ...checkDe(entry, attempt), entry }] : [];
     });
     if (checked.length) {
       const right = checked.filter((r) => r.ok).length;
@@ -402,7 +416,11 @@ export async function misakiChat(body) {
       const detail = checked.filter((r) => !r.ok).at(-1);
       const summary = lang() === 'en' ? `Recent attempts: ${right} correct, ${wrong} incorrect.`
         : `Các lượt gần đây: ${right} đúng, ${wrong} sai.`;
-      return { text: `${summary} ${t(detail?.message || 'Chính xác!')}`, source: 'canned', mood: wrong ? 'thinking' : 'happy', action: null };
+      const target = detail && DE_BANK.find((b) => b !== detail.entry && b.pub.grammar === detail.entry.pub.grammar
+        && b.priv.solution !== detail.entry.priv.solution && ['fill_blank', 'parsons', 'predict_output', 'find_bug'].includes(b.pub.type));
+      return { text: `${summary} ${t(detail?.message || 'Chính xác!')}`, source: 'canned', mood: wrong ? 'thinking' : 'happy',
+        action: target ? { type: 'retry_puzzle', puzzle: publicCopy(target, level),
+          ...(target.pub.grammar === 'dativ' ? { focus: { grammar: 'dativ', prep: 'mit' } } : {}) } : null };
     }
   }
   if (MK_MISTAKES.test(f) && body.context?.recent_mistakes) {
@@ -443,6 +461,15 @@ export async function misakiChat(body) {
   }
   return { text: 'Mình giúp được vài việc: giải thích mạo từ, Akkusativ và Dativ, giới từ, chia động từ hay trật tự câu tiếng Đức, hoặc gợi ý bài tập khi bạn thấy chán hay bị kẹt. Bạn đang vướng chỗ nào?',
     source: 'canned', mood: 'happy', action: null };
+}
+
+export async function misakiReviewPuzzle({ focus, puzzle_id, exclude_ids = [], level }) {
+  const excluded = new Set([byId(puzzle_id)?.pub.id, ...exclude_ids]);
+  const row = DE_BANK.find((b) => b.pub.grammar === focus.grammar && !excluded.has(b.pub.id)
+    && ['fill_blank', 'parsons', 'predict_output', 'find_bug'].includes(b.pub.type));
+  if (!row) throw mockFail(404, t('Chưa có câu mới cho quy tắc này.'));
+  const label = focus.grammar === 'dativ' ? t('Tặng cách sau mit') : focus.grammar;
+  return { puzzle: publicCopy(row, level), label };
 }
 
 // ---- custom puzzle sets (?mock=1): the canned bank puzzles repeated for each of up to 5 sentences ----

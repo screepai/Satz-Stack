@@ -222,12 +222,29 @@ class MisakiPuzzleReview(BaseModel):
     attempts: list[MisakiAttempt] = Field(min_length=1, max_length=misaki.MAX_REVIEW_ATTEMPTS)
 
 
+class TokenPlacement(BaseModel):
+    id: str = Field(max_length=40)
+    col: int
+
+
+class RowPlacement(BaseModel):
+    row: int
+    tokens: list[TokenPlacement] = Field(default_factory=list, max_length=30)
+
+
+class MisakiRowsReview(BaseModel):
+    level_id: str = Field(pattern=r"^d[0-9]{1,3}$")
+    rows: list[RowPlacement] = Field(max_length=30)
+    previous_rows: Optional[list[RowPlacement]] = Field(default=None, max_length=30)
+
+
 class MisakiContext(BaseModel):
     level: Optional[Level] = None
     weak_topics: list[Topic] = Field(default_factory=list, max_length=4)
     recent_mistakes: bool = False
     rows_completed: Optional[list[str]] = Field(default=None, max_length=40)
     puzzle_review: Optional[MisakiPuzzleReview] = None
+    rows_review: Optional[MisakiRowsReview] = None
     puzzle_request: Optional[Literal["review", "follow_up"]] = None
     previous_action: Optional[dict[str, Any]] = Field(default=None, max_length=8)
 
@@ -235,6 +252,7 @@ class MisakiContext(BaseModel):
 class MisakiVoiceOptions(BaseModel):
     voice: bool = False
     voice_language: Optional[Literal["vi", "en", "ja"]] = None
+    defer_voice_translation: bool = False
 
     def translation_language(self) -> Optional[str]:
         return self.voice_language if self.voice and self.voice_language != i18n.cur() else None
@@ -263,6 +281,22 @@ class MisakiPuzzleRequest(MisakiVoiceOptions):
     level: Level = "intermediate"
     from_puzzles: Optional[list[Annotated[str, StringConstraints(max_length=80)]]] = Field(
         default=None, min_length=1, max_length=5)
+
+
+class ReviewFocus(BaseModel):
+    grammar: str = Field(max_length=40)
+    prep: Optional[str] = Field(default=None, pattern=r"^[a-zäöüß]{1,24}$")
+    conjunction: Optional[str] = Field(default=None, pattern=r"^[a-zäöüß]{1,24}$")
+    verb: Optional[str] = Field(default=None, pattern=r"^[a-zäöüß]{1,32}$")
+
+
+class MisakiReviewPuzzleRequest(BaseModel):
+    focus: ReviewFocus
+    puzzle_id: Optional[str] = Field(default=None, max_length=80)
+    level_id: Optional[str] = Field(default=None, pattern=r"^d[0-9]{1,3}$")
+    row: Optional[int] = Field(default=None, ge=0, le=29)
+    level: Level = "intermediate"
+    exclude_ids: list[Annotated[str, StringConstraints(max_length=80)]] = Field(default_factory=list, max_length=4)
 
 
 class PuzzleSubmission(BaseModel):
@@ -315,16 +349,6 @@ class RoomProgressRequest(BaseModel):
     score: int = Field(ge=0, le=10_000_000)
     status: Literal["playing", "crash", "nofit"]
     bugs_fixed: int = Field(ge=0, le=1_000_000)
-
-
-class TokenPlacement(BaseModel):
-    id: str = Field(max_length=40)
-    col: int
-
-
-class RowPlacement(BaseModel):
-    row: int
-    tokens: list[TokenPlacement] = Field(default_factory=list, max_length=30)
 
 
 class RunRequest(BaseModel):
@@ -530,6 +554,7 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
         habit_groups=() if req.room else req.habit_groups)
     if req.room and req.player_token and (room_row is not None or not custom.is_custom_id(puzzle_id)):
         rooms.log_answer(req.room, req.player_token, row, req.option_id, result)  # never raises
+        result.pop("review_focus", None)
     if req.run_id and req.run_token and not custom.is_custom_id(puzzle_id):
         ranked.record_answer(req.run_id, req.run_token, puzzle_id, result["correct"])  # never raises
     if req.match_id and req.match_token and not custom.is_custom_id(puzzle_id):
@@ -712,6 +737,10 @@ def _attach_voice(reply: dict, text_key: str, req: MisakiVoiceOptions, client: O
     if req.voice and not reply.get("recording") and reply["source"] != "safety" and tutor.configured() and tutor.daily_limit():
         language = req.translation_language()
         text = reply[text_key]
+        if language and not spoken and req.defer_voice_translation:
+            if voice := misaki_voice.issue(text, i18n.cur(), translate_to=language):
+                reply["voice"] = voice
+            return reply
         spoken = (spoken or misaki.translate_speech(text, language, client)) if language else text
         speech_lang = (language or i18n.cur())
         if spoken and (voice := misaki_voice.issue(spoken, speech_lang)):
@@ -737,12 +766,34 @@ def misaki_puzzle(req: MisakiPuzzleRequest, request: Request):
     return _attach_voice(reply, "note", req, client)
 
 
+@app.post("/api/misaki/review-puzzle")
+def misaki_review_puzzle(req: MisakiReviewPuzzleRequest):
+    focus = req.focus.model_dump(exclude_none=True)
+    if focus["grammar"] not in bank.KEYS:
+        raise HTTPException(422, "Unknown grammar point.")
+    if req.puzzle_id and req.level_id is None and req.row is None:
+        original = _get_puzzle(req.puzzle_id)
+    elif req.puzzle_id is None and req.level_id and req.row is not None:
+        original = rows.review_source(rows.get_level(req.level_id), req.row)
+    else:
+        raise HTTPException(422, "A review needs one puzzle or one scene row.")
+    variant = bank.review_variant(original, focus, req.exclude_ids)
+    if not variant:
+        raise bank.NotFound(tr("Chưa có câu mới cho quy tắc này.", "There isn't a fresh example for this rule yet."))
+    return {"puzzle": bank.public_puzzle(variant, req.level), "label": bank.review_label(focus)}
+
+
 @app.post("/api/misaki/voice")
 async def misaki_speech(req: MisakiVoiceRequest, request: Request):
     speech = misaki_voice.read_ticket(req.ticket)
     if not speech:
         raise HTTPException(403, "Giọng nói này không còn khả dụng.")
     client = _client_ip(request)
+    if language := speech.pop("translate_to", None):
+        translated = await run_in_threadpool(misaki.translate_speech, speech["text"], language, client)
+        if not translated:
+            raise HTTPException(503, "Giọng nói của Misaki chưa sẵn sàng. Bạn thử lại sau nhé.")
+        speech = {"text": translated.replace("`", ""), "lang": language}
     if req.stream and os.getenv("SYNTAX_STACK_GEMINI_API_KEY", "").strip():
         audio = tutor.stream_voice(speech, client, max_bytes=misaki_voice.MAX_WAV_BYTES)
         first = await anext(audio, None)

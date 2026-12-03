@@ -2,7 +2,7 @@
 // Desktop: docks over the side column so the board stays visible. Phone: bottom sheet with a grab handle.
 import * as api from './api.js';
 import { recordMistake, recordSkill, recordGrammar, recordMetGrammar, practiceHistory, loadTipsSeen, markTipSeen } from './storage.js';
-import { noteMistake } from './reviews.js';
+import { noteGrammarMiss, noteMistake, reviewable } from './reviews.js';
 import { HINT_PENALTY_PCT } from './game.js';
 import { el, anim, EASE, reducedMotion, toast } from './ui.js';
 import { icon } from './icons.js';
@@ -65,7 +65,7 @@ export function openPuzzle(opts) {
   const { topic, title, boss = null, tag = null, maxAttempts = 1, free = 0, penalties = true,
     awardText, startHint = 0, onResult = null, onAttempt = null, track = true, standalone = false, noReview = false, coachLevel = null,
     intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null, listenToggle = false,
-    inlineHost = null } = opts;
+    inlineHost = null, allowHints = true, misakiReview = false } = opts;
   let puzzle = opts.puzzle; // a Listen puzzle can be swapped for another one ("I can't listen now"); callers get the last one back as `puzzle`
   // listenToggle: Wort Rescue practice only. Sentence-ordering puzzles then get the "Nghe" switch (the puzzle carries `speech` when listening was on at fetch time).
   // clock: { get: () => seconds left, total } (PvP lock limit only; solo modes pass nothing). closeOn: a promise that closes the panel when it settles.
@@ -666,7 +666,9 @@ export function openPuzzle(opts) {
         st.wrongAnswer = answer;
         if (!standalone && !api.isMock) recordMistake({ topic, puzzleId: puzzle.id, errorGroup: res.error_group });
         // spaced review: Wort Rescue and standalone practice only (never ranked, PvP, classroom, custom sets or the review session itself)
-        if (!api.isMock && !noReview && !api.inCompetition()) noteMistake(puzzle, topic);
+        if (!noReview && !api.inCompetition() && reviewable(puzzle)) {
+          if (!noteGrammarMiss(res.review_focus, { puzzle_id: puzzle.id }) && !api.isMock) noteMistake(puzzle, topic);
+        }
       }
       if (res.correct || final) {
         st.phase = 'result';
@@ -735,7 +737,7 @@ export function openPuzzle(opts) {
       anim(edge, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: 520, easing: EASE.out });
     }
 
-    function finish() {
+    function finish({ askMisaki = false } = {}) {
       if (st.closing) return;
       st.closing = true;
       clearInterval(clockTimer);
@@ -744,6 +746,11 @@ export function openPuzzle(opts) {
       const replayUrl = audioUrl(st.response?.speech_audio);
       if (replayUrl) releaseAudio(replayUrl);
       const result = { correct: !!st.correct, maxHint: maxHint(), response: st.response, answer: st.wrongAnswer || null, timedOut: !!st.timedOut, puzzle };
+      if (misakiReview && st.lastAnswer) {
+        const attempts = st.correct && st.wrongAnswer ? [st.wrongAnswer, st.lastAnswer] : [st.lastAnswer];
+        result.misakiAttempt = { puzzle_review: { attempts: attempts.map((answer) => ({ ...answer, puzzle_id: puzzle.id })) } };
+        result.askMisaki = askMisaki;
+      }
       if (inlineHost) {
         layer.remove();
         return resolve({ ...result, sentence: st.correct ? st.response.listened_text || st.response.solution_code || st.response.sentence_voice?.transcript || playerText() : '' });
@@ -836,7 +843,7 @@ export function openPuzzle(opts) {
             el('button', { class: 'btn', type: 'button', text: 'Xem lại', onclick: () => { st.phase = 'answer'; render(); } })));
       }
 
-      const hintBtn = next <= hintLevels()
+      const hintBtn = !allowHints ? null : next <= hintLevels()
         ? el('button', { class: 'btn hint-btn', type: 'button', disabled: busy || st.hintBusy, onclick: showHint },
             icon('bulb', { size: 18 }), st.hintBusy ? 'Đang tải gợi ý…' : coachLevel ? 'Hỏi Misaki' : `Gợi ý ${next}/${hintLevels()}`,
             el('span', { class: 'pen', text: ' · ' + penaltyText(next) }))
@@ -856,6 +863,10 @@ export function openPuzzle(opts) {
     }
 
     function explainControl() {
+      if (misakiReview && st.lastAnswer) {
+        return el('button', { class: 'btn', type: 'button', text: 'Hỏi Misaki về câu này',
+          onclick: () => finish({ askMisaki: true }) });
+      }
       const answer = coachLevel ? st.lastAnswer : st.wrongAnswer;
       if (!answer) return null;
       // the plain explanation names the right answer, so it waits until the answer has been shown

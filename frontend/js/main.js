@@ -33,7 +33,7 @@ import { LEVEL_NAME, normLevel } from './rank-ui.js';
 import { copyText, initRace, openRace } from './race.js';
 import { dailyBoard, dailyDate, validDailyDate } from './daily-clear.js';
 import * as Pvp from './pvp-screen.js';
-import { initMisakiChat, openMisakiChat } from './misaki-chat.js';
+import { initMisakiChat, openMisakiChat, openMisakiFromAnswer } from './misaki-chat.js';
 import { initReviews, syncBadge, startReviewSession } from './review-session.js';
 import { seedDemo } from './reviews.js';
 import { initSync, openSync, start as startSync, changed as syncChanged } from './sync-ui.js';
@@ -297,16 +297,34 @@ function startGame({ crossClearDemo = false, day = null, ...opts }, setup, run =
   $('rescue-answer').replaceChildren();
   busy = false;
   if (setup) setup(G);
+  showRescueBoard(run);
+  if (G.lock) {
+    G.phase = 'locked';
+    render();
+  }
+}
+
+function showRescueBoard(run = null) {
   show('screen-game');
   showStrip(true, { back: exitGame, backLabel: 'Thoát ván chơi' });
   setLedMode('rescue');
   const modeWord = run ? (run.kind === 'race' ? 'Đấu tốc độ' : 'Xếp hạng') : ui.day ? 'Dọn sạch hằng ngày' : G.oneTray ? 'Dọn sạch bàn' : G.mode === 'rescue' ? 'Rescue' : 'Luyện tập';
   setMode(`WORT RESCUE · ${LEVEL_NAME[G.level]} · ${modeWord}`);
   render();
-  if (G.lock) {
-    G.phase = 'locked';
-    render();
-  }
+}
+
+const canReviewRescue = () => !ui.crossClearDemo && !api.inCompetition();
+
+function askAboutRescue(attempt) {
+  if (!attempt || !canReviewRescue()) return;
+  const ended = !$('screen-end').hidden;
+  openMisakiFromAnswer(attempt, () => {
+    if (ended) show('screen-end');
+    else {
+      showRescueBoard();
+      $('board').focus({ preventScroll: true });
+    }
+  });
 }
 
 function render(extra = {}) {
@@ -526,6 +544,7 @@ async function runLock(placement) {
   let maxHint = 0;
   let failed = null;
   let solved = null;
+  let askedAttempt = null;
   const served = [];
 
   for (let i = 0; i < parts; i++) {
@@ -552,6 +571,7 @@ async function runLock(placement) {
       closeOn,
       track: !ui.crossClearDemo,
       noReview: ui.crossClearDemo,
+      misakiReview: canReviewRescue(),
       onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'rescue', answer, result),
       onResult: (r) => { if (!r.correct && G.mode === 'rescue' && G.mistakes >= 1) setStatus('crash'); },
       awardText: (h) => {
@@ -561,6 +581,7 @@ async function runLock(placement) {
       },
     });
     if (G !== game) return;
+    if (res.askMisaki) askedAttempt = res.misakiAttempt;
     closeInlinePuzzle = null;
     maxHint = Math.max(maxHint, res.maxHint);
     if (res.puzzle && res.puzzle !== puzzle) Game.noteSeen(G, res.puzzle); // a Listen puzzle was swapped for this one (no penalty)
@@ -605,9 +626,10 @@ async function runLock(placement) {
   }
   if (inlineHost && document.activeElement === document.body) $('board').focus({ preventScroll: true });
   busy = false;
+  if (G === game && (!$('screen-game').hidden || !$('screen-end').hidden)) askAboutRescue(askedAttempt);
 }
 
-function showClearAnswer(lock, { response, sentence }, { points, clean }, allClear) {
+function showClearAnswer(lock, { response, sentence, misakiAttempt }, { points, clean }, allClear) {
   const host = $('rescue-answer');
   const status = el('span', { class: 'sv-status', role: 'status' });
   const listen = (!isMock && sentenceListen(response.sentence_voice, sentence)) || el('button', {
@@ -625,7 +647,9 @@ function showClearAnswer(lock, { response, sentence }, { points, clean }, allCle
       el('strong', { text: allClear ? 'Dọn sạch bàn!' : `Đã xóa ${lock.count} hàng/cột` }),
       el('span', { text: `+${points} điểm${clean ? '' : ' (đã dùng gợi ý)'}` })),
     el('div', { class: 'clear-sentence' },
-      el('span', { lang: 'de' }, markedText(sentence, response.gender_marks || [])), listen, status));
+      el('span', { lang: 'de' }, markedText(sentence, response.gender_marks || [])), listen, status),
+    misakiAttempt ? el('button', { class: 'btn', type: 'button', text: 'Hỏi Misaki về câu này',
+      onclick: () => { if (!busy) askAboutRescue(misakiAttempt); } }) : null);
   host.hidden = false;
 }
 
@@ -692,6 +716,7 @@ async function onBugTap(bugId) {
       coachLevel: G.level,
       track: !ui.crossClearDemo,
       noReview: ui.crossClearDemo,
+      misakiReview: canReviewRescue(),
       onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'debug', answer, result),
       onResult: (r) => { if (!r.correct && rescue) setStatus('crash'); },
       awardText: () => `+${Game.BUG_FIX_POINTS} điểm Redemption`,
@@ -710,6 +735,7 @@ async function onBugTap(bugId) {
       if (w.result === 'crash') await finish('crash');
       else toast('Chưa sửa được hàng lỗi.');
     }
+    if (res.askMisaki) askAboutRescue(res.misakiAttempt);
   } finally {
     busy = false;
   }
@@ -767,6 +793,7 @@ async function afterResolution() {
       maxAttempts: 1,
       penalties: false,
       coachLevel: G.level,
+      misakiReview: canReviewRescue(),
       onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'last_commit', answer, result),
       awardText: () => 'Dọn 3 hàng đầy nhất!',
     });
@@ -774,6 +801,7 @@ async function afterResolution() {
     if (!res.correct) {
       Game.failLastCommit(G, { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer });
       await finish('nofit', true);
+      if (res.askMisaki) askAboutRescue(res.misakiAttempt);
       return;
     }
     const cells = Game.cellsOfRows(G, Game.fullestRows(G));
@@ -781,6 +809,7 @@ async function afterResolution() {
     Game.clearCells(G, cells);
     render();
     toast('Cơ hội cuối thành công! Ván chơi tiếp tục.');
+    if (res.askMisaki) askAboutRescue(res.misakiAttempt);
   }
   render();
 }
@@ -1046,7 +1075,7 @@ function demoSkills() {
 async function boot() {
   initFitLegends();
   initStrip();
-  initRows({ show, home: goHome });
+  initRows({ show, home: goHome, askMisaki: openMisakiFromAnswer });
   initSkills({
     show,
     home: goHome,
