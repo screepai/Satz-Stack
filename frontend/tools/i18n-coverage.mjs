@@ -27,6 +27,9 @@ const WHITELIST = [
   { file: 'index.html', re: /^Satz Stack cần JavaScript để chạy/, reason: '<noscript> text: only shown when JavaScript is off, so no script can translate it' },
   { file: 'mock-api.js', re: /^(con chó|cái bàn|quả táo|xe buýt|người đàn ông|pho mát|người phụ nữ|cái đèn|con mèo|trường học|sữa|thành phố|quyển sách|đứa trẻ|ngôi nhà|cửa sổ|nước|xe hơi|quà sinh nhật|bảo hiểm y tế|nhà ga|tờ báo|cô bé|khu vườn|bông hoa|bánh mì)$/, reason: 'Vietnamese glosses of the mock drill nouns (English mode shows the `en` field instead)' },
   { file: 'mock-api.js', re: /^(Số nhiều|Từ sở hữu|Đối cách|Tặng cách|Giới từ hai cách|Đại từ nhân xưng theo cách|Chia động từ|Động từ tách|Động từ khuyết thiếu|Thì Perfekt|Động từ và giới từ|Động từ vị trí thứ hai|Mệnh đề weil và dass)$/, reason: 'Vietnamese names of the mock grammar points (English mode shows the `en` field instead)' },
+  { file: 'mock-api.js', re: /^(So sánh hơn và nhất|Sở hữu cách \(Genitiv\)|Mệnh đề phụ: wenn, ob, als, obwohl, damit, bevor|Mệnh đề quan hệ|Động từ nguyên mẫu với zu: um … zu|Nối câu: und, aber, oder, denn, sondern|Câu hỏi|Câu mệnh lệnh|Quá khứ: war, hatte, musste, es gab|Nói lịch sự: hätte gern, würde, könnte|Phủ định: nicht và kein)$/, reason: 'paired Vietnamese grammar-point names, returned alongside English' },
+  { file: 'mock-api.js', re: /^(Bạn đến hôm nay không\?|Đổi thành câu hỏi có\/không\.|Bảo bạn của bạn đến hôm nay\.|Bảo bạn của bạn làm việc đó \(dạng mệnh lệnh\)\.|Tôi mua một quả táo\.|Bạn mua gì\?|Nghe và xếp câu\.|Xếp các mảnh thành câu: "xe đạp ở đây\."|Bạn đúng \u0000 câu, sai \u0000 câu\. Hãy thử thêm một lượt luyện tập theo chủ đề\.|Các lượt gần đây: \u0000 đúng, \u0000 sai\.)$/, reason: 'the mock selects these alongside explicit English variants' },
+  { file: 'misaki-chat.js', re: /^(Màn \u0000 đang khóa\. Hoàn thành Màn \u0000 để mở nhé\.| Bạn có thể bắt đầu ở Màn \u0000\.)$/, reason: 'the referral chooses complete English text before rendering' },
   { file: 'mock-rooms.js', re: /^(Biệt danh|Trạng thái|Số câu trả lời|Số câu đúng|Tỷ lệ đúng \(%\)|Số lỗi đã sửa|Lỗi thường gặp nhất|Mã câu đố|Chủ đề|Loại|Bậc|Đúng)$/, reason: 'Vietnamese CSV headers of the mock export (the server sends the English headers itself for X-Lang: en)' },
   { file: 'mock-ranked.js', re: /^(Hải|Thảo|Quân|Bảo|Phúc|Ngọc|Tùng|Hà|Khánh|Sơn|Yến|Đạt|Kiên)$/, reason: 'Vietnamese given names in the fake leaderboard (personal names are not translated)' },
 ];
@@ -213,6 +216,18 @@ const FRAGMENTS = new Map([
   [', nhiều nhất ở chủ đề ${}', 'Ván này bạn sai 3 câu, nhiều nhất ở chủ đề Mạo từ. Hãy đọc lại phần giải thích của từng câu rồi luyện thêm một lượt ngắn.'],
 ]);
 const FRAG_BY_TRIM = new Map([...FRAGMENTS].map(([k, v]) => [k.trim(), v]));
+const FILE_FRAGMENTS = new Map([
+  ['drill.js:Không tải được danh từ:', 'Không tải được danh từ: thử lại sau.'],
+  ['drill.js:hoặc', 'der (phím 1 hoặc D)'],
+  ['drill.js:${} (phím ${})', 'der (phím 1 hoặc D)'],
+  ['review-session.js:· Lần ôn tiếp: ${}', 'Xong! 3/4 đúng · Lần ôn tiếp: ngày mai'],
+  ['review-session.js:Xong! ${}/${} đúng${}', 'Xong! 3/4 đúng · Lần ôn tiếp: ngày mai'],
+  ['reviews.js:hôm nay', 'Xong! 3/4 đúng · Lần ôn tiếp: hôm nay'],
+  ['reviews.js:ngày mai', 'Xong! 3/4 đúng · Lần ôn tiếp: ngày mai'],
+  ['reviews.js:ngày ${}/${}', 'Xong! 3/4 đúng · Lần ôn tiếp: ngày 3/12'],
+  ['sync-ui.js:Chưa đồng bộ được:', 'Chưa đồng bộ được: HTTP 503. Sẽ thử lại.'],
+  ['sync-ui.js:. Sẽ thử lại.', 'Chưa đồng bộ được: HTTP 503. Sẽ thử lại.'],
+]);
 
 // Words that legitimately stay Vietnamese inside an English result.
 // "Tên" is the sample value used for placeholders.
@@ -231,8 +246,9 @@ function fillings(text) {
   return out;
 }
 
-function candidates(text) {
-  const frag = FRAG_BY_TRIM.get(text.replace(/ /g, "${}").trim());
+function candidates(text, file) {
+  const key = text.replace(/\u0000/g, '${}').trim();
+  const frag = FILE_FRAGMENTS.get(`${file}:${key}`) ?? FRAG_BY_TRIM.get(key);
   if (frag) return [frag];
   const out = [];
   for (const f of fillings(text)) {
@@ -249,11 +265,11 @@ function ok(src) {
   return !HAS_VI.test(r.replace(/"[^"]*"/g, '').replace(ALLOWED_LEFTOVER, ''));
 }
 
-function covered(text) {
-  if (candidates(text).some(ok)) return true;
+function covered(text, file) {
+  if (candidates(text, file).some(ok)) return true;
   if (/\n/.test(text)) {
     const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.length > 1 && lines.every(covered)) return true;
+    if (lines.length > 1 && lines.every((line) => covered(line, file))) return true;
   }
   return false;
 }
@@ -280,7 +296,7 @@ for (const f of files) {
     if (wl) { skipped++; continue; }
     const shown = `${f.name}:${it.line}  ${JSON.stringify(it.text.replace(/\u0000/g, '${}'))}`;
     if (args.includes('--list')) lines.push(shown);
-    if (!covered(it.text)) {
+    if (!covered(it.text, f.name)) {
       uncovered++;
       if (!args.includes('--list')) lines.push(shown);
     }

@@ -9,17 +9,26 @@ import logging
 import random
 import secrets
 import time
+from pathlib import Path
 
 import anyio
 import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from app import bank, nicknames, pvp, ranked
+from app import bank, nicknames, pvp, ranked, player_identity
 from app import rescue_engine as E
 from app.main import app
 
 from .ranked_bot import answer_body
+
+
+def test_public_timing_policy_matches_the_standalone_mock():
+    mock_policy = Path(__file__).resolve().parents[2] / "frontend" / "js" / "pvp-policy.json"
+    response = TestClient(app).get("/api/pvp/policy")
+    assert response.status_code == 200
+    assert response.json() == pvp.timing_policy()
+    assert response.json() == json.loads(mock_policy.read_text(encoding="utf-8")), "Refresh the standalone mock PvP policy"
 
 
 @pytest.fixture
@@ -265,6 +274,9 @@ def test_lobby_countdown_start_and_same_pieces(tc):
     assert a.start["seed"] == b.start["seed"] and a.start["match_id"] == b.start["match_id"]
     assert a.start["match_token"] != b.start["match_token"] and len(a.start["match_token"]) == 32
     assert a.start["level"] == "intermediate" and a.start["at"] > 1.7e9
+    policy = pvp.timing_policy()
+    for field in ("overtime_at_s", "overtime_every_s", "suggest_every_s"):
+        assert a.start[field] == policy[field] == b.start[field]
     assert a.state["tray"] == b.state["tray"] and a.state["phase"] == "play" and a.state["pending"] == []
     assert len(a.state["grid"]) == 8 and a.state["items"] == {"bomb": 0, "shuffle": 0, "undo": 0, "debugger": 0}
     assert a.state["lock"] is None and a.state["bugLines"] == [] and a.rev == 1
@@ -303,7 +315,7 @@ def test_send_cancel_land_resign_and_rating(duo, tc):
     assert (ea["winner"], eb["winner"], ea["reason"]) == ("opponent", "you", "resign")
     assert ea["you"]["sent"] == 1 and eb["you"]["received"] == 1 and eb["opponent"]["score"] == ea["you"]["score"]
     assert ea["rating"] == {"before": 1000, "after": 984} and eb["rating"] == {"before": 1000, "after": 1016}
-    assert ranked.pvp_rating(ranked._device_hash(a.devs[1])) == 1016
+    assert ranked.pvp_rating(player_identity.device_hash(a.devs[1])) == 1016
 
 
 def test_finished_duel_offers_a_replay_of_your_own_turning_point(duo):
@@ -700,7 +712,7 @@ def test_both_disconnected_is_a_draw_without_rating_change(duo, tc):
     a2 = Client(tc, a.ticket)
     e = a2.until("end")
     assert (e["winner"], e["reason"]) == ("draw", "both_disconnected") and "rating" not in e
-    assert ranked.pvp_rating(ranked._device_hash(a.devs[0])) == 1000
+    assert ranked.pvp_rating(player_identity.device_hash(a.devs[0])) == 1000
     a2.close()
 
 
@@ -803,7 +815,7 @@ def test_bot_match_runs_to_the_end_without_rating(tc, monkeypatch):
     assert end["winner"] == "you" and end["opponent"]["bot"] is True and "rating" not in end
     assert end["reason"] in ("topped_out", "nofit")
     assert end["opponent"]["score"] > 0
-    assert ranked.pvp_rating(ranked._device_hash(d)) == 1000
+    assert ranked.pvp_rating(player_identity.device_hash(d)) == 1000
     c.close()
 
 
@@ -969,7 +981,7 @@ def test_server_restart_ends_matches_without_rating(duo):
 def test_ratings_follow_elo_over_several_matches(tc):
     """K = 32: the lower rated winner gains more."""
     da, db = dev(), dev()
-    ha, hb = ranked._device_hash(da), ranked._device_hash(db)
+    ha, hb = player_identity.device_hash(da), player_identity.device_hash(db)
     assert ranked.pvp_apply_result(ha, hb, 1.0) == ((1000, 1016), (1000, 984))
     assert ranked.pvp_apply_result(ha, hb, 0.0) == ((1016, 999), (984, 1001))
     assert ranked.pvp_apply_result(ha, hb, 0.5) == ((999, 999), (1001, 1001))
@@ -1012,10 +1024,16 @@ def test_private_rematch_needs_both_players_and_starts_a_fresh_match(tc):
     ea = a.until("end")
     b.until("end")
     b.until("rematch_status")
-    assert a.until("rematch_status") == {"t": "rematch_status", "you": False, "opponent": False}
+    idle = a.until("rematch_status")
+    assert not idle["you"] and not idle["opponent"]
+    assert 0 < idle["rematch_in"] <= ea["rematch_in"] <= pvp.REMATCH_S
     a.send(t="rematch")
-    assert a.until("rematch_status") == {"t": "rematch_status", "you": True, "opponent": False}
-    assert b.until("rematch_status") == {"t": "rematch_status", "you": False, "opponent": True}
+    requested = a.until("rematch_status")
+    assert requested["you"] and not requested["opponent"]
+    assert 0 < requested["rematch_in"] <= idle["rematch_in"]
+    received = b.until("rematch_status")
+    assert not received["you"] and received["opponent"]
+    assert 0 < received["rematch_in"] <= idle["rematch_in"]
     b.send(t="rematch")
     a.until("start")
     b.until("start")

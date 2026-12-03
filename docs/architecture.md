@@ -276,8 +276,9 @@ re-runs it, and builds the tutor context from the fresh diagnosis (`main.py: row
 
 ## 8. Live classroom
 
-A teacher opens a room (`POST /api/rooms`), students join with a nickname, and a dashboard polls
-`GET /api/rooms/{code}/summary`. The code lives in `backend/app/rooms.py` with its own SQLite file,
+A teacher opens a room (`POST /api/rooms`), students join with a nickname, and the dashboard keeps a read
+open on `GET /api/rooms/{code}/updates`. A committed room change wakes the read and returns a new summary.
+The endpoint also resnapshots periodically to update time-based presence and expiry. The code lives in `backend/app/rooms.py` with its own SQLite file,
 `rooms.sqlite`, in the same folder as `SYNTAX_STACK_CUSTOM_DB` (the custom-sets database, `custom.sqlite`; the folder is the data volume).
 
 A room can be opened for a **custom set** instead of a level (`set_id` in `POST /api/rooms`). The room keeps a copy
@@ -306,7 +307,7 @@ other. The teacher can download the class as two CSV files (`GET /api/rooms/{cod
   are hashed for the 5-rooms-per-hour rate limit only, in memory or, with Redis, as hashed keys with a TTL). A room expires 12 hours after the last student activity and
   is purged lazily (on create, join and lookup); the teacher can delete it at once.
 - **Secrets.** The teacher key and each player token are 128-bit random values returned once; only their
-  SHA-256 is stored. The teacher key (header `X-Teacher-Key`) gates summary, close and delete.
+  SHA-256 is stored. The teacher key (header `X-Teacher-Key`) gates summary, updates, close and delete.
 - **Limits.** 60 players per room, 1000 logged answers per player and 20000 per room.
 - **Join link.** `SYNTAX_STACK_PUBLIC_URL`, else the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else
   the request's own host; `GET /api/rooms/{code}/qr.svg` renders it with `segno` (pure Python).

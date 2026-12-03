@@ -3,6 +3,8 @@
 !backend/
 !backend/requirements.txt
 !backend/requirements.lock
+!backend/requirements-dev.txt
+!backend/pytest.ini
 !backend/app/
 !backend/app/*.py
 !backend/content/
@@ -17,6 +19,11 @@
 !backend/content/*.yaml
 !backend/scripts/
 !backend/scripts/generate_bank_de.py
+!backend/scripts/crosscheck_languagetool.py
+!backend/tests/
+!backend/tests/*.py
+!backend/tests/js_harness/
+!backend/tests/js_harness/*.mjs
 !backend/data/
 !backend/data/puzzles_de.sqlite
 !frontend/
@@ -31,6 +38,11 @@
 !frontend/css/*.css
 !frontend/js/
 !frontend/js/*.js
+!frontend/js/pvp-policy.json
+!frontend/tools/
+!frontend/tools/*.mjs
 !frontend/vendor/
 !frontend/vendor/*.js
 !frontend/vendor/LICENSES.txt
+!deploy/
+!deploy/n8n-tutor.json

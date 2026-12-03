@@ -22,13 +22,12 @@ import sqlite3
 import tempfile
 import threading
 import time
-import unicodedata
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from . import bank, nicknames, rescue_engine, rooms
+from . import bank, dashboard_updates, play_links, player_identity, rescue_engine
 from .i18n import tr
 
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_RANKED_DB", Path(os.environ.get("SYNTAX_STACK_CUSTOM_DB", Path(__file__).resolve().parents[1] / "data" / "custom.sqlite")).parent / "ranked.sqlite"))
@@ -56,7 +55,6 @@ HISTORY_IDS = 500            # same window the browser sends as exclude_ids
 HISTORY_TEMPLATES = 3        # same window as the browser's recentTemplates
 VN_TZ = timezone(timedelta(hours=7))  # Asia/Ho_Chi_Minh, no daylight saving
 
-_DEVICE_RE = re.compile(r"^[0-9a-f]{32}$")
 _RUN_RE = re.compile(r"^[0-9a-f]{16}$")
 
 
@@ -88,7 +86,7 @@ class _Limiter:
             self._hits.clear()
 
     def take(self, client: Optional[str]) -> None:
-        key = rooms.client_key(client)
+        key = client_limits.keys(client)
         now = _now()
         with self._lock:
             if not client_limits.take(self._hits, client_limits.buckets(key, self.limit), now, self.window_s, scope=self.scope):
@@ -208,27 +206,13 @@ def _purge(con: sqlite3.Connection) -> None:
     con.execute("DELETE FROM misaki_progress WHERE updated_at < ?", (now - MISAKI_KEEP_S,))
 
 
-def _device_hash(device_id: str) -> str:
-    return rooms._hash(device_id)
-
-
-def _clean_identity(nickname: str, device_id: str) -> tuple[str, str]:
-    nickname = rooms._clean_text(nickname, rooms.MAX_NICKNAME, ("Biệt danh", "Nickname"), required=True)
-    if not nicknames.is_generated(nickname):
-        raise RankedError(tr("Hãy dùng tên được tạo ngẫu nhiên.", "Please use the randomly generated name."), 422)
-    nickname = unicodedata.normalize("NFC", nickname)
-    if not isinstance(device_id, str) or not _DEVICE_RE.match(device_id):
-        raise RankedError(tr("Mã thiết bị không hợp lệ.", "That device id is not valid."), 422)
-    return nickname, _device_hash(device_id)
-
-
 # --------------------------------------------------------------------------- races (create / read)
 
 
 def _load_race(con: sqlite3.Connection, code: str) -> sqlite3.Row:
-    code = rooms._normalize_code(code)
+    code = play_links.invite_code(code)
     row = (con.execute("SELECT * FROM races WHERE code = ?", (code,)).fetchone()
-           if rooms._CODE_RE.match(code) else None)
+           if code else None)
     if row is None:
         raise RankedError(tr("Không tìm thấy cuộc đua này.",
                       "This race was not found."), 404)
@@ -239,14 +223,14 @@ def _load_race(con: sqlite3.Connection, code: str) -> sqlite3.Row:
 
 
 def create_race(level: str, nickname: str, device_id: str, client: Optional[str]) -> dict:
-    nickname, _ = _clean_identity(nickname, device_id)
+    nickname, _ = player_identity.generated_player(nickname, device_id)
     _race_limiter.take(client_limits.identity(client, device_id))
     now = _now()
     seed = secrets.randbits(32)  # kept on the server: the seed is only handed out when a run starts
     with closing(_connect()) as con, _db_lock:
         _purge(con)
         for _ in range(20):
-            code = "".join(secrets.choice(rooms.CODE_ALPHABET) for _ in range(rooms.CODE_LEN))
+            code = play_links.new_code()
             try:
                 con.execute("INSERT INTO races VALUES (?,?,?,?,?,?)",
                             (code, seed, level, nickname, now, now + RACE_TTL_S))
@@ -301,9 +285,14 @@ def _race_view(con: sqlite3.Connection, race: sqlite3.Row, device_hash: Optional
 def race_info(code: str, device_id: Optional[str] = None) -> dict:
     """The race with its results. With a valid ``device_id`` every result row gets ``you`` (true for the
     caller's own best run); without one the field is left out."""
-    device_hash = _device_hash(device_id) if isinstance(device_id, str) and _DEVICE_RE.match(device_id) else None
+    device_hash = player_identity.device_hash(device_id)
     with closing(_connect()) as con:
         return _race_view(con, _load_race(con, code), device_hash)
+
+
+def check_race_access(code: str) -> str:
+    with closing(_connect()) as con:
+        return _load_race(con, code)["code"]
 
 
 # --------------------------------------------------------------------------- runs
@@ -311,7 +300,7 @@ def race_info(code: str, device_id: Optional[str] = None) -> dict:
 
 def create_run(kind: str, level: Optional[str], nickname: str, device_id: str, race: Optional[str],
                client: Optional[str]) -> dict:
-    nickname, device_hash = _clean_identity(nickname, device_id)
+    nickname, device_hash = player_identity.generated_player(nickname, device_id)
     if kind == "race" and not race:
         raise RankedError(tr("Thiếu mã cuộc đua.",
                       "The race code is missing."), 422)
@@ -349,8 +338,10 @@ def create_run(kind: str, level: Optional[str], nickname: str, device_id: str, r
             seed = secrets.randbits(32)
         con.execute("INSERT INTO runs (id, token_hash, kind, race, level, seed, nickname, device_hash, created_at) "
                     "VALUES (?,?,?,?,?,?,?,?,?)",
-                    (run_id, rooms._hash(token), kind, race_code, level, seed, nickname, device_hash, now))
+                    (run_id, player_identity.secret_hash(token), kind, race_code, level, seed, nickname, device_hash, now))
         con.commit()
+        if race_code:
+            dashboard_updates.publish("race", race_code)
     out = {"run_id": run_id, "run_token": token, "seed": seed, "level": level, "kind": kind}
     if race_code:
         out["race"] = race_code
@@ -366,7 +357,7 @@ def _open_run(con: sqlite3.Connection, run_id: Any, token: Any) -> Optional[sqli
     row = con.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
     if row is None or row["status"] != "open" or row["created_at"] < _now() - RUN_TTL_S:
         return None
-    if not hmac.compare_digest(rooms._hash(token), row["token_hash"]):
+    if not hmac.compare_digest(player_identity.secret_hash(token), row["token_hash"]):
         return None
     return row
 
@@ -468,7 +459,7 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
         if run is None:
             raise RankedError(tr("Không tìm thấy ván chơi này.",
                       "This game was not found."), 404)
-        if not token or len(token) > 64 or not hmac.compare_digest(rooms._hash(token), run["token_hash"]):
+        if not token or len(token) > 64 or not hmac.compare_digest(player_identity.secret_hash(token), run["token_hash"]):
             raise RankedError(tr("Sai mã ván chơi.",
                       "Wrong game token."), 403)
         if run["status"] != "open":
@@ -500,6 +491,8 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
             raise RankedError(tr("Ván chơi này đã được gửi kết quả.",
                       "The result of this game has already been sent."), 409)
         con.commit()
+        if run["race"]:
+            dashboard_updates.publish("race", run["race"])
         if summary is None:
             return {"status": "rejected", "reason": reason}
         out = {"status": "verified", "score": s["score"], "locks": s["locks"], "mistakes": s["mistakes"],
@@ -564,8 +557,8 @@ def leaderboard(level: str, period: str, device_id: Optional[str] = None) -> dic
             "ORDER BY score DESC, finished_at ASC, id ASC LIMIT ?",
             (*_board_levels(level), period_start(period), LEADERBOARD_SIZE)).fetchall()
         you = None
-        if isinstance(device_id, str) and _DEVICE_RE.match(device_id):
-            you = _rank_of(con, level, period, _device_hash(device_id))
+        if device_hash := player_identity.device_hash(device_id):
+            you = _rank_of(con, level, period, device_hash)
     entries = [{"rank": i, "nickname": r["nickname"], "score": r["score"], "locks": r["locks"],
                 "at": int(r["finished_at"])} for i, r in enumerate(rows, 1)]
     return {"level": level, "period": period, "entries": entries, "you": you}

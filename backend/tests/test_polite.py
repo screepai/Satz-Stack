@@ -29,7 +29,7 @@ def test_polite_negatives(text,target,group):
     result=check_sentence(sentence_tokens(text),target)
     assert result.error_group == group, result.to_dict("en")
     if group == "wrong_meaning":
-        assert result.issues[0]._template == "polite_form"
+        assert result.issues[0].code == "polite_form"
         assert "polite" in result.message("en",False)
         assert feedback_card(group,result.issues[0]) == "hoeflichkeit"
     assert result.message("vi",False) != result.message("en",False)

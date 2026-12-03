@@ -460,8 +460,7 @@ async function practiceOne(action, key) {
   key.disabled = true;
   try {
     const item = action.item;
-    const puzzle = item ? (await api.misakiReviewPuzzle({ ...item.source, focus: item.focus, level: nav.level(),
-      exclude_ids: item.variants || [] })).puzzle
+    const puzzle = item ? (await api.misakiReviewPuzzle(item, nav.level())).puzzle
       : action.puzzle || await api.nextPuzzle({ kind: 'rescue', grammar: action.grammar, level: nav.level() });
     if (ui.root.hidden) return;
     const focus = action.focus || item?.focus;

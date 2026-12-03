@@ -114,6 +114,9 @@ path of `pvp_resolve_lock`), so `game.js` needs no change. The golden replay kno
 ## 3. Match lifecycle
 
 ### Matchmaking (HTTP)
+
+- `GET /api/pvp/policy` returns the public timing rules in seconds for the lobby help. The static mock uses
+  `frontend/js/pvp-policy.json`. The PvP tests check that it matches the backend policy.
 - `POST /api/pvp/queue {level, nickname, device_id, input_kind?, grammar_skill?}` → `{ticket}` and joins
   the quick-match queue for that level. The server picks among opponents already waiting by Elo distance,
   with small bonuses for similar grammar results and the same primary input (`touch` or `pointer`). Ties
@@ -198,16 +201,16 @@ Server → client:
 | `t` | Fields | Meaning |
 | --- | --- | --- |
 | `lobby` | `you: {nickname, rating}, opponent: {nickname, bot, connected, rating} \| null, level, starts_in` | waiting / countdown. `opponent` is `null` until paired; `rating` is the Elo (1000 for a new device) and `null` for the bot; `starts_in` is `null` or 3, 2, 1, 0 |
-| `start` | `seed, level, match_id, match_token, at, elapsed` | 3-2-1 done, play. `at` = server Unix time of the start; `elapsed` = seconds since then (0, or more when re-sent on a reconnect: use it instead of `at` to avoid clock skew) |
-| `state` | `you: {grid, tray, score, streak, placements, combo, items, pending, bugLines, lock, phase, status, bestStreak, sent, received, endReason, land_in, lock_in, away_left}`, `rev` | your full state after **every** change, including every change to your pending queue (incoming, cancel, landing, overtime, undo) (`rev` increases per player; `start`/new round restarts it). `land_in`: seconds until the timed landing (float, rounded to 0.1), `null` when nothing is pending; still reported while an open lock holds the timer (then it can be 0 or negative). `lock_in`: seconds left on the lock limit (float, 0.1), `null` without a lock. Seconds remaining, not absolute times: the state is pushed on changes only, so the client counts down locally between pushes. `away_left`: seconds of the match's away budget left (float, 0.1; 30.0 at the start, section 4) |
-| `opponent` | `{grid, score, pending, lock: bool, phase, connected}` | opponent's board, at most 4× per second; `pending` is a **number** of rows |
+| `start` | `seed, level, match_id, match_token, at, elapsed, overtime_at_s, overtime_every_s, suggest_every_s` | start of play. `at` is the server Unix time of the start. Use the server's `elapsed` seconds to avoid clock skew. The timing fields carry the overtime schedule and coaching cooldown. |
+| `state` | `you: {grid, tray, score, streak, placements, combo, items, pending, bugLines, lock, phase, status, bestStreak, sent, received, endReason, land_in, land_total_s, lock_in, away_left}`, `rev` | full player state after changes. `rev` increases per player and restarts with a new round. `land_in` is seconds until landing and may be zero or negative while a lock blocks landing. `land_total_s` is the original duration of that landing timer, including for queues created just before overtime. Both values are `null` without a pending queue. `lock_in` is seconds left on the lock, or `null` without a lock. `away_left` gives the remaining match-wide disconnect budget. The client renders the seconds remaining locally between pushes. |
+| `opponent` | `{grid, score, pending, lock: bool, phase, connected, grace_s}` | opponent's board, at most 4× per second. `pending` is the number of rows. `grace_s` is the remaining reconnect grace during a drop and `null` otherwise. |
 | `sent` | `lines, cancelled` | you sent / cancelled lines (for the animation); only when either is above 0 |
 | `incoming` | `lines, from_topic, overtime?` | lines added to your pending queue (`overtime: true` for the overtime lines) |
 | `landed` | `rows, timed?` | your pending lines just landed (not sent when the game ended). `timed: true` when the landing timer made them land (no placement of yours); absent after a placement. Sent just before the `state` that shows the landing |
 | `lock_timeout` | | your lock ran out of time and became a error row (rule 14); sent just before the `state` that shows it. A puzzle open for that lock is stale |
 | `opponent_status` | `connected, grace_s` | opponent dropped (`grace_s`: the grace of this drop, 20 or less when their away budget is nearly spent, section 4) / is back (0) |
-| `end` | `winner: "you"\|"opponent"\|"draw", reason, you: {score, sent, received, locks}, opponent: {score, sent, received, locks, nickname, bot}, rating?: {before, after}` | match over (the last `opponent` and `state` are sent just before it) |
-| `rematch_status` | `you, opponent, expired?` | private duels after `end`, see below |
+| `end` | `winner: "you"\|"opponent"\|"draw", reason, you: {score, sent, received, locks}, opponent: {score, sent, received, locks, nickname, bot}, rating?: {before, after}, rematch_in?` | match over, following the last `opponent` and `state`. `rematch_in` gives the remaining private rematch window. |
+| `rematch_status` | `you, opponent, rematch_in?, expired?` | private rematch flags, with either the remaining seconds or the expiry notification. |
 | `error` | `code, message` | rejected action (e.g. illegal place: the client re-renders from the `state` that follows) |
 | `coach` | `kind, text, cells?` | training mode only: Misaki's coaching (section 5.4) |
 | `suggestion` | `i, r, c, cells, why` \| `none: true, why` | training mode only: the answer to `suggest` (section 5.4) |
@@ -234,11 +237,11 @@ by a fresh `state`, leaving the board, tray and pending rows untouched. The play
 before placing again. The counter includes overtime and never decreases when rows land or are cancelled.
 Older clients that omit it keep the existing placement behavior; server-side bots do not use this guard.
 
-**Rematch (private duels).** After `end` the sockets of a private duel stay open for 60 s and the server
-sends `rematch_status {you: false, opponent: false}`. `{"t":"rematch"}` sets your flag and both players get
-`rematch_status` (each from their own point of view). When both flagged within 60 s the server starts a new
+**Rematch (private duels).** The window starts at match end. `end` and subsequent `rematch_status` frames
+report the remaining seconds, so asking late uses the same deadline. `{"t":"rematch"}` sets your flag and both
+players get `rematch_status` from their own point of view. When both flag before the deadline the server starts a new
 match on the same sockets: fresh seed, new `match_id` / `match_token`, a new `start` + `state` straight away
-(no countdown), rated as usual. A player who disconnects clears their flag. After 60 s:
+(no countdown), rated as usual. A player who disconnects clears their flag. At expiry the server sends
 `rematch_status {you: false, opponent: false, expired: true}` and the sockets are closed. Quick-match
 rematch is a new search (the sockets are closed after `end`; `rematch` is `no_rematch` while playing).
 

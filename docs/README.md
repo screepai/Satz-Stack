@@ -15,6 +15,7 @@ keep working: `syntax-rows.md` (Satz Rows) and `validator-and-safety.md` (the ch
 | [deutsch-plan.md](deutsch-plan.md) | The plan for the German version, its status, and the history of steps 1 to 5. |
 | [deutsch-misaki-report.md](deutsch-misaki-report.md) | Step 4 handoff report: the German Misaki and the `sentence_voice` tickets (history). |
 | [architecture.md](architecture.md) | Components, who owns which state, request flows (Mermaid diagrams), trust boundaries, the "checker decides, AI explains" principle, directory map. |
+| [state-machines.md](state-machines.md) | Lifecycle owners, transitions, and guardrails across gameplay, live sessions, persistence, and release. |
 | [validator-and-safety.md](validator-and-safety.md) | The deterministic German grammar checker, error groups and priority, reveal versus rule-only messages, Misaki's safety rules, quotas, threat model, test coverage. |
 | [puzzle-bank.md](puzzle-bank.md) | Wort Rescue content: the 24 German templates, the 26 grammar points, the offline generator, SQLite schema, selection rules (including the `grammar` filter), how to add content. |
 | [syntax-rows.md](syntax-rows.md) | Satz Rows: scene YAML schema, board assembly, per-sentence checking, sentence breakdown, practice, hints, stars and score, how to add a scene. |

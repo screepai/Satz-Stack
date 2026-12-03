@@ -173,9 +173,9 @@ accusative and the dative).
 
 ### 3.1 `fill_blank`
 
-The skeleton has exactly one `___`. Options are the answer plus up to four distractor fragments. The
-answer is put in one of the first three slots (`a` to `c`) so a beginner, who sees three options, always
-sees it. The **debug-only form** takes the first distractor as the wrong word, the answer as the fix and
+The skeleton has exactly one `___`. Options are the answer plus up to four distractor fragments.
+Both generators use `option_policy.stored_order` to preserve seeded option IDs. The **debug-only form**
+takes the first distractor as the wrong word, the answer as the fix and
 the other distractors as wrong replacements, and is stored as a `find_bug` row with `debug_only = 1`. It is
 used for the "Sửa lỗi" puzzle on an error row.
 
@@ -320,9 +320,9 @@ expected_output (null), lines, options, lang ("de"), grammar` (custom `c-` puzzl
 - `parsons`: `code` is `""`, `options` is `null`, `lines` is `[{id, text}]`.
 - `find_bug`: `lines` carries `indent` (0); each option carries `line_id`.
 
-Options for a level come from `_view_options`: the first 3 stored options for `beginner`, all 4 otherwise,
-shuffled with `random.Random(f"{puzzle_id}:{level}")`. The shuffle is deterministic per puzzle and level, and
-option ids are unchanged, so checking does not depend on display order.
+`option_policy.visible_options` selects up to three options for `beginner` and four otherwise. It includes the
+correct answer even if an older row stores it outside that slice, then shuffles with a seed derived from the
+puzzle ID and level. Option IDs remain stable and the public response strips correctness metadata.
 
 ## 6. Answer checking (`bank.check_answer`)
 

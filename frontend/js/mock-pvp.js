@@ -13,7 +13,6 @@ import { mulberry } from './rng.js';
 import { TOPICS } from './pieces.js';
 
 const SIZE = 8;
-const SEND = [0, 1, 2, 3, 4];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (status, detail) => Object.assign(new Error(detail), { status });
 const qs = () => new URLSearchParams(location.search);
@@ -69,6 +68,24 @@ const readRating = () => {
 const tickets = new Map(); // ticket -> { kind, level, nickname, code?, hostNick? }
 const duels = new Map(); // private code -> { level, host }
 let seq = 1;
+let timing;
+
+export async function pvpPolicy() {
+  if (!timing) {
+    const url = new URL('./pvp-policy.json', import.meta.url);
+    url.search = new URL(import.meta.url).search;
+    timing = fetch(url).then((response) => {
+      if (!response.ok) throw fail(response.status, 'Failed to load PvP policy');
+      return response.json();
+    }).catch((error) => {
+      timing = null;
+      throw error;
+    });
+  }
+  const policy = await timing;
+  const overtime = Number(qs().get('pvpot'));
+  return overtime > 0 ? { ...policy, overtime_at_s: overtime } : policy;
+}
 
 function guard() {
   const f = qs().get('pvpfail');
@@ -92,8 +109,9 @@ export async function pvpLeaveQueue(ticket) {
 export async function pvpPrivate(body) {
   await sleep(220);
   guard();
+  const policy = await pvpPolicy();
   const code = Array.from({ length: 5 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
-  duels.set(code, { level: body.level, host: body.nickname });
+  duels.set(code, { level: body.level, host: body.nickname, expiresAt: Date.now() + policy.private_ttl_s * 1000 });
   const ticket = 'mock-p-' + seq++;
   tickets.set(ticket, { kind: 'private', level: body.level, nickname: body.nickname, code });
   return { code, ticket, url: `${location.origin}/?mock=1&duel=${code}` };
@@ -106,6 +124,7 @@ export async function pvpJoinPrivate(code, body) {
   if (code === 'FULL0') throw fail(409, 'Trận đã đủ người');
   if (code === 'GONE0') throw fail(410, 'Mã đã hết hạn');
   const d = duels.get(code);
+  if (d && d.expiresAt <= Date.now()) throw fail(410, 'Mã đã hết hạn');
   const ticket = 'mock-j-' + seq++;
   tickets.set(ticket, { kind: 'join', level: d?.level || 'beginner', nickname: body.nickname, code, hostNick: d?.host && d.host !== body.nickname ? d.host : humanName() });
   return { ticket };
@@ -174,36 +193,10 @@ function newPlayer(seed, level, items) {
   return s;
 }
 
-/** Rows land from the bottom (used when game.js does not land pending rows itself). */
-function landPending(s) {
-  const k = s.pending.length;
-  if (!k) return 0;
-  for (let r = 0; r < k; r++) if (s.grid[r].some(Boolean)) {
-    s.phase = 'over';
-    s.endReason = 'topped_out';
-    return 0;
-  }
-  s.grid = [...s.grid.slice(k), ...Array.from({ length: k }, () => Array(SIZE).fill(null))];
-  for (const b of s.bugLines) b.cells = b.cells.map(([r, c]) => [r - k, c]);
-  for (let i = 0; i < k; i++) {
-    const row = SIZE - k + i;
-    const p = s.pending[i];
-    const id = s.nextBugId++;
-    for (let c = 0; c < SIZE; c++) s.grid[row][c] = { topic: p.topic, bug: true, bugId: id };
-    s.bugLines.push({ id, cells: Array.from({ length: SIZE }, (_, c) => [row, c]), topic: p.topic, templateId: p.templateId, placementsLeft: 99 });
-  }
-  s.pending = [];
-  return k;
-}
-
 function receive(s, n, topic) {
   const entries = Array.from({ length: n }, () => ({ topic, templateId: TEMPLATE[topic] }));
   if (s.lock && s._since) s._since.push(...entries.map((e) => ({ ...e })));
-  if (typeof Game.queueIncoming === 'function') Game.queueIncoming(s, entries);
-  else {
-    s.pending.push(...entries);
-    s.received += n;
-  }
+  Game.queueIncoming(s, entries);
 }
 
 function placeFor(s, i, r, c) {
@@ -211,56 +204,26 @@ function placeFor(s, i, r, c) {
   if (!s.tray[i]) return null;
   const res = Game.place(s, i, r, c);
   if (!res) return null;
-  let landed = 0;
   if (res.lock) {
     s.phase = 'locked';
     s._snapPend = s.pending.map((p) => ({ ...p })); // undo: this queue + whatever arrives during the lock
     s._since = [];
   }
-  else {
-    landed = res.landed !== undefined ? res.landed : s.phase === 'over' ? 0 : landPending(s);
-    if (s.phase !== 'over') s.phase = 'play';
-    else if (!s.endReason) s.endReason = 'nofit';
-  }
-  if (s.phase !== 'over' && !s.lock && !Game.anyFit(s)) {
-    s.phase = 'over';
-    s.endReason = 'nofit';
-  }
-  return { res, landed };
+  return { res, landed: res.landed };
 }
 
 function correctFor(s, maxHint, dbg = false) {
   const L = s.lock;
   const free = Game.freeHintLevel(s, dbg);
-  const r = Game.applyCorrect(s, { base: Game.baseFor(L), maxHint, free, lines: L.count });
-  let send;
-  let cancelled;
-  if (r.send !== undefined) {
-    send = r.send;
-    cancelled = r.cancelled | 0;
-  } else {
-    const total = (L.boss ? 4 : SEND[Math.min(L.count, 4)]) + (r.clean && s.streak >= 3 ? 1 : 0);
-    cancelled = Math.min(s.pending.length, total);
-    s.pending.splice(0, cancelled);
-    send = total - cancelled;
-    s.sent += send;
-  }
+  const { send, cancelled } = Game.applyCorrect(s, { base: Game.baseFor(L), maxHint, free, lines: L.count });
   s.locksWon++;
   Game.finishLock(s);
-  if (!Game.anyFit(s)) {
-    s.phase = 'over';
-    s.endReason = 'nofit';
-  }
   return { send, cancelled, topic: L.topic };
 }
 
 function wrongFor(s, puzzle = null) {
   const L = s.lock;
   Game.applyWrong(s, { puzzle: puzzle || { topic: L.topic, id: 'mock', template_id: TEMPLATE[L.topic], prompt: '' }, response: null, answer: null });
-  if (!Game.anyFit(s)) {
-    s.phase = 'over';
-    s.endReason = 'nofit';
-  }
 }
 
 const serialize = (s) => ({
@@ -313,9 +276,10 @@ function botMove(s) {
 
 // ---- the fake server for one match ---------------------------------------------------------------------------------
 class Sim {
-  constructor(ticket, rec) {
+  constructor(ticket, rec, policy) {
     this.ticket = ticket;
     this.rec = rec;
+    this.policy = policy;
     this.kind = rec.kind;
     this.level = rec.level || 'beginner';
     this.sock = null;
@@ -326,14 +290,15 @@ class Sim {
     this.started = false;
     this.over = false;
     this.endMsg = null;
-    this.landAt = null; // timed landing deadline (ms), null when nothing waits or a lock holds it
-    this.landHeld = null; // ms left on the landing timer while a lock is open
+    this.landAt = null;
+    this.landTotal = null;
     this.lockAt = null; // lock limit deadline (ms)
     this.maxHint = 0;
     this.bossDone = 0;
     this.lockDbg = false;
     this.rmYou = false;
     this.rmOpp = false;
+    this.rematchUntil = null;
     this.served = null;
     this.timers = new Set();
     this.opponent = null;
@@ -406,7 +371,7 @@ class Sim {
   suggest() {
     if (!this.training) return this.emit({ t: 'error', code: 'not_training', message: 'Gợi ý chỉ có trong chế độ luyện tập.' });
     const now = Date.now();
-    if (now - this.lastSuggest < 3000) return this.emit({ t: 'error', code: 'rate_limited', message: 'Bạn thao tác quá nhanh.' });
+    if (now - this.lastSuggest < this.policy.suggest_every_s * 1000) return this.emit({ t: 'error', code: 'rate_limited', message: 'Bạn thao tác quá nhanh.' });
     this.lastSuggest = now;
     const me = this.me;
     const mv = me && !me.lock ? botMove(me) : null;
@@ -454,7 +419,7 @@ class Sim {
         this.revived = false;
         this.startLoops();
       }
-      this.emit({ t: 'start', seed: this.seed, level: this.level, match_id: this.matchId, match_token: this.token, at: this.t0 });
+      this.sendStart();
       this.sendState();
       this.sendOpp(true);
       return;
@@ -477,8 +442,8 @@ class Sim {
     this.emit(this.lobbyMsg());
     const found = (opp, delay) => this.after(delay, () => {
       this.opponent = opp;
-      this.emit(this.lobbyMsg(3));
-      this.after(3000, () => this.begin());
+      this.emit(this.lobbyMsg(this.policy.countdown_s));
+      this.after(this.policy.countdown_s * 1000, () => this.begin());
     });
     if (k === 'quick') {
       const wait = Number(qs().get('pvpwait')) || rand(2.5, 4.5);
@@ -496,7 +461,7 @@ class Sim {
     const items = qs().get('pvpitems') === '1';
     this.me = newPlayer(this.seed, this.level, items);
     this.opp = newPlayer(this.seed, this.level, false);
-    this.emit({ t: 'start', seed: this.seed, level: this.level, match_id: this.matchId, match_token: this.token, at: this.t0 });
+    this.sendStart();
     this.sendState();
     this.sendOpp(true);
     this.startLoops();
@@ -515,6 +480,12 @@ class Sim {
     }
   }
 
+  sendStart() {
+    const { overtime_at_s, overtime_every_s, suggest_every_s } = this.policy;
+    this.emit({ t: 'start', seed: this.seed, level: this.level, match_id: this.matchId, match_token: this.token,
+      at: this.t0, elapsed: (Date.now() - this.t0) / 1000, overtime_at_s, overtime_every_s, suggest_every_s });
+  }
+
   startLoops() {
     this.after(rand(1200, 1800), () => this.botStep());
     this.every(1000, () => this.clock());
@@ -526,11 +497,11 @@ class Sim {
     if (this.over || !this.started) return;
     const dump = (p) => Object.fromEntries(Object.entries(p).filter(([k, v]) => typeof v !== 'function' && k !== 'snapshot' && !k.startsWith('_')));
     try {
-      sessionStorage.setItem(SNAP_KEY, JSON.stringify({ ticket: this.ticket, rec: this.rec, seed: this.seed, level: this.level, matchId: this.matchId, token: this.token, t0: this.t0, rev: this.rev, otDone: this.otDone, opponent: this.opponent, me: dump(this.me), opp: dump(this.opp) }));
+      sessionStorage.setItem(SNAP_KEY, JSON.stringify({ ticket: this.ticket, rec: this.rec, seed: this.seed, level: this.level, matchId: this.matchId, token: this.token, t0: this.t0, rev: this.rev, otDone: this.otDone, landAt: this.landAt, landTotal: this.landTotal, lockAt: this.lockAt, opponent: this.opponent, me: dump(this.me), opp: dump(this.opp) }));
     } catch { /* storage blocked */ }
   }
 
-  static revive(ticket) {
+  static revive(ticket, policy) {
     let d;
     try {
       d = JSON.parse(sessionStorage.getItem(SNAP_KEY));
@@ -538,8 +509,8 @@ class Sim {
       return null;
     }
     if (!d || d.ticket !== ticket) return null;
-    const sim = new Sim(ticket, d.rec);
-    Object.assign(sim, { seed: d.seed, level: d.level, matchId: d.matchId, token: d.token, t0: d.t0, rev: d.rev, otDone: d.otDone, opponent: d.opponent, started: true, revived: true });
+    const sim = new Sim(ticket, d.rec, policy);
+    Object.assign(sim, { seed: d.seed, level: d.level, matchId: d.matchId, token: d.token, t0: d.t0, rev: d.rev, otDone: d.otDone, landAt: d.landAt ?? null, landTotal: d.landTotal ?? null, lockAt: d.lockAt ?? null, opponent: d.opponent, started: true, revived: true });
     const mk = (data, salt) => {
       const p = newPlayer(d.seed, d.level, false);
       Object.assign(p, data);
@@ -553,26 +524,35 @@ class Sim {
 
   // -- rematch after `end` (private duels): both sides ask, then a fresh `start` comes on the same socket --
   askRematch() {
-    if (!this.over || this.kind === 'quick' || this.kind === 'bot') return;
+    if (!this.over || this.rematchUntil == null || Date.now() >= this.rematchUntil) return;
     this.rmYou = true;
-    this.emit({ t: 'rematch_status', you: true, opponent: this.rmOpp });
+    this.sendRematch();
     if (qs().get('pvprematch') !== '0' && !this.rmOpp) {
       this.after(rand(2500, 5000), () => {
         this.rmOpp = true;
-        this.emit({ t: 'rematch_status', you: this.rmYou, opponent: true });
+        this.sendRematch();
         this.checkRematch();
       });
     }
     this.checkRematch();
   }
 
+  sendRematch() {
+    this.emit({ t: 'rematch_status', you: this.rmYou, opponent: this.rmOpp, rematch_in: this.rematchLeft() });
+  }
+
+  rematchLeft() {
+    return this.rematchUntil == null ? 0 : Math.max(0, (this.rematchUntil - Date.now()) / 1000);
+  }
+
   checkRematch() {
     if (!this.over || !this.rmYou || !this.rmOpp) return;
+    this.stop();
     this.rmYou = this.rmOpp = false;
     this.seed = Math.floor(Math.random() * 4294967296);
     this.matchId = 'mock-m-' + seq++;
     this.token = 'mock-mt-' + seq++;
-    Object.assign(this, { over: false, started: false, endMsg: null, rev: 0, otDone: 0, oppSolving: null, oppAway: false, served: null, maxHint: 0, bossDone: 0, lockDbg: false, dropped: true, landAt: null, landHeld: null, lockAt: null });
+    Object.assign(this, { over: false, started: false, endMsg: null, rev: 0, otDone: 0, oppSolving: null, oppAway: false, served: null, maxHint: 0, bossDone: 0, lockDbg: false, dropped: true, landAt: null, landTotal: null, lockAt: null, rematchUntil: null });
     this.after(500, () => this.begin());
   }
 
@@ -586,9 +566,11 @@ class Sim {
 
   dropOpp() {
     this.oppAway = true;
-    this.emit({ t: 'opponent_status', connected: false, grace_s: 20 });
+    const grace = Math.min(this.policy.disconnect_grace_s, this.policy.away_budget_s);
+    this.oppAwayUntil = Date.now() + grace * 1000;
+    this.emit({ t: 'opponent_status', connected: false, grace_s: grace });
     this.sendOpp(true);
-    this.after(12000, () => {
+    this.after(Math.min(12000, grace * 900), () => {
       this.oppAway = false;
       this.emit({ t: 'opponent_status', connected: true, grace_s: 0 });
       this.sendOpp(true);
@@ -596,29 +578,27 @@ class Sim {
     });
   }
 
-  /** Same rules as the real server: pending lines land 4 s (2 s in overtime) after the queue became non-empty, held while a lock is open; a lock must be solved in 40 s (boss 70 s). */
+  /** Set each deadline when its queue or lock first appears. */
   syncTimers() {
     const me = this.me;
     const now = Date.now();
-    const ot = Number(qs().get('pvpot')) || 240;
-    const full = (now - this.t0) / 1000 >= ot ? 2000 : 4000;
-    if (!me.pending.length) {
-      this.landAt = this.landHeld = null;
-    } else if (me.lock) {
-      if (this.landAt != null) {
-        this.landHeld = this.landAt - now;
-        this.landAt = null;
-      } else if (this.landHeld == null) this.landHeld = full;
-    } else if (this.landHeld != null) {
-      this.landAt = now + Math.max(0, this.landHeld);
-      this.landHeld = null;
-    } else if (this.landAt == null) this.landAt = now + full;
-    if (!me.lock) this.lockAt = null;
-    else if (this.lockAt == null) this.lockAt = now + (me.lock.boss ? 70000 : 40000);
-    const landMs = this.landAt != null ? this.landAt - now : this.landHeld;
+    if (!me.pending.length || me.phase === 'over') {
+      this.landAt = this.landTotal = null;
+    } else if (this.landAt == null) {
+      const overtime = (now - this.t0) / 1000 >= this.policy.overtime_at_s;
+      this.landTotal = overtime ? this.policy.land_delay_overtime_s : this.policy.land_delay_s;
+      this.landAt = now + this.landTotal * 1000;
+    }
+    if (!me.lock || me.phase === 'over') this.lockAt = null;
+    else if (this.lockAt == null) {
+      const duration = me.lock.boss ? this.policy.lock_limit_boss_s : this.policy.lock_limit_s;
+      this.lockAt = now + duration * 1000;
+    }
     return {
-      land_in: me.pending.length && landMs != null ? Math.max(0, landMs) / 1000 : null,
+      land_in: this.landAt != null ? (this.landAt - now) / 1000 : null,
+      land_total_s: this.landTotal,
       lock_in: me.lock && this.lockAt != null ? Math.max(0, this.lockAt - now) / 1000 : null,
+      away_left: this.policy.away_budget_s,
     };
   }
 
@@ -644,10 +624,11 @@ class Sim {
       return;
     }
     if (!me.lock && me.pending.length && this.landAt != null && now >= this.landAt) {
-      const k = landPending(me);
+      const k = Game.landPending(me);
+      Game.checkNoFit(me);
       if (me.phase === 'over') {
         this.sendState();
-        return this.finish('opponent', me.endReason || 'topped_out');
+        return this.finish('opponent', me.endReason);
       }
       if (k) this.emit({ t: 'landed', rows: k, timed: true });
       this.sendState();
@@ -657,7 +638,8 @@ class Sim {
   sendOpp(now = false) {
     const go = () => {
       this.lastOppEmit = Date.now();
-      this.emit({ t: 'opponent', grid: this.opp.grid, score: this.opp.score, pending: this.opp.pending.length, lock: !!this.oppSolving, phase: this.opp.phase === 'over' ? 'over' : 'play', connected: !this.oppAway }, 5);
+      const grace_s = this.oppAway ? Math.max(0, (this.oppAwayUntil - Date.now()) / 1000) : null;
+      this.emit({ t: 'opponent', grid: this.opp.grid, score: this.opp.score, pending: this.opp.pending.length, lock: !!this.oppSolving, phase: this.opp.phase === 'over' ? 'over' : 'play', connected: !this.oppAway, grace_s }, 5);
     };
     if (now) return go();
     if (this.oppEmitTimer) return;
@@ -670,16 +652,16 @@ class Sim {
   clock() {
     if (this.over) return;
     this.persist();
-    const ot = Number(qs().get('pvpot')) || 240;
+    const ot = this.policy.overtime_at_s;
     const s = (Date.now() - this.t0) / 1000;
     if (s >= ot) {
-      const n = Math.floor((s - ot) / 20) + 1;
+      const n = Math.floor((s - ot) / this.policy.overtime_every_s) + 1;
       while (this.otDone < n) {
         this.otDone++;
         const topic = pick(TOPICS);
         receive(this.me, 1, topic);
         receive(this.opp, 1, topic);
-        this.emit({ t: 'incoming', lines: 1, from_topic: topic });
+        this.emit({ t: 'incoming', lines: 1, from_topic: topic, overtime: true });
         this.sendState();
         this.sendOpp(true);
       }
@@ -835,6 +817,10 @@ class Sim {
     this.over = true;
     const stats = (p) => ({ score: p.score, sent: p.sent, received: p.received, locks: p.locksWon });
     const msg = { t: 'end', winner, reason, you: stats(this.me), opponent: stats(this.opp) };
+    if (this.kind === 'private' || this.kind === 'join') {
+      this.rematchUntil = Date.now() + this.policy.rematch_s * 1000;
+      msg.rematch_in = this.policy.rematch_s;
+    }
     if (this.misaki) {
       const d = mkRead();
       let unlocked = null;
@@ -861,6 +847,13 @@ class Sim {
     try { sessionStorage.removeItem(SNAP_KEY); } catch { /* ignore */ }
     this.stop();
     this.emit(msg);
+    if (this.rematchUntil != null) {
+      this.sendRematch();
+      this.after(msg.rematch_in * 1000, () => {
+        this.rematchUntil = null;
+        this.emit({ t: 'rematch_status', you: false, opponent: false, expired: true });
+      });
+    }
   }
 }
 
@@ -876,25 +869,37 @@ export class MockPvpSocket {
     setTimeout(() => this.open(), 90);
   }
 
-  open() {
+  async open() {
+    if (this.readyState !== 0) return;
+    let policy;
+    try {
+      policy = await pvpPolicy();
+    } catch {
+      return this.shut(1011);
+    }
     if (this.readyState !== 0) return;
     const rec = tickets.get(this.ticket);
     let sim = sims.get(this.ticket);
     if (!rec && !sim) {
-      sim = Sim.revive(this.ticket); // a page reload inside a match
+      sim = Sim.revive(this.ticket, policy); // a page reload inside a match
       if (!sim) return this.shut(4404);
       sims.set(this.ticket, sim);
     }
     this.readyState = 1;
     if (this.onopen) this.onopen({});
     if (!sim) {
-      sim = new Sim(this.ticket, rec);
+      sim = new Sim(this.ticket, rec, policy);
       sims.set(this.ticket, sim);
     }
     this.sim = sim;
     if (sim.over) {
       sim.sock = this;
-      if (sim.endMsg) sim.emit(sim.endMsg);
+      if (sim.endMsg) {
+        const final = { ...sim.endMsg };
+        if (final.rematch_in != null) final.rematch_in = sim.rematchLeft();
+        sim.emit(final);
+      }
+      if (sim.rematchUntil != null) sim.sendRematch();
       return;
     }
     sim.attach(this);

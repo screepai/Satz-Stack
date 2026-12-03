@@ -202,6 +202,7 @@ def test_two_seconds_in_overtime(clock):
     assert a.game.pending == []
     advance(m, clock, 0.7)                                   # 4:00: the overtime line is queued for both
     assert len(a.game.pending) == 1 and a.conn.last_state()["land_in"] == pytest.approx(2.0, abs=0.11)
+    assert a.conn.last_state()["land_total_s"] == pvp.LAND_DELAY_OVERTIME_S
     advance(m, clock, 1.6)
     assert len(a.game.pending) == 1 and len(b.game.pending) == 1
     advance(m, clock, 0.5)
@@ -216,8 +217,10 @@ def test_rows_that_arrive_just_before_overtime_keep_the_four_second_timer(clock)
     assert a.conn.last_state()["land_in"] == 4.0
     advance(m, clock, 3.8)                                   # the overtime line joined the queue at 4:00: no new timer
     assert len(a.game.pending) == 2
+    assert a.conn.last_state()["land_total_s"] == pvp.LAND_DELAY_S
     advance(m, clock, 0.4)
     assert a.game.pending == []
+    assert a.conn.last_state()["land_total_s"] is None
 
 
 # --------------------------------------------------------------------------- (d) held while a lock is open

@@ -1,0 +1,82 @@
+"""Resolve the scope of puzzle requests shared by selection, answers, and hints."""
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from . import bank, custom, pvp, ranked, rooms
+
+
+@dataclass(frozen=True)
+class PlayContext:
+    mode: Literal["practice", "room", "match", "ranked"]
+    identifier: str | None = None
+    token: str | None = None
+    scored: bool = False  # Competitive credentials always retain scored answer restrictions.
+
+    @property
+    def complete(self) -> bool:
+        return bool(self.identifier and self.token)
+
+    def serve_room(self, exclude_ids):
+        if self.mode == "room":
+            return rooms.serve_puzzle(self.identifier, self.token, exclude_ids)
+        return None
+
+    def serve_scored(self, *, kind, topic, tier, template_id, bug):
+        if self.mode == "match":
+            return pvp.serve_puzzle(self.identifier, self.token, kind=kind, bug=bug,
+                                    topic=topic, template_id=template_id)
+        if self.mode == "ranked":
+            return ranked.serve_puzzle(self.identifier, self.token, kind=kind, topic=topic,
+                                      tier=tier, template_id=template_id)
+        return None
+
+    def puzzle(self, puzzle_id):
+        if custom.is_custom_id(puzzle_id):
+            room_row = (rooms.get_room_puzzle(self.identifier, self.token, puzzle_id)
+                        if self.mode == "room" and self.complete else None)
+            return (room_row, True) if room_row is not None else (custom.get_puzzle(puzzle_id), False)
+        return bank.get_puzzle(puzzle_id), self.mode == "room" and self.complete
+
+    def record_answer(self, row, option_id, result, *, classroom):
+        if classroom:
+            rooms.log_answer(self.identifier, self.token, row, option_id, result)
+            result.pop("review_focus", None)
+        elif self.complete and not custom.is_custom_id(row["id"]):
+            if self.mode == "match":
+                pvp.record_answer(self.identifier, self.token, row["id"], result["correct"])
+            elif self.mode == "ranked":
+                ranked.record_answer(self.identifier, self.token, row["id"], result["correct"])
+
+    def record_hint(self, puzzle_id, level):
+        if self.complete and not custom.is_custom_id(puzzle_id):
+            if self.mode == "match":
+                pvp.record_hint(self.identifier, self.token, puzzle_id, level)
+            elif self.mode == "ranked":
+                ranked.record_hint(self.identifier, self.token, puzzle_id, level)
+
+
+class PlayCredentials(BaseModel):
+    """Wire fields are flat for existing clients. Normal requests carry a single scope."""
+    room: str | None = Field(default=None, max_length=16)
+    player_token: str | None = Field(default=None, max_length=64)
+    match_id: str | None = Field(default=None, max_length=32)
+    match_token: str | None = Field(default=None, max_length=64)
+    run_id: str | None = Field(default=None, max_length=32)
+    run_token: str | None = Field(default=None, max_length=64)
+
+    def resolve(self) -> PlayContext:
+        scored = bool(self.match_id or self.match_token or self.run_id or self.run_token)
+        if self.room or self.player_token:
+            return PlayContext("room", self.room, self.player_token, scored=scored)
+        if self.match_id and self.match_token:
+            return PlayContext("match", self.match_id, self.match_token, scored=True)
+        if self.run_id or self.run_token:
+            return PlayContext("ranked", self.run_id, self.run_token, scored=True)
+        if self.match_id or self.match_token:
+            return PlayContext("match", self.match_id, self.match_token, scored=True)
+        return PlayContext("practice")
+
+    def has_scope_fields(self) -> bool:
+        return any(getattr(self, field) is not None for field in PlayCredentials.model_fields)

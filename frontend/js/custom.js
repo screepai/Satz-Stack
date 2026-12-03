@@ -3,7 +3,8 @@
 import * as api from './api.js';
 import { openPuzzle } from './puzzle-modal.js';
 import { TOPICS, TOPIC_NAMES, TYPE_NAMES } from './pieces.js';
-import { el, toast, wait, reducedMotion } from './ui.js';
+import { el, wait, reducedMotion } from './ui.js';
+import { activityUrl, copyLink } from './browser-links.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { openLevel } from './rows-screen.js';
@@ -135,29 +136,12 @@ async function generate() {
 }
 
 // ---- result ------------------------------------------------------------------------------------------
-async function copyText(text, input) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    input.focus();
-    input.select();
-    try {
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    }
-  }
-}
-
 function shareRow(set) {
-  const url = `${location.origin}${location.pathname}?set=${encodeURIComponent(set.id)}${api.isMock ? '&mock=1' : ''}`;
+  const url = activityUrl({ set: set.id, ...(api.isMock && { mock: '1' }) }, { keepIndex: true }).href;
   const input = el('input', { class: 'room-input cu-link', type: 'text', readonly: true, value: url, id: 'cu-link', 'aria-label': 'Liên kết chia sẻ' });
   input.addEventListener('focus', () => input.select());
   const copy = el('button', { class: 'btn cu-copy', type: 'button', text: 'Sao chép liên kết' });
-  copy.addEventListener('click', async () => {
-    toast((await copyText(url, input)) ? 'Đã sao chép liên kết.' : 'Hãy nhấn Ctrl+C để sao chép liên kết đang được chọn.');
-  });
+  copy.addEventListener('click', () => copyLink(url, input));
   return el('div', { class: 'cu-share' },
     el('label', { class: 'pv-label', for: 'cu-link', text: 'Liên kết chia sẻ' }),
     el('div', { class: 'cu-share-row' }, input, copy));

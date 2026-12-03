@@ -30,7 +30,9 @@ import * as RunLog from './runlog.js';
 import * as Ranked from './ranked.js';
 import { initLeaderboard, openLeaderboard } from './leaderboard.js';
 import { LEVEL_NAME, normLevel } from './rank-ui.js';
-import { copyText, initRace, openRace } from './race.js';
+import { initRace, openRace } from './race.js';
+import { activityUrl, copyText } from './browser-links.js';
+import { crossClearSetup, demoEndSetup, demoPuzzleSelector, demoSetup, demoSkills } from './rescue-demo.js';
 import { dailyBoard, dailyDate, validDailyDate } from './daily-clear.js';
 import * as Pvp from './pvp-screen.js';
 import { initMisakiChat, openMisakiChat, openMisakiFromAnswer } from './misaki-chat.js';
@@ -57,8 +59,7 @@ let board = null;
 let busy = false;
 let closeInlinePuzzle = null;
 let ui = { selected: null, bomb: false };
-const prefs = { mode: 'rescue', level: 'beginner', ...store.loadPrefs() };
-prefs.level = normLevel(prefs.level);
+let prefs = loadRescuePrefs();
 const LEVEL_NOTE = { beginner: 'Dễ: 3 đáp án, gợi ý đầu miễn phí.', intermediate: 'Chuẩn: 4 đáp án, không có gợi ý miễn phí.' };
 
 function show(id) {
@@ -81,9 +82,11 @@ function enterKey(label, onclick, { id } = {}) {
 
 // ---- start screen -----------------------------------------------------------------------------
 function goHome() {
+  ui.abort?.abort();
   closeInlinePuzzle?.();
   closeInlinePuzzle = null;
   G = null;
+  busy = false;
   Ranked.detach();
   Rooms.leaveAll();
   Pvp.leaveAll();
@@ -93,29 +96,32 @@ function goHome() {
   syncBadge();
 }
 
-function syncLevelNote() {
+function loadRescuePrefs() {
+  const saved = store.loadPrefs();
+  return { mode: saved.mode || 'rescue', level: normLevel(saved.level || 'beginner') };
+}
+
+function paintRescuePrefs() {
+  for (const input of document.querySelectorAll('input[name=mode], input[name=level]')) {
+    input.checked = input.value === prefs[input.name];
+  }
   $('level-note').textContent = LEVEL_NOTE[prefs.level] || '';
+  $('ranked-note').hidden = prefs.mode !== 'ranked';
 }
 
 function initStart() {
-  for (const k of ['mode', 'level']) {
-    const r = document.querySelector(`input[name=${k}][value=${prefs[k]}]`);
-    if (r) r.checked = true;
-    document.querySelectorAll(`input[name=${k}]`).forEach((i) =>
-      i.addEventListener('change', () => {
-        prefs[k] = i.value;
-        store.savePrefs({ mode: prefs.mode, level: prefs.level });
-        if (k === 'level') syncLevelNote();
-      }),
-    );
+  for (const input of document.querySelectorAll('input[name=mode], input[name=level]')) {
+    input.addEventListener('change', () => {
+      prefs[input.name] = input.value;
+      store.savePrefs(prefs);
+      paintRescuePrefs();
+      syncChanged();
+    });
   }
-  syncLevelNote();
+  paintRescuePrefs();
   $('btn-play').addEventListener('click', () => playPrefs());
   $('btn-all-clear').addEventListener('click', () => startAllClear(prefs.level));
   $('btn-daily-clear').addEventListener('click', () => startDailyClear(dailyDate()));
-  const syncRankedNote = () => { $('ranked-note').hidden = prefs.mode !== 'ranked'; };
-  document.querySelectorAll('input[name=mode]').forEach((i) => i.addEventListener('change', syncRankedNote));
-  syncRankedNote();
   $('btn-rows').addEventListener('click', () => openSelect());
   $('btn-practice-tray').addEventListener('click', () => showPractice());
   $('btn-skills').addEventListener('click', () => openSkills());
@@ -283,13 +289,18 @@ async function playRun(kind, level, race = null) {
 
 /** run (optional) = ranked/race run from Ranked.beginRun: the game is dealt from mulberry(run.seed) and every move is logged. */
 function startGame({ crossClearDemo = false, day = null, ...opts }, setup, run = null) {
+  ui.abort?.abort();
+  closeInlinePuzzle?.();
+  closeInlinePuzzle = null;
   ensureBoard();
   Rooms.resetProgress();
   Ranked.attach(run);
   const rng = run ? mulberry(run.seed) : params.get('demo') ? mulberry(7) : Math.random;
   G = Game.newGame({ ...opts, rng });
   G.seenIds = store.loadSeenPuzzles(); // puzzles from earlier games stay excluded
-  ui = { selected: null, bomb: false, crossClearDemo, day };
+  const room = run ? null : Rooms.getStudent();
+  const puzzleApi = api.createPuzzleSession({ run, room });
+  ui = { selected: null, bomb: false, crossClearDemo, day, room, puzzleApi, abort: new AbortController() };
   $('screen-game').classList.toggle('cross-clear-demo', crossClearDemo);
   $('screen-game').classList.toggle('is-one-tray', !!G.oneTray);
   $('rescue-question').hidden = true;
@@ -313,7 +324,7 @@ function showRescueBoard(run = null) {
   render();
 }
 
-const canReviewRescue = () => !ui.crossClearDemo && !api.inCompetition();
+const canReviewRescue = () => !ui.crossClearDemo && !ui.puzzleApi.inCompetition;
 
 function askAboutRescue(attempt) {
   if (!attempt || !canReviewRescue()) return;
@@ -383,7 +394,7 @@ function banner() {
 }
 
 /** Listening practice is for plain Wort Rescue practice only: never ranked, race, PvP or a classroom. */
-const listenAllowed = () => G.mode === 'practice' && !RunLog.active() && !Rooms.getStudent();
+const listenAllowed = () => G.mode === 'practice' && !ui.puzzleApi.inCompetition;
 
 /** "Nghe" switch next to "Giải đố": sentence-ordering puzzles then come with their German sentence to listen to (saved on this device). */
 function listenToggle() {
@@ -403,6 +414,7 @@ function listenToggle() {
 // ---- input handlers ---------------------------------------------------------------------------
 async function onPlace(idx, r, c) {
   if (busy || G.phase !== 'play') return;
+  const game = G;
   busy = true;
   const res = Game.place(G, idx, r, c);
   if (!res) {
@@ -427,7 +439,7 @@ async function onPlace(idx, r, c) {
     return;
   }
   await afterResolution();
-  busy = false;
+  if (G === game) busy = false;
 }
 
 function onItem(key) {
@@ -438,17 +450,19 @@ function onItem(key) {
     render();
     if (ui.bomb) toast('Chạm vào một ô để nổ vùng 3×3.', 2200);
   } else if (key === 'shuffle' && Game.shuffle(G)) {
+    const game = G;
     RunLog.shuffle();
     ui.selected = null;
     render();
     toast('Đã xáo khay khối.');
     busy = true;
-    afterResolution().then(() => (busy = false));
+    afterResolution().then(() => { if (G === game) busy = false; });
   }
 }
 
 async function onBomb(r, c) {
   if (busy) return;
+  const game = G;
   const cleared = Game.bomb(G, r, c);
   ui.bomb = false;
   if (!cleared) {
@@ -462,9 +476,10 @@ async function onBomb(r, c) {
   sfx('bomb');
   render();
   await board.animateClear(cleared);
+  if (G !== game) return;
   render();
   await afterResolution();
-  busy = false;
+  if (G === game) busy = false;
 }
 
 function doUndo() {
@@ -477,33 +492,41 @@ function doUndo() {
 
 // ---- puzzle flow ------------------------------------------------------------------------------
 // Demo hook against the real API: keep asking until the requested puzzle type shows up.
-let demoType = !isMock && (params.get('demo') || '').startsWith('puzzle-') ? params.get('demo').slice(7).replace(/-/g, '_') : null;
-let demoTries = 0;
+const matchDemoPuzzle = demoPuzzleSelector(params.get('demo'), isMock);
 
 async function fetchPuzzle(p) {
-  for (;;) {
+  const { abort: { signal }, puzzleApi, room, crossClearDemo } = ui;
+  const game = G;
+  while (!signal.aborted) {
     try {
-      const puzzle = await api.nextPuzzle({
+      const puzzle = await puzzleApi.nextPuzzle({
         topic: p.topic,
         tier: p.tier,
-        level: G.level,
+        level: game.level,
         kind: p.kind,
         template_id: p.template_id ?? null,
-        exclude_ids: G.seenIds.slice(-500), // the server caps this list at 1000
-        exclude_templates: G.recentTemplates.slice(-3),
+        exclude_ids: game.seenIds.slice(-500), // the server caps this list at 1000
+        exclude_templates: game.recentTemplates.slice(-3),
         ...(listenAllowed() && isListening() ? { listen: true } : {}), // the answer comes back as `speech` on sentence-ordering puzzles
-      });
-      Game.noteSeen(G, puzzle);
-      if (!ui.crossClearDemo) store.recordSeenPuzzle(puzzle.id);
-      if (demoType && puzzle.type !== demoType && ++demoTries < 80) continue;
-      demoType = null;
+      }, { signal });
+      if (signal.aborted) return null;
+      Game.noteSeen(game, puzzle);
+      if (!crossClearDemo) store.recordSeenPuzzle(puzzle.id);
+      if (!matchDemoPuzzle(puzzle)) continue;
       return puzzle;
     } catch (e) {
-      if (e.status === 404 && Rooms.getStudent()?.set_id) { // a classroom with a custom set: the set is used up
+      if (signal.aborted) return null;
+      if (e.status === 404 && room?.set_id) { // a classroom with a custom set: the set is used up
         await confirmDialog({ title: 'Bạn đã giải hết bộ câu đố của lớp', text: 'Cảm ơn bạn! Hãy báo cho giáo viên.',
           buttons: [{ label: 'Về màn hình chính', value: 'home', variant: 'primary' }] });
-        goHome();
-        return new Promise(() => {}); // the game is gone; nothing is left to resume
+        if (!signal.aborted) goHome();
+        return null;
+      }
+      if (room && (e.status === 410 || e.status === 403)) {
+        await confirmDialog({ title: 'Không thể tiếp tục trong phòng này', text: e.message,
+          buttons: [{ label: 'Về màn hình chính', value: 'home', variant: 'primary' }] });
+        if (!signal.aborted) goHome();
+        return null;
       }
       await confirmDialog({
         title: 'Không tải được câu đố',
@@ -512,6 +535,7 @@ async function fetchPuzzle(p) {
       });
     }
   }
+  return null;
 }
 
 const attemptsFor = () => (G.mode === 'rescue' ? 1 : 3);
@@ -554,12 +578,14 @@ async function runLock(placement) {
       else if (G.oneTray && L.count === 1) template_id = 'de_train_fill';
     }
     const puzzle = await fetchPuzzle({ topic: L.topic, tier: L.boss ? 3 : L.tier, kind: 'rescue', template_id });
+    if (!puzzle || G !== game) return;
     served.push(puzzle.id);
     const countText = L.boss ? 'Boss' : `${L.count} hàng`;
     const closeOn = inlineHost ? new Promise((resolve) => { closeInlinePuzzle = resolve; }) : null;
     inlineHost?.replaceChildren();
     const res = await openPuzzle({
       puzzle,
+      puzzleApi: ui.puzzleApi,
       topic: L.topic,
       title: inlineHost ? `${L.count} hàng bị khóa` : `${TOPIC_NAMES[L.topic]} · ${countText}`,
       boss: L.boss ? `Boss ${i + 1}/2` : null,
@@ -607,6 +633,7 @@ async function runLock(placement) {
     sfx('clear', { streak: G.streak, combo: G.combo?.count, lines: L.count, allClear });
     const cross = L.rows.length === 1 && L.cols.length === 1 ? [L.rows[0], L.cols[0]] : null;
     await board.animateClear(L.cells, { points: inlineHost ? 0 : r.points, color: `var(--cap-${L.topic})`, cross, lines: L.count, allClear });
+    if (G !== game) return;
     Game.finishLock(G);
     render();
     if (!inlineHost) toast(allClear ? `Dọn sạch bàn! · +${r.points} điểm` : `+${r.points} điểm${r.clean ? '' : ' (đã dùng gợi ý)'}`);
@@ -619,14 +646,16 @@ async function runLock(placement) {
     } else {
       sfx('wrong');
       await board.animateBug(L.cells);
+      if (G !== game) return;
       render();
       toast(G.mode === 'rescue' ? 'Hàng này thành hàng lỗi. Trạng thái: Cảnh báo.' : 'Hàng này thành hàng lỗi, sẽ tự biến mất sau 5 lượt.', 3400);
       await afterResolution();
     }
   }
+  if (G !== game) return;
   if (inlineHost && document.activeElement === document.body) $('board').focus({ preventScroll: true });
   busy = false;
-  if (G === game && (!$('screen-game').hidden || !$('screen-end').hidden)) askAboutRescue(askedAttempt);
+  if (!$('screen-game').hidden || !$('screen-end').hidden) askAboutRescue(askedAttempt);
 }
 
 function showClearAnswer(lock, { response, sentence, misakiAttempt }, { points, clean }, allClear) {
@@ -654,18 +683,22 @@ function showClearAnswer(lock, { response, sentence, misakiAttempt }, { points, 
 }
 
 async function fetchComebackPuzzle(row) {
+  const { abort: { signal }, puzzleApi, crossClearDemo } = ui;
+  const game = G;
   for (const tier of new Set([row.tier, 1, 2, 3])) {
     try {
-      const puzzle = await api.nextPuzzle({
-        topic: row.topic, grammar: row.grammar, tier, level: G.level, kind: 'rescue', listen_disabled: true,
-        different_from: row.puzzleId, exclude_ids: G.seenIds.slice(-500), exclude_templates: G.recentTemplates.slice(-3),
-      });
+      const puzzle = await puzzleApi.nextPuzzle({
+        topic: row.topic, grammar: row.grammar, tier, level: game.level, kind: 'rescue', listen_disabled: true,
+        different_from: row.puzzleId, exclude_ids: game.seenIds.slice(-500), exclude_templates: game.recentTemplates.slice(-3),
+      }, { signal });
+      if (signal.aborted) return null;
       if (puzzle.id !== row.puzzleId && puzzle.grammar === row.grammar) {
-        Game.noteSeen(G, puzzle);
-        if (!ui.crossClearDemo) store.recordSeenPuzzle(puzzle.id);
+        Game.noteSeen(game, puzzle);
+        if (!crossClearDemo) store.recordSeenPuzzle(puzzle.id);
         return puzzle;
       }
     } catch (e) {
+      if (signal.aborted) return null;
       if (e.status !== 404) throw e;
     }
   }
@@ -674,6 +707,7 @@ async function fetchComebackPuzzle(row) {
 
 async function onBugTap(bugId) {
   if (busy || G.phase !== 'play') return;
+  const game = G;
   const bl = G.bugLines.find((b) => b.id === bugId);
   if (!bl) return;
   const rescue = G.mode === 'rescue';
@@ -689,7 +723,7 @@ async function onBugTap(bugId) {
         { label: 'Để sau', value: 'no', variant: 'ghost' },
       ],
     });
-    if (ch !== 'go') return;
+    if (ch !== 'go' || G !== game) return;
     let puzzle;
     if (comeback) {
       try {
@@ -698,6 +732,7 @@ async function onBugTap(bugId) {
         toast('Không tải được câu đố sửa lỗi. Hãy thử lại.');
         return;
       }
+      if (G !== game) return;
       if (!puzzle) {
         toast('Chưa có câu đố khác cho điểm ngữ pháp này.');
         return;
@@ -705,9 +740,11 @@ async function onBugTap(bugId) {
     } else {
       puzzle = await fetchPuzzle({ topic: bl.topic, tier: 1, kind: 'debug', template_id: bl.templateId });
     }
+    if (!puzzle || G !== game) return;
     const topic = puzzle.topic || bl.topic;
     const res = await openPuzzle({
       puzzle,
+      puzzleApi: ui.puzzleApi,
       topic,
       title: `Sửa lỗi · ${TOPIC_NAMES[topic]}`,
       tag: 'SỬA LỖI',
@@ -721,11 +758,13 @@ async function onBugTap(bugId) {
       onResult: (r) => { if (!r.correct && rescue) setStatus('crash'); },
       awardText: () => `+${Game.BUG_FIX_POINTS} điểm Redemption`,
     });
+    if (G !== game) return;
     RunLog.bugfix(bugId, puzzle.id);
     if (res.correct) {
       const fx = Game.fixBug(G, bugId, res.puzzle || puzzle);
       sfx('crack');
       await board.animateCrack(fx.cells);
+      if (G !== game) return;
       render();
       toast(comeback ? `Đã sửa hàng lỗi! +${fx.points} điểm` : `Đã sửa lỗi! +${fx.points} điểm. Trạng thái: Ổn định.`);
       for (const it of fx.newItems) toast(`Nhận vật phẩm: ${it}`, 3200);
@@ -735,14 +774,15 @@ async function onBugTap(bugId) {
       if (w.result === 'crash') await finish('crash');
       else toast('Chưa sửa được hàng lỗi.');
     }
-    if (res.askMisaki) askAboutRescue(res.misakiAttempt);
+    if (G === game && res.askMisaki) askAboutRescue(res.misakiAttempt);
   } finally {
-    busy = false;
+    if (G === game) busy = false;
   }
 }
 
 // ---- stuck handling ---------------------------------------------------------------------------
 async function afterResolution() {
+  const game = G;
   if (G.oneTray) {
     if (G.grid.every((row) => row.every((cell) => !cell))) return finish('all_clear');
     if (!Game.anyFit(G)) return finish('one_tray');
@@ -757,6 +797,7 @@ async function afterResolution() {
         const rows = Game.fullestRows(G);
         const cells = Game.cellsOfRows(G, rows);
         await board.animateClear(cells);
+        if (G !== game) return;
         Game.clearCells(G, cells);
         toast('Hết chỗ đặt khối: đã tự động dọn 3 hàng đầy nhất.', 3400);
       } else {
@@ -778,6 +819,7 @@ async function afterResolution() {
         { label: 'Bỏ qua', value: 'skip', variant: 'ghost' },
       ],
     });
+    if (G !== game) return;
     if (ch !== 'go') {
       await finish('nofit');
       return;
@@ -785,8 +827,10 @@ async function afterResolution() {
     G.lastCommitUsed = true;
     const topic = Game.lastCommitTopic(G);
     const puzzle = await fetchPuzzle({ topic, tier: 3, kind: 'last_commit' });
+    if (!puzzle || G !== game) return;
     const res = await openPuzzle({
       puzzle,
+      puzzleApi: ui.puzzleApi,
       topic: puzzle.topic || topic,
       title: `Cơ hội cuối · ${TOPIC_NAMES[puzzle.topic || topic]}`,
       tag: 'CƠ HỘI CUỐI',
@@ -797,15 +841,17 @@ async function afterResolution() {
       onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'last_commit', answer, result),
       awardText: () => 'Dọn 3 hàng đầy nhất!',
     });
+    if (G !== game) return;
     RunLog.lastCommit(puzzle.id);
     if (!res.correct) {
       Game.failLastCommit(G, { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer });
       await finish('nofit', true);
-      if (res.askMisaki) askAboutRescue(res.misakiAttempt);
+      if (G === game && res.askMisaki) askAboutRescue(res.misakiAttempt);
       return;
     }
     const cells = Game.cellsOfRows(G, Game.fullestRows(G));
     await board.animateClear(cells);
+    if (G !== game) return;
     Game.clearCells(G, cells);
     render();
     toast('Cơ hội cuối thành công! Ván chơi tiếp tục.');
@@ -815,13 +861,14 @@ async function afterResolution() {
 }
 
 async function finish(reason, alreadyOver) {
-  if (!alreadyOver) Game.endGame(G, reason);
+  const game = G;
+  if (!alreadyOver) Game.endGame(game, reason);
   RunLog.end(reason);
+  if (game.mode === 'rescue' && !Ranked.isRun()) store.setHighScore(game.score);
   render();
   if (reason === 'crash') await board.animateCrash();
   else await wait(500);
-  if (G.mode === 'rescue' && !Ranked.isRun()) store.setHighScore(G.score);
-  showEnd();
+  if (G === game) showEnd();
 }
 
 // ---- end screen -------------------------------------------------------------------------------
@@ -955,10 +1002,7 @@ $('btn-share-daily').addEventListener('click', async () => {
   if (!ui.day) return;
   const name = t('Dọn sạch hằng ngày');
   const result = t(G.endReason === 'all_clear' ? `Bạn đã dọn sạch bàn trong ${G.placements} lượt đặt.` : 'Còn ô trên bàn');
-  const url = new URL(location.pathname, location.origin);
-  url.searchParams.set('daily', ui.day);
-  if (isMock) url.searchParams.set('mock', '1');
-  if (lang() === 'en') url.searchParams.set('lang', 'en');
+  const url = activityUrl({ daily: ui.day, ...(isMock && { mock: '1' }), ...(lang() === 'en' && { lang: 'en' }) }, { keepIndex: true });
   const text = `Satz Stack · ${name} · ${ui.day}\n${result}`;
   try {
     if (navigator.share) {
@@ -979,55 +1023,6 @@ $('btn-share-daily').addEventListener('click', async () => {
 });
 $('btn-menu').addEventListener('click', goHome);
 $('btn-end-skills').addEventListener('click', () => openSkills());
-
-// ---- demo hooks (?mock=1&demo=board | lock | puzzle-<type> | rows-select | rows-3 | rows-3-fail | rows-pass | end) ----
-function demoSetup(s) {
-  const map = { v: 'variables', c: 'conditions', l: 'loops', f: 'functions' };
-  const rows = ['........', '..vv....', '.vvvcc..', 'llvvccf.', 'lllc.fff', 'llccfff.', '........', 'BBBBBBBB'];
-  rows.forEach((str, r) =>
-    [...str].forEach((ch, c) => {
-      if (ch === '.') return;
-      s.grid[r][c] = ch === 'B' ? { topic: 'conditions', bug: true, bugId: 1 } : { topic: map[ch], bug: false, bugId: null };
-    }),
-  );
-  s.bugLines = [{ id: 1, cells: [...Array(8)].map((_, c) => [7, c]), topic: 'conditions', templateId: isMock ? 'de_buy_bug' : 'conditions_bug', placementsLeft: 5 }];
-  s.nextBugId = 2;
-  s.mistakes = 1;
-  s.score = 1240;
-  s.streak = 3;
-  s.bestStreak = 3;
-  s.items.bomb = 1;
-  s.items.undo = 1;
-  s.seenIds = [];
-  Game.refreshStatus(s);
-  const demo = params.get('demo');
-  if (demo === 'lock' || demo.startsWith('puzzle-')) {
-    // complete row 5 (loops/functions majority) to create a lock
-    s.grid[5][7] = { topic: 'loops', bug: false, bugId: null };
-    s.snapshot = { grid: s.grid.map((r) => r.map((c) => (c ? { ...c } : null))), tray: s.tray.slice(), score: s.score, placements: 0, bugLines: s.bugLines.map((b) => ({ ...b })) };
-    s.lock = Game.findLock(s);
-    s.lock.topic = 'loops';
-  }
-}
-
-function crossClearSetup(s) {
-  const intersection = 3;
-  const block = (topic) => ({ topic, bug: false, bugId: null });
-  for (let i = 0; i < Game.SIZE; i++) {
-    if (i === intersection) continue;
-    s.grid[intersection][i] = block('conditions');
-    s.grid[i][intersection] = block('conditions');
-  }
-  // One obstacle per quadrant keeps the square out until the cross opens the center.
-  [[1, 1], [1, 6], [6, 1], [6, 6]].forEach(([r, c], i) => { s.grid[r][c] = block(TOPICS[i]); });
-  s.tray = [
-    { id: 'demo-dot', topic: 'conditions', cells: [[0, 0]], w: 1, h: 1 },
-    { id: 'demo-square', topic: 'loops', cells: Array.from({ length: 9 }, (_, i) => [Math.floor(i / 3), i % 3]), w: 3, h: 3 },
-    { id: 'demo-elbow', topic: 'functions', cells: [[0, 0], [1, 0], [1, 1]], w: 2, h: 2 },
-  ];
-  s.seenIds = [];
-  s.streak = s.bestStreak = 2;
-}
 
 function startAllClear(level) {
   startGame({ mode: 'practice', level, oneTray: true }, (s) => {
@@ -1052,24 +1047,6 @@ function startDailyClear(day) {
     Object.assign(s, dailyBoard(day));
     if (isMock) s.seenIds = [];
   });
-}
-
-// Sample skill data for ?demo=skills (shown only, never saved).
-function demoSkills() {
-  const now = Date.now();
-  const mk = (topic, type, recent, wrong = '') => ({ topic, type, attempts: recent.length + 2, correct: recent.filter(Boolean).length + 2, recent, lastWrongPrompt: wrong, updatedAt: now });
-  return {
-    loops_range_fill: mk('loops', 'fill_blank', [true, true, true, true, true, true]),
-    loops_x_bug: mk('loops', 'find_bug', [true, false, true, true, true], 'Tìm từ sai: Ich kaufen einen Apfel.'),
-    loops_y_predict: mk('loops', 'predict_output', [false, false, true]),
-    vars_a_fill: mk('variables', 'fill_blank', [true, true, true, true]),
-    vars_a_parsons: mk('variables', 'parsons', [true, false, true, false]),
-    cond_a_bug: mk('conditions', 'find_bug', [false, true], 'Với chủ ngữ ich, động từ kết thúc bằng -e.'),
-    func_a_fill: mk('functions', 'fill_blank', [true, true, true]),
-    func_a_transform: mk('functions', 'transform', [false, true, true]),
-    loops_a_listen: mk('loops', 'listen', [true, true, true]),
-    cond_a_reply: mk('conditions', 'reply', [true, false, false]),
-  };
 }
 
 async function boot() {
@@ -1107,7 +1084,11 @@ async function boot() {
   initSync({
     show,
     home: goHome,
-    onApplied: () => { // a sync merged progress from another device
+    onApplied: (keys) => { // a sync merged progress from another device
+      if (keys.includes(store.RESCUE_PREFS_KEY)) {
+        prefs = loadRescuePrefs();
+        paintRescuePrefs();
+      }
       syncBadge();
       const hs = store.getHighScore();
       if (!$('screen-start').hidden) $('hs-line').textContent = hs ? `Điểm cao nhất (Rescue): ${hs}` : '';
@@ -1149,24 +1130,13 @@ async function boot() {
     // ?mock=1&demo=end&run=ranked|race[&rcode=DEMO1] shows the ranked / race end screen (needs a saved nickname)
     const kind = params.get('run');
     const begun = kind ? await Ranked.beginRun({ kind, level: normLevel(params.get('level') || 'beginner'), race: kind === 'race' ? params.get('rcode') || 'DEMO1' : null }) : null;
-    startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, (s) => {
-      demoSetup(s);
-      s.grid = s.grid.map((r) => r.map(() => null));
-      s.bugLines = [];
-      s.wrongLog = [
-        { topic: 'variables', prompt: 'Điền mạo từ đúng vào chỗ trống: Ich suche ___ Hund.', explanation: 'Suchen đi với Akkusativ. Danh từ giống đực ở Akkusativ dùng "den".', kind: 'rescue' },
-        { topic: 'loops', prompt: 'Tìm từ sai trong câu: Ich kaufen einen Apfel.', explanation: 'Với chủ ngữ "ich", động từ kết thúc bằng -e: ich kaufe.', kind: 'debug' },
-      ];
-      s.bugsFixed = 1;
-      s.bestStreak = 5;
-      s.score = 2180;
-    }, begun?.run || null);
+    startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, (s) => demoEndSetup(s, isMock), begun?.run || null);
     Game.endGame(G, 'crash');
     RunLog.end('crash');
     store.setHighScore(1500);
     return showEnd();
   }
-  startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, demoSetup);
+  startGame({ mode, level: normLevel(params.get('level') || 'beginner') }, (s) => demoSetup(s, demo, isMock));
   if (demo.startsWith('puzzle-')) await runLock();
 }
 boot();

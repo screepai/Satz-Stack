@@ -1,8 +1,24 @@
-FROM python:3.14-slim
+FROM node:24-bookworm-slim AS test-node
+
+FROM python:3.14-slim AS base
 
 WORKDIR /app
 COPY backend/requirements.lock backend/
 RUN pip install --no-cache-dir -r backend/requirements.lock
+
+FROM base AS checks
+COPY --from=test-node /usr/local/bin/node /usr/local/bin/node
+COPY backend/requirements.txt backend/requirements-dev.txt backend/
+RUN pip install --no-cache-dir -r backend/requirements-dev.txt
+COPY Dockerfile ./
+COPY backend/ backend/
+COPY frontend/ frontend/
+COPY deploy/n8n-tutor.json deploy/
+RUN node --test frontend/tools/*.test.mjs && node frontend/tools/i18n-coverage.mjs
+WORKDIR /app/backend
+RUN python -m pytest -n 4 --dist worksteal -q -p no:cacheprovider
+
+FROM base AS runtime
 
 # Immutable CC0 Thorsten voice; verify both downloads before using them.
 RUN python - <<'PY'

@@ -13,9 +13,9 @@ from typing import Annotated, Any, Literal, Optional
 
 from contextlib import asynccontextmanager
 
-from .checker import PRIORITY
+from .diagnostics import CHECKER_GROUPS, FEEDBACK_GROUPS
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
@@ -24,8 +24,9 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from . import bank, custom, drill, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
 from .i18n import tr
-from . import room_exports, sync
+from . import dashboard_updates, play_links, room_exports, sync
 from . import listen_tts
+from .puzzle_sessions import PlayCredentials, PlayContext
 
 
 # The interactive API docs (/docs, /redoc, /openapi.json) are a free map of the API, so they are off
@@ -167,7 +168,7 @@ Level = Literal["beginner", "intermediate", "advanced"]
 Kind = Literal["rescue", "debug", "last_commit"]
 
 
-class NextRequest(BaseModel):
+class NextRequest(PlayCredentials):
     grammar: Optional[str] = Field(default=None, max_length=80)
     set_id: Optional[str] = Field(default=None, max_length=80)
     listen: bool = False
@@ -182,16 +183,8 @@ class NextRequest(BaseModel):
     # list caps: far above real play (a game sees well under 200 puzzles; the client sends the last 500)
     exclude_ids: list[str] = Field(default_factory=list, max_length=1000)
     exclude_templates: list[str] = Field(default_factory=list, max_length=50)
-    # Ranked run / race: with a valid pair the server picks the puzzle deterministically and records it.
-    run_id: Optional[str] = Field(default=None, max_length=32)
-    run_token: Optional[str] = Field(default=None, max_length=64)
-    # Live 1v1 match (docs/pvp.md): with a valid pair the server picks the puzzle for the player's current lock, or for
-    # the bug line `bug` (its id in the player's bugLines) when kind is "debug".
-    match_id: Optional[str] = Field(default=None, max_length=32)
-    match_token: Optional[str] = Field(default=None, max_length=64)
+    # The bug line the player tapped in a live 1v1 match.
     bug: Optional[int] = Field(default=None, ge=1, le=1_000_000)
-    room: Optional[str] = Field(default=None, max_length=16)
-    player_token: Optional[str] = Field(default=None, max_length=64)
 
 
 class CustomSetRequest(BaseModel):
@@ -306,22 +299,13 @@ class PuzzleSubmission(BaseModel):
     reveal: bool = False
 
 
-MistakeCounts = dict[Literal[tuple(PRIORITY) + ("wrong_line", "wrong_fix")], Annotated[int, Field(strict=True, ge=0, le=1000000)]]
+MistakeCounts = dict[Literal[FEEDBACK_GROUPS], Annotated[int, Field(strict=True, ge=0, le=1000000)]]
 
 
-class AnswerRequest(PuzzleSubmission):
+class AnswerRequest(PuzzleSubmission, PlayCredentials):
     mistake_counts: MistakeCounts = Field(default_factory=dict)
-    habit_groups: list[Literal[tuple(PRIORITY)]] = Field(default_factory=list, max_length=len(PRIORITY))
+    habit_groups: list[Literal[CHECKER_GROUPS]] = Field(default_factory=list, max_length=len(CHECKER_GROUPS))
     previous: Optional[PuzzleSubmission] = None
-    # Live classroom: when both are valid the server logs the checked result for the teacher dashboard.
-    room: Optional[str] = Field(default=None, max_length=16)
-    player_token: Optional[str] = Field(default=None, max_length=64)
-    # Ranked run / race: when both are valid the server records the checked result for the replay.
-    run_id: Optional[str] = Field(default=None, max_length=32)
-    run_token: Optional[str] = Field(default=None, max_length=64)
-    # Live 1v1 match: when both are valid the checked result is applied to the player's game.
-    match_id: Optional[str] = Field(default=None, max_length=32)
-    match_token: Optional[str] = Field(default=None, max_length=64)
 
 
 class RoomCreateRequest(BaseModel):
@@ -353,7 +337,7 @@ class RoomProgressRequest(BaseModel):
 
 class RunRequest(BaseModel):
     mistake_counts: dict[Annotated[int, Field(ge=0, le=29)], MistakeCounts] = Field(default_factory=dict)
-    habit_groups: list[Literal[tuple(PRIORITY)]] = Field(default_factory=list, max_length=len(PRIORITY))
+    habit_groups: list[Literal[CHECKER_GROUPS]] = Field(default_factory=list, max_length=len(CHECKER_GROUPS))
     reveal_row: Optional[int] = Field(default=None, ge=0, le=29)
     rows: list[RowPlacement] = Field(default_factory=list, max_length=30)
     trace: bool = False
@@ -406,7 +390,7 @@ class RaceCreateRequest(BaseModel):
 
 class PvpStartRequest(BaseModel):
     level: Level
-    nickname: str = Field(max_length=200)  # real rule: a generated name (422 in ranked._clean_identity)
+    nickname: str = Field(max_length=200)  # checked against the generated-name catalogue
     device_id: str = Field(max_length=64)
 
 
@@ -470,39 +454,33 @@ def grammar_points():
 
 @app.post("/api/puzzle/next")
 def puzzle_next(req: NextRequest):
+    play = req.resolve()
     if req.grammar is not None:
-        if req.grammar not in bank.KEYS or any(x is not None for x in (req.set_id, req.run_id, req.run_token, req.match_id, req.match_token, req.room, req.player_token)):
+        if req.grammar not in bank.KEYS or req.set_id is not None or req.has_scope_fields():
             raise HTTPException(422, "Invalid grammar filter or incompatible play context.")
     if req.different_from is not None and (req.grammar is None or req.kind != "rescue"):
         raise HTTPException(422, "A required alternate puzzle needs a rescue grammar filter.")
-    if req.room or req.player_token:
-        room_puzzle = rooms.serve_puzzle(req.room, req.player_token, req.exclude_ids)
-        if room_puzzle is not None:
-            row, level = room_puzzle
-            return bank.public_puzzle(row, level)
+    if room_puzzle := play.serve_room(req.exclude_ids):
+        row, level = room_puzzle
+        return bank.public_puzzle(row, level)
     if req.kind == "debug":
         if not req.template_id:
             raise HTTPException(422, tr("kind 'debug' cần có template_id.", "kind 'debug' needs a template_id."))
     elif req.kind == "rescue" and req.grammar is None and (req.topic is None or req.tier is None):
         raise HTTPException(422, tr("kind 'rescue' cần có topic và tier.", "kind 'rescue' needs a topic and a tier."))
-    live = pvp.serve_puzzle(req.match_id, req.match_token, kind=req.kind, bug=req.bug, topic=req.topic,
-                            template_id=req.template_id)
-    if live is not None:  # a valid live match: the server picked the puzzle for the player's lock / bug line
-        row, level = live
+    if scored := play.serve_scored(kind=req.kind, topic=req.topic, tier=req.tier, template_id=req.template_id, bug=req.bug):
+        row, level = scored
         return bank.public_puzzle(row, level)
-    run = ranked.serve_puzzle(req.run_id, req.run_token, kind=req.kind, topic=req.topic, tier=req.tier,
-                              template_id=req.template_id)
-    if run is not None:  # a valid ranked run / race: deterministic pick, already recorded
-        row, level = run
-        return bank.public_puzzle(row, level)
+
+    listening = play.mode == "practice"
     def pick(exclude_ids):
         if req.different_from is not None:
             exclude_ids = [*exclude_ids, req.different_from]
         return bank.select_puzzle(
             kind=req.kind, topic=req.topic, tier=req.tier, level=req.level, template_id=req.template_id,
             exclude_ids=exclude_ids, exclude_templates=req.exclude_templates, grammar=req.grammar,
-            met_grammar=req.met_grammar, exclude_types=("listen",) if req.listen_disabled or not listen_tts.available() or
-            any((req.room, req.player_token, req.run_id, req.run_token, req.match_id, req.match_token)) else ())
+            met_grammar=req.met_grammar,
+            exclude_types=("listen",) if req.listen_disabled or not listening or not listen_tts.available() else ())
     try:
         row = pick(req.exclude_ids)
     except bank.NotFound:
@@ -512,8 +490,7 @@ def puzzle_next(req: NextRequest):
         # (Only here: ranked runs and live matches above keep their own exhaustion rules.)
         row = pick([])
     public = bank.public_puzzle(row, req.level)
-    if req.listen and row["type"] == "parsons" and not any((
-            req.room, req.player_token, req.run_id, req.run_token, req.match_id, req.match_token)):
+    if req.listen and listening and row["type"] == "parsons":
         public["speech"] = bank.german_answer_sentence(row, order=row["data"]["solution"])
         if audio_url := listen_tts.issue(public["speech"]):
             public["speech_audio"] = audio_url
@@ -523,7 +500,7 @@ def puzzle_next(req: NextRequest):
 @app.post("/api/puzzle/{puzzle_id}/cant-listen")
 def cant_listen(puzzle_id: str, req: NextRequest):
     row = bank.get_puzzle(puzzle_id)
-    if row["type"] != "listen" or any((req.run_id, req.run_token, req.match_id, req.match_token, req.room, req.player_token, req.set_id)):
+    if row["type"] != "listen" or req.resolve().mode != "practice" or req.set_id:
         raise HTTPException(422, "Only an unscored listening puzzle can be swapped.")
     replacement = req.model_copy(update={"topic": row["topic"], "tier": row["tier"], "kind": "rescue",
                                         "template_id": None, "listen_disabled": True,
@@ -538,28 +515,21 @@ def listen_audio(token: str, request: Request):
 
 
 def _get_puzzle(puzzle_id: str) -> dict:
-    return custom.get_puzzle(puzzle_id) if custom.is_custom_id(puzzle_id) else bank.get_puzzle(puzzle_id)
+    return PlayContext("practice").puzzle(puzzle_id)[0]
 
 
 @app.post("/api/puzzle/{puzzle_id}/answer")
 def puzzle_answer(puzzle_id: str, req: AnswerRequest):
-    room_row = (rooms.get_room_puzzle(req.room, req.player_token, puzzle_id)
-                if req.room and req.player_token and custom.is_custom_id(puzzle_id) else None)
-    row = room_row if room_row is not None else _get_puzzle(puzzle_id)
-    scored = any((req.run_id, req.run_token, req.match_id, req.match_token))
+    play = req.resolve()
+    row, classroom = play.puzzle(puzzle_id)
+    is_custom = custom.is_custom_id(puzzle_id)
     result = bank.check_answer(
         row, option_id=req.option_id,
         order=[o.model_dump() for o in req.order] if req.order is not None else None,
-        line_id=req.line_id, reveal=req.reveal, mistake_counts=req.mistake_counts, scored=scored,
-        habit_groups=() if req.room else req.habit_groups)
-    if req.room and req.player_token and (room_row is not None or not custom.is_custom_id(puzzle_id)):
-        rooms.log_answer(req.room, req.player_token, row, req.option_id, result)  # never raises
-        result.pop("review_focus", None)
-    if req.run_id and req.run_token and not custom.is_custom_id(puzzle_id):
-        ranked.record_answer(req.run_id, req.run_token, puzzle_id, result["correct"])  # never raises
-    if req.match_id and req.match_token and not custom.is_custom_id(puzzle_id):
-        pvp.record_answer(req.match_id, req.match_token, puzzle_id, result["correct"])  # never raises
-    if result["solution_code"] and not custom.is_custom_id(puzzle_id):
+        line_id=req.line_id, reveal=req.reveal, mistake_counts=req.mistake_counts, scored=play.scored,
+        habit_groups=() if play.mode == "room" else req.habit_groups)
+    play.record_answer(row, req.option_id, result, classroom=classroom)
+    if result["solution_code"] and not is_custom:
         if voice := misaki_voice.issue(row["solution_code"], "de"):
             result["sentence_voice"] = voice
     if row["type"] == "listen":
@@ -569,19 +539,14 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
 
 @app.get("/api/puzzle/{puzzle_id}/hint")
 def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, le=4), coach: bool = False,
-                run_id: Optional[str] = Query(default=None, max_length=32),
-                run_token: Optional[str] = Query(default=None, max_length=64),
-                match_id: Optional[str] = Query(default=None, max_length=32),
-                match_token: Optional[str] = Query(default=None, max_length=64)):
-    puzzle = _get_puzzle(puzzle_id)
+                credentials: PlayCredentials = Depends()):
+    play = credentials.resolve()
+    puzzle, _ = play.puzzle(puzzle_id)
     if level == 4 and puzzle["type"] != "listen":
         raise HTTPException(422, "Only listening puzzles have four hints.")
     hint = hints.puzzle_hint(puzzle, level)
     hint["grammar"] = puzzle.get("grammar")
-    if run_id and run_token and not custom.is_custom_id(puzzle_id):
-        ranked.record_hint(run_id, run_token, puzzle_id, level)  # never raises
-    if match_id and match_token and not custom.is_custom_id(puzzle_id):
-        pvp.record_hint(match_id, match_token, puzzle_id, level)  # never raises
+    play.record_hint(puzzle_id, level)
     if coach and not custom.is_custom_id(puzzle_id):
         public = bank.public_puzzle(puzzle)
         context = {**bank.german_context(puzzle, public["code"] if public["type"] != "parsons" else ""),
@@ -594,9 +559,10 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
 @app.post("/api/puzzle/{puzzle_id}/explain")
 def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: bool = False,
                    level: Level = "intermediate"):
-    puzzle = _get_puzzle(puzzle_id)
+    play = req.resolve()
+    puzzle, _ = play.puzzle(puzzle_id)
     order = [item.model_dump() for item in req.order] if req.order is not None else None
-    scored = any((req.run_id, req.run_token, req.match_id, req.match_token))
+    scored = play.scored
     result = bank.check_answer(puzzle, option_id=req.option_id, order=order,
                                reveal=(req.reveal if coach else True) and not scored)
     if result["correct"] and not coach:
@@ -856,6 +822,17 @@ def rooms_summary(code: str, x_teacher_key: Optional[str] = Header(default=None)
     return rooms.summary(code, x_teacher_key)
 
 
+@app.get("/api/rooms/{code}/updates")
+async def rooms_updates(code: str, request: Request, x_teacher_key: Optional[str] = Header(default=None),
+                        since: Optional[str] = Query(default=None, max_length=48)):
+    code = await run_in_threadpool(rooms.check_teacher_access, code, x_teacher_key)
+    revision = await dashboard_updates.wait_for_client(request.receive, "room", code, since)
+    if revision is None:
+        return Response(status_code=204)
+    snapshot = await run_in_threadpool(rooms.summary, code, x_teacher_key)
+    return JSONResponse({"revision": revision, "snapshot": snapshot}, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/rooms/{code}/export/students.csv")
 def rooms_export_students(code: str, x_teacher_key: Optional[str] = Header(default=None)):
     return room_exports.export(code, x_teacher_key, "students", {})
@@ -914,7 +891,7 @@ def leaderboard(level: Level, period: Literal["day", "week", "all"] = "all",
 @app.post("/api/races")
 def races_create(req: RaceCreateRequest, request: Request):
     made = ranked.create_race(req.level, req.nickname, req.device_id, _client_ip(request))
-    base = rooms.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc)
+    base = play_links.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc)
     return {**made, "url": f"{base}/?race={made['code']}"}
 
 
@@ -923,7 +900,23 @@ def races_get(code: str, device_id: Optional[str] = Query(default=None, max_leng
     return ranked.race_info(code, device_id)
 
 
+@app.get("/api/races/{code}/updates")
+async def races_updates(code: str, request: Request, since: Optional[str] = Query(default=None, max_length=48),
+                        device_id: Optional[str] = Query(default=None, max_length=64)):
+    code = await run_in_threadpool(ranked.check_race_access, code)
+    revision = await dashboard_updates.wait_for_client(request.receive, "race", code, since)
+    if revision is None:
+        return Response(status_code=204)
+    snapshot = await run_in_threadpool(ranked.race_info, code, device_id)
+    return JSONResponse({"revision": revision, "snapshot": snapshot}, headers={"Cache-Control": "no-store"})
+
+
 # --------------------------------------------------------------------------- real-time 1v1 (docs/pvp.md)
+
+
+@app.get("/api/pvp/policy")
+def pvp_policy():
+    return pvp.timing_policy()
 
 
 @app.post("/api/pvp/queue")
@@ -941,7 +934,7 @@ def pvp_queue_leave(ticket: str):
 @app.post("/api/pvp/private")
 def pvp_private(req: PvpStartRequest, request: Request):
     made = pvp.private_create(req.level, req.nickname, req.device_id, _client_ip(request))
-    base = rooms.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc)
+    base = play_links.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc)
     return {**made, "url": f"{base}/?duel={made['code']}"}
 
 
@@ -1012,7 +1005,7 @@ def rows_practice(level_id: str):
 
 @app.get("/api/rows/levels/{level_id}/hint")
 def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
-              error_group: Optional[Literal[tuple(PRIORITY)]] = None):
+              error_group: Optional[Literal[CHECKER_GROUPS]] = None):
     config = _rows_level(level_id)
     sentences = config.get("sentences") or []
     question = bool(sentences) and all(s.get("check", {}).get("question") for s in sentences)
@@ -1064,14 +1057,14 @@ def build_id() -> str:
     """A short id that changes whenever the frontend code changes.
 
     ``SYNTAX_STACK_BUILD`` (e.g. the git commit) wins when set; otherwise it is a hash of the
-    shipped HTML/CSS/JS, so a redeploy with changed files always produces a new id.
+    shipped HTML, CSS, JS, and JSON, so a redeploy with changed files produces a new id.
     """
     env = os.getenv("SYNTAX_STACK_BUILD", "").strip()
     if env:
         return re.sub(r"[^A-Za-z0-9._-]", "", env)[:12] or "dev"
     h = hashlib.sha1()
     for p in sorted(FRONTEND_DIR.rglob("*")):
-        if p.is_file() and p.suffix in (".html", ".css", ".js") and "_screens" not in p.parts:
+        if p.is_file() and p.suffix in (".html", ".css", ".js", ".json") and "_screens" not in p.parts:
             h.update(p.relative_to(FRONTEND_DIR).as_posix().encode())
             h.update(p.read_bytes())
     return h.hexdigest()[:10]
@@ -1131,11 +1124,8 @@ if FRONTEND_DIR.is_dir():
     def _ws_origin(request: Request) -> str:
         """``wss://host`` (``ws://host`` over plain http) of the site as the visitor reaches it (same rules as the
         public URL of a duel link); empty when the host looks wrong."""
-        base = rooms.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc)
-        scheme, _, host = base.partition("://")
-        if scheme not in ("http", "https") or not host or "/" in host or not rooms._HOST_RE.match(host):
-            return ""
-        return ("wss://" if scheme == "https" else "ws://") + host
+        base = play_links.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc)
+        return play_links.websocket_origin(base)
 
     @app.get("/", include_in_schema=False)
     @app.get("/index.html", include_in_schema=False)

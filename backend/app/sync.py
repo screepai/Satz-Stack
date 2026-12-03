@@ -18,7 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
-from . import bank, custom, rooms
+from . import bank, custom, player_identity
 from .i18n import tr
 
 DB_PATH = Path(os.environ.get("SATZ_SYNC_DB", custom.DB_PATH.with_name("sync.sqlite")))
@@ -127,7 +127,7 @@ def create(data, client: str) -> dict:
             code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(12))
             try:
                 con.execute("INSERT INTO sync_progress VALUES (?,?,1,?,?)",
-                            (rooms._hash(code), encoded, int(now), now))
+                            (player_identity.secret_hash(code), encoded, int(now), now))
                 break
             except sqlite3.IntegrityError:
                 continue
@@ -148,7 +148,7 @@ def access(code: str, client: str, *, method: str = "GET", data=None, base_versi
         con.execute("BEGIN IMMEDIATE")
         _take_slot("failed", client, record=False)
         _purge(con)
-        row = con.execute("SELECT * FROM sync_progress WHERE code_hash = ?", (rooms._hash(normalized),)).fetchone() \
+        row = con.execute("SELECT * FROM sync_progress WHERE code_hash = ?", (player_identity.secret_hash(normalized),)).fetchone() \
             if re.fullmatch(rf"[{CODE_ALPHABET}]{{12}}", normalized) else None
         if row is None:
             _take_slot("failed", client)

@@ -87,6 +87,7 @@ from app.checker import (  # noqa: E402
 )
 from app.lexicon import LexiconError, load_lexicon  # noqa: E402
 from app.bank import german_edit_sentence as edit_sentence  # noqa: E402
+from app.option_policy import stored_order  # noqa: E402
 
 TEMPLATE_DIR = BACKEND / "content" / "templates_de"
 DEFAULT_OUT = BACKEND / "data" / "puzzles_de.sqlite"
@@ -205,14 +206,8 @@ def note(name, mistakes):
 
 
 def options(correct, distractors, rng):
-    # Keep the answer in the first three, as required by bank._view_options for beginners.
     opts = [dict(correct, correct=True), *[dict(d, correct=False) for d in distractors]]
-    rng.shuffle(opts)
-    index = next(i for i, opt in enumerate(opts) if opt["correct"])
-    if index >= 3:
-        slot = rng.randrange(3)
-        opts[index], opts[slot] = opts[slot], opts[index]
-    return [dict(opt, id=chr(97 + i), actual_output=None) for i, opt in enumerate(opts)]
+    return [dict(option, actual_output=None) for option in stored_order(opts, rng, answer_slot=rng.randrange)]
 
 
 def _quoted_meaning(prompt):

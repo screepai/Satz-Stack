@@ -69,21 +69,21 @@ if any(value not in KEYS for value in GROUP_CARDS.values()):
 def feedback_card(group, issue=None):
     """Prefer the diagnosed case and its governing rule to the group fallback."""
     if group == "wrong_meaning" and issue is not None:
-        if issue._template == "negation_goal":
+        if issue.code == "negation_goal":
             return "negation"
-        if issue._template == "polite_form":
+        if issue.code == "polite_form":
             return "hoeflichkeit"
-        if issue._template == "past_tense":
+        if issue.code == "past_tense":
             return "praeteritum"
     if group in ("wrong_meaning", "empty", "extra_word"):
         return None
     if group in ("wrong_case", "wrong_article") and issue is not None:
-        if issue._template == "fixed_case":
+        if issue.code == "fixed_case":
             return "verb_praeposition"
-        prep = issue._values.get("prep")
+        prep = issue.context.get("prep")
         if load_lexicon().prepositions.get(prep, {}).get("case") == "wechsel":
             return "wechselpraepositionen"
-        case_card = {"akk": "akkusativ", "dat": "dativ", "gen": "genitiv"}.get(issue._values.get("case"))
+        case_card = {"akk": "akkusativ", "dat": "dativ", "gen": "genitiv"}.get(issue.context.get("case"))
         if case_card:
             return case_card
     return GROUP_CARDS.get(group)

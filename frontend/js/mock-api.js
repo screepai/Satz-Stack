@@ -559,4 +559,4 @@ export { rowsLevels, rowsLevel, rowsRun, rowsHint, rowsPractice } from './mock-r
 export { createRoom, getRoom, joinRoom, roomSummary, roomExport, closeRoom, deleteRoom, kickPlayer } from './mock-rooms.js';
 export { syncCreate, syncGet, syncPut, syncDelete } from './mock-sync.js';
 export { createRun, finishRun, leaderboard, createRace, getRace, fetchNickname } from './mock-ranked.js';
-export { pvpQueue, pvpLeaveQueue, pvpPrivate, pvpJoinPrivate, pvpBot, pvpMisaki, MockPvpSocket } from './mock-pvp.js';
+export { pvpPolicy, pvpQueue, pvpLeaveQueue, pvpPrivate, pvpJoinPrivate, pvpBot, pvpMisaki, MockPvpSocket } from './mock-pvp.js';

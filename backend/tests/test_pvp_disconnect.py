@@ -68,8 +68,10 @@ def test_grace_is_capped_by_the_remaining_budget_and_the_opponent_is_told(clock)
     b.conn.msgs.clear()
     m.detach(a, a.conn)
     assert status(b) == [{"t": "opponent_status", "connected": False, "grace_s": 15.0}]
+    assert pvp.opponent_view(a)["grace_s"] == 15.0
     advance(m, clock, 14.5)
     assert m.phase == "playing"                              # not before the capped grace is over (it is 15, not 20)
+    assert pvp.opponent_view(a)["grace_s"] == pytest.approx(0.5, abs=0.11)
     advance(m, clock, 0.7)
     assert (m.phase, m.winner, m.reason) == ("over", 1, "disconnect")
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 
 import yaml
@@ -79,6 +79,10 @@ class Lexicon:
     adjectives: dict[str, Adjective]
     adjective_forms: dict[str, tuple[tuple[Adjective, str], ...]]
     numbers: dict[str, dict]
+
+    @cached_property
+    def two_way_prepositions(self) -> frozenset[str]:
+        return frozenset(name for name, prep in self.prepositions.items() if prep["case"] == "wechsel")
 
 
 DEFAULT_PATH = Path(__file__).resolve().parents[1] / "content" / "lexicon"

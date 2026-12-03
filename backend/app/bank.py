@@ -13,6 +13,7 @@ from .grammar import POINTS, KEYS
 from . import hints, i18n
 from .i18n import tr
 from .checker import gender_marks, check_sentence, sentence_text, sentence_tokens, tutor_evidence
+from .option_policy import visible_options
 
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_DB", Path(__file__).resolve().parents[1] / "data" / "puzzles_de.sqlite"))
 
@@ -103,7 +104,7 @@ def review_focus(grammar: Optional[str], goal: dict, issue=None) -> Optional[dic
     if grammar in {"weil_dass", "nebensaetze"} and conjunction:
         focus["conjunction"] = conjunction
     if grammar in {"dativ", "akkusativ", "genitiv", "wechselpraepositionen"} and issue is not None:
-        if prep := issue._values.get("prep"):
+        if prep := issue.context.get("prep"):
             focus["prep"] = prep
     if grammar == "verb_praeposition":
         preps = {pp["prep"] for pp in goal.get("pps", []) if pp.get("prep")}
@@ -168,24 +169,6 @@ def review_variant(original: dict, focus: dict, exclude_ids=()) -> Optional[dict
 # --------------------------------------------------------------------------- public view
 
 
-def _view_options(options: list[dict], puzzle_id: str, level: str) -> list[dict]:
-    """The options a level sees, in display order.
-
-    The bank stores the correct option within the first three so the beginner view always contains
-    it. Showing that stored order as-is would mean the 4th option is never correct, so the view is
-    re-ordered with a shuffle seeded by (puzzle id, level): deterministic per request, and ids are
-    unchanged so answer checking does not depend on display order.
-    """
-    limit = 3 if level == "beginner" else 4
-    view = list(options[:limit])
-    random.Random(f"{puzzle_id}:{level}").shuffle(view)
-    return view
-
-
-def _public_options(options: list[dict], puzzle_id: str, level: str) -> list[dict]:
-    return [{"id": o["id"], "text": o["text"]} for o in _view_options(options, puzzle_id, level)]
-
-
 def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = None) -> dict:
     """The player-facing puzzle. Never contains the answer. ``lang`` (default: the request's) only picks the
     language of the prompt; the code, the options and their order are the same in both languages."""
@@ -199,14 +182,15 @@ def public_puzzle(row: dict, level: str = "intermediate", lang: Optional[str] = 
     }
     if "sentence" in row:
         out["sentence"] = row["sentence"]
-    if typ in ("fill_blank", "predict_output"):
-        out["options"] = _public_options(data["options"], row["id"], level)
-    elif typ in TILE_TYPES:
+    if typ in TILE_TYPES:
         out["lines"] = [{"id": l["id"], "text": l["text"]} for l in data["lines"]]
-    elif typ == "find_bug":
+    elif typ in ("fill_blank", "predict_output", "find_bug"):
+        fields = ("id", "line_id", "text") if typ == "find_bug" else ("id", "text")
+        order = random.Random(f"{row['id']}:{level}")
+        out["options"] = [{field: option[field] for field in fields}
+                          for option in visible_options(data["options"], level, order)]
+    if typ == "find_bug":
         out["lines"] = [{"id": l["id"], "text": l["text"], "indent": l["indent"]} for l in data["lines"]]
-        out["options"] = [{"id": o["id"], "line_id": o["line_id"], "text": o["text"]}
-                          for o in _view_options(data["options"], row["id"], level)]
     if typ == "transform":
         out["source"] = data["source"]
         out["instruction"] = i18n.pick(data, "instruction", lang)
@@ -451,7 +435,7 @@ def _check_german(row, option_id, order, reveal, lang, mistake_counts, scored, h
     else:
         diag = check_sentence(sentence_tokens(sentence), data["goal"], habit_groups=habit_groups)
     if (typ == "reply" and not diag.ok and diag.error_group != "negation"
-            and not any(i._template == "negation_goal" for i in diag.issues)
+            and not any(i.code == "negation_goal" for i in diag.issues)
             and check_sentence(sentence_tokens(sentence)).ok):
         from .checker import _issue, _result as checker_result
         diag = checker_result([_issue("wrong_meaning")], diag.phrases)

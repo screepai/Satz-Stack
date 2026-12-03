@@ -57,7 +57,7 @@ def test_reviewed_absolute_verb_uses(lemma):
 def test_numbers_and_coordination_keep_case_checks(text, template, expected):
     result = check_sentence(sentence_tokens(text))
     assert not result.ok
-    assert any(i._template == template and i.expected == expected for i in result.issues), result.to_dict("en")
+    assert any(i.code == template and i.expected == expected for i in result.issues), result.to_dict("en")
 
 
 @pytest.mark.parametrize("text,template", [
@@ -70,7 +70,7 @@ def test_numbers_and_coordination_keep_case_checks(text, template, expected):
 def test_head_scope_rules_do_not_require_a_goal(text, template, goal):
     result = check_sentence(sentence_tokens(text), goal)
     assert not result.ok
-    assert any(i._template == template for i in result.issues), result.to_dict("en")
+    assert any(i.code == template for i in result.issues), result.to_dict("en")
 
 
 def test_unknown_currency_is_not_a_grammar_diagnosis():

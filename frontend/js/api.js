@@ -1,7 +1,7 @@
 // API client. Relative paths only. Never assumes answers.
 // When the URL has ?mock=1 every call is routed to mock-api.js instead.
 import { lang } from './i18n.js';
-import { getDeviceId } from './identity.js'; // circular with identity.js, but only called at request time
+import { getDeviceId } from './identity-store.js';
 import { loadMetGrammar, recordSeenPuzzle } from './storage.js';
 
 export const isMock = new URLSearchParams(location.search).get('mock') === '1';
@@ -17,10 +17,11 @@ async function mock() {
 const TIMEOUT_MS = 15000;
 const TUTOR_TIMEOUT_MS = 25000;
 
-async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null, raw = false, response = false, signal } = {}) {
+export async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null, raw = false, response = false, signal } = {}) {
   const ctrl = new AbortController();
+  const abort = () => ctrl.abort();
   if (signal?.aborted) ctrl.abort();
-  else signal?.addEventListener('abort', () => ctrl.abort(), { once: true });
+  else signal?.addEventListener('abort', abort, { once: true });
   const timer = setTimeout(() => ctrl.abort(), timeout);
   let res;
   try {
@@ -36,6 +37,7 @@ async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null
     throw new Error(e.name === 'AbortError' ? 'Máy chủ phản hồi quá lâu. Thử lại sau.' : 'Không kết nối được máy chủ.');
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
   if (!res.ok) {
     let detail = '';
@@ -56,89 +58,78 @@ async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null
   return res.json();
 }
 
-// While a ranked / race run is in progress, every next-puzzle, hint and answer call carries run_id + run_token
-// (body for POST, query for GET). main.js sets it when the run starts (ranked.js) and clears it the moment the game ends.
-let runCtx = null;
-export function setRunContext(ctx) {
-  runCtx = ctx && ctx.id && ctx.token ? { run_id: ctx.id, run_token: ctx.token } : null;
-}
-
-// While a live 1v1 match (Đối kháng) is in progress, the same three calls carry match_id + match_token instead.
-let matchCtx = null;
-export function setMatchContext(ctx) {
-  matchCtx = ctx && ctx.id && ctx.token ? { match_id: ctx.id, match_token: ctx.token } : null;
-}
-
-export async function nextPuzzle(params) {
-  if (runCtx) params = { ...params, ...runCtx };
-  if (matchCtx) params = { ...params, ...matchCtx };
-  if (roomCtx) params = { ...params, ...roomCtx }; // a classroom with a custom set serves its puzzles in set order
-  // `listen` (a spoken sentence with the puzzle) is for plain practice only: never in ranked, PvP, race or classroom play
-  if (params.listen && (runCtx || matchCtx || roomCtx)) {
-    const { listen, ...rest } = params;
-    params = rest;
-  }
-  if (!(runCtx || matchCtx || roomCtx)) {
-    // Plain practice only: the grammar the learner has met (the server weights new puzzle types by it), and "no Listen puzzles" once the learner opted out
-    const met = loadMetGrammar();
-    if (met.length) params = { ...params, met_grammar: met };
-    if (listenOff) params = { ...params, listen_disabled: true };
-    lastNext = params; // the "current filters" the cant-listen swap sends back
-  }
-  if (isMock) return (await mock()).nextPuzzle(params);
-  return request('POST', '/api/puzzle/next', params);
-}
-
-// Listen puzzles: "I can't listen now" or an audio error turns them off for this page session (POST /api/puzzle/{id}/cant-listen).
+// The learner's listening opt-out lasts until reload. Replacement filters belong to the activity that served the puzzle.
 let listenOff = false;
-let lastNext = null;
 
-/** Replaces a Listen puzzle with another type, no penalty. -> { puzzle, listen_disabled: true, no_penalty: true }. Later next-puzzle calls carry listen_disabled. */
-export async function cantListen(id) {
-  listenOff = true; // even when this call fails: the learner cannot listen
-  const body = { kind: 'rescue', ...(lastNext || {}), listen_disabled: true };
-  const res = isMock ? await (await mock()).cantListen(id, body) : await request('POST', '/api/puzzle/' + encodeURIComponent(id) + '/cant-listen', body);
-  if (res?.puzzle?.id) recordSeenPuzzle(res.puzzle.id);
-  return res;
+/** Bind puzzle requests to the activity that owns them. Unscoped requests always stay in solo practice. */
+export function createPuzzleSession({ run, match, room } = {}) {
+  const runFields = run?.id && run.token ? { run_id: run.id, run_token: run.token } : {};
+  const matchFields = match?.id && match.token ? { match_id: match.id, match_token: match.token } : {};
+  const roomFields = room?.code && room.player_token ? { room: room.code, player_token: room.player_token } : {};
+  const credentials = { ...runFields, ...matchFields, ...roomFields };
+  const inCompetition = Object.keys(credentials).length > 0;
+  let listeningPuzzle;
+  const puzzlePath = (id, operation) => '/api/puzzle/' + encodeURIComponent(id) + '/' + operation;
+
+  return {
+    inCompetition,
+
+    async nextPuzzle(params, { signal } = {}) {
+      if (inCompetition) {
+        const { listen, ...filters } = params;
+        params = { ...filters, ...credentials };
+      } else {
+        const met = loadMetGrammar();
+        if (met.length) params = { ...params, met_grammar: met };
+        if (listenOff) params = { ...params, listen_disabled: true };
+      }
+      const puzzle = isMock ? await (await mock()).nextPuzzle(params)
+        : await request('POST', '/api/puzzle/next', params, { signal });
+      // A listening panel can replace its puzzle with another that uses the same filters.
+      if (!inCompetition && puzzle?.type === 'listen') {
+        listeningPuzzle = { id: puzzle.id, params };
+      }
+      return puzzle;
+    },
+
+    async cantListen(id) {
+      if (!inCompetition) listenOff = true;
+      const filters = listeningPuzzle?.id === id ? listeningPuzzle.params : {};
+      const body = { kind: 'rescue', ...filters, listen_disabled: true, ...credentials };
+      const res = isMock ? await (await mock()).cantListen(id, body)
+        : await request('POST', puzzlePath(id, 'cant-listen'), body);
+      if (res?.puzzle?.id) recordSeenPuzzle(res.puzzle.id);
+      return res;
+    },
+
+    async submitAnswer(id, answer) {
+      const body = { ...answer, ...credentials };
+      if (isMock) return (await mock()).submitAnswer(id, body);
+      return request('POST', puzzlePath(id, 'answer'), body);
+    },
+
+    async getHint(id, level, { coach = false } = {}) {
+      if (isMock) return (await mock()).getHint(id, level, matchFields.match_id ? matchFields : null);
+      const query = new URLSearchParams({ level, ...credentials });
+      if (coach) query.set('coach', 'true');
+      return request('GET', puzzlePath(id, 'hint') + '?' + query, null, coach ? { timeout: TUTOR_TIMEOUT_MS } : undefined);
+    },
+
+    async explainChoice(id, answer, { coach = false, level = 'intermediate' } = {}) {
+      const body = { ...answer, ...credentials };
+      if (isMock) {
+        if (coach) return (await mock()).coachChoice(id, body, level);
+        const result = await (await mock()).submitAnswer(id, { ...body, reveal: true });
+        return { text: result.explanation || result.message, source: 'canned' };
+      }
+      const query = coach ? '?' + new URLSearchParams({ coach: 'true', level }) : '';
+      return request('POST', puzzlePath(id, 'explain') + query, body, { timeout: TUTOR_TIMEOUT_MS });
+    },
+  };
 }
 
-/** True while a ranked run, a live match or a classroom is active (those puzzles never enter the review schedule). */
-export const inCompetition = () => !!(runCtx || matchCtx || roomCtx);
-
-// While a student is in a live classroom, every answer carries the room code + player token.
-let roomCtx = null;
-export function setRoomContext(ctx) {
-  roomCtx = ctx && ctx.code && ctx.player_token ? { room: ctx.code, player_token: ctx.player_token } : null;
-}
-
-// `room: false` (standalone practice) skips both the room fields and the run fields.
-export async function submitAnswer(id, body, { room = true } = {}) {
-  if (roomCtx && room) body = { ...body, ...roomCtx };
-  if (runCtx && room) body = { ...body, ...runCtx };
-  if (matchCtx && room) body = { ...body, ...matchCtx };
-  if (isMock) return (await mock()).submitAnswer(id, body);
-  return request('POST', '/api/puzzle/' + encodeURIComponent(id) + '/answer', body);
-}
-
-export async function getHint(id, level, { coach = false } = {}) {
-  if (isMock) return (await mock()).getHint(id, level, matchCtx);
-  const run = runCtx ? '&run_id=' + encodeURIComponent(runCtx.run_id) + '&run_token=' + encodeURIComponent(runCtx.run_token) : '';
-  const match = matchCtx ? '&match_id=' + encodeURIComponent(matchCtx.match_id) + '&match_token=' + encodeURIComponent(matchCtx.match_token) : '';
-  return request('GET', '/api/puzzle/' + encodeURIComponent(id) + '/hint?level=' + level + run + match + (coach ? '&coach=true' : ''),
-    null, coach ? { timeout: TUTOR_TIMEOUT_MS } : undefined);
-}
-
-// `room: false` (standalone practice) skips the credentials, like submitAnswer.
-export async function explainChoice(id, body, { coach = false, level = 'intermediate', room = true } = {}) {
-  if (room) body = { ...body, ...(roomCtx || {}), ...(runCtx || {}), ...(matchCtx || {}) }; // with a run or match id the server leaves the answer out of the explanation
-  if (isMock) {
-    if (coach) return (await mock()).coachChoice(id, body, level);
-    const result = await (await mock()).submitAnswer(id, { ...body, reveal: true });
-    return { text: result.explanation || result.message, source: 'canned' };
-  }
-  return request('POST', '/api/puzzle/' + encodeURIComponent(id) + '/explain' + (coach ? '?coach=true&level=' + level : ''),
-    body, { timeout: TUTOR_TIMEOUT_MS });
-}
+export const plainPuzzles = createPuzzleSession();
+export const { nextPuzzle, submitAnswer } = plainPuzzles;
 
 export async function rematch(id, level) {
   if (isMock) return (await mock()).rematch(id, level);
@@ -234,7 +225,8 @@ export async function misakiPuzzle(body) {
   return request('POST', '/api/misaki/puzzle', body, { timeout: MISAKI_PUZZLE_TIMEOUT_MS });
 }
 
-export async function misakiReviewPuzzle(body) {
+export async function misakiReviewPuzzle({ source, focus, variants }, level) {
+  const body = { ...source, focus, level, exclude_ids: variants ?? [] };
   if (isMock) return (await mock()).misakiReviewPuzzle(body);
   return request('POST', '/api/misaki/review-puzzle', body);
 }
@@ -393,6 +385,11 @@ function mockQr(code) {
 const duel = (code) => '/api/pvp/private/' + encodeURIComponent(code);
 
 /** body: { level, nickname, device_id, input_kind?, grammar_skill? } -> { ticket }. Joins quick match. */
+export async function pvpPolicy() {
+  if (isMock) return (await mock()).pvpPolicy();
+  return request('GET', '/api/pvp/policy');
+}
+
 export async function pvpQueue(body) {
   if (isMock) return (await mock()).pvpQueue(body);
   return request('POST', '/api/pvp/queue', body);

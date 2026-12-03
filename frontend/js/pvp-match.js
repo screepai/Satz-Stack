@@ -21,15 +21,10 @@ import { openPvpReplay } from './pvp-replay.js';
 const $ = (id) => document.getElementById(id);
 const SIZE = 8;
 const METER_SLOTS = 8;
-const OVERTIME_S = (() => {
-  const n = Number(new URLSearchParams(location.search).get('pvpot')); // QA: ?mock=1&pvpot=20 starts overtime at 0:20
-  return api.isMock && n > 0 ? n : 240;
-})();
 const UNACKED_TTL_MS = 2000;
 const COACH_DIM_MS = 8000; // the coach bubble fades to a quieter state after this
 const COACH_CELLS_MS = 4500; // a coach hint outlines its cells for this long
 const SUGGEST_MS = 9000; // a suggestion stays outlined this long (or until you place a piece)
-const SUGGEST_COOLDOWN_MS = 3000;
 const SEND_TABLE = [0, 1, 2, 3, 4];
 
 const REASON = {
@@ -37,13 +32,13 @@ const REASON = {
     topped_out: 'Các hàng lỗi đã đẩy khối của đối thủ ra khỏi đỉnh bàn.',
     nofit: 'Bàn của đối thủ đã đầy: không còn khối nào đặt vừa.',
     resign: 'Đối thủ đã bỏ cuộc.',
-    disconnect: 'Đối thủ mất kết nối quá 20 giây.',
+    disconnect: 'Đối thủ đã hết thời gian kết nối lại.',
   },
   lose: {
     topped_out: 'Các hàng lỗi đã đẩy khối của bạn ra khỏi đỉnh bàn.',
     nofit: 'Bàn của bạn đã đầy: không còn khối nào đặt vừa.',
     resign: 'Bạn đã bỏ cuộc.',
-    disconnect: 'Bạn mất kết nối quá 20 giây.',
+    disconnect: 'Bạn đã hết thời gian kết nối lại.',
   },
   draw: {
     both_disconnected: 'Cả hai cùng mất kết nối nên trận hòa.',
@@ -91,6 +86,10 @@ export class PvpMatch {
     this.meterPrev = 0;
     this.countDeadline = 0;
     this.countShown = null;
+    this.overtimeAt = null;
+    this.landTotal = null;
+    this.suggestCooldown = 0;
+    this.rematchUntil = null;
     this.timers = [];
     this.marks = []; // coach / suggestion outlines on the board: { el, kind }
     this.hintWait = false;
@@ -151,7 +150,6 @@ export class PvpMatch {
   }
 
   enter() {
-    api.setRunContext(null);
     this.o.show('screen-game');
     document.title = 'Đối kháng — Satz Stack';
     const screen = $('screen-game');
@@ -218,8 +216,8 @@ export class PvpMatch {
     this.poClock = el('b', { class: 'po-clock', text: '0:00' });
     this.poLed = el('i', { class: 'led', style: { '--c': 'var(--ok)' } });
     this.poStateT = el('span', { text: '' });
-    this.poOt = el('p', { class: 'po-ot', role: 'status', 'aria-live': 'polite' }, icon('alert', { size: 14 }),
-      el('span', { text: 'Hiệp phụ: mỗi 20 giây thêm 1 hàng lỗi cho cả hai' }));
+    this.poOtText = el('span', { text: 'Hiệp phụ' });
+    this.poOt = el('p', { class: 'po-ot', role: 'status', 'aria-live': 'polite' }, icon('alert', { size: 14 }), this.poOtText);
     this.poOt.classList.add('is-off');
     const stat = (label, node) => el('span', { class: 'po-stat' }, el('i', { text: label }), node);
     const info = el('div', { class: 'po-info' },
@@ -357,21 +355,27 @@ export class PvpMatch {
 
   onStart(msg) {
     if (msg.level) this.level = msg.level;
-    api.setMatchContext({ id: msg.match_id, token: msg.match_token });
-    if (this.started && this.matchId === msg.match_id) return; // re-sent after a reconnect
+    this.overtimeAt = Number.isFinite(msg.overtime_at_s) ? msg.overtime_at_s : null;
+    if (Number.isFinite(msg.overtime_every_s)) {
+      this.poOtText.textContent = `Hiệp phụ: mỗi ${msg.overtime_every_s} giây thêm 1 hàng lỗi cho cả hai`;
+    }
+    this.suggestCooldown = Number.isFinite(msg.suggest_every_s) ? msg.suggest_every_s * 1000 : 0;
+    this.puzzleApi = api.createPuzzleSession({ match: { id: msg.match_id, token: msg.match_token } });
+    const elapsed = Number.isFinite(msg.elapsed) && msg.elapsed >= 0 ? msg.elapsed : null;
+    if (this.started && this.matchId === msg.match_id) {
+      if (elapsed != null) this.t0 = performance.now() - elapsed * 1000;
+      return;
+    }
     this.matchId = msg.match_id;
     this.started = true;
-    this.t0 = Date.now();
+    this.t0 = performance.now() - (elapsed ?? 0) * 1000;
     this.countDeadline = 0;
-    // The server says how long the match has run (`elapsed`, seconds): immune to a wrong phone clock.
-    const elapsed = Number(msg.elapsed);
-    if (Number.isFinite(elapsed) && elapsed > 0 && elapsed < 30 * 60) this.t0 = Date.now() - elapsed * 1000;
     if (this.o.resumed) {
       // back after a reload: no GO; fall back to the start time only if the server sent no `elapsed`
-      if (!(Number.isFinite(elapsed) && elapsed > 0)) {
+      if (elapsed == null) {
         const at = Number(msg.at);
         const gone = Date.now() - (at > 1e12 ? at : at * 1000);
-        if (gone > 0 && gone < 30 * 60 * 1000) this.t0 = Date.now() - gone;
+        if (gone > 0 && gone < 30 * 60 * 1000) this.t0 = performance.now() - gone;
       }
       this.ovl.hidden = true;
       this.ovl.dataset.kind = '';
@@ -390,6 +394,7 @@ export class PvpMatch {
     // PvP timers: seconds remaining at push time. They are only pushed on changes, so count down locally from now.
     this.timerAt = performance.now();
     this.landIn = Number.isFinite(msg.you.land_in) ? Math.max(0, msg.you.land_in) : null;
+    this.landTotal = Number.isFinite(msg.you.land_total_s) ? msg.you.land_total_s : null;
     this.lockIn = Number.isFinite(msg.you.lock_in) ? Math.max(0, msg.you.lock_in) : null;
     // Away budget (docs/pvp.md §4): after a reconnect that used some of it, warn once it runs low.
     const away = Number(msg.you.away_left);
@@ -413,21 +418,26 @@ export class PvpMatch {
 
   onOpponent(msg) {
     this.opp = msg;
-    if (msg.connected === false && !this.oppAway) this.oppAway = { until: Date.now() + 20000 };
-    if (msg.connected !== false && this.oppAway) this.oppAway = null;
+    if (msg.connected === false && Number.isFinite(msg.grace_s)) this.setOppGrace(msg.grace_s);
+    if (msg.connected !== false) this.oppAway = null;
     this.paintOpp();
   }
 
   onOppStatus(msg) {
     if (msg.connected === false) {
-      this.oppAway = { until: Date.now() + (Number(msg.grace_s) || 20) * 1000 };
+      this.setOppGrace(msg.grace_s);
       toast('Đối thủ mất kết nối. Bạn có thể chơi tiếp.', 2600);
     } else {
       if (this.oppAway) toast('Đối thủ đã kết nối lại.', 2000);
       this.oppAway = null;
     }
     if (this.opp) this.opp = { ...this.opp, connected: msg.connected !== false };
+    else this.opponent = { ...this.opponent, connected: msg.connected !== false };
     this.paintOpp();
+  }
+
+  setOppGrace(seconds) {
+    this.oppAway = Number.isFinite(seconds) ? { until: performance.now() + Math.max(0, seconds) * 1000 } : null;
   }
 
   onIncoming(msg) {
@@ -508,15 +518,11 @@ export class PvpMatch {
     void bar.offsetWidth;
     bar.style.animation = '';
     if (left == null) return;
-    const total = Math.max(left, this.inOvertime() ? 2 : 4);
+    const total = Math.max(left, this.landTotal ?? 0) || 1;
     bar.style.setProperty('--fuse-dur', total + 's');
     bar.style.setProperty('--fuse-delay', -(total - left) + 's');
     bar.style.setProperty('--fuse-hot', (left - 1.5) + 's');
     this.fuseTotal = total;
-  }
-
-  inOvertime() {
-    return this.started && (Date.now() - this.t0) / 1000 >= OVERTIME_S;
   }
 
   /** Visibility, held state and the reduced-motion (tick-driven) fill of the fuse. */
@@ -529,7 +535,7 @@ export class PvpMatch {
     if (!show) return;
     f.classList.toggle('is-held', this.fuseHeld());
     f.classList.toggle('is-hot', left <= 1.5);
-    if (reducedMotion()) f.firstChild.style.transform = `scaleY(${Math.min(1, left / (this.fuseTotal || 4))})`;
+    if (reducedMotion()) f.firstChild.style.transform = `scaleY(${Math.min(1, left / (this.fuseTotal || 1))})`;
   }
 
   /** Called every 250 ms: fuse + lock chip. Aria text changes only when the whole second changes. */
@@ -756,7 +762,7 @@ export class PvpMatch {
     for (;;) {
       if (this.ended) return null;
       try {
-        return await api.nextPuzzle({ topic: p.topic, tier: p.tier, level: this.level, kind: p.kind, template_id: p.template_id ?? null, bug: p.bug });
+        return await this.puzzleApi.nextPuzzle({ topic: p.topic, tier: p.tier, level: this.level, kind: p.kind, template_id: p.template_id ?? null, bug: p.bug });
       } catch (e) {
         if (this.ended) return null;
         if ([403, 404, 409, 410].includes(e.status)) {
@@ -770,7 +776,7 @@ export class PvpMatch {
 
   /** openPuzzle, but it gives up (null) when the match ends under the open panel. */
   async puzzleOrEnd(opts) {
-    const r = await Promise.race([openPuzzle(opts), this.endSignal]);
+    const r = await Promise.race([openPuzzle({ ...opts, puzzleApi: this.puzzleApi }), this.endSignal]);
     return this.ended ? null : r;
   }
 
@@ -1111,9 +1117,9 @@ export class PvpMatch {
   }
 
   tickAway() {
-    if (!this.oppAway || this.oppOvl.hidden) return;
-    const left = Math.max(0, Math.ceil((this.oppAway.until - Date.now()) / 1000));
-    this.oppOvlN.textContent = `${left}s`;
+    if (this.oppOvl.hidden) return;
+    const left = this.oppAway == null ? null : Math.max(0, Math.ceil((this.oppAway.until - performance.now()) / 1000));
+    this.oppOvlN.textContent = left == null ? '' : `${left}s`;
     const t = 'Đối thủ mất kết nối…';
     if (this.oppOvlT.textContent !== t) this.oppOvlT.textContent = t;
   }
@@ -1195,7 +1201,7 @@ export class PvpMatch {
       this.hintWait = false;
       this.hintBtn.removeAttribute('aria-disabled');
       this.hintBtn.classList.remove('is-off');
-    }, SUGGEST_COOLDOWN_MS));
+    }, this.suggestCooldown));
   }
 
   onSuggestion(msg) {
@@ -1219,9 +1225,9 @@ export class PvpMatch {
     if (this.ended) return;
     const now = Date.now();
     if (this.started) {
-      const s = (now - this.t0) / 1000;
+      const s = (performance.now() - this.t0) / 1000;
       this.poClock.textContent = fmtClock(s);
-      const ot = s >= OVERTIME_S;
+      const ot = this.overtimeAt != null && s >= this.overtimeAt;
       this.poOt.classList.toggle('is-off', !ot);
       this.poClock.parentElement.classList.toggle('is-ot', ot);
     } else if (this.countDeadline) {
@@ -1398,7 +1404,6 @@ export class PvpMatch {
     this.clearMarks('sug');
     for (const w of this.stateWaiters.splice(0)) w(this.rev ?? 0, true);
     for (const w of this.sentWaiters.splice(0)) w(null);
-    api.setMatchContext(null);
     clearTicket();
     const outcome = msg.winner === 'you' ? 'win' : msg.winner === 'opponent' ? 'lose' : msg.winner === 'draw' ? 'draw' : 'unknown';
     if (this.server && !this.frozen) this.view = this.cloneView(this.server);
@@ -1415,7 +1420,6 @@ export class PvpMatch {
     this.timers = [];
     window.removeEventListener('beforeunload', this.onUnload);
     this.forceCloseOverlays();
-    api.setMatchContext(null);
     for (const cell of document.querySelectorAll('#board .cell')) cell.classList.remove('pvp-danger', 'pvp-doomed');
     if (this.prevHandlers) this.board.h = this.prevHandlers;
     const screen = $('screen-game');
@@ -1478,23 +1482,34 @@ export class PvpMatch {
   requestRematch() {
     if (this.rematching) return;
     if (!this.canRematch) return this.o.onRematch(); // quick match / bot: a fresh search or bot match
+    if (this.rematchUntil != null && performance.now() >= this.rematchUntil) return this.fallbackRematch(true);
     if (!this.client.send({ t: 'rematch' })) return this.fallbackRematch();
-    this.rematching = { at: Date.now(), you: true, opponent: false };
+    this.rematching = { you: true, opponent: this.oppWantsRematch };
     this.paintEndActions();
     this.paintRematchNote();
     this.timers.push(setInterval(() => {
       if (!this.rematching) return;
-      if (Date.now() - this.rematching.at >= 60000) return this.fallbackRematch(true);
+      if (this.rematchUntil != null && performance.now() >= this.rematchUntil) return this.fallbackRematch(true);
       this.paintRematchNote();
     }, 500));
     $('pe-actions').querySelector('.btn')?.focus({ preventScroll: true });
   }
 
   onRematchStatus(msg) {
-    if (!this.ended || !this.rematching) {
+    if (!this.ended) return;
+    if (msg.expired) {
+      this.canRematch = false;
+      this.rematchUntil = null;
+      if (this.rematching) return this.fallbackRematch(true);
+      this.paintEndActions();
+      $('pe-note').textContent = this.o.rematchNote?.() || '';
+      return;
+    }
+    this.setRematchDeadline(msg.rematch_in);
+    if (!this.rematching) {
       // the opponent asked first: remember it so the note can say so
       this.oppWantsRematch = !!msg.opponent;
-      if (this.ended && $('pe-note')) $('pe-note').textContent = msg.opponent ? 'Đối thủ muốn đấu lại. Bấm "Đấu lại" để bắt đầu.' : '';
+      if (msg.opponent) $('pe-note').textContent = 'Đối thủ muốn đấu lại. Bấm "Đấu lại" để bắt đầu.';
       return;
     }
     this.rematching.you = msg.you !== false;
@@ -1502,13 +1517,17 @@ export class PvpMatch {
     this.paintRematchNote();
   }
 
+  setRematchDeadline(seconds) {
+    if (Number.isFinite(seconds)) this.rematchUntil = performance.now() + Math.max(0, seconds) * 1000;
+  }
+
   paintRematchNote() {
     const r = this.rematching;
     if (!r) return;
-    const left = Math.max(0, 60 - Math.floor((Date.now() - r.at) / 1000));
+    const left = this.rematchUntil == null ? null : Math.max(0, Math.ceil((this.rematchUntil - performance.now()) / 1000));
     $('pe-note').replaceChildren(
       el('span', { text: r.opponent ? 'Đối thủ đã đồng ý. Đang bắt đầu trận mới…' : 'Đã gửi lời mời đấu lại. Đang chờ đối thủ đồng ý.' }),
-      el('span', { class: 'pe-rm', text: ` Bạn: sẵn sàng · Đối thủ: ${r.opponent ? 'sẵn sàng' : 'chưa'} · còn ${left}s`, 'aria-hidden': 'true' }));
+      ...(left == null ? [] : [el('span', { class: 'pe-rm', text: ` Bạn: sẵn sàng · Đối thủ: ${r.opponent ? 'sẵn sàng' : 'chưa'} · còn ${left}s`, 'aria-hidden': 'true' })]));
   }
 
   /** The opponent did not answer (or the link is gone): fall back to a fresh private duel with a new code. */
@@ -1533,7 +1552,7 @@ export class PvpMatch {
     const cancelled = msg.reason === 'server_restart';
     title.textContent = cancelled ? 'Trận bị hủy' : head;
     let reason = (REASON[outcome] && REASON[outcome][msg.reason]) || '';
-    if (outcome === 'unknown') reason = 'Không kết nối lại được máy chủ. Nếu bạn vắng mặt quá 20 giây, bạn bị tính là thua.';
+    if (outcome === 'unknown') reason = 'Không kết nối lại được với máy chủ để nhận kết quả trận đấu.';
     if (!reason && msg.reason) reason = 'Trận đã kết thúc.';
     if (this.isMisaki) reason = reason.replace(/^Đối thủ/, 'Misaki');
     sub.textContent = reason;
@@ -1608,9 +1627,10 @@ export class PvpMatch {
     }) : null;
 
     this.endOutcome = outcome;
-    this.canRematch = !!this.o.rematch && outcome !== 'unknown' && !cancelled && this.client.open;
+    this.canRematch = !!this.o.rematch && outcome !== 'unknown' && !cancelled && this.client.open && msg.rematch_in !== 0;
+    this.setRematchDeadline(msg.rematch_in);
     this.paintEndActions();
-    $('pe-note').textContent = this.canRematch ? 'Đấu lại với bạn bè: cả hai cùng bấm "Đấu lại" trong 60 giây.' : this.o.rematchNote ? this.o.rematchNote() : '';
+    $('pe-note').textContent = this.canRematch ? 'Cả hai cùng bấm "Đấu lại" để bắt đầu trận mới.' : this.o.rematchNote?.() || '';
     this.o.show('screen-pvp-end');
     document.title = 'Kết quả đối kháng — Satz Stack';
     title.focus({ preventScroll: true });

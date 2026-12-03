@@ -9,8 +9,7 @@ import { el, toast } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
-import { copyLink } from './race.js';
-import { setUrl } from './rooms.js';
+import { activityUrl, copyLink, replaceActivityUrl } from './browser-links.js';
 import { TOPICS } from './pieces.js';
 import { LEVEL_NAME, normLevel, fmtTime } from './rank-ui.js';
 import { LADDER, misakiTitle, misakiAvatar } from './misaki.js';
@@ -124,6 +123,16 @@ async function loadLadder() {
   if (S && S.phase === 'menu') paintLadder();
 }
 
+async function loadTimingHelp() {
+  try {
+    const policy = await api.pvpPolicy();
+    $('pv-timing-rules').textContent = `Hàng lỗi tự rơi sau ${policy.land_delay_s} giây, hoặc ${policy.land_delay_overtime_s} giây trong hiệp phụ. Bạn có ${policy.lock_limit_s} giây để giải khóa và ${policy.lock_limit_boss_s} giây cho khóa boss.`;
+    $('pv-code-expiry').textContent = `Mã hết hạn sau ${policy.private_ttl_s / 60} phút nếu chưa có ai vào.`;
+  } catch {
+    // The lobby remains playable if the timing help can't load.
+  }
+}
+
 function paintIdentity() {
   const n = getNickname();
   $('pv-name').textContent = n || 'Chưa có tên (sẽ được tạo khi bạn bắt đầu)';
@@ -169,6 +178,7 @@ export function openPvp() {
   paintIdentity();
   paintLadder();
   loadLadder();
+  loadTimingHelp();
   pane('menu');
   $('pv-title').focus({ preventScroll: true });
 }
@@ -189,7 +199,7 @@ function backFromPvp() {
 /** /?duel=<code> on boot: join that duel straight away. */
 export function openDuel(code) {
   openPvp();
-  setUrl(); // keep ?mock=1 but drop ?duel so a reload does not try to join twice
+  replaceActivityUrl(); // drop ?duel so a reload does not try to join twice
   $('pv-code-in').value = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   if ($('pv-code-in').value.length === 5) begin('join', { code: $('pv-code-in').value });
   else showErr('Mã trận gồm 5 ký tự.');
@@ -293,7 +303,7 @@ function paintWaiting() {
     $('pv-level').hidden = true;
     $('pv-title').textContent = 'Đang vào lại trận';
     $('pv-search-t').textContent = 'Đang vào lại trận của bạn…';
-    $('pv-search-note').textContent = 'Trang vừa được tải lại. Trận vẫn được giữ trong 20 giây.';
+    $('pv-search-note').textContent = 'Đang thử kết nối lại với trận đấu.';
     $('pv-time').textContent = '';
     $('pv-search-act').replaceChildren(el('button', { class: 'btn', type: 'button', text: 'Bỏ trận này', onclick: () => cancel() }));
   } else if (s.kind === 'quick') {
@@ -339,7 +349,7 @@ function paintWaiting() {
   }
 }
 
-const duelUrl = (code) => `${location.origin}${location.pathname.replace(/index\.html$/, '')}?${api.isMock ? 'mock=1&' : ''}duel=${encodeURIComponent(code)}`;
+const duelUrl = (code) => activityUrl({ ...(api.isMock && { mock: '1' }), duel: code }).href;
 
 function offerBot() {
   const s = S;

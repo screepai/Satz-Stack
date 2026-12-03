@@ -28,7 +28,7 @@ def test_past_negatives(text,target,group):
     assert result.error_group == group, result.to_dict("en")
     assert result.message("vi",False) != result.message("en",False)
     if text in ("Ich muss arbeiten.", "Es gibt einen Bus."):
-        assert result.issues[0]._template == "past_tense"
+        assert result.issues[0].code == "past_tense"
         assert "past" in result.message("en",False)
 
 

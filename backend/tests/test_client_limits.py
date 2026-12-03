@@ -24,7 +24,7 @@ def test_existing_limiter_seams(kind, limit):
     if kind in ("rooms", "custom"):
         module = rooms if kind == "rooms" else custom
         module.reset_rate_limits()
-        take = lambda client: module._take_slot(module.client_key(client))
+        take = lambda client: module._take_slot(client_limits.keys(client))
     elif kind == "listen":
         listen_tts._hits.clear()
         take = listen_tts._take_slot

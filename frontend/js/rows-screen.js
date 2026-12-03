@@ -420,7 +420,7 @@ function showValidator(resp) {
   if (grammar) line.classList.add('has-grammar');
   if (offer) line.classList.add('has-reveal');
   G.parts.vwrap.replaceChildren(line);
-  if (!G.custom && G.resp && resp.error_group !== 'empty' && !api.inCompetition()) {
+  if (!G.custom && G.resp && resp.error_group !== 'empty') {
     G.parts.vwrap.append(reviewButton(G));
   }
   anim(line, [
@@ -430,7 +430,7 @@ function showValidator(resp) {
 }
 
 /** The answer step is solo only: never in ranked, races, duels or a classroom (the server refuses there as well). */
-const canReveal = (resp) => !!resp.feedback?.show_answer && resp.row != null && !api.inCompetition();
+const canReveal = (resp) => !!resp.feedback?.show_answer && resp.row != null;
 
 /** The revealed sentence, written out under the board (the tiles go into the row as well). */
 function revealedBlock(ans) {
@@ -493,7 +493,7 @@ function onFail(resp, { local = false } = {}) {
     store.recordMistake({ topic: G.concept, levelId: s.level.id, errorGroup: resp.error_group,
       rows: local ? null : G.lastAttempt?.rows });
   }
-  if (!local && !G.custom && !api.inCompetition() && noteGrammarMiss(resp.review_focus, { level_id: s.level.id, row: resp.row })) {
+  if (!local && !G.custom && noteGrammarMiss(resp.review_focus, { level_id: s.level.id, row: resp.row })) {
     syncChanged();
   }
   s.errorRow = resp.row ?? null;
@@ -543,7 +543,7 @@ async function onPass(resp) {
 
 function reviewButton(game) {
   const button = el('button', { class: 'btn', type: 'button', text: 'Hỏi Misaki về câu này', onclick: () => {
-    if (game !== G || game.busy || !game.lastAttempt || api.inCompetition()) return;
+    if (game !== G || game.busy || !game.lastAttempt) return;
     const { state, returnTo } = game;
     nav.askMisaki({ rows_review: { level_id: state.level.id, rows: game.lastAttempt.rows,
       previous_rows: state.passed ? game.previousFailed?.rows : undefined } }, () => {
@@ -567,7 +567,7 @@ function showResult() {
   if (game.returnTo) {
     G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
       el('h2', { text: game.custom ? 'Bạn đã ghép đúng!' : 'Hoàn thành bài luyện!' }),
-      game.custom || api.inCompetition() ? null : reviewButton(game),
+      game.custom ? null : reviewButton(game),
       el('div', { class: 'res-actions' }, el('div', { class: 'res-keys' },
         enterKey(game.custom ? 'Về bộ câu đố' : 'Về bài luyện', game.returnTo)))));
     return;
@@ -582,7 +582,7 @@ function showResult() {
     el('dl', { class: 'receipt', 'aria-label': 'Kết quả màn chơi' },
       ...receiptRows.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) })))),
     r.stars < 3 ? note('Chơi lại để lấy thêm sao: đạt ngay lần kiểm tra đầu, không dùng gợi ý.') : null,
-    api.inCompetition() ? null : reviewButton(game),
+    reviewButton(game),
     el('div', { class: 'res-actions' },
       el('div', { class: 'res-keys' },
         next ? enterKey('Màn tiếp theo', () => openLevel(next.id), { id: 'rows-next' }) : enterKey('Chọn màn', openSelect, { id: 'rows-next' })),

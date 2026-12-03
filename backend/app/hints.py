@@ -5,8 +5,7 @@ directly from ``app/main.py`` and falls back to the authored text produced here.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Optional, Protocol
+from typing import Optional
 
 from . import i18n
 
@@ -16,13 +15,13 @@ def puzzle_feedback(puzzle, result, issue, counts, *, scored, lang):
         return None
     hint = puzzle_hint(puzzle, 1, lang)["text"]
     if puzzle["type"] in ("transform", "reply") and issue:
-        if issue._template == "wrong_conjugation":
+        if issue.code == "wrong_conjugation":
             hint = i18n.tr("Kiểm tra đuôi động từ theo chủ ngữ '{subj}'.",
-                           "Check the verb ending for the subject '{subj}'.", lang).format(**issue._values)
-        elif issue._template == "object_case":
+                           "Check the verb ending for the subject '{subj}'.", lang).format(**issue.context)
+        elif issue.code == "object_case":
             hint = i18n.tr("Động từ '{verb}' yêu cầu tân ngữ ở cách nào?",
-                           "Which case does '{verb}' require for this object?", lang).format(**issue._values)
-        elif issue._template in ("sie_singular", "sie_plural", "subject_article"):
+                           "Which case does '{verb}' require for this object?", lang).format(**issue.context)
+        elif issue.code in ("sie_singular", "sie_plural", "subject_article"):
             hint = issue.message(lang, reveal=False)
     return stepped_feedback(result, counts, hint, scored=scored)
 
@@ -37,25 +36,6 @@ def stepped_feedback(result: dict, counts: dict[str, int], hint: str, *, scored:
             "text": hint if count == 1 else result["message"],
             "grammar": result.get("grammar") if count >= 2 else None,
             "show_answer": count >= 3 and not scored}
-
-
-@dataclass(frozen=True)
-class Hint:
-    level: int
-    text: str
-    source: str = "canned"
-
-    def as_dict(self) -> dict:
-        return {"level": self.level, "text": self.text, "source": self.source}
-
-
-class HintProvider(Protocol):
-    def puzzle_hint(self, puzzle: dict, level: int, lang: Optional[str] = None) -> Hint:
-        """``puzzle`` is the stored puzzle row (with ``hints`` as a list of 3 strings, ``hints_en`` in English)."""
-
-    def rows_hint(self, level_cfg: dict, level: int, error_group: Optional[str],
-                  lang: Optional[str] = None, question: bool = False) -> Hint:
-        """``level_cfg`` is the loaded Satz Rows level (hints / group_hints keys, plus the ``_en`` siblings)."""
 
 
 # Generic Satz Rows fallbacks, used when a level file has no hints for an error group.
@@ -171,30 +151,6 @@ QUESTION_VERB_POSITION_HINTS_EN = [
 ]
 
 
-class CannedHintProvider:
-    source = "canned"
-
-    def puzzle_hint(self, puzzle: dict, level: int, lang: Optional[str] = None) -> Hint:
-        hints = i18n.pick(puzzle, "hints", lang)
-        return Hint(level, hints[level - 1], self.source)
-
-    def rows_hint(self, level_cfg: dict, level: int, error_group: Optional[str],
-                  lang: Optional[str] = None, question: bool = False) -> Hint:
-        en = i18n.resolve(lang) == "en"
-        if error_group:
-            group_hints = (level_cfg.get("group_hints_en" if en else "group_hints") or {}).get(error_group)
-            if not group_hints and question and error_group == "verb_position":
-                group_hints = QUESTION_VERB_POSITION_HINTS_EN if en else QUESTION_VERB_POSITION_HINTS
-            if not group_hints:
-                group_hints = (GENERIC_ROWS_HINTS_EN if en else GENERIC_ROWS_HINTS).get(error_group)
-            if group_hints:
-                return Hint(level, group_hints[level - 1], self.source)
-        return Hint(level, i18n.pick(level_cfg, "hints", lang)[level - 1], self.source)
-
-
-_provider: HintProvider = CannedHintProvider()
-
-
 def puzzle_hint(puzzle: dict, level: int, lang: Optional[str] = None) -> dict:
     if puzzle["type"] == "listen":
         from .checker import sentence_tokens, check_sentence
@@ -210,10 +166,18 @@ def puzzle_hint(puzzle: dict, level: int, lang: Optional[str] = None) -> dict:
         else:
             verb = next(p for p in check_sentence(tokens, puzzle["data"]["goal"]).phrases if p.role == "verb")
             text = ("Verb: " if en else "Động từ: ") + tokens[verb.start] + "."
-        return Hint(level, text).as_dict()
-    return _provider.puzzle_hint(puzzle, level, lang).as_dict()
+    else:
+        text = i18n.pick(puzzle, "hints", lang)[level - 1]
+    return {"level": level, "text": text, "source": "canned"}
 
 
 def rows_hint(level_cfg: dict, level: int, error_group: Optional[str], lang: Optional[str] = None,
               question: bool = False) -> dict:
-    return _provider.rows_hint(level_cfg, level, error_group, lang, question).as_dict()
+    en = i18n.resolve(lang) == "en"
+    group_hints = (level_cfg.get("group_hints_en" if en else "group_hints") or {}).get(error_group)
+    if not group_hints and question and error_group == "verb_position":
+        group_hints = QUESTION_VERB_POSITION_HINTS_EN if en else QUESTION_VERB_POSITION_HINTS
+    if not group_hints:
+        group_hints = (GENERIC_ROWS_HINTS_EN if en else GENERIC_ROWS_HINTS).get(error_group)
+    choices = group_hints or i18n.pick(level_cfg, "hints", lang)
+    return {"level": level, "text": choices[level - 1], "source": "canned"}

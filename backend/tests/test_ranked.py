@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-from app import bank, ranked
+from app import bank, ranked, player_identity
 
 from .ranked_bot import ApiSource, Bot
 
@@ -67,7 +67,7 @@ def put_run(kind="ranked", level="beginner", score=100, dev=None, nickname="X", 
         con.execute(
             "INSERT INTO runs (id, token_hash, kind, race, level, seed, nickname, device_hash, created_at, "
             "finished_at, status, score, locks, duration_s) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (rid, "x", kind, race, level, 1, nickname, ranked._device_hash(dev or device()), now - duration, now,
+            (rid, "x", kind, race, level, 1, nickname, player_identity.device_hash(dev or device()), now - duration, now,
              status, score, 3, duration))
         con.commit()
     return rid
@@ -89,7 +89,7 @@ def test_run_token_and_device_are_stored_hashed(client):
     with closing(ranked._connect()) as con:
         row = con.execute("SELECT * FROM runs").fetchone()
         dump = " ".join(str(v) for v in tuple(row))
-    assert run["run_token"] not in dump and dev not in dump and row["device_hash"] == ranked._device_hash(dev)
+    assert run["run_token"] not in dump and dev not in dump and row["device_hash"] == player_identity.device_hash(dev)
 
 
 def test_create_run_validation(client):
@@ -200,7 +200,8 @@ def test_debug_puzzles_are_deterministic_too(client):
 # --------------------------------------------------------------------------- finish
 
 
-def test_full_ranked_run_is_replayed_and_scored_by_the_server(client):
+def test_full_ranked_run_is_replayed_and_scored_by_the_server(client, monkeypatch):
+    monkeypatch.setattr(ranked.secrets, "randbits", lambda _: 7)
     run = start(client, nickname="Mèo Vui 17")
     bot, moves, res = play_and_finish(client, run, wrong=(1,), hint_level=2)
     assert res["status"] == "verified"

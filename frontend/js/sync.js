@@ -6,6 +6,7 @@
 // Misaki chat and the sync key itself are not in it. The server copy is untrusted input (the code is a bearer secret),
 // so every value is checked against its kind before it is merged or written.
 import { MAX_ITEMS } from './reviews.js';
+import { RESCUE_PREFS_KEY } from './storage.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -151,7 +152,7 @@ export const SYNC_KEYS = [
   { key: 'syntaxstack.rows.progress', kind: 'json', merge: mergeRows },
   { key: 'syntaxstack.rescue.highscore', kind: 'string', merge: mergeHighscore },
   { key: 'syntaxstack.pvp.rating', kind: 'string', merge: localOrRemote },
-  { key: 'syntaxstack.rescue.prefs', kind: 'json', merge: localOrRemote },
+  { key: RESCUE_PREFS_KEY, kind: 'json', merge: localOrRemote },
   { key: 'satz-theme', kind: 'string', merge: localOrRemote },
   { key: 'syntaxstack.practice.listen', kind: 'string', merge: localOrRemote },
   { key: 'syntaxstack.sound', kind: 'string', merge: localOrRemote },

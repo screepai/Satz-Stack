@@ -26,7 +26,7 @@ import time
 from collections import deque
 from typing import Any, Optional
 
-from . import bank, i18n, nicknames, pvp_bot, pvp_coach, ranked, rooms
+from . import bank, client_limits, i18n, nicknames, play_links, player_identity, pvp_bot, pvp_coach, ranked
 from .i18n import tr
 from . import rescue_engine as E
 
@@ -66,6 +66,18 @@ HISTORY_IDS = 500
 HISTORY_TEMPLATES = 3
 SUGGEST_EVERY_S = 3.0            # training: a `suggest` more often than this (real time) is dropped
 COACH_LOOK_S = 0.5               # training: how often the coach looks at the player's board (besides after every change)
+
+
+def timing_policy() -> dict[str, float]:
+    """Public rules for the lobby help and standalone simulator."""
+    return {
+        "countdown_s": COUNTDOWN_S, "disconnect_grace_s": GRACE_S, "away_budget_s": AWAY_BUDGET_S,
+        "overtime_at_s": OVERTIME_AT_S, "overtime_every_s": OVERTIME_EVERY_S,
+        "land_delay_s": LAND_DELAY_S, "land_delay_overtime_s": LAND_DELAY_OVERTIME_S,
+        "lock_limit_s": LOCK_LIMIT_S, "lock_limit_boss_s": LOCK_LIMIT_BOSS_S,
+        "private_ttl_s": PRIVATE_TTL_S, "rematch_s": REMATCH_S, "suggest_every_s": SUGGEST_EVERY_S,
+    }
+
 
 LEVELS = E.LEVELS
 # Error texts sent over the socket: ``(Vietnamese, English)``, chosen by the receiving player's ``lang``.
@@ -218,6 +230,7 @@ class Player:
         self.away_used = 0.0                      # match clock: time spent away in earlier drops this match (see AWAY_BUDGET_S)
         self.final: Optional[dict] = None
         self.land_at: Optional[float] = None      # match clock: when the pending rows land by themselves (docs rule 4)
+        self.land_total_s: Optional[float] = None
         self.lock_at: Optional[float] = None      # match clock: when the open lock times out (docs rule 14)
         self.stamps: deque = deque()              # real times of recent messages (rate limit)
         self.opp_dirty = True
@@ -331,14 +344,15 @@ def state_view(p: Player) -> dict:
                      for b in g.bug_lines],
         "lock": lock, "phase": g.phase, "status": g.status, "bestStreak": g.best_streak,
         "sent": g.sent, "received": g.received, "endReason": g.end_reason,
-        "land_in": land_in, "lock_in": lock_in, "away_left": p.away_left(t),
+        "land_in": land_in, "land_total_s": p.land_total_s, "lock_in": lock_in, "away_left": p.away_left(t),
     }
 
 
 def opponent_view(o: Player) -> dict:
     g = o.game
+    grace = max(0, round(o.grace - (now() - o.dropped_at), 1)) if o.dropped_at is not None else None
     return {"grid": _cells_view(g.grid), "score": g.score, "pending": len(g.pending), "lock": g.phase == "locked",
-            "phase": g.phase, "connected": o.connected}
+            "phase": g.phase, "connected": o.connected, "grace_s": grace}
 
 
 def _stats(p: Player) -> dict:
@@ -466,14 +480,21 @@ class Match:
                 o.opp_dirty = True
         else:
             if p.final:
-                p.send(p.final)
+                final = dict(p.final)
+                if "rematch_in" in final:
+                    final["rematch_in"] = self.rematch_left() or 0
+                p.send(final)
             if self.rematch_until is not None:                 # a private duel: the sockets stay open for a rematch
                 p.send(self.rematch_msg(p))
             else:
                 conn.close(1000)
 
     def rematch_msg(self, p: Player) -> dict:
-        return {"t": "rematch_status", "you": self.rematch[p.index], "opponent": self.rematch[1 - p.index]}
+        return {"t": "rematch_status", "you": self.rematch[p.index], "opponent": self.rematch[1 - p.index],
+                "rematch_in": self.rematch_left()}
+
+    def rematch_left(self) -> float | None:
+        return max(0, round(self.rematch_until - now(), 1)) if self.rematch_until is not None else None
 
     def ask_rematch(self, p: Player) -> None:
         if self.phase != "over" or self.rematch_until is None or now() > self.rematch_until:
@@ -529,7 +550,8 @@ class Match:
     # ---- start ----
     def send_start(self, p: Player) -> None:
         p.send({"t": "start", "seed": self.seed, "level": self.level, "match_id": self.id, "match_token": p.token,
-                "at": self.start_wall, "elapsed": round(self.elapsed(), 2)})
+                "at": self.start_wall, "elapsed": round(self.elapsed(), 2), "overtime_at_s": OVERTIME_AT_S,
+                "overtime_every_s": OVERTIME_EVERY_S, "suggest_every_s": SUGGEST_EVERY_S})
 
     def start(self) -> None:
         self.phase = "playing"
@@ -568,9 +590,11 @@ class Match:
         t = now() if t is None else t
         if g.phase == "over" or not g.pending:
             p.land_at = None
+            p.land_total_s = None
         elif p.land_at is None:
             late = t - self.started_at >= OVERTIME_AT_S
-            p.land_at = t + (LAND_DELAY_OVERTIME_S if late else LAND_DELAY_S)
+            p.land_total_s = LAND_DELAY_OVERTIME_S if late else LAND_DELAY_S
+            p.land_at = t + p.land_total_s
         if g.lock is None or g.phase == "over":
             p.lock_at = None
         elif p.lock_at is None:
@@ -910,6 +934,8 @@ class Match:
             return
         self.phase = "over"
         self.winner, self.reason, self.ended_at = winner, reason, now()
+        if self.kind == "private" and reason != "server_restart":
+            self.rematch_until = self.ended_at + REMATCH_S
         self.trace("end", winner=winner, reason=reason,
                    players=[{"side": p.index, "bot": p.bot, **_stats(p),
                              "pending": len(p.game.pending) if p.game else 0,
@@ -940,6 +966,8 @@ class Match:
             who = "draw" if winner is None else ("you" if winner == p.index else "opponent")
             msg = {"t": "end", "winner": who, "reason": reason, "you": _stats(p),
                    "opponent": {**_stats(o), "nickname": o.nickname, "bot": o.bot}}
+            if self.rematch_until is not None:
+                msg["rematch_in"] = self.rematch_left()
             if rated is not None:
                 before, after = rated[p.index]
                 msg["rating"] = {"before": before, "after": after}
@@ -961,8 +989,6 @@ class Match:
                 p.send(self.rematch_msg(p))
             elif p.conn is not None:
                 p.conn.close(1000)
-        if self.kind == "private" and reason != "server_restart":
-            self.rematch_until = now() + REMATCH_S
 
     # ---- clock ----
     def tick(self) -> None:
@@ -1231,8 +1257,8 @@ def _alive(p: Player, t: float) -> bool:
 
 
 def _new_player(level: str, nickname: str, device_id: str, client: Optional[str], kind: str) -> Player:
-    nickname, device_hash = ranked._clean_identity(nickname, device_id)
-    ranked.take_pvp_slot(ranked.client_limits.identity(client, device_id))
+    nickname, device_hash = player_identity.generated_player(nickname, device_id)
+    ranked.take_pvp_slot(client_limits.identity(client, device_id))
     p = Player(level, nickname, device_hash, kind)
     p.rating = ranked.pvp_rating(device_hash)
     return p
@@ -1321,7 +1347,7 @@ def private_create(level: str, nickname: str, device_id: str, client: Optional[s
         _sweep(now())
         _check_room()
         for _ in range(50):
-            code = "".join(secrets.choice(rooms.CODE_ALPHABET) for _ in range(rooms.CODE_LEN))
+            code = play_links.new_code()
             if code not in _private:
                 break
         else:  # pragma: no cover
@@ -1335,12 +1361,12 @@ def private_create(level: str, nickname: str, device_id: str, client: Optional[s
 
 
 def private_join(code: str, nickname: str, device_id: str, client: Optional[str]) -> dict:
-    code = rooms._normalize_code(code)
-    if not rooms._CODE_RE.match(code):
+    code = play_links.invite_code(code)
+    if code is None:
         raise PvpError(tr("Không tìm thấy phòng này.",
                       "This room was not found."), 404)
-    nickname, device_hash = ranked._clean_identity(nickname, device_id)
-    ranked.take_pvp_slot(ranked.client_limits.identity(client, device_id))
+    nickname, device_hash = player_identity.generated_player(nickname, device_id)
+    ranked.take_pvp_slot(client_limits.identity(client, device_id))
     with _lock:
         m = _private.get(code)
         if m is None:
@@ -1381,7 +1407,7 @@ def bot_start(level: str, nickname: str, device_id: str, client: Optional[str], 
     if misaki is not None and not 1 <= misaki <= pvp_bot.MAX_LEVEL:
         raise PvpError(tr("Cấp của Misaki phải từ 1 đến 4.",
                       "Misaki's level must be from 1 to 4."), 422)
-    _, device_hash = ranked._clean_identity(nickname, device_id)
+    _, device_hash = player_identity.generated_player(nickname, device_id)
     if misaki and misaki > ranked.misaki_unlocked(device_hash):
         raise PvpError(tr("Bạn chưa mở khóa cấp này của Misaki. Hãy thắng cấp trước đó.",
                       "You have not unlocked this Misaki level yet. Win against the level before it."), 403)
@@ -1401,10 +1427,11 @@ def bot_start(level: str, nickname: str, device_id: str, client: Optional[str], 
 
 def misaki_status(device_id: Any) -> dict:
     """``GET /api/pvp/misaki``: the ladder progress of a device."""
-    if not isinstance(device_id, str) or not ranked._DEVICE_RE.match(device_id):
+    device_hash = player_identity.device_hash(device_id)
+    if device_hash is None:
         raise PvpError(tr("Mã thiết bị không hợp lệ.",
                       "That device id is not valid."), 422)
-    return ranked.misaki_progress(ranked._device_hash(device_id))
+    return ranked.misaki_progress(device_hash)
 
 
 # --------------------------------------------------------------------------- HTTP: puzzles of a live match

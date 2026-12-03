@@ -1,9 +1,12 @@
 """Deterministic A1–A2 clause analysis; vocabulary errors belong to authors."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field, replace
 import re
+from typing import Literal
 
+from .diagnostics import CHECKER_GROUPS
 from .i18n import resolve, tr
 from .lexicon import Lexicon, LexiconError, Noun, load_lexicon
 
@@ -65,13 +68,7 @@ GENDERS = {
     "n": ("giống trung (das)", "neuter (das)"),
     "pl": ("số nhiều (die)", "plural (die)"),
 }
-PRIORITY = {group: i for i, group in enumerate((
-    "empty", "missing_comma", "clause_needs_verb", "split_particle_in_sub", "sub_verb_position",
-    "zu_infinitive", "missing_element", "verb_position", "word_order", "negation", "wrong_auxiliary", "participle_position",
-    "participle_form", "extra_word", "wrong_preposition", "question_word", "wrong_conjunction", "comparison_word", "wrong_case",
-    "pronoun_case", "relative_pronoun", "pronoun_order", "wrong_article", "adjective_ending", "genitive_ending", "comparative_form",
-    "wrong_conjugation", "imperative_form", "wrong_meaning", "unchanged_transform",
-), 1)}
+PRIORITY = {group: priority for priority, group in enumerate(CHECKER_GROUPS, 1)}
 DEFINITE = {"m": ("der", "den", "dem", "des"), "f": ("die", "die", "der", "der"),
             "n": ("das", "das", "dem", "des"), "pl": ("die", "die", "den", "der")}
 EIN_ENDINGS = {"m": ("", "en", "em", "es"), "f": ("e", "e", "er", "er"),
@@ -360,11 +357,12 @@ class Issue:
     group: str
     tile: int | None
     expected: str | None = None
-    _template: str = field(default="wrong_meaning", repr=False)
-    _values: dict = field(default_factory=dict, repr=False)
+    # Stable diagnostic identifier and structured evidence used by hints and feedback.
+    code: str = "wrong_meaning"
+    context: dict = field(default_factory=dict, repr=False)
 
     def message(self, lang: str = "vi", reveal: bool = True) -> str:
-        values = dict(self._values, expected=self.expected)
+        values = dict(self.context, expected=self.expected)
         if "det" in values:
             values["det_label"] = (f"'{values['det']}'" if values["det"] else
                                    tr("không có mạo từ", "no article", resolve(lang)))
@@ -376,8 +374,8 @@ class Issue:
             values["gender_name_en"] = values["gender_en"].split(" (")[0]
         if "declension" in values:
             values["declension_vi"], values["declension_en"] = DECLENSIONS[values["declension"]]
-        vi, en = (RULE_MESSAGES.get(self._template, MESSAGES[self._template])
-                  if not reveal else MESSAGES[self._template])
+        vi, en = (RULE_MESSAGES.get(self.code, MESSAGES[self.code])
+                  if not reveal else MESSAGES[self.code])
         return tr(vi, en, resolve(lang)).format(**values)
 
     def to_dict(self, lang: str = "vi", reveal: bool = True) -> dict:
@@ -454,12 +452,12 @@ def tutor_evidence(tokens: list[str], goal: dict, checked: CheckResult, *,
 def _corrected_phrases(tokens: list[str], checked: CheckResult, verb: dict) -> list[str]:
     phrases = []
     for issue in checked.issues:
-        if (issue.group == "negation" and (issue._template == "negation_position" or issue.expected == "nicht")
-                or issue._template == "negation_goal"):
+        if (issue.group == "negation" and (issue.code == "negation_position" or issue.expected == "nicht")
+                or issue.code == "negation_goal"):
             phrases.extend("nicht " + " ".join(tokens[p.start:p.end]) for p in checked.phrases
                            if p.role in ("adjective", "pp", "particle", "infinitive", "participle")
                            and "nicht" not in [t.casefold() for t in tokens[p.start:p.end]])
-        if issue._template == "negation_goal":
+        if issue.code == "negation_goal":
             lex = load_lexicon()
             for p in checked.phrases:
                 if p.role not in ("object", "object2") or p.lemma not in lex.nouns:
@@ -472,17 +470,17 @@ def _corrected_phrases(tokens: list[str], checked: CheckResult, verb: dict) -> l
         if not issue.expected:
             continue
         expected = issue.expected
-        if issue._values.get("noun") and issue.group != "genitive_ending":
-            phrases.append(f"{expected} {issue._values['noun']}")
+        if issue.context.get("noun") and issue.group != "genitive_ending":
+            phrases.append(f"{expected} {issue.context['noun']}")
         if len(expected.split()) > 1:
             phrases.append(expected)
         for phrase in checked.phrases:
             if issue.tile is not None and phrase.start <= issue.tile < phrase.end:
                 words = tokens[phrase.start:phrase.end]
                 words[issue.tile - phrase.start] = expected
-                adjective_tile = issue._values.get("adjective_tile")
+                adjective_tile = issue.context.get("adjective_tile")
                 if adjective_tile is not None and phrase.start <= adjective_tile < phrase.end:
-                    words[adjective_tile - phrase.start] = issue._values["adjective_form"]
+                    words[adjective_tile - phrase.start] = issue.context["adjective_form"]
                 if len(" ".join(words).split()) > 1:
                     phrases.append(" ".join(words))
                     if phrase.lemma in load_lexicon().nouns and issue.group != "genitive_ending":
@@ -1365,8 +1363,22 @@ def _pp_choice(node, slot, verb, tokens, lex):
 
 HABIT_REPAIRS = {"wrong_case", "pronoun_case", "wrong_article", "adjective_ending"}
 WAITING_PLACES = {"Bahnsteig", "Balkon", "Hof", "Markt", "Parkplatz", "Platz", "Straße", "Terrasse"}
+WAITING_TRANSPORT = {"Bus", "Zug", "Taxi", "Straßenbahn", "U-Bahn", "S-Bahn"}
 GO_ACTIVITIES = {"einkaufen", "essen", "joggen", "laufen", "schwimmen", "spazieren", "tanzen"}
 TEMPERATURE_PREDICATES = {"heiß", "kalt", "warm"}
+
+
+def waiting_pp_kind(verb: str, prep: str | None, lemmas: Iterable[str]) -> Literal["place", "target", "wrong_target"] | None:
+    """Distinguish a waiting place, a target, and a transport target with the wrong preposition."""
+    if verb == "warten" and prep == "auf":
+        return "place" if WAITING_PLACES.intersection(lemmas) else "target"
+    if verb == "warten" and prep == "für" and WAITING_TRANSPORT.intersection(lemmas):
+        return "wrong_target"
+    return None
+
+
+def takes_activity_infinitive(verb: str | None) -> bool:
+    return verb == "gehen"
 
 
 def _prefer_familiar_repair(choices, spec, goal, habits):
@@ -1468,18 +1480,9 @@ def _assign(nodes, subject_index, subject, frame, verb, tokens, lex, goal, *, re
                     if j in compatible or (not compatible and "prep" in slot and not node.fixed_role):
                         alternatives.append((mask | (1 << j), _pp_choice(node, slot, verb["lemma"], tokens, lex)))
                 # A matching frame owns the case unless auf names an ordinary waiting spot.
-                waiting_place = verb["lemma"] == "warten" and node.prep == "auf" and any(
-                    r.lemma in WAITING_PLACES for r in node.readings)
-                if not compatible or waiting_place:
-                    # shortcut: only transport targets of warten + für are unambiguous here;
-                    # other free PPs (including a human beneficiary) need no inferred intention.
-                    wrong_wait_target = (verb["lemma"] == "warten" and node.prep == "für"
-                                         and any(r.lemma in ("Bus", "Zug", "Taxi", "Straßenbahn", "U-Bahn", "S-Bahn")
-                                                 for r in node.readings))
-                    occupied_wait_target = (verb["lemma"] == "warten" and node.prep == "auf"
-                                            and not waiting_place and not compatible)
-                    if not wrong_wait_target and not occupied_wait_target:
-                        alternatives.append((mask, _pp_choice(node, None, verb["lemma"], tokens, lex)))
+                waiting = waiting_pp_kind(verb["lemma"], node.prep, (r.lemma for r in node.readings))
+                if waiting == "place" or (not compatible and waiting is None):
+                    alternatives.append((mask, _pp_choice(node, None, verb["lemma"], tokens, lex)))
             elif node.kind == "np":
                 for j, (role, slot) in enumerate(slots):
                     if mask & (1 << j):
@@ -1596,7 +1599,7 @@ def _matches(choice, spec):
 
 def _goal_issues(goal, choices, main, modal, finite_index, frame, lex, tense, polite=False, tokens=()):
     issues = []
-    activity = main if modal == "gehen" else None
+    activity = main if takes_activity_infinitive(modal) else None
     if activity:
         main, modal = modal, None
     if goal.get("activity", activity) != activity:
@@ -1714,13 +1717,14 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                 # An infinitive in the finite slot is still correctable to the subject's form.
                 if surface.casefold() != finite_lemma.casefold():
                     continue
+            activity = takes_activity_infinitive(finite_lemma)
             mains = [(None, finite_lemma, "past" if past else "present")]
-            if finite.get("modal") or polite_modal or finite_lemma == "gehen":
+            if finite.get("modal") or polite_modal or activity:
                 other_verbs = [(i, lemma) for i, token in enumerate(tokens) if i != finite_index
                                for lemma in lex.verb_forms.get(token.casefold(), ())
                                if not lex.verbs[lemma].get("modal")
-                               and (finite_lemma != "gehen" or lemma in GO_ACTIVITIES)]
-                if finite_lemma == "gehen" and other_verbs:
+                               and (not activity or lemma in GO_ACTIVITIES)]
+                if activity and other_verbs:
                     mains = []
                 mains += [(i, lemma, "past" if past else "present") for i, lemma in other_verbs]
             if finite_lemma in ("haben", "sein") and not past and not polite:
@@ -1851,7 +1855,7 @@ def _analyses(tokens, lex, goal, subordinate=False, fronted=False, relative=None
                             if past and finite_lemma == "geben" and subject.phrase.lemma != "es":
                                 agreement.append(_issue("wrong_meaning", finite_index, template="es_gab"))
                             frames = [{"obj": "akk"}] if past and finite_lemma == "geben" else _goal_frames(main, goal)
-                            if finite_lemma == "gehen" and infinitive_index is not None:
+                            if activity and infinitive_index is not None:
                                 frames = [*frames, *({**f, "pps": [*f.get("pps", ()), {"role": "direction"}]}
                                                      for f in frames)]
                             if temperature and subject.phrase.lemma == "es":
@@ -2170,7 +2174,7 @@ def _joining_clause(tokens, lex, goal, question=None, cache=None):
             right = _remap(check_part(right_words, right_goal or None), mapping)
             shared_left = left
             if (word in ("und", "oder", "aber")
-                    and (any(i._template == "object_required" for i in left.issues)
+                    and (any(i.code == "object_required" for i in left.issues)
                          or left_goal.get("obj") and not any(p.role == "object" for p in left.phrases))):
                 # Recheck the later object with the first verb's case and valency too.
                 objects = [p for p in right.phrases if p.role in ("object", "object2")]
@@ -2185,7 +2189,7 @@ def _joining_clause(tokens, lex, goal, question=None, cache=None):
                 issues = left.issues + [i for i in right.issues if i.group != "verb_position"]
                 issues += [_issue("wrong_conjunction", index, "weil", "joining_conjunction", got=word)]
             if not adverb:
-                issues = [replace(i, _template="joining_position", _values={"join": word})
+                issues = [replace(i, code="joining_position", context={"join": word})
                           if i.group == "verb_position" else i for i in issues]
             if (adverb or word in ("aber", "denn", "sondern")) and comma is None:
                 issues += [_issue("missing_comma", index, ",", "joining_comma")]
@@ -2358,7 +2362,7 @@ def _check_sentence(tokens: list[str], goal: dict | None = None, *, habit_groups
                 issues.append(_issue("wrong_conjunction", index, joining_goal.get("conjunction", "und"),
                                      "joining_conjunction", got=conjunction))
             if (goal or {}).get("infinitive") is not None and not any(
-                    i._template == "wrong_conjunction_purpose" for i in issues):
+                    i.code == "wrong_conjunction_purpose" for i in issues):
                 issues.append(_issue("missing_element", None, "zu + Infinitiv", "goal"))
             requested_conjunction = (subgoal or {}).get("conjunction", conjunction)
             if requested_conjunction != conjunction:
@@ -2436,11 +2440,11 @@ def _remap(checked, indices):
     """Keep evidence and correction tiles in the original sentence coordinates."""
     issues = []
     for issue in checked.issues:
-        values = dict(issue._values)
+        values = dict(issue.context)
         if values.get("adjective_tile") is not None:
             values["adjective_tile"] = indices[values["adjective_tile"]]
         issues.append(replace(issue, tile=indices[issue.tile] if issue.tile is not None else None,
-                              _values=values))
+                              context=values))
     return replace(checked, issues=issues, phrases=[replace(p, start=indices[p.start],
                    end=indices[p.end - 1] + 1) for p in checked.phrases if p.end > p.start])
 
@@ -2657,11 +2661,11 @@ def _check_clause(tokens, lex, goal, subordinate=False, fronted=False, relative=
         negation_errors = _negation_issues(tokens, phrases, choices, finite_index, lex, subordinate,
                                           (goal or {}).get("_negation_contrast", False))
         # A bare noun following nicht needs kein, not an unrelated missing-article diagnosis.
-        if any(i.group == "negation" and i._template == "negation" for i in negation_errors):
-            errors = [i for i in errors if not (i._template == "article" and i.tile is not None
+        if any(i.group == "negation" and i.code == "negation" for i in negation_errors):
+            errors = [i for i in errors if not (i.code == "article" and i.tile is not None
                        and any(n.tile < i.tile for n in negation_errors))]
             errors = [i for i in errors if not (i.group == "extra_word" and any(
-                n.tile == i.tile and n._template == "negation" for n in negation_errors))]
+                n.tile == i.tile and n.code == "negation" for n in negation_errors))]
         errors = errors + negation_errors + _middle_field_issues(phrases, finite_index, lex, frame, choices, subordinate)
         if split_clock and errors:
             continue

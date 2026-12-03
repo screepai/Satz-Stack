@@ -275,7 +275,7 @@ RULE_EXAMPLES = [
 @pytest.mark.parametrize("sentence,goal,template", RULE_EXAMPLES)
 def test_rule_messages(sentence, goal, template, lang):
     checked = check_sentence(sentence.split(), goal)
-    issue = next(i for i in checked.issues if i._template == template)
+    issue = next(i for i in checked.issues if i.code == template)
     message = issue.message(lang, reveal=False)
     assert "{" not in message and "}" not in message
     assert issue.message(lang) == issue.message(lang, reveal=True)
@@ -285,7 +285,7 @@ def test_rule_messages(sentence, goal, template, lang):
     assert all("{" not in i["message"] for i in serialized["issues"])
     if template not in RULE_MESSAGES:
         assert message == issue.message(lang)
-    elif issue.expected and issue.expected != issue._values.get("got"):
+    elif issue.expected and issue.expected != issue.context.get("got"):
         assert f"'{issue.expected}'" not in message
     if template == "infinitive":
         assert "'gehe'" in message

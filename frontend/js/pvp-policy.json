@@ -1,0 +1,14 @@
+{
+  "countdown_s": 3,
+  "disconnect_grace_s": 20,
+  "away_budget_s": 30,
+  "overtime_at_s": 240,
+  "overtime_every_s": 20,
+  "land_delay_s": 4,
+  "land_delay_overtime_s": 2,
+  "lock_limit_s": 40,
+  "lock_limit_boss_s": 70,
+  "private_ttl_s": 600,
+  "rematch_s": 60,
+  "suggest_every_s": 3
+}

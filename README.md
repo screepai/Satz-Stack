@@ -13,7 +13,7 @@ Play it at **https://satz.screepai.moe**.
   clauses; `clause_needs_verb`, `wrong_conjunction` and `relative_pronoun` explain clause errors. The level switch
   has two choices: **Dễ** (3 answer options, first hint free) and **Chuẩn** (4 options).
 - **Satz Rows**: each board row is one German sentence. The verb is given; the learner adds the preposition,
-  article and noun. Eight scenes cover travel, presents, the weekend, shopping, descriptions and possession.
+  article and noun. Scenes cover travel, presents, the weekend, shopping, descriptions and possession.
   A row only clears when the grammar checker accepts the sentence.
 - **Misaki**: the Live2D German tutor. She explains what the checker found, suggests what to play, chats about
   German, writes **custom puzzle sets** on request (or from your recent mistakes; the checker verifies every
@@ -77,13 +77,13 @@ Open **http://localhost:8000/**. Set `SYNTAX_STACK_API_DOCS=1` to enable the API
 **Run the tests** (from `backend/`):
 
 ```bash
-.venv/bin/python -m pytest -n 4 -m "not slow" -q -p no:cacheprovider   # everyday, ~40 s; drop -m "not slow" for the full run (~2 min)
+.venv/bin/python -m pytest -n 4 --dist worksteal -m "not slow" -q -p no:cacheprovider
 ```
 
-The golden tests replay games in the real `game.js` using Node.js and check that the Python engine reaches the same
-result; `node frontend/tools/sync-merge.test.mjs` tests the device-sync merge rules and
-`node frontend/tools/step-feedback.test.mjs` the mistake-history steps. On Windows setups where pytest cannot create its temp folder, see
-[docs/operations.md](docs/operations.md#5-tests).
+The golden tests replay games in Node.js and compare the results with the Python engine. From the repository root,
+`node --test frontend/tools/*.test.mjs` runs the frontend tests and `node frontend/tools/i18n-coverage.mjs` checks translations.
+Run `docker build --target checks .` for the full backend and frontend checks used by CI and deploy.
+For Windows setup and test options, see [the operations guide](docs/operations.md#5-tests).
 
 Enable the optional tutor with `SYNTAX_STACK_TUTOR_URL` and `SYNTAX_STACK_TUTOR_TOKEN` for n8n, or
 `SYNTAX_STACK_GEMINI_API_KEY` for direct Gemini. A server-side Gemini key also enables streaming speech when n8n
@@ -104,7 +104,7 @@ UI work without the backend: `python -m http.server 5173 -d frontend`, then open
 
 Satz Stack runs on the owner's own server **beside** the live Syntax Stack, never replacing it, at
 `satz.screepai.moe`. It uses the same pull-from-GitHub process: **push to `main`** and the server picks it up
-within 5 minutes, rebuilds, checks `/api/health` and rolls back on its own if the new build does not answer. The
+on its next five-minute check. It runs the regression suite before deploying, then checks `/api/health` and rolls back if startup fails. The
 defaults are the folder `/opt/stacks/satz-stack`, port 8001, the compose project `satz-stack` and the n8n
 webhook `satz-stack-tutor`. Details, the checklist before the first deploy, and manual commands:
 [docs/operations.md](docs/operations.md#production-server-satz-stack-beside-the-live-syntax-stack).
@@ -210,6 +210,7 @@ sextax-deutsch/
 | [docs/README.md](docs/README.md) | Index of all documents and a glossary |
 | [docs/deutsch-plan.md](docs/deutsch-plan.md) | The plan for the German version and its status |
 | [docs/architecture.md](docs/architecture.md) | Components, state ownership, diagrams, trust boundaries |
+| [docs/state-machines.md](docs/state-machines.md) | State machine owners, transitions, and verification |
 | [docs/validator-and-safety.md](docs/validator-and-safety.md) | The grammar checker, error groups, Misaki's safety rules, quotas, threat model |
 | [docs/puzzle-bank.md](docs/puzzle-bank.md) | Templates, generator pipeline, selection, adding content |
 | [docs/pvp.md](docs/pvp.md) | Real-time 1v1 rules and protocol, Misaki as opponent and coach |

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from app import nicknames, pvp, pvp_bot, pvp_coach, ranked
+from app import nicknames, pvp, pvp_bot, pvp_coach, ranked, player_identity
 from app import rescue_engine as E
 
 from . import misaki_sim
@@ -339,7 +339,7 @@ def test_coach_state_kinds_danger_bugline_and_nofit():
 
 
 def device_hash(d):
-    return ranked._device_hash(d)
+    return player_identity.device_hash(d)
 
 
 @pytest.fixture

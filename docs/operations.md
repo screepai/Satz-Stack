@@ -178,16 +178,17 @@ for the tested areas and vocabulary review.
 
 ```bash
 cd backend
-.venv/bin/python -m pytest -n 4 -m "not slow" -q -p no:cacheprovider   # everyday run, about 40 s
-.venv/bin/python -m pytest -n 4 -q -p no:cacheprovider                 # full run before a commit, about 2 min
+.venv/bin/python -m pytest -n 4 --dist worksteal -m "not slow" -q -p no:cacheprovider
+.venv/bin/python -m pytest -n 4 --dist worksteal -q -p no:cacheprovider
 ```
 
-On Windows use `.venv\Scripts\python`. The last full run (2026-12-01): **2,568 passed, 1 skipped**: about 4 minutes
-serially, under 2 minutes with `-n 4`. `-m "not slow"` skips about 60 tests that take a second or more (bank-wide
-sweeps, bot matches, engine games); the full run before a commit still runs them. Keep `-n` at 4: each worker
-loads the lexicon and the puzzle bank, and `-n auto` starts one worker per core and starves the machine.
-`pytest-xdist` is in `requirements-dev.txt`. One known intermittent failure under parallel load:
-`test_ranked.py::test_full_ranked_run_is_replayed_and_scored_by_the_server` (seen once, not reproduced in six reruns).
+On Windows use `.venv\Scripts\python`. The everyday run took about two minutes on the audited Windows host.
+The full run also covers bank-wide sweeps, bot matches, and engine games. Keep `-n` at 4 because each worker loads
+the lexicon and puzzle bank. `pytest-xdist` is in `requirements-dev.txt`.
+
+From the repository root, `docker build --target checks .` runs the full backend suite, every frontend test,
+and the translation scan. GitHub Actions and the deploy script use this target. Its dependencies and test data
+live in the checks stage.
 
 The puzzle bank is built once per run in a session fixture (`tests/conftest.py`) and shared by the workers; each
 worker gets its own copies of the room, ranked, custom and sync databases.
@@ -426,8 +427,10 @@ A cron job runs `deploy/update.sh` every 5 minutes (it is installed by `deploy/s
 1. `git fetch` the branch (`main`); if `origin/main` has not moved, stop. Nothing is rebuilt.
 2. `git reset --hard origin/main`. Untracked server files are kept: `.env` (tutor token, `SYNTAX_STACK_BIND`,
    `SYNTAX_STACK_PORT`, `SYNTAX_STACK_REDIS_URL`), the Live2D folder.
-3. `docker compose --project-name satz-stack up -d --build --remove-orphans` with `SYNTAX_STACK_BUILD=<commit>`.
-4. Poll `/api/health` on the app port for up to 60 s. If it never answers, reset to the previous commit and redeploy
+3. `docker build --target checks .` verifies the candidate while the current container serves traffic. A failure
+   resets the checkout to the previous commit and leaves the container running.
+4. `docker compose --project-name satz-stack up -d --build --remove-orphans` with `SYNTAX_STACK_BUILD=<commit>`.
+5. Poll `/api/health` on the app port for up to 60 s. If it never answers, reset to the previous commit and redeploy
    that (automatic rollback), and exit non-zero.
 
 **After a deploy that changes Misaki's prompts or tools, import `deploy/n8n-tutor.json` into n8n again** and publish

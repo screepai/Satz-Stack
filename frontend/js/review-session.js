@@ -34,7 +34,7 @@ export function syncBadge() {
 async function variantFor(item) {
   const lvl = level();
   if (item.focus) {
-    const variant = await api.misakiReviewPuzzle({ ...item.source, focus: item.focus, level: lvl, exclude_ids: item.variants || [] });
+    const variant = await api.misakiReviewPuzzle(item, lvl);
     Reviews.skipVariant(item.id, variant.puzzle.id);
     return variant;
   }

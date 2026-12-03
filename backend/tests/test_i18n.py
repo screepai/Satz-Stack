@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app import bank, hints, i18n, pvp, pvp_bot, pvp_coach, ranked, rooms, rows, tutor
+from app import bank, diagnostics, hints, i18n, pvp, pvp_bot, pvp_coach, ranked, rooms, rows, tutor
 
 from .ranked_bot import answer_body
 from .test_misaki import go, start_bot
@@ -162,7 +162,6 @@ def test_misaki_coach_has_english_lines_with_the_same_shape():
 
 
 def test_server_side_catalogs_are_complete():
-    assert set(rooms.GROUP_LABELS_EN) == set(rooms.GROUP_LABELS)
     assert hints.GENERIC_ROWS_HINTS_EN.keys() == hints.GENERIC_ROWS_HINTS.keys()
     for group, texts in hints.GENERIC_ROWS_HINTS_EN.items():
         assert len(texts) == 3
@@ -171,8 +170,8 @@ def test_server_side_catalogs_are_complete():
     names = {lvl: pvp_bot.LADDER[lvl]["name_en"] for lvl in pvp_bot.LADDER}
     assert names == {1: "Apprentice", 2: "Skilled", 3: "Expert", 4: "Master"}
     assert pvp_bot.title(3, "en") == "Misaki · Expert" and pvp_bot.title(3) == "Misaki · Giỏi"
-    for key, text in rooms.GROUP_LABELS_EN.items():
-        assert_english(text, where=key)
+    for group in diagnostics.FEEDBACK_GROUPS:
+        assert_english(diagnostics.group_label(group, "en"), where=group)
 
 
 # --------------------------------------------------------------------------- the stored bank
@@ -389,8 +388,8 @@ def test_room_and_classroom_messages_follow_the_header(client, tmp_path, monkeyp
     assert s_vi.status_code == s_en.status_code == 403
     assert s_vi.json()["detail"] == "Sai mã giáo viên." and s_en.json()["detail"] == "Wrong teacher key."
     # dashboard labels
-    assert rooms.mistake_label("off_by_one_high") == rooms.GROUP_LABELS["other"]
-    assert rooms.mistake_label("off_by_one_high", "en") == rooms.GROUP_LABELS_EN["other"]
+    assert rooms.mistake_label("off_by_one_high") == "Lỗi khác"
+    assert rooms.mistake_label("off_by_one_high", "en") == "Other mistake"
     assert rooms.mistake_label("wrong_meaning", "en") == "Wrong meaning"
     assert rooms.mistake_label("never_heard_of_it", "en") == "Other mistake"
     rooms.reset_rate_limits()

@@ -63,7 +63,7 @@ def test_number_after_uhr_can_be_minutes_or_an_object():
     train_time = check("Der Zug kommt um acht Uhr zwei", {"adverbs": ["um acht Uhr zwei"]})
     assert have_two.ok and any(p.role == "object" and p.lemma == "zwei" for p in have_two.phrases)
     assert train_time.ok and any(p.role == "adverb" and p.lemma == "um acht uhr zwei" for p in train_time.phrases)
-    assert check("Der Zug kommt um acht Uhr hundert").issues[0]._template == "clock_time"
+    assert check("Der Zug kommt um acht Uhr hundert").issues[0].code == "clock_time"
 
 
 @pytest.mark.parametrize("sentence", ["Ich komme am 5. Mai.", "Der Zug kommt um 8:15 Uhr.", "Die Karte kostet 25 Euro."])
@@ -178,14 +178,14 @@ def test_accepted(text):
 def test_quantity(text):
     result = check(text)
     assert result.error_group == "adjective_ending"
-    assert result.issues[0]._template == "quantity"
+    assert result.issues[0].code == "quantity"
 
 
 @pytest.mark.parametrize("text", ["Ich spiele Fußball auch", "Ich habe ein Auto schon", "Ich wohne in Berlin schon"])
 def test_adverb(text):
     result = check(text)
     assert result.error_group == "word_order"
-    assert result.issues[0]._template == "word_order_adverb"
+    assert result.issues[0].code == "word_order_adverb"
 
 
 @pytest.mark.parametrize("subject,other,sentence", [
@@ -195,7 +195,7 @@ def test_adverb(text):
 def test_address(subject, other, sentence):
     result = check(sentence, {"subj": subject, "verb": "kommen"})
     assert result.error_group == "wrong_meaning"
-    assert result.issues[0]._template == "address"
+    assert result.issues[0].code == "address"
     assert subject in result.message("en")
     assert subject in result.message("vi")
 
@@ -236,7 +236,7 @@ def test_bank_reporting_preferences_are_private():
 
 def test_she_is_not_formal_address():
     result = check("Sie kommt", {"subj": "du", "verb": "kommen"})
-    assert result.issues[0]._template == "wrong_meaning"
+    assert result.issues[0].code == "wrong_meaning"
 
 
 @pytest.mark.parametrize("text", [
@@ -296,7 +296,7 @@ def test_followup_accepted(text):
 def test_followup_rejected(text, group, template):
     result = check(text)
     assert not result.ok
-    assert (result.error_group, result.issues[0]._template) == (group, template), result.to_dict("en")
+    assert (result.error_group, result.issues[0].code) == (group, template), result.to_dict("en")
     for reveal in (True, False):
         assert result.message("vi", reveal) != result.message("en", reveal)
         assert "{" not in result.message("vi", reveal)
@@ -315,7 +315,7 @@ def test_number_lexicon_and_plural(word):
     assert check(f"Ich habe {word} Kinder").ok
     assert check(f"Ich spiele mit {word} Kindern").ok
     result = check(f"Ich habe {word} Kind")
-    assert result.issues[0]._template == "plural_form"
+    assert result.issues[0].code == "plural_form"
 
 
 def test_missing_subject_message_and_imperative():
@@ -334,7 +334,7 @@ def test_missing_object_goal_keeps_case_hint():
 def test_adverb_before_main_finite(word):
     result = check(f"Ich {word} spiele Fußball")
     assert not result.ok
-    assert any(i._template == "word_order_bracket_adverb" for i in result.issues)
+    assert any(i.code == "word_order_bracket_adverb" for i in result.issues)
 
 
 @pytest.mark.parametrize("text,goal,template", [
@@ -344,7 +344,7 @@ def test_adverb_before_main_finite(word):
 ])
 def test_meaning_requires_named_goal(text, goal, template):
     assert check(text).ok
-    assert check(text, goal).issues[0]._template == template
+    assert check(text, goal).issues[0].code == template
 
 
 def test_authored_goal_audit():

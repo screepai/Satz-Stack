@@ -65,7 +65,7 @@ export function openPuzzle(opts) {
   const { topic, title, boss = null, tag = null, maxAttempts = 1, free = 0, penalties = true,
     awardText, startHint = 0, onResult = null, onAttempt = null, track = true, standalone = false, noReview = false, coachLevel = null,
     intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null, listenToggle = false,
-    inlineHost = null, allowHints = true, misakiReview = false } = opts;
+    inlineHost = null, allowHints = true, misakiReview = false, puzzleApi = api.plainPuzzles } = opts;
   let puzzle = opts.puzzle; // a Listen puzzle can be swapped for another one ("I can't listen now"); callers get the last one back as `puzzle`
   // listenToggle: Wort Rescue practice only. Sentence-ordering puzzles then get the "Nghe" switch (the puzzle carries `speech` when listening was on at fetch time).
   // clock: { get: () => seconds left, total } (PvP lock limit only; solo modes pass nothing). closeOn: a promise that closes the panel when it settles.
@@ -504,7 +504,7 @@ export function openPuzzle(opts) {
       render();
       let res;
       try {
-        res = await api.cantListen(puzzle.id);
+        res = await puzzleApi.cantListen(puzzle.id);
         if (!res?.puzzle?.id) throw new Error('Máy chủ không trả về câu đố khác');
       } catch (e) {
         if (st.closing) return;
@@ -604,7 +604,7 @@ export function openPuzzle(opts) {
       st.hintBusy = true;
       render();
       try {
-        const h = await api.getHint(puzzle.id, level, { coach: !!coachLevel });
+        const h = await puzzleApi.getHint(puzzle.id, level, { coach: !!coachLevel });
         if (puzzle !== mine) return;
         st.hints.push(h);
       } catch (e) {
@@ -631,7 +631,7 @@ export function openPuzzle(opts) {
 
     // The answer is shown only when the player asks for it ("Xem đáp án"), except in a one-try puzzle (nothing left to step through).
     // Never in ranked, races, duels or a classroom: the server refuses there, and the button is not drawn.
-    const canReveal = (fb) => !!fb?.show_answer && !api.inCompetition();
+    const canReveal = (fb) => !!fb?.show_answer && !puzzleApi.inCompetition;
 
     async function submit() {
       st.attempts++;
@@ -646,7 +646,7 @@ export function openPuzzle(opts) {
       const habits = habitGroups(practiceHistory());
       const counts = withHabits(st.counts, habits);
       try {
-        res = await api.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts, habit_groups: habits }, { room: !standalone });
+        res = await puzzleApi.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts, habit_groups: habits });
       } catch (e) {
         if (st.closing) return;
         st.attempts--;
@@ -666,7 +666,7 @@ export function openPuzzle(opts) {
         st.wrongAnswer = answer;
         if (!standalone && !api.isMock) recordMistake({ topic, puzzleId: puzzle.id, errorGroup: res.error_group });
         // spaced review: Wort Rescue and standalone practice only (never ranked, PvP, classroom, custom sets or the review session itself)
-        if (!noReview && !api.inCompetition() && reviewable(puzzle)) {
+        if (!noReview && !puzzleApi.inCompetition && reviewable(puzzle)) {
           if (!noteGrammarMiss(res.review_focus, { puzzle_id: puzzle.id }) && !api.isMock) noteMistake(puzzle, topic);
         }
       }
@@ -698,8 +698,8 @@ export function openPuzzle(opts) {
       render();
       let res;
       try {
-        res = await api.submitAnswer(puzzle.id, { ...st.lastAnswer, reveal: true, mistake_counts: st.sentCounts,
-          habit_groups: st.sentHabits }, { room: !standalone });
+        res = await puzzleApi.submitAnswer(puzzle.id, { ...st.lastAnswer, reveal: true, mistake_counts: st.sentCounts,
+          habit_groups: st.sentHabits });
       } catch (e) {
         st.revealing = false;
         if (st.closing) return;
@@ -870,7 +870,7 @@ export function openPuzzle(opts) {
       const answer = coachLevel ? st.lastAnswer : st.wrongAnswer;
       if (!answer) return null;
       // the plain explanation names the right answer, so it waits until the answer has been shown
-      if (!coachLevel && !st.correct && !st.response?.solution_code && !api.inCompetition()) return null;
+      if (!coachLevel && !st.correct && !st.response?.solution_code && !puzzleApi.inCompetition) return null;
       const note = el('div', { 'aria-live': 'polite' });
       const button = el('button', { class: 'btn', type: 'button', text: coachLevel ? 'Hỏi Misaki' : 'Vì sao mình sai?' });
       button.addEventListener('click', async () => {
@@ -878,7 +878,7 @@ export function openPuzzle(opts) {
         note.replaceChildren(tutorNote({ loading: true, named: !!coachLevel }));
         try {
           const previous = coachLevel && st.correct ? st.wrongAnswer : undefined;
-          const result = await api.explainChoice(puzzle.id, { ...answer, previous }, { coach: !!coachLevel, level: coachLevel, room: !standalone });
+          const result = await puzzleApi.explainChoice(puzzle.id, { ...answer, previous }, { coach: !!coachLevel, level: coachLevel });
           note.replaceChildren(tutorNote({ text: result.text, source: result.source, cls: 'explain', named: !!coachLevel }),
             ...(result.follow_up ? [predictionCheck(result.follow_up)] : []));
           button.hidden = true;
@@ -897,7 +897,7 @@ export function openPuzzle(opts) {
         opts.append(el('button', { class: 'btn', type: 'button', onclick: async () => {
           for (const key of opts.children) key.disabled = true;
           try {
-            const checked = await api.submitAnswer(followup.id, { option_id: option.id, reveal: true }, { room: false });
+            const checked = await api.submitAnswer(followup.id, { option_id: option.id, reveal: true });
             status.textContent = checked.message;
           } catch (e) {
             status.textContent = e.message;
@@ -957,7 +957,7 @@ export function openPuzzle(opts) {
         puzzle.type === 'listen' ? null : replayLine(),
         r.explanation ? note(r.explanation, 'explain') : null,
         grammarLink(r.grammar), // wrong answers only (null otherwise)
-        !sol && !api.inCompetition() ? revealButton() : null, // the last try missed and the puzzle is over: the answer waits for a click, it is never shown on its own
+        !sol && !puzzleApi.inCompetition ? revealButton() : null, // the last try missed and the puzzle is over: the answer waits for a click, it is never shown on its own
         explainControl(),
         enterKey('Tiếp tục', finish, { id: 'pz-continue' }));
     }

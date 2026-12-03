@@ -1,6 +1,7 @@
 // "Đấu tốc độ": create a race, the race lobby (also opened from ?race=<code>) and the live results table.
 // Presentation + thin API glue only. Race runs are never ranked; the server owns every score.
 import * as api from './api.js';
+import { watchDashboard } from './dashboard-watch.js';
 import { TOPICS } from './pieces.js';
 import { el, toast } from './ui.js';
 import { icon } from './icons.js';
@@ -8,10 +9,9 @@ import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { ensureNickname, renewNickname, getNickname, getDeviceId } from './identity.js';
 import { rankMark, fmtTime, fmtScore, LEVEL_NAME, normLevel } from './rank-ui.js';
-import { setUrl } from './rooms.js';
+import { activityUrl, copyLink, replaceActivityUrl } from './browser-links.js';
 
 const $ = (id) => document.getElementById(id);
-const POLL_MS = 3000;
 
 let nav = { show: () => {}, home: () => {}, level: () => 'beginner', playRun: () => {} };
 let lobbyToken = 0;
@@ -25,28 +25,7 @@ export function initRace(n) {
   $('rc-copy').addEventListener('click', () => copyLink($('rc-link').value, $('rc-link')));
 }
 
-export const raceUrl = (code) => `${location.origin}${location.pathname.replace(/index\.html$/, '')}?race=${encodeURIComponent(code)}`;
-
-export async function copyText(text, input) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    if (input) {
-      input.focus();
-      input.select();
-    }
-    try {
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    }
-  }
-}
-
-export async function copyLink(url, input = null) {
-  toast((await copyText(url, input)) ? 'Đã sao chép liên kết.' : 'Hãy nhấn Ctrl+C để sao chép liên kết đang được chọn.');
-}
+export const raceUrl = (code) => activityUrl({ race: code }).href;
 
 function submitKey(label) {
   const k = keycap({ tag: 'button', topic: 'neutral', legend: label, legendClass: 'kb-label', variant: 'btn', enter: true });
@@ -107,30 +86,29 @@ export function practiceNote() {
 }
 
 export function syncNode() {
-  return el('span', { class: 'tp-sync', role: 'status' }, el('i', { class: 'led on', style: { '--c': 'var(--ok)' } }), el('span', { text: 'cập nhật mỗi 3 giây' }));
+  return el('span', { class: 'tp-sync', role: 'status' }, el('i', { class: 'led on', style: { '--c': 'var(--ok)' } }), el('span', { text: 'đang cập nhật' }));
 }
 function setSync(node, state) {
   if (!node) return;
   const bad = state === 'error' || state === 'gone';
   node.firstChild.style.setProperty('--c', bad ? 'var(--crash)' : 'var(--ok)');
   node.classList.toggle('is-bad', bad);
-  node.lastChild.textContent = state === 'gone' ? 'trận không còn tồn tại' : bad ? 'mất kết nối, đang thử lại' : 'cập nhật mỗi 3 giây';
+  node.lastChild.textContent = state === 'gone' ? 'trận không còn tồn tại' : bad ? 'mất kết nối, đang thử lại' : 'đang cập nhật';
 }
 
 /**
- * Renders results into `host` and refreshes them every 3 s while `active()` is true.
+ * Renders new snapshots while `active()` is true.
  * opts: { code, host, status?, mine: () => ({nickname, score?}) | null, active: () => boolean, initial?: raceJson, onData?: fn }
  */
 export function watchRace({ code, host, status = null, mine = () => null, active, initial = null, onData = null }) {
-  let timer = null;
   let stopped = false;
   let data = initial;
   let key = '';
-  let practice = !!initial?.practice; // sticky: only the finish response carries it, the 3 s polls do not
+  let practice = !!initial?.practice; // only the finish response says whether this run counts
   const api_ = {
     stop() {
       stopped = true;
-      clearTimeout(timer);
+      watch.stop();
     },
     push(d) {
       data = d;
@@ -148,32 +126,22 @@ export function watchRace({ code, host, status = null, mine = () => null, active
       return data;
     },
   };
-  const next = () => {
-    if (!stopped) timer = setTimeout(tick, POLL_MS);
-  };
-  async function tick() {
-    if (stopped) return;
-    if (!active()) return api_.stop();
-    if (document.hidden) return next();
-    try {
-      const d = await api.getRace(code);
-      if (stopped) return;
+  if (data) api_.repaint();
+  const watch = watchDashboard({
+    path: `/api/races/${encodeURIComponent(code)}/updates`,
+    query: { device_id: getDeviceId() },
+    active,
+    mockSnapshot: () => api.getRace(code),
+    onSnapshot(d) {
       data = d;
       api_.repaint();
       setSync(status, 'ok');
-      if (onData) onData(d);
-    } catch (e) {
-      if (stopped) return;
-      if (e.status === 404 || e.status === 410) {
-        setSync(status, 'gone');
-        return api_.stop();
-      }
-      setSync(status, 'error');
-    }
-    next();
-  }
-  if (data) api_.repaint();
-  timer = setTimeout(tick, data ? POLL_MS : 0);
+      onData?.(d);
+    },
+    onError(_error, terminal) {
+      setSync(status, terminal ? 'gone' : 'error');
+    },
+  });
   return api_;
 }
 
@@ -217,7 +185,7 @@ export function openRaceNew() {
           if (!nickname) return;
           res = await api.createRace({ level, nickname, device_id: getDeviceId() });
         }
-        setUrl({ race: res.code });
+        replaceActivityUrl({ race: res.code });
         openRace(res.code, { created: true });
       } catch (err) {
         showErr('race-new-err', 'Không tạo được trận: ' + raceError(err));

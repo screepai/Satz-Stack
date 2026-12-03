@@ -1,6 +1,6 @@
 // Mock of the ranked-run, leaderboard and race endpoints (?mock=1 only). Sample data is made up and the UI marks it as such.
 // QA switches (URL): ?reject=1 makes every finish come back "rejected"; ?you=63 pins a "you" row at rank 63.
-import { getNickname } from './identity.js';
+import { getNickname } from './identity-store.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (status, detail) => Object.assign(new Error(detail), { status });

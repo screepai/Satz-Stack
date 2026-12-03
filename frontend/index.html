@@ -105,7 +105,7 @@
           <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="vi" aria-label="Tiếng Việt"><span class="cap-top"><span class="kb-label" lang="vi">VI</span></span></label>
           <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="en" aria-label="English"><span class="cap-top"><span class="kb-label" lang="en">EN</span></span></label>
         </div>
-        <div class="switch theme-switch" role="radiogroup" aria-label="Giao diện / Theme">
+        <div class="switch theme-switch" role="radiogroup" aria-label="Giao diện">
           <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="light" aria-label="Giao diện sáng"><span class="cap-top" data-icon="sun"></span></label>
           <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="dark" aria-label="Giao diện tối"><span class="cap-top" data-icon="moon"></span></label>
         </div>
@@ -473,7 +473,7 @@
         <li><b>Hàng lỗi đẩy bàn lên từ dưới.</b> Khối bị đẩy qua hàng trên cùng sẽ mất (chưa thua ngay), còn hàng lỗi chiếm chỗ đến khi bạn sửa. Hết chỗ đặt khối là thua. Ô viền đỏ là khối sắp mất.</li>
         <li><b>Giải đúng để tấn công và phòng thủ.</b> Hàng bạn gửi đi sẽ xoá hàng lỗi đang chờ của chính bạn trước.</li>
         <li><b>Sai không thua ngay.</b> Hàng đó thành hàng lỗi trên bàn bạn; chạm vào để sửa.</li>
-        <li><b>Hàng lỗi tự rơi</b> sau 4 giây nếu bạn không đặt khối, và mỗi khóa phải giải trong <b>40 giây</b> (khóa boss 70 giây), không thì tính là trả lời sai.</li>
+        <li id="pv-timing-rules">Hàng lỗi tự rơi nếu bạn không đặt khối. Hết giờ giải khóa được tính là một câu sai.</li>
       </ul>
 
       <div id="pv-menu" class="pv-pane">
@@ -534,7 +534,7 @@
             <button id="pv-copy" class="btn share-copy" type="button">Sao chép liên kết</button>
           </div>
         </div>
-        <p class="rk-note">Gửi mã hoặc liên kết cho bạn bè. Trận bắt đầu ngay khi họ vào. Mã hết hạn sau 10 phút nếu chưa có ai vào.</p>
+        <p class="rk-note">Gửi mã hoặc liên kết cho bạn bè. <span id="pv-code-expiry"></span></p>
         <div id="pv-wait-act" class="end-actions"></div>
       </div>
 

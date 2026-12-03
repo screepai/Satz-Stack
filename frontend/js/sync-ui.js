@@ -19,6 +19,7 @@ const WARNING = 'Ai có mã này đều xem và sửa được tiến độ củ
 
 let nav = { show: () => {}, home: () => {}, onApplied: () => {} };
 let link = loadLink();
+let linkEpoch = 0;
 let synced = null; // the blob the server is known to hold (this session)
 let status = { kind: 'idle', text: '' }; // idle | busy | ok | bad
 let busy = false;
@@ -26,8 +27,7 @@ let dirty = false;
 let timer = 0;
 let revealed = false;
 let formError = '';
-let creating = false;
-let joining = false;
+let linkAction = null; // creating | joining | deleting
 let lastToastAt = 0;
 
 // ---- link state (localStorage) ----
@@ -41,6 +41,7 @@ function loadLink() {
   }
 }
 function setLink(v) {
+  if (link?.code !== v?.code) linkEpoch++;
   link = v;
   try {
     if (v) localStorage.setItem(LINK_KEY, JSON.stringify(v));
@@ -63,15 +64,17 @@ function absorb(remote) {
 }
 
 /** PUT the local blob. On 409, merge the returned server copy and try again with its version. */
-async function pushLoop() {
+async function pushLoop(ownsLink) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const blob = buildBlob();
     try {
       const r = await api.syncPut(link.code, blob, link.version);
+      if (!ownsLink()) return;
       synced = blob;
       setLink({ ...link, version: r.version, at: Date.now() });
       return;
     } catch (e) {
+      if (!ownsLink()) return;
       if (e.status !== 409 || !e.body?.data) throw e;
       absorb(e.body.data);
       setLink({ ...link, version: e.body.version });
@@ -85,8 +88,9 @@ async function pushLoop() {
   throw new Error('Máy chủ đang bận');
 }
 
-async function pullAndPush() {
+async function pullAndPush(ownsLink) {
   const r = await api.syncGet(link.code);
+  if (!ownsLink()) return;
   absorb(r.data);
   setLink({ ...link, version: r.version });
   const local = buildBlob();
@@ -95,7 +99,7 @@ async function pullAndPush() {
     setLink({ ...link, at: Date.now() });
     return;
   }
-  await pushLoop();
+  await pushLoop(ownsLink);
 }
 
 // ---- running one background operation ----
@@ -122,26 +126,27 @@ function failed(e) {
 }
 
 async function run(fn) {
-  if (!link) return false;
+  if (!link || linkAction === 'deleting') return false;
   if (busy) {
     dirty = true;
     return false;
   }
+  const epoch = linkEpoch;
+  // An unlink or relink can happen while a request is in flight.
+  const ownsLink = () => epoch === linkEpoch && linkAction !== 'deleting';
   busy = true;
   say('busy', 'Đang đồng bộ…');
   let ok = false;
   try {
-    await fn();
-    ok = true;
-    say('ok', 'Đã đồng bộ');
+    await fn(ownsLink);
+    ok = ownsLink();
+    if (ok) say('ok', 'Đã đồng bộ');
   } catch (e) {
-    failed(e);
+    if (ownsLink()) failed(e);
   } finally {
     busy = false;
-    if (dirty && link) {
-      dirty = false;
-      changed();
-    }
+    if (dirty && link) changed();
+    dirty = false;
   }
   return ok;
 }
@@ -240,11 +245,13 @@ function viewLinked() {
   const copy = el('button', { class: 'btn', type: 'button' }, icon('copy', { size: 18 }), el('span', { text: 'Chép mã' }));
   copy.addEventListener('click', copyCode);
   const now = enterKey('Đồng bộ ngay', () => { run(pullAndPush); }, { id: 'sy-now' });
-  now.disabled = busy;
+  now.disabled = busy || linkAction !== null;
   const unlink = el('button', { class: 'btn', type: 'button', text: 'Ngắt trên thiết bị này' });
   unlink.addEventListener('click', onUnlink);
+  unlink.disabled = linkAction !== null;
   const del = el('button', { class: 'btn btn-danger', type: 'button', text: 'Xoá dữ liệu trên máy chủ' });
   del.addEventListener('click', onDelete);
+  del.disabled = linkAction !== null;
   return [
     el('section', { class: 'panel sy-card', 'aria-labelledby': 'sy-code-h' },
       el('h2', { id: 'sy-code-h', class: 'panel-h', text: 'Mã đồng bộ của bạn' }), code,
@@ -259,13 +266,13 @@ function viewLinked() {
 }
 
 function viewUnlinked() {
-  const create = enterKey(creating ? 'Đang tạo mã…' : 'Tạo mã đồng bộ', onCreate, { id: 'sy-create' });
-  create.disabled = creating;
+  const create = enterKey(linkAction === 'creating' ? 'Đang tạo mã…' : 'Tạo mã đồng bộ', onCreate, { id: 'sy-create' });
+  create.disabled = linkAction !== null;
   const input = el('input', { id: 'sy-input', class: 'room-input sy-input', type: 'text', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false',
     maxlength: '24', placeholder: 'XXXX-XXXX-XXXX', 'aria-describedby': 'sy-err', 'aria-label': 'Mã đồng bộ từ thiết bị khác', translate: 'no' });
-  const go = keycap({ tag: 'button', topic: 'neutral', legend: joining ? 'Đang đồng bộ…' : 'Đồng bộ', legendClass: 'kb-label', variant: 'btn', enter: true });
+  const go = keycap({ tag: 'button', topic: 'neutral', legend: linkAction === 'joining' ? 'Đang đồng bộ…' : 'Đồng bộ', legendClass: 'kb-label', variant: 'btn', enter: true });
   go.type = 'submit';
-  go.disabled = joining;
+  go.disabled = linkAction !== null;
   const form = el('form', { class: 'sy-form', autocomplete: 'off', novalidate: true }, input, go);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -304,8 +311,8 @@ export function openSync() {
 const JOIN_ERR = { 404: 'Không tìm thấy mã này. Hãy kiểm tra lại từng ký tự.', 429: 'Bạn nhập mã sai quá nhiều lần. Hãy đợi một lát rồi thử lại.' };
 
 async function onCreate() {
-  if (creating) return;
-  creating = true;
+  if (link || linkAction) return;
+  linkAction = 'creating';
   formError = '';
   paint();
   try {
@@ -318,7 +325,7 @@ async function onCreate() {
   } catch (e) {
     formError = e.status === 429 ? 'Bạn tạo mã quá nhiều lần. Hãy thử lại sau.' : 'Không tạo được mã: ' + e.message;
   } finally {
-    creating = false;
+    linkAction = null;
   }
   paint();
   if (link) $('sy-code').focus({ preventScroll: true });
@@ -326,7 +333,7 @@ async function onCreate() {
 }
 
 async function onJoin(text) {
-  if (joining) return;
+  if (link || linkAction) return;
   const c = normalizeCode(text);
   if (!c) {
     formError = 'Mã gồm 12 ký tự (chữ và số). Hãy kiểm tra lại.';
@@ -335,7 +342,7 @@ async function onJoin(text) {
     $('sy-input').focus();
     return;
   }
-  joining = true;
+  linkAction = 'joining';
   formError = '';
   paint();
   $('sy-input').value = text;
@@ -367,7 +374,7 @@ async function onJoin(text) {
   } catch (e) {
     formError = JOIN_ERR[e.status] || 'Không đồng bộ được: ' + e.message;
   } finally {
-    joining = false;
+    linkAction = null;
   }
   paint();
   if (link) $('sy-code').focus({ preventScroll: true });
@@ -378,12 +385,13 @@ async function onJoin(text) {
 }
 
 async function onUnlink() {
+  const epoch = linkEpoch;
   const ch = await confirmDialog({
     title: 'Ngắt đồng bộ trên thiết bị này?',
     text: 'Thiết bị này sẽ không gửi hay nhận tiến độ nữa. Tiến độ đã có vẫn được giữ, và mã vẫn dùng được trên thiết bị khác. Muốn nối lại, bạn cần nhập mã.',
     buttons: [{ label: 'Ngắt', value: 'go', variant: 'primary' }, { label: 'Giữ nguyên', value: 'no', variant: 'ghost' }],
   });
-  if (ch !== 'go') return;
+  if (ch !== 'go' || !link || linkAction || epoch !== linkEpoch) return;
   clearTimeout(timer);
   timer = 0;
   setLink(null);
@@ -395,22 +403,28 @@ async function onUnlink() {
 }
 
 async function onDelete() {
+  const epoch = linkEpoch;
   const ch = await confirmDialog({
     title: 'Xoá dữ liệu trên máy chủ?',
     text: 'Bản sao tiến độ trên máy chủ sẽ bị xoá và mã này không dùng được nữa trên mọi thiết bị. Tiến độ trên máy này vẫn được giữ.',
     buttons: [{ label: 'Xoá dữ liệu', value: 'go', variant: 'danger' }, { label: 'Giữ lại', value: 'no', variant: 'ghost' }],
   });
-  if (ch !== 'go' || !link) return;
+  if (ch !== 'go' || !link || linkAction || epoch !== linkEpoch) return;
+  linkAction = 'deleting';
+  paint();
   try {
     await api.syncDelete(link.code);
   } catch (e) {
     if (e.status !== 404) {
       toast('Không xoá được: ' + e.message);
+      linkAction = null;
+      paint();
       return;
     }
   }
   clearTimeout(timer);
   timer = 0;
+  linkAction = null;
   setLink(null);
   synced = null;
   status = { kind: 'idle', text: '' };

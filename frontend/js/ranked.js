@@ -7,6 +7,7 @@ import { el, confirmDialog, rollNumber } from './ui.js';
 import { icon } from './icons.js';
 import { fmtTime } from './rank-ui.js';
 import * as Race from './race.js';
+import { copyLink } from './browser-links.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -63,12 +64,11 @@ export async function beginRun({ kind, level, race = null }) {
   }
 }
 
-/** Called by startGame for every game: a run object arms the move log and the API run fields, null clears them. */
+/** Called by startGame for every game: a run object arms the move log. */
 export function attach(run) {
   stopFin();
   fin = null;
   RunLog.start(run);
-  api.setRunContext(run);
   last = run ? { kind: run.kind, level: run.level, race: run.race } : null;
   clearPanels();
 }
@@ -105,7 +105,6 @@ export function afterEnd(G) {
   clearPanels();
   const run = RunLog.current();
   if (!run) return;
-  api.setRunContext(null); // the game is over: later puzzle calls (rematch, practice) must not be recorded in the run
   fin = { run, moves: RunLog.moves(), clientScore: G.score | 0, race: null };
   if (run.kind === 'race') {
     $('btn-again').querySelector('.kb-label').textContent = 'Chơi lại cùng đề';
@@ -207,7 +206,7 @@ function mountRace(code, nickname) {
   const host = el('div', { class: 'rt-host' });
   const sync = Race.syncNode();
   const invite = el('button', { class: 'btn', type: 'button', text: 'Mời thêm bạn' });
-  invite.addEventListener('click', () => Race.copyLink(Race.raceUrl(code)));
+  invite.addEventListener('click', () => copyLink(Race.raceUrl(code)));
   panel.replaceChildren(
     el('div', { class: 'rc-res-head' }, el('h2', { class: 'report-h', text: `Kết quả trận ${code}` }), sync),
     host,

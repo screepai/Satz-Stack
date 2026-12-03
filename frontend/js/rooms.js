@@ -1,6 +1,9 @@
 // Live classroom ("Lớp học trực tiếp"): teacher create + dashboard, student join, progress reporting.
 // Pure presentation + thin API glue. The server owns all data; nothing here decides scores.
 import * as api from './api.js';
+import { watchDashboard } from './dashboard-watch.js';
+import { createProgressReporter } from './room-progress.js';
+import { activityUrl, replaceActivityUrl } from './browser-links.js';
 import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, SKILL_TYPES, TYPE_NAMES, TYPE_SHORT } from './pieces.js';
 import { el, anim, toast, confirmDialog, wait } from './ui.js';
 import { icon } from './icons.js';
@@ -11,10 +14,11 @@ const $ = (id) => document.getElementById(id);
 import { LEVEL_NAME, normLevel } from './rank-ui.js';
 const ROOMS_KEY = 'syntaxstack.rooms';
 const SESSION_KEY = 'syntaxstack.room';
-const POLL_MS = 2000;
 const STALE_S = 60;
 
 let nav = { show: () => {}, home: () => {}, play: () => {}, level: () => 'beginner' };
+let joinEpoch = 0;
+const ownsJoin = (epoch) => epoch === joinEpoch && !$('screen-room-join').hidden;
 
 export function initRooms(n) {
   nav = { ...nav, ...n };
@@ -33,13 +37,10 @@ export function initRooms(n) {
       $('room-code-in').focus();
       return;
     }
-    setUrl({ room: code });
+    replaceActivityUrl({ room: code });
     openJoin(code);
   });
   $('btn-leave-room').addEventListener('click', () => nav.home());
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && poll && !$('screen-room-teach').hidden) pollNow();
-  });
   document.addEventListener('fullscreenchange', paintFs);
   for (const [id, text] of [['tp-csv-students', 'Tải CSV học sinh'], ['tp-csv-answers', 'Tải CSV câu trả lời']]) {
     const b = $(id);
@@ -100,43 +101,36 @@ function saveRooms(all) {
     /* storage blocked */
   }
 }
+let student;
+
 export function getStudent() {
+  if (student !== undefined) return student;
   try {
     const v = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    return v && v.code && v.player_token ? v : null;
+    student = v && v.code && v.player_token ? v : null;
   } catch {
-    return null;
+    student = null;
   }
+  return student;
 }
 function setStudent(v) {
+  student = v;
   try {
     if (v) sessionStorage.setItem(SESSION_KEY, JSON.stringify(v));
     else sessionStorage.removeItem(SESSION_KEY);
   } catch {
     /* ignore */
   }
-  api.setRoomContext(v);
 }
-/** Rewrites the address bar to `/?<params>` keeping ?mock=1. No navigation. */
-export function setUrl(params = {}) {
-  const q = new URLSearchParams();
-  if (api.isMock) q.set('mock', '1');
-  for (const [k, v] of Object.entries(params)) q.set(k, v);
-  const s = q.toString();
-  try {
-    history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Called from goHome: drop any student room and stop teacher polling. */
+/** Called from goHome to release the classroom screen and student session. */
 export function leaveAll() {
-  stopPoll();
+  joinEpoch++;
+  stopWatching();
   setStudent(null);
-  resetProgress();
+  reporting?.reporter.close();
+  reporting = null;
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-  setUrl();
+  replaceActivityUrl();
 }
 
 export function syncChip(screenId) {
@@ -167,7 +161,6 @@ function showErr(id, msg) {
   p.replaceChildren(icon('alert', { size: 16 }), el('span', { text: msg }));
   p.hidden = !msg;
 }
-const joinHost = () => location.host + '/?room=';
 
 /** A pasted share link (...?set=abc), a bare id or a "c-..." id -> "c-<id>" for POST /api/rooms, or null when it is none of those. */
 export function parseSetRef(text) {
@@ -226,7 +219,7 @@ export function openRoomNew({ set = null } = {}) {
         const all = loadRooms();
         all[res.code] = { teacher_key: res.teacher_key, created: Date.now() };
         saveRooms(all);
-        setUrl({ teach: res.code });
+        replaceActivityUrl({ teach: res.code });
         openTeach(res.code);
       } catch (err) {
         showErr('room-new-err', err.status === 429 ? 'Bạn mở phòng quá nhanh. Hãy đợi một lát rồi thử lại.'
@@ -252,18 +245,16 @@ function paintNamesNote() {
 }
 
 // ---- teacher: dashboard --------------------------------------------------------------------------
-let poll = null; // { code, key, timer, token, fetching }
+let teachWatch = null;
 let teachView = null; // cached DOM refs + last rendered json per block
-let pollToken = 0;
 
-function stopPoll() {
-  if (poll) clearTimeout(poll.timer);
-  poll = null;
-  pollToken++;
+function stopWatching() {
+  teachWatch?.stop();
+  teachWatch = null;
 }
 
 export function openTeach(code) {
-  stopPoll();
+  stopWatching();
   code = String(code || '').toUpperCase();
   let entry = loadRooms()[code];
   if (!entry && api.isMock) {
@@ -284,7 +275,7 @@ export function openTeach(code) {
     const act = $('teach-denied-act');
     const k = keycap({ tag: 'button', topic: 'neutral', legend: 'Mở phòng mới', legendClass: 'kb-label', variant: 'btn', enter: true });
     k.type = 'button';
-    k.addEventListener('click', () => { setUrl(); openRoomNew(); });
+    k.addEventListener('click', () => { replaceActivityUrl(); openRoomNew(); });
     act.replaceChildren(k, el('button', { class: 'btn', type: 'button', text: 'Về màn hình chính', onclick: () => nav.home() }));
     $('teach-denied-t').focus({ preventScroll: true });
     return;
@@ -292,8 +283,23 @@ export function openTeach(code) {
   $('teach-denied').hidden = true;
   $('teach-main').hidden = false;
   buildTeach(code, entry.teacher_key);
-  poll = { code, key: entry.teacher_key, timer: null, token: pollToken, fetching: false };
-  pollNow();
+  const key = entry.teacher_key;
+  setSync('busy');
+  teachWatch = watchDashboard({
+    path: `/api/rooms/${encodeURIComponent(code)}/updates`,
+    headers: { 'X-Teacher-Key': key },
+    active: () => !$('screen-room-teach').hidden,
+    mockSnapshot: () => api.roomSummary(code, key),
+    onSnapshot(summary) {
+      renderSummary(summary);
+      setSync('ok');
+    },
+    onError(error, terminal) {
+      setSync('error');
+      if (terminal) $('tp-sync-t').textContent = error.status === 403
+        ? 'khoá phòng không đúng trên máy này' : 'phòng không còn tồn tại';
+    },
+  });
   $('tp-code').focus({ preventScroll: true });
 }
 
@@ -314,7 +320,8 @@ function buildTeach(code, key) {
   const img = $('tp-qr');
   img.src = api.roomQrUrl(code);
   img.alt = `Mã QR vào phòng ${code}`;
-  $('tp-url').textContent = joinHost() + code;
+  const joinUrl = activityUrl({ room: code });
+  $('tp-url').textContent = joinUrl.host + joinUrl.pathname + joinUrl.search;
   $('tp-title').textContent = '';
   $('tp-count').replaceChildren();
   $('tp-mock').hidden = !api.isMock;
@@ -353,14 +360,14 @@ function buildTeach(code, key) {
       if (!teachView) return;
       const ch = await confirmDialog({
         title: 'Đóng phòng?',
-        text: 'Học sinh mới sẽ không vào được nữa. Những người đang chơi vẫn chơi tiếp và bạn vẫn xem được kết quả.',
+        text: 'Học sinh sẽ không thể vào phòng hoặc tải thêm câu đố. Bạn vẫn xem được kết quả đã ghi nhận.',
         buttons: [{ label: 'Đóng phòng', value: 'go', variant: 'primary' }, { label: 'Để mở', value: 'no', variant: 'ghost' }],
       });
       if (ch !== 'go') return;
       try {
         await api.closeRoom(teachView.code, teachView.key);
         paintOpen(false);
-        pollNow();
+        teachWatch?.refresh();
       } catch (e) {
         toast('Không đóng được phòng: ' + e.message);
       }
@@ -428,42 +435,6 @@ function setSync(state) {
   $('tp-sync').classList.toggle('is-busy', state === 'busy');
   $('tp-sync').classList.toggle('is-bad', bad);
   t.textContent = bad ? 'mất kết nối, đang thử lại' : 'đang cập nhật';
-}
-
-function pollNow() {
-  if (!poll) return;
-  clearTimeout(poll.timer);
-  tick(poll);
-}
-
-async function tick(p) {
-  if (p !== poll || p.token !== pollToken) return;
-  if ($('screen-room-teach').hidden) {
-    stopPoll();
-    return;
-  }
-  const next = () => {
-    if (p === poll) p.timer = setTimeout(() => tick(p), POLL_MS);
-  };
-  if (document.hidden) return next(); // paused; visibilitychange resumes immediately
-  setSync('busy');
-  try {
-    const s = await api.roomSummary(p.code, p.key);
-    if (p !== poll) return;
-    renderSummary(s);
-    setSync('ok');
-  } catch (e) {
-    if (p !== poll) return;
-    if (e.status === 403 || e.status === 404) {
-      stopPoll();
-      $('tp-sync-t').textContent = e.status === 403 ? 'khoá phòng không đúng trên máy này' : 'phòng không còn tồn tại';
-      $('tp-sync-led').style.setProperty('--c', 'var(--crash)');
-      $('tp-sync').classList.remove('is-busy');
-      return;
-    }
-    setSync('error');
-  }
-  next();
 }
 
 const same = (k, v) => {
@@ -572,7 +543,7 @@ function renderSummary(s) {
       : [el('li', { class: 'tp-none', text: 'Chưa có ai vào phòng.' })]));
   }
 
-  // recent activity (ago text changes every poll, so always re-render)
+  // Recent activity includes elapsed time, which changes between snapshots.
   const rec = (s.recent || []).slice(0, 8);
   $('tp-recent').replaceChildren(...(rec.length
     ? rec.map((r) => el('li', { class: 'rc-item ' + (r.correct ? 'is-ok' : 'is-bad') },
@@ -602,9 +573,9 @@ async function hidePlayer(p, row) {
   }
   if (row?.isConnected) row.remove();
   if (!$('tp-players').children.length) $('tp-players').append(el('li', { class: 'tp-none', text: 'Chưa có ai vào phòng.' }));
-  teachView.json.players = null; // next poll re-renders from the server list
+  teachView.json.players = null;
   toast(`Đã ẩn ${p.nickname}.`);
-  pollNow();
+  teachWatch?.refresh();
 }
 
 // ---- student: join -------------------------------------------------------------------------------
@@ -632,15 +603,17 @@ export async function openJoin(code) {
   const form = $('room-join-form');
   form._code = code;
   let info = null;
-  const mine = (form._tok = (form._tok || 0) + 1);
+  const mine = ++joinEpoch;
 
   if (!form._wired) {
     form._wired = true;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (key.disabled || !form._info) return;
-      const free = form._info.names === 'free';
-      const tok = form._tok;
+      const room = form._info;
+      const code = form._code;
+      const free = room.names === 'free';
+      const epoch = joinEpoch;
       const nickname = free ? input.value.trim() : '';
       if (free && !nickname) {
         showErr('rj-err', 'Hãy nhập một biệt danh.');
@@ -650,20 +623,22 @@ export async function openJoin(code) {
       setBusy(key, true, 'Vào phòng');
       showErr('rj-err', '');
       try {
-        const r = await api.joinRoom(form._code, nickname);
+        const r = await api.joinRoom(code, nickname);
+        if (!ownsJoin(epoch)) return;
         const name = r.nickname || nickname;
-        setStudent({ code: form._code, player_token: r.player_token, nickname: name, level: r.level, set_id: r.set_id || form._info.set_id || null });
-        setUrl({ room: form._code });
         if (!free && name) {
           // random mode: show the assigned name for a moment before the game starts
           const got = $('rj-got');
           got.replaceChildren('Tên của bạn: ', el('b', { text: name }));
           got.hidden = false;
           await wait(1400);
-          if (form._tok !== tok) return;
+          if (!ownsJoin(epoch)) return;
         }
-        nav.play(r.level || form._info.level);
+        setStudent({ code, player_token: r.player_token, nickname: name, level: r.level, set_id: r.set_id || room.set_id || null });
+        replaceActivityUrl({ room: code });
+        nav.play(r.level || room.level);
       } catch (err) {
+        if (!ownsJoin(epoch)) return;
         const msg = { 404: 'Không tìm thấy phòng', 410: 'Phòng đã đóng', 409: 'Phòng đã đủ người' }[err.status] || (err.status === 422 ? err.message || 'Biệt danh này không được dùng. Hãy chọn tên khác.' : err.message);
         showErr('rj-err', msg);
         if (err.status === 404 || err.status === 410 || err.status === 409) key.disabled = true;
@@ -678,13 +653,13 @@ export async function openJoin(code) {
   try {
     info = await api.getRoom(code);
   } catch (err) {
-    if (mine !== form._tok) return;
+    if (!ownsJoin(mine)) return;
     $('rj-sub').textContent = '';
     showErr('rj-err', err.status === 404 ? 'Không tìm thấy phòng' : err.status === 410 ? 'Phòng đã đóng' : 'Không tải được phòng: ' + err.message);
     $('rj-title').focus({ preventScroll: true });
     return;
   }
-  if (mine !== form._tok) return;
+  if (!ownsJoin(mine)) return;
   form._info = info;
   $('rj-title').textContent = info.title || 'Vào phòng';
   $('rj-set').hidden = !info.set_id;
@@ -703,37 +678,26 @@ export async function openJoin(code) {
 }
 
 // ---- student: progress reporting -------------------------------------------------------------------
-const rep = { sentKey: '', lastAt: 0, timer: null, pending: null };
-
-function flush() {
-  clearTimeout(rep.timer);
-  rep.timer = null;
-  const s = getStudent();
-  const p = rep.pending;
-  if (!s || !p) return;
-  rep.pending = null;
-  rep.lastAt = Date.now();
-  rep.sentKey = JSON.stringify(p);
-  api.roomProgress(s.code, { player_token: s.player_token, ...p }).catch(() => {});
-}
+let reporting = null;
 
 /** G = the Wort Rescue game state. Sends on change, at most every 2 s; the final state is sent at once.
  *  Rescue games only: the server bounds the score by Rescue rules, and a Practice score must not overwrite it. */
 export function reportProgress(G, { force = false } = {}) {
-  if (!getStudent() || !G || G.mode !== 'rescue') return;
+  const student = getStudent();
+  if (!student || !G || G.mode !== 'rescue') return;
+  const { code, player_token } = student;
+  if (reporting?.token !== player_token) {
+    reporting?.reporter.close();
+    reporting = { token: player_token, reporter: createProgressReporter(
+      (snapshot) => api.roomProgress(code, { player_token, ...snapshot }),
+    ) };
+  }
   const over = G.phase === 'over';
   const snap = { score: G.score | 0, status: over ? (G.endReason === 'crash' ? 'crash' : 'nofit') : 'playing', bugs_fixed: G.bugsFixed | 0 };
-  if (!force && JSON.stringify(snap) === rep.sentKey && !rep.pending) return;
-  rep.pending = snap;
-  if (force || over) return flush();
-  if (!rep.timer) rep.timer = setTimeout(flush, Math.max(0, 2000 - (Date.now() - rep.lastAt)));
+  reporting.reporter.report(snap, force || over);
 }
 
 /** New game in the same room: let the next report go out immediately. */
 export function resetProgress() {
-  clearTimeout(rep.timer);
-  rep.timer = null;
-  rep.pending = null;
-  rep.sentKey = '';
-  rep.lastAt = 0;
+  reporting?.reporter.reset();
 }

@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from app import sync
+from app import sync, player_identity
 
 
 @pytest.fixture(autouse=True)
@@ -54,7 +54,7 @@ def test_normalization_and_no_plaintext_code(client, monkeypatch):
         assert client.get("/api/sync/" + variant).status_code == 200
     with sqlite3.connect(sync.DB_PATH) as con:
         row = con.execute("SELECT * FROM sync_progress").fetchone()
-        assert row[0] == sync.rooms._hash("01ABCDEFGHJK")
+        assert row[0] == player_identity.secret_hash("01ABCDEFGHJK")
         assert "01ABCDEFGHJK" not in repr(row) and made["code"] not in repr(row)
         assert con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     for path in sync.DB_PATH.parent.glob("sync.sqlite*"):

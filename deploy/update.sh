@@ -5,7 +5,7 @@
 #   bash /opt/stacks/satz-stack/deploy/update.sh --force  rebuild and restart even if unchanged
 #
 # Untracked server files (.env with the tutor token, backend/data/review/...) are never touched.
-# If the new build does not answer /api/health within ~60 s, it rolls back to the previous commit.
+# The checks image must pass before the running service is replaced. A failed health check rolls back.
 #
 # Env: SYNTAX_STACK_BRANCH (default main), SYNTAX_STACK_PORT (default 8001; shell or Compose .env).
 # Lock: /tmp/satz-stack-update.lock; cron log: ~/satz-stack-update.log.
@@ -33,6 +33,12 @@ main() {
 
   echo "$(stamp) updating ${old:0:12} -> ${new:0:12}"
   git reset --hard --quiet "$new"
+
+  if ! docker build --target checks .; then
+    echo "$(stamp) checks failed for ${new:0:12}; keeping ${old:0:12} running"
+    git reset --hard --quiet "$old"
+    return 1
+  fi
 
   if deploy "$new"; then
     # (healthy tries every address the app may be bound to; see health_hosts)

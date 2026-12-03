@@ -1,6 +1,6 @@
 // localStorage helpers. Every access is wrapped: storage may be blocked.
 const HS_KEY = 'syntaxstack.rescue.highscore';
-const PREF_KEY = 'syntaxstack.rescue.prefs';
+export const RESCUE_PREFS_KEY = 'syntaxstack.rescue.prefs';
 
 export function getHighScore() {
   try {
@@ -20,7 +20,7 @@ export function setHighScore(n) {
 
 export function loadPrefs() {
   try {
-    return JSON.parse(localStorage.getItem(PREF_KEY)) || {};
+    return JSON.parse(localStorage.getItem(RESCUE_PREFS_KEY)) || {};
   } catch {
     return {};
   }
@@ -28,7 +28,7 @@ export function loadPrefs() {
 
 export function savePrefs(p) {
   try {
-    localStorage.setItem(PREF_KEY, JSON.stringify(p));
+    localStorage.setItem(RESCUE_PREFS_KEY, JSON.stringify(p));
   } catch {
     /* ignore */
   }

@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from . import client_limits
 
-import hashlib
 import hmac
 import json
 import math
@@ -30,15 +29,15 @@ import sqlite3
 import tempfile
 import threading
 import time
-import unicodedata
 from contextlib import closing
 from pathlib import Path
 from typing import Optional
 
 import yaml
 
-from . import bank, custom, nicknames, rescue_engine
+from . import bank, custom, dashboard_updates, nicknames, play_links, player_identity, rescue_engine
 from . import i18n
+from .diagnostics import group_label
 from .i18n import tr
 
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_ROOMS_DB", Path(os.environ.get("SYNTAX_STACK_CUSTOM_DB", Path(__file__).resolve().parents[1] / "data" / "custom.sqlite")).parent / "rooms.sqlite"))
@@ -49,11 +48,8 @@ MAX_TRACKED_CLIENTS = 20_000
 MAX_PLAYERS = 60
 MAX_ANSWERS_PER_PLAYER = 1000   # keeps a spamming client from growing the file without bound
 MAX_ANSWERS_PER_ROOM = 20_000
-MAX_NICKNAME = 20
 MAX_TITLE = 40
 NAME_MODES = ("random", "free")
-CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-CODE_LEN = 5
 
 TOPICS = ("variables", "conditions", "loops", "functions")
 TYPES = bank.TYPES
@@ -61,49 +57,9 @@ STATUSES = ("playing", "crash", "nofit")
 _TYPE_SUFFIX = {"fill": "fill_blank", "predict": "predict_output", "context": "predict_output",
                 "parsons": "parsons", "bug": "find_bug", "transform": "transform", "listen": "listen", "reply": "reply"}
 
-# Dashboard labels for the checker's error groups (checker.PRIORITY) and the two Wort Rescue groups.
-GROUP_LABELS = {
-    "negation": "Phủ định", "word_order": "Thứ tự thành phần câu",
-    "imperative_form": "Dạng mệnh lệnh",
-    "unchanged_transform": "Chưa thay đổi câu",
-    "question_word": "Sai từ hỏi",
-    "genitive_ending": "Đuôi sở hữu cách",
-    "adjective_ending": "Sai đuôi tính từ", "comparative_form": "Sai dạng so sánh",
-    "comparison_word": "Nhầm als và wie",
-    "empty": "Chưa có từ", "missing_comma": "Thiếu dấu phẩy", "clause_needs_verb": "Động từ không đi với mệnh đề này",
-    "wrong_conjunction": "Sai liên từ", "relative_pronoun": "Đại từ quan hệ",
-    "split_particle_in_sub": "Động từ tách phải viết liền", "sub_verb_position": "Động từ chưa đứng cuối mệnh đề phụ",
-    "zu_infinitive": "Thiếu, thừa hoặc sai vị trí zu",
-    "missing_element": "Thiếu thành phần", "verb_position": "Sai vị trí động từ",
-    "wrong_auxiliary": "Sai trợ động từ", "participle_position": "Phân từ II chưa đứng cuối",
-    "participle_form": "Sai dạng phân từ II", "extra_word": "Thừa từ", "wrong_preposition": "Sai giới từ",
-    "wrong_case": "Sai cách", "pronoun_case": "Sai cách của đại từ", "pronoun_order": "Sai thứ tự đại từ",
-    "wrong_article": "Sai mạo từ", "wrong_conjugation": "Sai chia động từ", "wrong_meaning": "Sai nghĩa",
-    "wrong_fix": "Sửa sai từ", "wrong_line": "Sửa nhầm từ", "other": "Lỗi khác",
-}
-GROUP_LABELS_EN = {
-    "negation": "Negation", "word_order": "Word order",
-    "imperative_form": "Imperative form",
-    "unchanged_transform": "Sentence unchanged",
-    "question_word": "Wrong question word",
-    "genitive_ending": "Genitive ending",
-    "adjective_ending": "Wrong adjective ending", "comparative_form": "Wrong comparison form",
-    "comparison_word": "als and wie mixed up",
-    "empty": "No words placed", "missing_comma": "Missing comma", "clause_needs_verb": "This verb can't take this clause",
-    "wrong_conjunction": "Wrong conjunction", "relative_pronoun": "Relative pronoun",
-    "split_particle_in_sub": "Separable verb must be joined", "sub_verb_position": "Verb not last in the clause",
-    "zu_infinitive": "Missing, extra or misplaced zu",
-    "missing_element": "Missing part", "verb_position": "Wrong verb position",
-    "wrong_auxiliary": "Wrong auxiliary", "participle_position": "Participle not last",
-    "participle_form": "Wrong participle form", "extra_word": "Extra word", "wrong_preposition": "Wrong preposition",
-    "wrong_case": "Wrong case", "pronoun_case": "Wrong pronoun case", "pronoun_order": "Wrong pronoun order",
-    "wrong_article": "Wrong article", "wrong_conjugation": "Wrong conjugation", "wrong_meaning": "Wrong meaning",
-    "wrong_fix": "Wrong fix", "wrong_line": "Fixed the wrong word", "other": "Other mistake",
-}
 MISTAKES_FILE = Path(__file__).resolve().parents[1] / "content" / "mistakes_de.yaml"
 LABEL_MAX = 60
 
-_CODE_RE = re.compile(rf"^[{CODE_ALPHABET}]{{{CODE_LEN}}}$")
 
 
 class RoomError(bank.BankError):
@@ -168,7 +124,7 @@ def mistake_label(key: Optional[str], lang: Optional[str] = None) -> str:
     """Short label for a mistake key (a named mistake or an error group), in Vietnamese or English."""
     if i18n.resolve(lang) == "en":
         if not key:
-            return GROUP_LABELS_EN["other"]
+            return group_label(None, "en")
         _mistake_labels(), _mistake_notes()  # load
         label = _labels_en.get(key)
         if isinstance(label, str) and label.strip():
@@ -176,18 +132,16 @@ def mistake_label(key: Optional[str], lang: Optional[str] = None) -> str:
         note = _notes_en.get(key)
         if isinstance(note, str) and note.strip():
             return _short(note)
-        return GROUP_LABELS_EN.get(key, GROUP_LABELS_EN["other"])
+        return group_label(key, "en")
     if not key:
-        return GROUP_LABELS["other"]
+        return group_label(None, "vi")
     label = _mistake_labels().get(key)
     if isinstance(label, str) and label.strip():
         return label.strip()
     note = _mistake_notes().get(key)
     if isinstance(note, str) and note.strip():
         return _short(note)
-    if key in GROUP_LABELS:
-        return GROUP_LABELS[key]
-    return GROUP_LABELS["other"]
+    return group_label(key, "vi")
 
 
 # --------------------------------------------------------------------------- rate limit
@@ -196,17 +150,12 @@ _rate_lock = threading.Lock()
 _hits: dict[str, list[float]] = {}
 
 
-def client_key(client: Optional[str]) -> str:
-    keys = client_limits.keys(client)
-    return keys if len(keys) > 1 else keys[0]
-
-
 def reset_rate_limits() -> None:
     with _rate_lock:
         _hits.clear()
 
 
-def _take_slot(key: str) -> None:
+def _take_slot(key: tuple[str, ...]) -> None:
     now = _now()
     with _rate_lock:
         if not client_limits.take(_hits, client_limits.buckets(key, RATE_LIMIT), now, RATE_WINDOW_S, scope="rooms"):
@@ -282,10 +231,6 @@ def _connect() -> sqlite3.Connection:
     return con
 
 
-def _hash(secret: str) -> str:
-    return hashlib.sha256(secret.encode()).hexdigest()
-
-
 def _purge(con: sqlite3.Connection) -> None:
     cutoff = _now() - TTL_S
     con.execute("DELETE FROM rooms WHERE last_activity < ?", (cutoff,))
@@ -298,14 +243,10 @@ def _wipe(con: sqlite3.Connection, code: str) -> None:
         con.execute(f"DELETE FROM {table} WHERE {col} = ?", (code,))
 
 
-def _normalize_code(code: str) -> str:
-    return (code or "").strip().upper()
-
-
 def _load_room(con: sqlite3.Connection, code: str) -> sqlite3.Row:
     """The room row, or a 404 (unknown, malformed, or expired; an expired room is deleted on the spot)."""
-    code = _normalize_code(code)
-    row = con.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone() if _CODE_RE.match(code) else None
+    code = play_links.invite_code(code)
+    row = con.execute("SELECT * FROM rooms WHERE code = ?", (code,)).fetchone() if code else None
     if row is None:
         raise RoomError(tr("Không tìm thấy phòng học này.", "This classroom was not found."), 404)
     if row["last_activity"] < _now() - TTL_S:
@@ -317,21 +258,8 @@ def _load_room(con: sqlite3.Connection, code: str) -> sqlite3.Row:
 
 
 def _check_teacher(row: sqlite3.Row, teacher_key: Optional[str]) -> None:
-    if not teacher_key or not hmac.compare_digest(_hash(teacher_key), row["teacher_hash"]):
+    if not teacher_key or not hmac.compare_digest(player_identity.secret_hash(teacher_key), row["teacher_hash"]):
         raise RoomError(tr("Sai mã giáo viên.", "Wrong teacher key."), 403)
-
-
-def _clean_text(text: str, limit: int, what, *, required: bool) -> str:
-    """``what`` names the field in the message: a Vietnamese string, or a ``(Vietnamese, English)`` pair."""
-    vi, en = (what, what) if isinstance(what, str) else what
-    text = (text or "").strip()
-    if any(unicodedata.category(ch).startswith("C") for ch in text):
-        raise RoomError(tr(f"{vi} không được chứa ký tự điều khiển.", f"{en} must not contain control characters."), 422)
-    if required and not text:
-        raise RoomError(tr(f"{vi} không được để trống.", f"{en} must not be empty."), 422)
-    if len(text) > limit:
-        raise RoomError(tr(f"{vi} tối đa {limit} ký tự.", f"{en} can be at most {limit} characters."), 422)
-    return text
 
 
 # --------------------------------------------------------------------------- public API
@@ -341,7 +269,7 @@ def create_room(level: str, title: Optional[str], client: Optional[str], names: 
                 set_id: Optional[str] = None) -> dict:
     if names not in NAME_MODES:
         raise RoomError(tr("Chế độ đặt tên không hợp lệ.", "That naming mode is not valid."), 422)
-    title = _clean_text(title or "", MAX_TITLE, ("Tên phòng", "Room name"), required=False)
+    title = player_identity.clean_text(title or "", MAX_TITLE, ("Tên phòng", "Room name"), required=False)
     puzzles = None
     if set_id is not None:
         raw_id = set_id.removeprefix("c-")
@@ -349,17 +277,17 @@ def create_room(level: str, title: Optional[str], client: Optional[str], names: 
         # Keep the room playable if its source set expires during this room's lifetime.
         puzzles = [custom.get_puzzle(p["id"]) for p in view["puzzles"]]
         set_id = f"c-{raw_id}"
-    _take_slot(client_key(client))
+    _take_slot(client_limits.keys(client))
     teacher_key = secrets.token_hex(16)
     now = _now()
     with closing(_connect()) as con, _db_lock:
         _purge(con)
         for _ in range(20):
-            code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LEN))
+            code = play_links.new_code()
             try:
                 con.execute("INSERT INTO rooms (code, teacher_hash, level, title, created_at, last_activity, open, names, set_id, set_puzzles) "
                             "VALUES (?,?,?,?,?,?,1,?,?,?)",
-                            (code, _hash(teacher_key), level, title, now, now, names, set_id,
+                            (code, player_identity.secret_hash(teacher_key), level, title, now, now, names, set_id,
                              json.dumps(puzzles, ensure_ascii=False) if puzzles is not None else None))
                 break
             except sqlite3.IntegrityError:
@@ -386,7 +314,7 @@ def join_room(code: str, nickname: Optional[str]) -> dict:
         room = _load_room(con, code)
         random_mode = room["names"] == "random"
         if not random_mode:
-            nickname = _clean_text(nickname or "", MAX_NICKNAME, ("Biệt danh", "Nickname"), required=True)
+            nickname = player_identity.clean_text(nickname or "", player_identity.MAX_NICKNAME, ("Biệt danh", "Nickname"), required=True)
             if not nicknames.is_allowed_free(nickname):
                 raise RoomError(tr("Biệt danh này không được dùng. Hãy chọn tên khác.",
                                    "This nickname can't be used. Please pick another one."), 422)
@@ -414,9 +342,10 @@ def join_room(code: str, nickname: Optional[str]) -> dict:
         token = secrets.token_hex(16)
         now = _now()
         con.execute("INSERT INTO players (id, room, nickname, token_hash, joined_at, last_seen) "
-                    "VALUES (?,?,?,?,?,?)", (player_id, room["code"], final, _hash(token), now, now))
+                    "VALUES (?,?,?,?,?,?)", (player_id, room["code"], final, player_identity.secret_hash(token), now, now))
         con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
         con.commit()
+        dashboard_updates.publish("room", room["code"])
     return {"player_id": player_id, "player_token": token, "nickname": final, "level": room["level"],
             **({"set_id": room["set_id"]} if room["set_id"] else {})}
 
@@ -433,11 +362,12 @@ def kick_player(code: str, player_id: str, teacher_key: Optional[str]) -> None:
         con.execute("DELETE FROM answers WHERE room = ? AND player_id = ?", (room["code"], row["id"]))
         con.execute("DELETE FROM players WHERE id = ?", (row["id"],))
         con.commit()
+        dashboard_updates.publish("room", room["code"])
 
 
 def _find_player(con: sqlite3.Connection, code: str, token: str) -> Optional[sqlite3.Row]:
     return con.execute("SELECT * FROM players WHERE room = ? AND token_hash = ?",
-                       (code, _hash(token))).fetchone()
+                       (code, player_identity.secret_hash(token))).fetchone()
 
 
 def _player_room(con: sqlite3.Connection, code: Optional[str], token: Optional[str]) -> sqlite3.Row:
@@ -479,8 +409,8 @@ def get_room_puzzle(code: str, token: str, puzzle_id: str) -> Optional[dict]:
 def log_answer(room_code: str, token: str, puzzle: dict, option_id: Optional[str], result: dict) -> None:
     """Record one server-checked answer. Never raises: a logging problem must not touch the answer."""
     try:
-        code = _normalize_code(room_code)
-        if not _CODE_RE.match(code) or not token or len(token) > 64:
+        code = play_links.invite_code(room_code)
+        if not code or not token or len(token) > 64:
             return
         ptype = puzzle["type"]
         mistake = None
@@ -519,6 +449,7 @@ def log_answer(room_code: str, token: str, puzzle: dict, option_id: Optional[str
             con.execute("UPDATE players SET last_seen = ? WHERE id = ?", (now, player["id"]))
             con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, code))
             con.commit()
+            dashboard_updates.publish("room", code)
     except Exception:  # noqa: BLE001 - deliberately broad, see docstring
         return
 
@@ -627,6 +558,7 @@ def record_progress(code: str, token: str, score: int, status: str, bugs_fixed: 
                     (score, status, bugs_fixed, now, player["id"]))
         con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
         con.commit()
+        dashboard_updates.publish("room", room["code"])
 
 
 def close_room(code: str, teacher_key: Optional[str]) -> dict:
@@ -635,6 +567,7 @@ def close_room(code: str, teacher_key: Optional[str]) -> dict:
         _check_teacher(room, teacher_key)
         con.execute("UPDATE rooms SET open = 0 WHERE code = ?", (room["code"],))
         con.commit()
+        dashboard_updates.publish("room", room["code"])
     return {"open": False}
 
 
@@ -644,6 +577,14 @@ def delete_room(code: str, teacher_key: Optional[str]) -> None:
         _check_teacher(room, teacher_key)
         _wipe(con, room["code"])
         con.commit()
+        dashboard_updates.publish("room", room["code"])
+
+
+def check_teacher_access(code: str, teacher_key: Optional[str]) -> str:
+    with closing(_connect()) as con:
+        room = _load_room(con, code)
+        _check_teacher(room, teacher_key)
+        return room["code"]
 
 
 def teacher_snapshot(code: str, teacher_key: Optional[str]) -> tuple:
@@ -730,27 +671,9 @@ def summary(code: str, teacher_key: Optional[str]) -> dict:
 
 # --------------------------------------------------------------------------- join URL and QR
 
-_HOST_RE = re.compile(r"^[A-Za-z0-9.\-]+(:\d{1,5})?$|^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$")
-
-
-def public_base(*, headers, scheme: str, netloc: str) -> str:
-    """Absolute base URL of the site. ``SYNTAX_STACK_PUBLIC_URL`` wins; else the forwarded proto/host the
-    reverse proxy sends, else the request's own."""
-    base = os.getenv("SYNTAX_STACK_PUBLIC_URL", "").strip().rstrip("/")
-    if not base:
-        proto = (headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
-        if proto not in ("http", "https"):
-            proto = scheme
-        host = (headers.get("x-forwarded-host") or "").split(",")[0].strip()
-        if not host or not _HOST_RE.match(host):
-            host = headers.get("host") or netloc
-        base = f"{proto}://{host}"
-    return base
-
-
 def join_url(code: str, *, headers, scheme: str, netloc: str) -> str:
     """Absolute join link for a classroom room."""
-    return f"{public_base(headers=headers, scheme=scheme, netloc=netloc)}/?room={code}"
+    return f"{play_links.public_base(headers=headers, scheme=scheme, netloc=netloc)}/?room={code}"
 
 
 def qr_svg(url: str) -> str:

@@ -126,6 +126,10 @@ Day/week boundaries in Asia/Ho_Chi_Minh (UTC+7); week starts Monday.
   and kept by the server and only comes back in `POST /api/runs` when a run starts, so nobody, the creator
   included, can study the deal before playing.
 - `GET /api/races/{code}?device_id=<optional>` → `{code, level, created_by, created_at, expires_at, results: [{rank, nickname, score, locks, mistakes, duration_s, finished_at, you?}], playing: n, practice_runs: n}`. Timestamps are Unix seconds. `results` lists **official runs only** (section 5.1), verified, one per device, ranked by score then shorter duration. With a valid `device_id` every result row carries `you` (`true` only for that device's row; nicknames are not unique); without one the field is omitted. `playing` = race runs started in the last 3 hours and not finished (official and practice). `practice_runs` = how many practice runs have been started in the race (informational). Expires 7 days after creation (404 unknown, 410 expired); 30 players (devices) max.
+- `GET /api/races/{code}/updates?device_id=<optional>&since=<optional>` returns `{revision, snapshot}`. The
+  initial read returns immediately. Send the returned opaque revision as `since` to wait for a committed run
+  start or finish. A timeout returns a fresh snapshot so time-based status can advance. Clients reconnect with
+  a fresh snapshot and stop waiting while the dashboard is hidden.
 - Race runs never appear on the ranked leaderboard (the seed is shared, so it is not a fair ranked game).
 
 ### 5.1 Official run and practice runs

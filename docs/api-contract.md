@@ -532,6 +532,13 @@ token; a closed room ignores it (204). Satz Rows sends nothing to a room.
 - `unsolved`: puzzles with at least 2 wrong attempts and 0 correct ones, top 5 by `attempts` (wrong attempts).
 - `recent`: the last 10 answers, newest first; `mistake_label` is `null` for correct answers.
 
+## GET /api/rooms/{code}/updates
+
+Send `X-Teacher-Key` as for the summary. Returns `{revision, snapshot}`, where `snapshot` is the current summary
+and `revision` is an opaque cursor. An initial request returns immediately. A request with the last revision in
+`since` waits for a committed change or a timeout, then returns the latest summary. The response is never cached.
+Clearing `since` on reconnect requests a fresh snapshot.
+
 ## GET /api/rooms/{code}/export/students.csv and /api/rooms/{code}/export/answers.csv
 
 No request body. Send `X-Teacher-Key: <teacher_key>` exactly as for summary, and optionally `X-Lang: en`
@@ -579,7 +586,7 @@ close the room.
 Ranked runs and races accept only such names (`422 "Hãy dùng tên được tạo ngẫu nhiên."` otherwise).
 
 ## POST /api/rooms/{code}/close   (header `X-Teacher-Key`)
--> `{ "open": false }`. New joins get 410, answers stop being logged, the summary stays readable.
+-> `{ "open": false }`. New joins and classroom puzzle requests get 410. The summary stays readable and answers stop being logged.
 
 ## DELETE /api/rooms/{code}   (header `X-Teacher-Key`)
 -> `204`. Removes the room, its players and all its answers.
@@ -629,6 +636,8 @@ per hour per `device_id` (600 per IP) across the four POST endpoints (429); 503 
   unlocked in training. Without `misaki`: the generic "Máy <animal>" bot. See [`pvp.md`](pvp.md) section 5.
 - `GET /api/pvp/misaki?device_id=` → `{unlocked: n, wins: {"1": k, ...}, games: {"1": k, ...}}` (the Misaki ladder of a
   device; 422 for a bad device id).
+- `GET /api/pvp/policy` returns public timing rules in seconds for the lobby. The WebSocket reports the actual
+  remaining time for a landing, lock, disconnect, or rematch window.
 - `GET /api/pvp/ws?ticket=<ticket>` (WebSocket). JSON messages `{"t": ...}`; client → server `ready, place, bomb,
   shuffle, undo, resign, ping, rematch, suggest` (`suggest`: training matches only, else `error not_training`);
   server → client `lobby, start, state, opponent, sent, incoming, landed, opponent_status, end, rematch_status,

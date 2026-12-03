@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from app import bank, rooms
+from app import bank, diagnostics, rooms
 
 CODE_CHARS = set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
 
@@ -243,7 +243,7 @@ def test_group_labels_and_parsons_use_error_group(client, all_rows):
     answer(client, pars["id"], body, room, p["player_token"])
     top = summary(client, room)["top_mistakes"][0]
     assert top["key"] == group
-    assert top["label"] == rooms.GROUP_LABELS.get(group, "Lỗi khác")
+    assert top["label"] == diagnostics.group_label(group, "vi")
 
 
 def test_label_rules():
@@ -260,9 +260,9 @@ def test_label_rules():
 
 
 def test_every_checker_group_has_a_dashboard_label():
-    from app.checker import PRIORITY
-    assert set(PRIORITY) <= set(rooms.GROUP_LABELS)
-    assert set(PRIORITY) <= set(rooms.GROUP_LABELS_EN)
+    for group in diagnostics.CHECKER_GROUPS:
+        assert rooms.mistake_label(group) != "Lỗi khác"
+        assert rooms.mistake_label(group, "en") != "Other mistake"
     # hand-written short labels win over notes
     assert rooms.mistake_label("wrong_gender") == "Sai giống của danh từ"
     assert rooms.mistake_label("dat_for_akk") == "Cần Akkusativ"

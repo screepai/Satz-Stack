@@ -8,11 +8,11 @@ from collections import Counter
 from . import bank, rows
 from .checker import (
     CLOCK_PATTERN, DATE_ARTICLES, DETERMINERS, MONTHS, PAST, PRONOUNS, check_sentence, number_value, sentence_text,
-    sentence_tokens,
+    sentence_tokens, takes_activity_infinitive, waiting_pp_kind,
 )
 from .lexicon import LexiconError, load_lexicon
+from .option_policy import OPTION_LIMIT, stored_order
 
-TWO_WAY_PREPOSITIONS = {"in", "an", "auf", "über", "unter", "vor", "hinter", "neben", "zwischen"}
 CONTRACTION_PAIRS = {"im": "ins", "ins": "im", "am": "ans", "ans": "am"}
 
 
@@ -105,7 +105,7 @@ def _goal(phrases, tokens):
                                    conjunction=conjunction.lemma)
         return goal
     lex = load_lexicon()
-    waiting = any(p.lemma == "warten" and p.role in ("verb", "infinitive", "participle") for p in phrases)
+    verbs = [p.lemma for p in phrases if p.role in ("verb", "infinitive", "participle")]
     goal = {}
     for phrase in phrases:
         possessor = (_name_possessor(tokens[phrase.start + bool(phrase.prep)], lex)
@@ -133,7 +133,7 @@ def _goal(phrases, tokens):
         elif phrase.role == "pp":
             spec = {"noun" if phrase.lemma in lex.nouns else "phrase": phrase.lemma,
                     "prep": phrase.prep, "det": "any"}
-            if waiting and phrase.prep == "auf":
+            if any(waiting_pp_kind(verb, phrase.prep, (phrase.lemma,)) in ("place", "target") for verb in verbs):
                 spec["case"] = phrase.case
             if quantity:
                 spec["quantity"] = quantity
@@ -144,7 +144,7 @@ def _goal(phrases, tokens):
             goal.setdefault("adverbs", []).append(phrase.lemma)
     infinitive = next((p for p in phrases if p.role == "infinitive"), None)
     if infinitive:
-        if goal["verb"] == "gehen":
+        if takes_activity_infinitive(goal["verb"]):
             goal["activity"] = infinitive.lemma
         else:
             goal["modal"], goal["verb"] = goal["verb"], infinitive.lemma
@@ -157,8 +157,8 @@ def _goal(phrases, tokens):
 def _replacements(tokens, index, finite=None):
     word = tokens[index]
     lower = word.casefold()
+    lex = load_lexicon()
     if finite is not None and index == finite.start:
-        lex = load_lexicon()
         candidates = lex.verbs[finite.lemma]["present"]
         if lower in PAST.get(finite.lemma, ()):
             candidates = [*PAST[finite.lemma], *candidates]
@@ -172,13 +172,13 @@ def _replacements(tokens, index, finite=None):
     elif lower in CONTRACTION_PAIRS:
         candidates = [CONTRACTION_PAIRS[lower]]
     elif (lower in DETERMINERS and index + 1 < len(tokens)
-          and tokens[index + 1] in load_lexicon().noun_forms):
+          and tokens[index + 1] in lex.noun_forms):
+        after_two_way = index > 0 and tokens[index - 1].casefold() in lex.two_way_prepositions
         stems = {reading[1] for reading in DETERMINERS[lower]}
         candidates = [form for form, readings in DETERMINERS.items()
-                      if any(reading[1] in stems and (
-                          index == 0 or tokens[index - 1].casefold() not in TWO_WAY_PREPOSITIONS
-                          or reading[3] in ("dat", "akk")) for reading in readings)]
-        if index > 0 and tokens[index - 1].casefold() in TWO_WAY_PREPOSITIONS:
+                      if any(reading[1] in stems and (not after_two_way or reading[3] in ("dat", "akk"))
+                             for reading in readings)]
+        if after_two_way:
             genders = {reading[2] for reading in DETERMINERS[lower]}
             candidates.sort(key=lambda form: not any(
                 reading[2] in genders for reading in DETERMINERS[form]))
@@ -221,15 +221,11 @@ def _verify_options(row, candidates, rng):
             option.update(sentence=sentence, note=diag.message("vi", reveal=True),
                           note_en=diag.message("en", reveal=True))
         options.append(option)
-        if len(options) == 4:
+        if len(options) == OPTION_LIMIT:
             break
     if not correct or len(options) < 2:
         return False
-    rng.shuffle(options)
-    answer = next(i for i, option in enumerate(options) if option["correct"])
-    if answer >= 3:  # bank.public_puzzle shows only the first three to beginners.
-        options[0], options[answer] = options[answer], options[0]
-    row["data"]["options"] = [dict(option, id=chr(97 + i)) for i, option in enumerate(options)]
+    row["data"]["options"] = stored_order(options, rng)
     return True
 
 
@@ -238,7 +234,7 @@ def make_rows_scene(tokens, phrases, goal, topic):
     finite = next(p for p in phrases if p.role == "verb")
     lex = load_lexicon()
     pronouns = {form.casefold() for p in PRONOUNS for form in p[4]}
-    preps = TWO_WAY_PREPOSITIONS | {"mit", "für", "zu", "von", "aus", "bei", "nach", "ohne", "im", "ins", "am", "ans"}
+    preps = lex.two_way_prepositions | {"mit", "für", "zu", "von", "aus", "bei", "nach", "ohne", "im", "ins", "am", "ans"}
 
     def tile(word, index, distractor=False):
         lower = word.casefold()
@@ -310,7 +306,8 @@ def _make_sentence_puzzles(text: str) -> tuple[list[dict], list[dict], str, str]
     finite = next(p for p in phrases if p.role == "verb")
     subfinite = next((p for p in reversed(phrases) if p.role == "verb"), finite) if goal.get("subordinate") else None
     articles = [i for i in range(len(tokens)) if i != finite.start and _replacements(tokens, i)]
-    prep_articles = [i for p in phrases if p.role == "pp" and p.prep in TWO_WAY_PREPOSITIONS
+    two_way = load_lexicon().two_way_prepositions
+    prep_articles = [i for p in phrases if p.role == "pp" and p.prep in two_way
                      for i in range(p.start, p.end)
                      if i in articles and (tokens[i].casefold() in CONTRACTION_PAIRS
                                            or (i > p.start and tokens[i - 1].casefold() == p.prep))]
