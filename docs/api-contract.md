@@ -544,6 +544,15 @@ and `revision` is an opaque cursor. An initial request returns immediately. A re
 `since` waits for a committed change or a timeout, then returns the latest summary. The response is never cached.
 Clearing `since` on reconnect requests a fresh snapshot.
 
+## POST /api/rooms/{code}/copilot and /copilot/followup   (header `X-Teacher-Key`; 403 if wrong or missing)
+
+Teacher Co-Pilot endpoints powered by `room_copilot.py` (supports `X-Lang: vi | en`).
+
+- `POST /api/rooms/{code}/copilot`: analyzes live room answers and returns:
+  `{summary, teaching_tip, source: "ai"|"canned", stats: {players, answers, correct, accuracy_pct}, focus_topic, top_misconceptions: [{key, label, count, players, topic}], can_build_followup: bool}`.
+  Uses `gemini-3.8-flash` on direct Gemini (with deterministic offline fallback) and sends only aggregate stats—never student nicknames or IDs.
+- `POST /api/rooms/{code}/copilot/followup`: builds a 1-click checker-verified custom puzzle set from the room's most missed bank puzzles (or generates a verified set for `focus_topic` via `misaki.make_puzzle`), returning `{set, source, note, focus_topic}`.
+
 ## GET /api/rooms/{code}/export/students.csv and /api/rooms/{code}/export/answers.csv
 
 No request body. Send `X-Teacher-Key: <teacher_key>` exactly as for summary, and optionally `X-Lang: en`

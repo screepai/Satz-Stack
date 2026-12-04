@@ -38,66 +38,83 @@ The game was a Python-learning game (Syntax Stack) until step 5 of the German pl
 ```mermaid
 flowchart LR
   subgraph Browser["Browser (vanilla JS ES modules, no build step)"]
-    UI["UI + input<br/>main.js, board.js, rows-*.js,<br/>puzzle-modal.js"]
-    State["Game state + rules<br/>game.js (Wort Rescue)<br/>rows-game.js (Satz Rows)"]
-    LS[("localStorage<br/>prefs, high score,<br/>stars, mistake history")]
+    UI["UI + input\nmain.js, board.js, rows-*.js,\npuzzle-modal.js, rooms.js"]
+    MisakiUI["Misaki UI + Live2D Director\nmisaki-chat.js, misaki-cards.js,\nmisaki-learning.js, misaki-stage.js,\nmisaki-performance.js, misaki-voice.js"]
+    State["Game state + rules\ngame.js (Wort Rescue)\nrows-game.js (Satz Rows)"]
+    LS[("localStorage\nprefs, high score, stars,\nmistakes, profile, memory")]
     UI --> State
+    MisakiUI --> LS
     State --> LS
   end
 
   subgraph Server["FastAPI process (backend/app)"]
-    Main["main.py<br/>routes, request models, CORS,<br/>static mount"]
-    Bank["bank.py<br/>select + check puzzles"]
-    Rows["rows.py<br/>scenes, assemble board,<br/>run + diagnose"]
-    Custom["custom.py + custom_gen.py<br/>puzzles from pasted sentences"]
-    Chk["checker.py + lexicon.py<br/>deterministic German grammar checker"]
-    Hints["hints.py<br/>canned hints"]
-    Tutor["tutor.py + misaki*.py<br/>optional AI text and voice<br/>(cache, 2 slots, quotas, fallback)"]
+    Main["main.py\nroutes, request models, CORS,\nstatic mount"]
+    Bank["bank.py\nselect + check puzzles"]
+    Rows["rows.py\nscenes, assemble board,\nrun + diagnose"]
+    Custom["custom.py + custom_gen.py\npuzzles from pasted sentences"]
+    Chk["checker.py + lexicon.py\ndeterministic German grammar checker"]
+    Hints["hints.py\ncanned hints"]
+    Copilot["room_copilot.py\nclassroom briefing +\nverified follow-up sets"]
+    Agent["misaki.py + misaki_agent.py\nbounded 3-step agent (8 local tools),\nsafety, semantic Live2D, clinic/roleplay"]
+    Tutor["tutor.py + tutor_prompts.py\npooled HTTP, 4 text + 4 media slots,\nquotas, cache, leak guard, fallback"]
+    RAG["misaki_rag.py + misaki_embeddings.py\ncached BM25 + optional vectors"]
     Main --> Bank
     Main --> Rows
     Main --> Custom
     Main --> Hints
-    Main --> Tutor
+    Main --> Copilot
+    Main --> Agent
+    Agent --> Chk
+    Agent --> Bank
+    Agent --> Rows
+    Agent --> Custom
+    Agent --> RAG
+    Agent --> Tutor
+    Copilot --> Tutor
+    Copilot --> Custom
     Bank --> Chk
     Rows --> Chk
     Custom --> Chk
   end
 
-  DB[("data/puzzles_de.sqlite<br/>read-only at play time")]
-  CDB[("custom.sqlite<br/>30-day sets")]
-  Levels[("content/levels/d1..d5.yaml")]
+  DB[("data/puzzles_de.sqlite\nread-only at play time")]
+  CDB[("custom.sqlite\n30-day sets")]
+  Levels[("content/levels/d1..d19.yaml")]
   Lex[("content/lexicon/*.yaml")]
-  Gen["scripts/generate_bank_de.py<br/>(offline)"]
-  Tpl[("content/templates_de/*.yaml<br/>content/mistakes_de.yaml")]
-  N8N["n8n webhook or Gemini<br/>(optional)"]
+  Lib[("content/misaki_library.json\n+ misaki_embeddings.sqlite")]
+  Gen["scripts/generate_bank_de.py\n(offline)"]
+  Tpl[("content/templates_de/*.yaml\ncontent/mistakes_de.yaml")]
+  LLM["Direct Gemini 3.8 / 3.5\nor n8n webhook (optional)"]
 
   UI -- "fetch /api/..." --> Main
+  MisakiUI -- "fetch /api/misaki/*" --> Main
   Bank --> DB
   Custom --> CDB
   Rows --> Levels
   Chk --> Lex
+  RAG --> Lib
   Tpl --> Gen
   Gen --> Chk
   Gen -- "writes" --> DB
-  Tutor -- "HTTPS POST + token header" --> N8N
+  Tutor -- "pooled HTTPS POST" --> LLM
 ```
 
 | Component | File(s) | Responsibility |
 | --- | --- | --- |
 | HTTP layer | `backend/app/main.py` | Routes, pydantic request models, error-to-status mapping, CORS, security headers, body limit, static mount. Builds the context that is sent to the tutor. |
 | Puzzle bank access | `backend/app/bank.py` | Opens `data/puzzles_de.sqlite` read-only, selects a puzzle (filters, weights), builds the public view, rebuilds the learner's sentence from ids and checks it. |
-| Satz Rows engine | `backend/app/rows.py` | Loads `content/levels/*.yaml` (kind `satz` only), turns a board payload into sentences, checks each row, builds the breakdown, practice boards and tutor context. |
+| Satz Rows engine | `backend/app/rows.py` | Loads `content/levels/d1..d19.yaml` (kind `satz` only), turns a board payload into sentences, checks each row, builds the breakdown, practice boards and tutor context. |
 | Custom puzzle sets | `backend/app/custom.py`, `custom_gen.py` | "Make puzzles from a sentence": validates 1 to 5 pasted sentences with the checker, builds four puzzle types per sentence and a Satz Rows scene, keeping only options the checker verifies. Stores the sets in `custom.sqlite` for 30 days, with a rate limit of 10 per client per hour. Puzzle ids `c-<set>-<n>` and scene id `c-<set>` are routed to it by `main.py`; answers still go through `bank.check_answer` and `rows.run_level`. |
 | Grammar checker | `backend/app/checker.py`, `backend/app/lexicon.py` | `check_sentence(tokens, goal)`: the only judge of German. No AI, no I/O. See [validator-and-safety.md](validator-and-safety.md). |
 | Hints | `backend/app/hints.py` | Authored three-level hints (`source: "canned"`). |
-| Tutor | `backend/app/tutor.py`, `tutor_prompts.py` | Optional natural-language feedback from an n8n webhook or Gemini. Falls back to authored text. See [ai-tutor.md](ai-tutor.md). |
-| Misaki | `backend/app/misaki.py`, `misaki_voice.py` | Chat safety check, validated game actions, authored fallbacks, signed speech tickets, and custom puzzle sets (`make_puzzle`: the tutor or authored text proposes sentences, `custom.create_set` verifies them). See [misaki-chat.md](misaki-chat.md). |
-| Grammar points, drill | `backend/app/grammar.py`, `drill.py`, `content/grammar_points.yaml` | The catalogue of 26 grammar points (`GET /api/grammar-points`, the `grammar` filter of `POST /api/puzzle/next`) and the practice-only article drill samples (`GET /api/drill/articles`). |
+| Tutor runtime | `backend/app/tutor.py`, `tutor_prompts.py` | Optional AI runtime: pooled `httpx.Client`, split concurrency (`4` text + `4` media slots), quotas, Redis/memory cache, answer-leak guard, and canned fallbacks. Routes `misaki_chat`, `coach`, and `room_copilot` to `gemini-3.8-flash`. See [ai-tutor.md](ai-tutor.md). |
+| Misaki agent, RAG, voice & Live2D | `misaki.py`, `misaki_agent.py`, `misaki_animation.py`, `misaki_learning.py`, `misaki_profile.py`, `misaki_rag.py`, `misaki_embeddings.py`, `misaki_voice.py`, `misaki_speech.py` | Crisis check, bounded 3-step direct-Gemini agent with 8 local deterministic tools (`check_german`, `lookup_word`, `pick_bank_puzzle`, `lookup_grammar`, `search_teaching_notes`, `inspect_scenes`, `diagnose_habits`, `validate_puzzle_sentences`), preset/custom roleplay, Sentence Clinic, 1-retry `make_puzzle` self-repair, semantic Live2D stage directions, signed streaming PCM TTS, and audio transcription. See [misaki-chat.md](misaki-chat.md). |
+| Grammar points, drill | `backend/app/grammar.py`, `grammar_cards.py`, `drill.py`, `content/grammar_points.yaml` | The catalogue of 26 grammar points (`GET /api/grammar-points`), bilingual grammar cards (`GET /api/grammar`), and the practice-only article drill samples (`GET /api/drill/articles`). |
 | Listening audio | `backend/app/listen_tts.py` | Signed `/api/listen/{token}.wav` URLs, Piper synthesis with the Thorsten voice (server only), a bounded disk cache and a per-client limit. The browser voice (`speech.js`) is the fallback. |
 | Sync codes | `backend/app/sync.py` | Stores an opaque browser progress object under the SHA-256 of a bearer code (`sync.sqlite`, 180-day expiry). The merge happens in the browser (`sync.js`). |
-| Rooms, ranked, 1v1 | `rooms.py`, `room_exports.py`, `ranked.py`, `rescue_engine.py`, `pvp.py`, `pvp_bot.py`, `pvp_coach.py` | Classroom dashboard data (rooms from a level or a custom set) and its CSV exports, verified scores by replay, live matches. |
-| Offline generator | `backend/scripts/generate_bank_de.py` | Expands 24 YAML templates into verified puzzles stored in SQLite, using the same checker. |
-| Frontend | `frontend/index.html`, `css/`, `js/` | Rendering, input, game rules for Wort Rescue, local progress. See [frontend.md](frontend.md). |
+| Rooms, Co-Pilot, ranked, 1v1 | `rooms.py`, `room_copilot.py`, `room_exports.py`, `ranked.py`, `rescue_engine.py`, `pvp.py`, `pvp_bot.py`, `pvp_coach.py` | Classroom dashboard data, Teacher Co-Pilot briefings and 1-click verified follow-up sets, CSV exports, verified scores by replay, live 1v1 matches. |
+| Offline generator & indexers | `backend/scripts/generate_bank_de.py`, `import_misaki_library.py`, `index_misaki_library.py` | Expands 24 YAML templates into verified SQLite puzzles; imports owner teaching docs and builds optional Gemini Embedding 2 vectors. |
+| Frontend | `frontend/index.html`, `css/`, `js/` | Rendering, input, game rules for Wort Rescue, Live2D director (`misaki-stage.js`, `misaki-performance.js`), inline cards (`misaki-cards.js`), local progress. See [frontend.md](frontend.md). |
 
 ## 3. Who owns which state
 
@@ -164,7 +181,7 @@ Details and the safety rules: [validator-and-safety.md](validator-and-safety.md)
 | --- | --- | --- | --- |
 | 1 | Browser to API | JSON bodies: option ids, chunk orders, board placements (tile ids and columns), chat messages (12 messages of 500 characters), and the pasted sentences of a custom set (600 characters). Untrusted: a caller can send anything. | pydantic models in `main.py`; `bank.py` rejects unknown option ids, wrong chunk sets and non-zero indents (422); `rows.assemble()` rejects unknown tile ids, duplicates, overlaps, out-of-range cells and a verb off its row (422). 64 KB body limit. |
 | 2 | API to the checker | Tile texts. The player never types a sentence for judging: it is built only from stored text (puzzle option, chunk or scene tile). The one exception is a custom set: `custom_gen.py` checks the pasted sentences once, when the set is made, and only the stored, verified puzzles are judged afterwards. | The checker only reads data. An unknown word raises `LexiconError`; for a pasted sentence `custom_gen.py` catches it and answers 422 with the unknown words, so it cannot reach a learner as a server error. Nothing is executed. |
-| 3 | API to n8n or Gemini | A JSON object `{task, lang, context, content_language}` with checked game data. | HTTPS URL from env, shared secret header `X-Syntax-Stack-Token` (n8n) or an API key header (Gemini), `trust_env=False`, 38 s timeout, 2 concurrent calls, daily and per-visitor quotas. |
+| 3 | API to Direct Gemini or n8n | Structured JSON context (or alternating native `user`/`model`/`functionResponse` turns for the direct-Gemini agent) with checked game data and redacted chat text. | Pooled `httpx.Client` (`trust_env=False`), `x-goog-api-key` or `X-Syntax-Stack-Token`, `20 s` standard / `18 s` agent timeout, `4` text + `4` media concurrent slots, daily and per-visitor quotas, `BLOCK_LOW_AND_ABOVE` safety settings. |
 | 4 | Provider to the model | The same JSON as a user message plus a system prompt that treats it as data. | The prompts live in `backend/app/tutor_prompts.py` and `deploy/n8n-tutor.json` and are kept identical by a test. |
 
 Two further notes:
@@ -274,6 +291,39 @@ sequenceDiagram
 The hint endpoint does not trust the client's description of the failure. It receives the board,
 re-runs it, and builds the tutor context from the fresh diagnosis (`main.py: rows_coach`).
 
+## 7b. Sequence: Misaki Chat Agent & Live2D
+
+On direct Gemini, `POST /api/misaki/chat` runs a bounded 3-step agent loop (`misaki_agent.py`) that invokes local
+deterministic tools on demand before calling `respond`, attaches verified Word Cards / Check Cards / Inline Puzzles,
+and streams audio + semantic Live2D stage directions to the browser. See [misaki-chat.md](misaki-chat.md#1-multi-step-agent-architecture)
+for the complete tool table and Live2D director diagram.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor L as Learner
+  participant FE as misaki-chat.js + misaki-stage.js
+  participant API as misaki.py + misaki_agent.py
+  participant Local as Local Tools (checker / lexicon / bank / RAG)
+  participant G as Gemini 3.8 Flash
+
+  L->>FE: send message (or Sentence Clinic / Custom Roleplay)
+  FE->>API: POST /api/misaki/chat
+  API->>API: crisis check + redaction (+ clinic batch check)
+  loop 1..3 steps (18 s budget, 1 quota unit)
+    API->>G: native contents + AGENT_TOOLS + respond
+    alt internal tool calls
+      G-->>API: functionCall[] (with thoughtSignature)
+      API->>Local: execute_tool() -> deterministic JSON + UI cards
+      Local-->>API: functionResponse[]
+    else respond(...)
+      G-->>API: text, mood, semantic animation, optional action
+    end
+  end
+  API-->>FE: reply + word_cards + sentence_checks + inline_puzzle + voice ticket
+  FE-->>L: render cards, stream 120 ms PCM audio, drive Live2D pose/gesture
+```
+
 ## 8. Live classroom
 
 A teacher opens a room (`POST /api/rooms`), students join with a nickname, and the dashboard keeps a read
@@ -307,7 +357,7 @@ other. The teacher can download the class as two CSV files (`GET /api/rooms/{cod
   are hashed for the 5-rooms-per-hour rate limit only, in memory or, with Redis, as hashed keys with a TTL). A room expires 12 hours after the last student activity and
   is purged lazily (on create, join and lookup); the teacher can delete it at once.
 - **Secrets.** The teacher key and each player token are 128-bit random values returned once; only their
-  SHA-256 is stored. The teacher key (header `X-Teacher-Key`) gates summary, updates, close and delete.
+  SHA-256 is stored. The teacher key (header `X-Teacher-Key`) gates summary, updates, Teacher Co-Pilot (`POST /api/rooms/{code}/copilot` and `/copilot/followup` in `room_copilot.py`), CSV exports, close and delete. Co-Pilot briefings send only aggregate accuracy and misconception counts to Gemini—never student nicknames or IDs—and 1-click follow-up sets are verified through `custom.create_set`.
 - **Limits.** 60 players per room, 1000 logged answers per player and 20000 per room.
 - **Join link.** `SYNTAX_STACK_PUBLIC_URL`, else the proxy's `X-Forwarded-Proto` / `X-Forwarded-Host`, else
   the request's own host; `GET /api/rooms/{code}/qr.svg` renders it with `segno` (pure Python).
@@ -375,9 +425,10 @@ sextax-deutsch/
 │   └── update.sh, server-setup.sh    pull-from-GitHub deploy (see operations.md)
 ├── docs/                             this documentation (see docs/README.md)
 ├── backend/
-│   ├── app/                          FastAPI package: main, bank, rows, custom, custom_gen, grammar, drill, checker, lexicon,
-│   │                                 hints, tutor, tutor_prompts, misaki, misaki_voice, listen_tts, sync, rooms, room_exports,
-│   │                                 ranked, rescue_engine, pvp, pvp_bot, pvp_coach, nicknames, i18n
+│   ├── app/                          FastAPI package: main, bank, rows, custom, custom_gen, grammar, grammar_cards, drill, checker, lexicon,
+│   │                                 hints, tutor, tutor_prompts, misaki, misaki_agent, misaki_animation, misaki_learning, misaki_profile,
+│   │                                 misaki_rag, misaki_embeddings, misaki_voice, misaki_speech, listen_tts, sync, rooms, room_copilot,
+│   │                                 room_exports, ranked, rescue_engine, pvp, pvp_bot, pvp_coach, nicknames, store, client_limits, i18n
 │   ├── content/
 │   │   ├── lexicon/*.yaml            nouns, verbs, words (prepositions, adverbs, contractions, phrases)
 │   │   ├── grammar_points.yaml       the 26 grammar points
