@@ -80,8 +80,8 @@ export function rollNumber(node, to, ms = 400) {
 }
 
 /** Floating "+375" that rises 24px from a point and fades (700ms). */
-export function floatText(text, x, y, color = 'var(--matcha)') {
-  const n = el('div', { class: 'float-pts', text, 'aria-hidden': 'true', style: { left: x + 'px', top: y + 'px', color } });
+export function floatText(text, x, y) {
+  const n = el('div', { class: 'float-pts', text, 'aria-hidden': 'true', style: { left: x + 'px', top: y + 'px' } });
   document.body.append(n);
   const a = anim(n, [
     { transform: 'translate(-50%, 0)', opacity: 0 },

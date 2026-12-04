@@ -15,7 +15,7 @@ import { isMuted, sfx } from './sound.js';
 import { keycap } from './keycap.js';
 import { initFitLegends } from './fit-legends.js';
 import { initStrip, showStrip, setMode, setScore, setStatus, setStreak, setClearCombo, setLedMode } from './strip.js';
-import { buildTitle, playWave, buildPreviews, buildBackdrop } from './start.js';
+import { buildTitle, playWave, buildPreviews, buildBackdrop, refreshHomeStats } from './start.js';
 import { initRows, lockedLevelReferral, openPracticeRows, openSelect, openLevel, runDemo } from './rows-screen.js';
 import { setScreenTitle } from './title.js';
 import { initSkills, openSkills } from './skills.js';
@@ -62,6 +62,26 @@ let ui = { selected: null, bomb: false };
 let prefs = loadRescuePrefs();
 const LEVEL_NOTE = { easy: 'Dễ: 3 đáp án, gợi ý đầu miễn phí.', standard: 'Chuẩn: 4 đáp án, không có gợi ý miễn phí.' };
 
+const RAIL_SCREENS = new Set([
+  'screen-start', 'screen-skills', 'screen-rows-select', 'screen-practice',
+  'screen-leaderboard', 'screen-pvp', 'screen-race-new', 'screen-race',
+  'screen-room-new', 'screen-room-join', 'screen-custom', 'screen-sync',
+]);
+
+function syncShell(id) {
+  const hasRail = RAIL_SCREENS.has(id);
+  document.body.classList.toggle('with-rail', hasRail);
+  document.body.classList.toggle('on-start', id === 'screen-start');
+  const tabbar = $('mob-tabbar');
+  if (tabbar) tabbar.hidden = !hasRail;
+  for (const btn of document.querySelectorAll('#app-rail .rail-item[data-screen], #mob-tabbar .mob-tab[data-screen]')) {
+    const active = (btn.dataset.screen || '').split(' ').includes(id);
+    btn.classList.toggle('is-active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  }
+}
+
 function show(id) {
   setScreenTitle(id);
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
@@ -70,6 +90,7 @@ function show(id) {
     'screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race',
     'screen-pvp', 'screen-misaki', 'screen-drill', 'screen-sync', 'screen-room-new', 'screen-room-join', 'screen-rows-select',
   ].includes(id));
+  syncShell(id);
   Rooms.syncChip(id);
   syncChanged(); // progress may have changed (a game, a rows level, a drill ended): a linked device pushes it soon
   window.scrollTo(0, 0);
@@ -96,6 +117,7 @@ function goHome() {
   show('screen-start');
   const hs = store.getHighScore();
   $('hs-line').textContent = hs ? `Điểm cao nhất (Rescue): ${hs}` : '';
+  refreshHomeStats();
   syncBadge();
 }
 
@@ -133,6 +155,32 @@ function initStart() {
   $('btn-drill').addEventListener('click', () => openDrill());
   $('btn-sync').addEventListener('click', () => openSync());
   $('practice-home').addEventListener('click', goHome);
+  // Persistent desktop rail + mobile bottom tabbar navigation
+  $('app-rail')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.rail-item[data-screen]');
+    if (!btn || btn.classList.contains('is-active')) return;
+    Rooms.leaveAll();
+    Pvp.leaveAll();
+  }, true);
+  $('rail-home')?.addEventListener('click', () => goHome());
+  $('rail-rows')?.addEventListener('click', () => openSelect());
+  $('rail-skills')?.addEventListener('click', () => openSkills());
+  $('rail-misaki')?.addEventListener('click', () => openMisakiChat());
+  const mobActions = {
+    home: () => goHome(),
+    skills: () => openSkills(),
+    misaki: () => openMisakiChat(),
+    pvp: () => $('btn-pvp')?.click(),
+    leaderboard: () => $('btn-leaderboard')?.click(),
+  };
+  for (const tab of document.querySelectorAll('#mob-tabbar [data-mob-nav]')) {
+    tab.addEventListener('click', () => {
+      if (tab.classList.contains('is-active')) return;
+      Rooms.leaveAll();
+      Pvp.leaveAll();
+      mobActions[tab.dataset.mobNav]?.();
+    });
+  }
   for (const [card, btn] of [['card-rescue', 'btn-play'], ['card-rows', 'btn-rows']]) {
     $(card).addEventListener('click', (e) => {
       if (!e.target.closest('button')) $(btn).click();
@@ -140,9 +188,10 @@ function initStart() {
   }
   const hs = store.getHighScore();
   $('hs-line').textContent = hs ? `Điểm cao nhất (Rescue): ${hs}` : '';
+  syncShell('screen-start');
   buildPreviews();
   buildBackdrop();
-  playWave(buildTitle());
+  playWave(buildTitle({ onHome: goHome }));
   document.addEventListener('keydown', onPresenterShortcut);
 }
 
@@ -1094,7 +1143,10 @@ async function boot() {
       }
       syncBadge();
       const hs = store.getHighScore();
-      if (!$('screen-start').hidden) $('hs-line').textContent = hs ? `Điểm cao nhất (Rescue): ${hs}` : '';
+      if (!$('screen-start').hidden) {
+        $('hs-line').textContent = hs ? `Điểm cao nhất (Rescue): ${hs}` : '';
+        refreshHomeStats();
+      }
     },
   });
   startSync();

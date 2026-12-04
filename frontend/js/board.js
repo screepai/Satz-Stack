@@ -56,12 +56,12 @@ export class Board {
       if (cell) this.activate(+cell.dataset.r, +cell.dataset.c);
     });
     b.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || this.drag) return;
+      if (e.pointerType !== 'mouse' || this.drag || this.settling) return;
       const cell = e.target.closest('.cell');
       if (cell) this.setHover(+cell.dataset.r, +cell.dataset.c);
     });
     b.addEventListener('pointerleave', () => {
-      if (!this.drag) this.clearPreview();
+      if (!this.drag && !this.settling) this.clearPreview();
     });
     b.addEventListener('focus', () => {
       b.classList.add('kbd');
@@ -313,6 +313,7 @@ export class Board {
   }
 
   setHover(r, c) {
+    if (this.drag || this.settling || this.trayEl.querySelector('.piece.dragging')) return;
     const s = this.h.getState();
     const ui = this.h.getUi();
     if (s.phase !== 'play') return;
@@ -334,6 +335,7 @@ export class Board {
 
   // ---- tap / keyboard ------------------------------------------------------------------------
   activate(r, c) {
+    if (this.drag || this.settling) return;
     const s = this.h.getState();
     const ui = this.h.getUi();
     if (s.phase !== 'play') return;
@@ -522,6 +524,7 @@ export class Board {
       return;
     }
     if (!cancelled && d.ok) {
+      this.clearPreview();
       const place = () => {
         this.clearPreview();
         this.settled = true;
@@ -646,6 +649,7 @@ export class Board {
     for (const [r, c] of cells) {
       const key = this.keyOf(r, c);
       const cell = this.cell(r, c);
+      cell.classList.add('is-clearing');
       const halves = [
         ['polygon(0 0, 100% 0, 0 100%)', [-10, -6]],
         ['polygon(100% 0, 100% 100%, 0 100%)', [10, 6]],
@@ -677,8 +681,10 @@ export class Board {
     this.boardEl.classList.add('crashing');
     for (let r = 0; r < SIZE; r++)
       for (let c = 0; c < SIZE; c++) {
-        if (this.cells[r * SIZE + c].classList.contains('empty')) continue;
-        this.cells[r * SIZE + c].style.zIndex = String(6 + SIZE - r); // higher rows over lower sockets
+        const cell = this.cells[r * SIZE + c];
+        if (cell.classList.contains('empty')) continue;
+        cell.classList.add('is-clearing');
+        cell.style.zIndex = String(6 + SIZE - r); // higher rows over lower sockets
         this.fx.push(anim(this.keyOf(r, c), [
           { transform: 'translateY(0) rotate(0deg)' },
           { transform: `translateY(110vh) rotate(${rand(-25, 25)}deg)` },

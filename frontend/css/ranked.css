@@ -43,7 +43,13 @@
 .lb-head .rs-sub { max-width: 60ch; }
 .lb-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 720px) { .lb-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px; } }
-.lb-panel { padding: 8px 12px 12px; gap: 0; }
+.panel.lb-panel {
+  padding: 10px 14px 14px;
+  gap: 0;
+  border: 1.5px solid var(--line-2);
+  border-radius: 10px;
+  box-shadow: 0 2px 0 rgba(20, 18, 16, 0.06);
+}
 .lb-list { display: flex; flex-direction: column; }
 .lb-row {
   display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px;

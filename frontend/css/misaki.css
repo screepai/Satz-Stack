@@ -565,6 +565,8 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   .mk-plate { display: none; }
 }
 
-/* Misaki's avatar is a yellow circle block everywhere (chat, PvP, coach) */
-.misaki-av .cap-top { border-radius: 50%; }
+/* Misaki's avatar is a yellow 1:1 circle block everywhere (chat, tutor cards, PvP, replay, home) */
+:where(.misaki-av) { width: 34px; height: 38px; padding-bottom: 4px; flex: none; }
+.misaki-av .cap-top { border-radius: 50%; align-items: center; justify-content: center; }
+:where(.misaki-av) .legend { font: 800 15px/1 var(--f-display); letter-spacing: 0; }
 .mk-fallback .misaki-av .cap-top { box-shadow: 0 4px 0 var(--ink); }

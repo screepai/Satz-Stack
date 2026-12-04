@@ -65,10 +65,10 @@
 }
 @keyframes tutor-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .tutor-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.tutor-badge { --u: 24px; width: 30px; height: 24px; padding-bottom: 3px; flex: none; }
-.tutor .tutor-head .tutor-badge { align-self: center; min-width: 0; width: 30px; }
-.tutor-badge .cap-top { align-items: center; justify-content: center; }
-.tutor-badge .legend { font: 800 11px/1 var(--f-mono); }
+.tutor-badge { --u: 24px; width: 24px; height: 27px; padding-bottom: 3px; flex: none; }
+.tutor .tutor-head .tutor-badge { align-self: center; min-width: 0; width: 24px; }
+.tutor-badge .cap-top { align-items: center; justify-content: center; box-shadow: 0 3px 0 var(--ink); }
+.tutor-badge .legend { font: 800 12px/1 var(--f-display); }
 .tutor-label { font: 800 11px/1 var(--f-mono); letter-spacing: 0.12em; color: var(--blue-text); }
 .tutor-ctx { font: 600 12px/1 var(--f-mono); color: var(--muted); }
 .tutor-body { font: 400 14px/1.6 var(--f-ui); color: var(--text); font-style: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -173,7 +173,10 @@
 .dialog-actions .key { min-width: 140px; }
 
 /* ---------- toast ---------- */
-#toast-root { position: fixed; left: 0; right: 0; bottom: 16px; z-index: 95; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 var(--gutter); }
+#toast-root { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 95; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 var(--gutter); }
+@media (max-width: 1039px) {
+  body.with-rail #toast-root { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+}
 .toast { display: flex; align-items: center; gap: 10px; max-width: min(100%, 460px); padding: 10px 14px; background: var(--case); color: var(--text); border: var(--bw) solid var(--ink); border-radius: var(--r-ctl); font: 600 14px/1.4 var(--f-ui); box-shadow: 4px 4px 0 var(--ink); }
 .toast .ico { color: var(--text); }
 

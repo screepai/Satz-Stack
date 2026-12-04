@@ -1,10 +1,13 @@
 // Start screen: block wordmark (shuffled Bauhaus palette + choreographed wave jump on each load),
-// icons, and the two live mini previews.
+// icons, live player pulse stats, daily mini-board, and the two game previews.
 import { el, anim, EASE, reducedMotion } from './ui.js';
 import { keycap } from './keycap.js';
 import { icon } from './icons.js';
 import { misakiAvatar } from './misaki.js';
-import { TOPIC_GLYPH } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, SKILL_TYPES } from './pieces.js';
+import * as store from './storage.js';
+import { aggregate } from './skills.js';
+import { dailyBoard, dailyDate } from './daily-clear.js';
 
 const ROWS = ['SATZ', 'STACK'];
 const WM_CLASSES = ['wm-red', 'wm-blue', 'wm-yellow', 'wm-paper', 'wm-ink'];
@@ -38,7 +41,7 @@ function applyColors(keys) {
   });
 }
 
-export function buildTitle() {
+export function buildTitle({ onHome } = {}) {
   const keys = [];
   const [r1, r2] = pickWordmarkColors();
   const rows = [r1, r2];
@@ -55,6 +58,7 @@ export function buildTitle() {
   if (titleEl && !titleEl.dataset.wired) {
     titleEl.dataset.wired = '1';
     titleEl.addEventListener('click', () => {
+      if (onHome && document.getElementById('screen-start')?.hidden) onHome();
       applyColors(keys);
       playWave(keys, { initialDelay: 0 });
     });
@@ -94,16 +98,16 @@ export function buildBackdrop() {
 
 // ---- previews ------------------------------------------------------------------------------------------------
 export function buildPreviews() {
-  // Hydrate home icons and Misaki's Kontakt avatar once.
-  document.querySelectorAll('#screen-start [data-home-icon]').forEach((slot) => {
+  // Hydrate rail, mobile tabbar, and home icons + Misaki's Kontakt avatar once.
+  document.querySelectorAll('#app [data-home-icon]').forEach((slot) => {
     if (!slot.childElementCount) slot.append(icon(slot.dataset.homeIcon, { size: Number(slot.dataset.iconSize) || 18 }));
   });
   const misakiSlot = document.getElementById('home-misaki-av');
   if (misakiSlot && !misakiSlot.childElementCount) misakiSlot.append(misakiAvatar({ cls: 'hk-av' }));
 
-  // Wort Rescue: 4x4 mini plate with a few caps
+  // Wort Rescue: 5x4 mini plate with Bauhaus topic caps inside a board frame
   const map = { v: 'variables', c: 'conditions', l: 'loops', f: 'functions' };
-  const pattern = ['.vv.', 'cvvl', 'cc.l', 'f.ll'];
+  const pattern = ['.vv.c', 'cvvll', 'cc.lf', 'f.llv'];
   const grid = el('div', { class: 'mp-grid' });
   for (const rowStr of pattern) {
     for (const ch of rowStr) {
@@ -115,7 +119,7 @@ export function buildPreviews() {
   }
   document.getElementById('pv-rescue').replaceChildren(grid);
 
-  // Satz Rows: two sentence rows of German word caps
+  // Satz Rows: three sentence rows of German word caps
   const mk = (n, items) => {
     const place = (node, col, span = 1) => {
       node.style.gridRow = '1';
@@ -136,5 +140,94 @@ export function buildPreviews() {
   };
   document.getElementById('pv-rows').replaceChildren(el('div', { class: 'mp-code' },
     mk('1', [['Ich', 1, 'variables'], ['warte', 2, 'loops'], ['auf', 1, 'conditions'], ['den', 1, 'neutral'], ['Bus', 1, 'variables']]),
-    mk('2', [['Er', 1, 'variables'], ['denkt', 2, 'loops'], ['an', 1, 'conditions'], ['die', 1, 'neutral'], ['Prüfung', 2, 'variables']])));
+    mk('2', [['Er', 1, 'variables'], ['denkt', 2, 'loops'], ['an', 1, 'conditions'], ['die', 1, 'neutral'], ['Prüfung', 2, 'variables']]),
+    mk('3', [['Wir', 1, 'variables'], ['fahren', 2, 'loops'], ['mit', 1, 'conditions'], ['dem', 1, 'neutral'], ['Zug', 1, 'variables']])));
+
+  renderDailyMini();
+  refreshHomeStats();
+}
+
+function renderDailyMini() {
+  const slot = document.getElementById('home-daily-meta');
+  if (!slot) return;
+  const day = dailyDate();
+  const [, mm, dd] = day.split('-');
+  const { grid } = dailyBoard(day);
+  const mini = el('span', { class: 'lt-mini-grid' });
+  for (const row of grid) {
+    for (const cell of row) {
+      mini.append(el('i', { class: cell ? `t-${cell.topic}` : 'empty' }));
+    }
+  }
+  slot.replaceChildren(
+    mini,
+    el('span', { class: 'lt-daily-info' },
+      el('span', { class: 'lt-chip', text: `${dd}/${mm}` }),
+      el('span', { class: 'lt-daily-lbl', text: 'Khay hôm nay' })),
+  );
+}
+
+/** Hydrate the home pulse bar, learn-tile live indicators, and game card badges from local storage. */
+export function refreshHomeStats() {
+  const hs = store.getHighScore();
+  const hsEl = document.getElementById('home-stat-hs');
+  if (hsEl) hsEl.textContent = hs ? String(hs) : '0';
+
+  const rows = store.loadRowsProgress();
+  const rowEntries = Object.values(rows);
+  const stars = rowEntries.reduce((sum, r) => sum + (Number(r?.stars) || 0), 0);
+  const rowsDone = rowEntries.filter((r) => (Number(r?.stars) || 0) > 0).length;
+  const starsEl = document.getElementById('home-stat-stars');
+  if (starsEl) starsEl.textContent = String(stars);
+
+  const skillMap = aggregate(store.loadSkills());
+  const allSkills = Object.values(skillMap);
+  const mastered = allSkills.filter((m) => m.level === 3).length;
+  const totalSkills = allSkills.length || TOPICS.length * SKILL_TYPES.length;
+  const skillsEl = document.getElementById('home-stat-skills');
+  if (skillsEl) skillsEl.textContent = `${mastered}/${totalSkills}`;
+
+  // Learn tile 2: recent mistakes live status
+  const mistakesSlot = document.getElementById('home-mistakes-meta');
+  if (mistakesSlot) {
+    const history = store.practiceHistory();
+    const focus = store.practiceFocus(TOPICS);
+    if (history.length > 0 && focus.topic) {
+      mistakesSlot.replaceChildren(
+        el('span', { class: 'lt-chip lt-chip-warn', text: `${history.length} lỗi gần đây` }),
+        el('span', { class: 'lt-topic-tag', text: TOPIC_NAMES[focus.topic] || '' }),
+      );
+    } else {
+      mistakesSlot.replaceChildren(
+        el('span', { class: 'lt-chip', text: 'Chưa có lỗi' }),
+        el('span', { class: 'lt-topic-tag', text: 'Luyện tập tự do' }),
+      );
+    }
+  }
+
+  // Learn tile 3: 4-topic mini mastery bars
+  const barsSlot = document.getElementById('home-skills-meta');
+  if (barsSlot) {
+    const tracks = el('span', { class: 'lt-bar-grid' });
+    for (const topic of TOPICS) {
+      let score = 0;
+      for (const ty of SKILL_TYPES) score += skillMap[`${topic}:${ty}`]?.level || 0;
+      const pct = Math.round((score / (SKILL_TYPES.length * 3)) * 100);
+      tracks.append(
+        el('span', { class: `lt-track t-${topic}` },
+          el('i', { style: { width: `${Math.max(pct, score > 0 ? 12 : 0)}%` } })),
+      );
+    }
+    barsSlot.replaceChildren(tracks, el('span', { class: 'lt-chip', text: `${mastered}/${totalSkills}` }));
+  }
+
+  // Game card corner badges
+  const rescueBadge = document.getElementById('mc-rescue-badge');
+  if (rescueBadge) {
+    rescueBadge.textContent = hs ? `Điểm cao: ${hs}` : 'Xếp khối 8×8';
+  }
+  const rowsBadge = document.getElementById('mc-rows-badge');
+  if (rowsBadge) {
+    rowsBadge.textContent = rowsDone ? `${stars} sao · ${rowsDone} màn` : 'Ghép câu A1–B1';
+  }
 }

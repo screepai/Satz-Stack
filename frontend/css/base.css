@@ -119,7 +119,12 @@
 *, *::before, *::after {
   box-sizing: border-box;
 }
-html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  color-scheme: light;
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -128,6 +133,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   position: relative;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
@@ -136,8 +142,17 @@ body {
 [hidden] { display: none !important; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button, a, [role="button"] { touch-action: manipulation; }
+button, [role="button"] {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
 svg.ico { display: block; flex: none; }
 svg.ico-fill { fill: currentColor; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -329,12 +344,12 @@ label.key:active .cap-top,
 /* ---------- indicator strip (header) ---------- */
 .strip {
   position: sticky; top: 0; z-index: 20;
-  height: var(--strip-h);
+  min-height: calc(var(--strip-h) + env(safe-area-inset-top, 0px));
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 12px;
-  padding: 0 var(--gutter);
+  padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
   background: var(--bg);
   border-bottom: var(--bw) solid var(--ink);
 }
@@ -380,7 +395,8 @@ label.key:active .cap-top,
 .float-pts {
   position: fixed; z-index: 90; pointer-events: none;
   font: 800 22px/1 var(--f-ui); letter-spacing: -0.02em;
-  background: var(--yellow); color: var(--on-yellow); border: 2px solid var(--ink); border-radius: 3px; padding: 3px 6px;
+  background: var(--yellow); color: var(--on-yellow); border: 2px solid var(--ink); border-radius: 3px; padding: 4px 8px;
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 /* ---------- gender marks (after an answer only): underline bar + tiny article in the gender colour ---------- */
