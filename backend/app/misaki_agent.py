@@ -17,8 +17,9 @@ logger = logging.getLogger(__name__)
 
 MAX_STEPS = 3
 MAX_TOOLS_PER_STEP = 4
-DEADLINE_SECONDS = 18.0
-STEP_TIMEOUT = 15.0
+DEADLINE_SECONDS = 24.0
+STEP_TIMEOUT = 14.0
+PRIMARY_STEP_TIMEOUT = 10.0
 
 TOPICS = ("variables", "conditions", "loops", "functions")
 MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "dizzy")
@@ -846,7 +847,6 @@ def run_chat_agent(
     initial_checks: Optional[list[dict]] = None,
 ) -> dict:
     """Run the bounded multi-step Misaki agent on direct Gemini within one tutor slot and quota unit."""
-    model = tutor.gemini_model(tutor_prompts.CHAT_TASK)
     system = tutor_prompts.build_agent_system(lang=lang, voice_language=voice_language)
     respond_decl = respond_tool(allow_action=allow_action, include_speech=bool(voice_language))
     unrevealed = _has_unrevealed_review(review)
@@ -859,9 +859,8 @@ def run_chat_agent(
         "voice_language": voice_language,
     }
     base_contents = build_contents(messages, context_envelope)
-    thinking = "MINIMAL" if model == tutor_prompts.DEFAULT_MODEL else "LOW"
 
-    def ask(_url: str, _payload: str) -> dict:
+    def _run_with_model(model: str, deadline: float, t_start: float, *, has_fallback: bool) -> dict:
         contents = [
             {"role": turn["role"], "parts": [dict(part) for part in turn["parts"]]}
             for turn in base_contents
@@ -869,10 +868,10 @@ def run_chat_agent(
         artifacts: dict[str, Any] = {}
         if initial_checks:
             artifacts["sentence_checks"] = [_public_check_card(c) for c in initial_checks]
-        deadline = time.monotonic() + DEADLINE_SECONDS
-        t_start = time.monotonic()
         api_key = os.environ["SYNTAX_STACK_GEMINI_API_KEY"]
         endpoint = tutor.GEMINI_ENDPOINT.format(model=model)
+        thinking = "MINIMAL" if model == tutor_prompts.DEFAULT_MODEL else "LOW"
+        step_cap = PRIMARY_STEP_TIMEOUT if has_fallback else STEP_TIMEOUT
         tools_used = 0
         steps_used = 0
         for step in range(MAX_STEPS):
@@ -900,7 +899,7 @@ def run_chat_agent(
                 endpoint,
                 json=request_body,
                 headers={"x-goog-api-key": api_key},
-                timeout=min(STEP_TIMEOUT, remaining),
+                timeout=min(step_cap, remaining),
             )
             response.raise_for_status()
             data = response.json()
@@ -972,6 +971,25 @@ def run_chat_agent(
                 raise ValueError("No valid internal tool calls")
             contents.append({"role": "user", "parts": tool_responses})
         raise ValueError("Misaki agent exhausted steps")
+
+    def ask(_url: str, _payload: str) -> dict:
+        t_start = time.monotonic()
+        deadline = t_start + DEADLINE_SECONDS
+        candidates = tutor.gemini_candidates(tutor_prompts.CHAT_TASK)
+        last_exc: Optional[Exception] = None
+        for idx, model in enumerate(candidates):
+            has_fallback = idx < len(candidates) - 1
+            try:
+                return _run_with_model(model, deadline, t_start, has_fallback=has_fallback)
+            except Exception as exc:
+                if has_fallback and tutor.is_transient_gemini_error(exc):
+                    tutor.mark_model_unavailable(model)
+                    logger.warning("misaki_agent model %s unavailable (%s); falling back to %s",
+                                   model, type(exc).__name__, candidates[idx + 1])
+                    last_exc = exc
+                    continue
+                raise
+        raise last_exc or ValueError("Misaki agent failed on all models")
 
     # Compute canned fallback lazily ONLY if _run actually falls back.
     sentinel = object()

@@ -47,6 +47,44 @@ def test_all_gemini_tool_schemas_reject_empty_object_properties():
             check_schema(decl["parameters"], decl["name"])
 
 
+def test_agent_falls_back_to_flash_lite_on_503_and_caches_cooldown(client, monkeypatch):
+    urls: list[str] = []
+    thinkings: list[str] = []
+
+    def fake_post(url, **kwargs):
+        urls.append(url)
+        thinkings.append(kwargs["json"]["generationConfig"]["thinkingConfig"]["thinkingLevel"])
+        if "gemini-3.8-flash" in url:
+            return httpx.Response(
+                503,
+                json={"error": {"code": 503, "status": "UNAVAILABLE", "message": "high demand"}},
+                request=httpx.Request("POST", url),
+            )
+        return _response(url, [{
+            "functionCall": {
+                "name": "respond",
+                "args": {"text": "Ich trinke Kaffee — I drink coffee.", "mood": "happy"},
+            }
+        }])
+
+    monkeypatch.setattr(tutor, "http_post", fake_post)
+    r1 = client.post("/api/misaki/chat", headers={"X-Lang": "en"},
+                     json={"messages": [{"role": "user", "text": "Give me a German sentence"}], "voice": False})
+    assert r1.status_code == 200
+    assert r1.json()["source"] == "ai"
+    assert "Kaffee" in r1.json()["text"]
+    assert "gemini-3.8-flash" in urls[0] and "gemini-3.5-flash-lite" in urls[1]
+    assert thinkings == ["LOW", "MINIMAL"]
+
+    # Next turn skips overloaded 3.8-flash immediately during cooldown
+    r2 = client.post("/api/misaki/chat", headers={"X-Lang": "en"},
+                     json={"messages": [{"role": "user", "text": "Another sentence please"}], "voice": False})
+    assert r2.status_code == 200
+    assert r2.json()["source"] == "ai"
+    assert len(urls) == 3
+    assert "gemini-3.5-flash-lite" in urls[2]
+
+
 def test_direct_gemini_routes_chat_to_gemini_38_and_completes_in_one_step(client, monkeypatch):
     calls = []
 

@@ -61,6 +61,9 @@ _cache: "OrderedDict[tuple[str, str, str], Any]" = OrderedDict()
 _day: date = date.today()
 _calls = _ai = _fallback = _leaks = _blocked = 0
 _per_client: dict[str, int] = {}
+_model_cooldown: dict[str, float] = {}
+MODEL_COOLDOWN_S = 60.0
+_TRANSIENT_HTTP = frozenset((429, 500, 502, 503, 504))
 
 
 SAFETY_SETTINGS = [{"category": "HARM_CATEGORY_" + category, "threshold": "BLOCK_LOW_AND_ABOVE"}
@@ -110,32 +113,84 @@ def gemini_model(task: str) -> str:
     return (os.getenv("SYNTAX_STACK_GEMINI_MODEL") or "").strip() or tutor_prompts.default_model(task)
 
 
+def is_transient_gemini_error(exc: Exception) -> bool:
+    """True for temporary Gemini demand/outage failures (429, 5xx, timeout) that should try a fallback model."""
+    if isinstance(exc, httpx.TimeoutException):
+        return True
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in _TRANSIENT_HTTP
+    return False
+
+
+def mark_model_unavailable(model: str, *, cooldown_s: float = MODEL_COOLDOWN_S) -> None:
+    with _lock:
+        _model_cooldown[model] = time.monotonic() + cooldown_s
+
+
+def gemini_candidates(task: str, *, primary: Optional[str] = None) -> list[str]:
+    """Ordered Gemini text models for a task, skipping models in temporary 503/timeout cooldown."""
+    explicit = (os.getenv("SYNTAX_STACK_GEMINI_MODEL") or "").strip()
+    if explicit and primary is None:
+        return [explicit]
+    first = primary or gemini_model(task)
+    chain = [first]
+    if not explicit and first != tutor_prompts.DEFAULT_MODEL:
+        chain.append(tutor_prompts.DEFAULT_MODEL)
+    now = time.monotonic()
+    with _lock:
+        fresh = [m for m in chain if _model_cooldown.get(m, 0.0) <= now]
+    return fresh or [chain[-1]]
+
+
 def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
     """Call Gemini directly and normalize its response to the same envelope as the n8n flow.
 
     The key travels only in the ``x-goog-api-key`` header (never in the URL, never logged)."""
     body = json.loads(payload)
     voice = body.get("task") == tutor_prompts.VOICE_TASK
-    request = tutor_prompts.build_voice_request(body) if voice else tutor_prompts.build_request(body, model)
-    if not voice:
-        request["safetySettings"] = SAFETY_SETTINGS
-    response = http_post(
-        tutor_prompts.VOICE_ENDPOINT if voice else GEMINI_ENDPOINT.format(model=model),
-        json=request,
-        headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
-        timeout=timeout,
-    )
-    if voice and response.status_code == 429:
-        return {"status": 429}
-    response.raise_for_status()
     if voice:
+        request = tutor_prompts.build_voice_request(body)
+        response = http_post(
+            tutor_prompts.VOICE_ENDPOINT,
+            json=request,
+            headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
+            timeout=timeout,
+        )
+        if response.status_code == 429:
+            return {"status": 429}
+        response.raise_for_status()
         return tutor_prompts.parse_voice_response(response.json())
-    data = response.json()
-    if _is_blocked(data):
-        raise ProviderBlocked()
-    result = tutor_prompts.parse_response(data, body.get("task"))
-    _check_usable(result)
-    return result
+
+    task = body.get("task")
+    candidates = gemini_candidates(task, primary=model)
+    last_exc: Optional[Exception] = None
+    for idx, chosen in enumerate(candidates):
+        has_fallback = idx < len(candidates) - 1
+        request = tutor_prompts.build_request(body, chosen)
+        request["safetySettings"] = SAFETY_SETTINGS
+        try:
+            response = http_post(
+                GEMINI_ENDPOINT.format(model=chosen),
+                json=request,
+                headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
+                timeout=timeout,
+            )
+            response.raise_for_status()
+        except Exception as exc:
+            if has_fallback and is_transient_gemini_error(exc):
+                mark_model_unavailable(chosen)
+                logger.warning("Gemini model %s unavailable (%s); falling back to %s",
+                               chosen, type(exc).__name__, candidates[idx + 1])
+                last_exc = exc
+                continue
+            raise
+        data = response.json()
+        if _is_blocked(data):
+            raise ProviderBlocked()
+        result = tutor_prompts.parse_response(data, task)
+        _check_usable(result)
+        return result
+    raise last_exc or ValueError("No Gemini candidate succeeded")
 
 
 def _call(url: str, payload: str) -> dict:
@@ -224,6 +279,7 @@ def reset() -> None:
     with _lock:
         _cache.clear()
         _per_client.clear()
+        _model_cooldown.clear()
         _leaks = _blocked = 0
         _day, _calls, _ai, _fallback = date.today(), 0, 0, 0
 
