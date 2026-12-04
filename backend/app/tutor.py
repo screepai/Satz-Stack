@@ -395,6 +395,17 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
             outcome = "canned:leak" if guards and _leaks_answer(reply, guards) else "ai"
         except ProviderBlocked:
             reply, outcome = fallback, "canned:blocked"
+        except httpx.HTTPStatusError as exc:
+            err_status = ""
+            try:
+                err_obj = exc.response.json().get("error")
+                raw_status = err_obj.get("status") if isinstance(err_obj, dict) else None
+                if isinstance(raw_status, str) and re.fullmatch(r"[A-Z0-9_]{1,40}", raw_status):
+                    err_status = " " + raw_status
+            except Exception:
+                pass
+            logger.warning("Tutor unavailable (HTTPStatusError %s%s)", exc.response.status_code, err_status)
+            return _finish(task, started, "canned:error", None, fallback)
         except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError) as exc:
             logger.warning("Tutor unavailable (%s)", type(exc).__name__)
             return _finish(task, started, "canned:error", None, fallback)

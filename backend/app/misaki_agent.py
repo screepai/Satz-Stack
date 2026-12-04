@@ -119,7 +119,6 @@ AGENT_TOOLS = [
             "to produce a concrete, evidence-backed weak-spot diagnosis and 3-step micro study plan. "
             "Call when the learner asks why they keep making mistakes, what to focus on, or for a study plan."
         ),
-        "parameters": {"type": "OBJECT", "properties": {}},
     },
     {
         "name": "validate_puzzle_sentences",

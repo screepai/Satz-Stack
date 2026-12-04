@@ -29,6 +29,24 @@ def _response(url, parts, finish="STOP"):
     )
 
 
+def test_all_gemini_tool_schemas_reject_empty_object_properties():
+    """Gemini v1beta rejects OBJECT schemas with empty properties ({}) with HTTP 400."""
+    def check_schema(node, path):
+        if isinstance(node, dict):
+            if str(node.get("type", "")).upper() == "OBJECT":
+                props = node.get("properties")
+                assert isinstance(props, dict) and len(props) > 0, f"Empty OBJECT properties at {path}"
+            for k, v in node.items():
+                check_schema(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for i, item in enumerate(node):
+                check_schema(item, f"{path}[{i}]")
+
+    for decl in (*misaki_agent.AGENT_TOOLS, misaki_agent.respond_tool(allow_action=True, include_speech=True)):
+        if "parameters" in decl:
+            check_schema(decl["parameters"], decl["name"])
+
+
 def test_direct_gemini_routes_chat_to_gemini_38_and_completes_in_one_step(client, monkeypatch):
     calls = []
 
