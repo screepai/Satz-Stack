@@ -1,0 +1,4 @@
+# Auto-promoted verifier-gated contrast drills (Level 3 flywheel).
+# Every sentence passed checker.py + custom_gen.make_puzzles().
+version: 1
+drills: []

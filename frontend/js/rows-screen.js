@@ -1,6 +1,7 @@
 // Satz Rows screens: level select + game. Glue between rows-game.js (rules), rows-board.js (board), the API and the strip.
 import * as api from './api.js';
 import * as store from './storage.js';
+import { recordVerifiedOutcome } from './misaki-reinforcement.js';
 import * as R from './rows-game.js';
 import { habitGroups } from './step-feedback.js';
 import { RowsBoard } from './rows-board.js';
@@ -633,6 +634,12 @@ async function run() {
   game.lastAttempt = attempt;
   game.sentCounts = counts;
   if (!resp.passed) game.previousFailed = attempt;
+  recordVerifiedOutcome({
+    grammar: resp.review_focus?.grammar || s.level.grammar || null,
+    errorGroup: resp.passed ? null : (resp.error_group || null),
+    mode: 'rows',
+    passed: !!resp.passed,
+  });
   R.recordRun(s);
   if (resp.passed) await onPass(resp);
   else onFail(resp);

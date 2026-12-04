@@ -222,6 +222,7 @@ Request fields:
   - `activity` (`ActivitySpec`: roleplay preset/custom, clinic, teach_back, lesson, speaking)
   - `mistake_habits` (`0..8` `{error_group, count, topic?}`), `due_reviews` (`0..6` `{grammar, prep?, verb?, conjunction?}`)
   - `grammar_history` (`0..26` `{key, recent[1..10]}`), `memory` (`0..48` redacted earlier user messages)
+  - `reinforcement` (`ReinforcementSnapshot`: device-local `preferred_strategies`, `avoid_strategies`, `explore_strategy`, `strategy_stats`, `transfer_skills`)
   - `puzzle_review`, `rows_review`, `puzzle_request` (`review|follow_up`), `previous_action`
 
 Response fields:
@@ -229,10 +230,18 @@ Response fields:
 - `source`: `"ai"` | `"canned"` | `"safety"`
 - `mood`: `neutral | happy | excited | thinking | worried | sad | shy | dizzy`
 - `animation?`: sanitized `{pose, gesture, motion, energy}`
+- `strategy?`: whitelisted teaching move (`contrast_pair | hint_first | step_by_step | vi_analogy | inline_drill | word_anchor`)
+- `focus_grammar?`: whitelisted German grammar key taught or corrected on this turn
 - `action`: `null` or one server-validated action below
 - `word_cards?`: up to 2 authoritative lexicon cards (`{kind, word, ..., voice?}`)
 - `sentence_checks?`: up to 4 deterministic checker cards (`{sentence, checked, ok, error_group?, message?, unknown_words?, voice?}`)
 - `voice?`: `{ticket, expires, transcript, lang}`
+
+### `POST /api/misaki/reinforce/outcome`
+
+Strictly enum-only, zero-PII endpoint (`204 No Content`) called fire-and-forget when a learner completes a deterministic checker or puzzle check:
+- Request: `{mode: "puzzle"|"rows"|"clinic"|"roleplay", grammar?, error_group?, strategy?, passed: bool}` (no free text, no learner IDs).
+- Appends one anonymized row to `backend/data/reinforce.sqlite` (`reinforce_store.py`) to feed Levels 3 & 4.
 
 ### Validated Actions (`misaki.validate_action`)
 
@@ -254,7 +263,48 @@ Response fields:
 
 ---
 
-## 6. Knowledge Retrieval, Memory & Learner Profile
+## 6. 4-Level Verifier-Gated Recursive Self-Reinforcement
+
+Misaki never grades her own prose or feeds raw chat outputs back into RAG. Instead, all four reinforcement loops are strictly gated by the deterministic German checker (`checker.py`) and puzzle answers:
+
+```mermaid
+flowchart LR
+  subgraph Online["Online Loops (Device-Local localStorage)"]
+    L1["Level 1: Strategy Bandit<br/>misaki-reinforcement.js<br/>Beta-Bernoulli over 6 teaching moves"]
+    L2["Level 2: Cross-Mode Transfer<br/>puzzle / rows / clinic / roleplay<br/>fragile -> transfer_due -> mastered / regressed"]
+  end
+
+  subgraph Verify["Deterministic Verifier Gate (Zero Hallucination)"]
+    CHK["checker.py + bank answers<br/>+ custom_gen.make_puzzles()"]
+  end
+
+  subgraph Offline["Offline CLI Loops (Zero-PII reinforce.sqlite)"]
+    SQL[("reinforce.sqlite<br/>enums + pass/fail only")]
+    L3["Level 3: Content Flywheel<br/>scripts/reinforce_flywheel.py<br/>4-gate checker verification"]
+    L4["Level 4: Playbook Evolution<br/>scripts/reinforce_evolve.py<br/>Reflect -> Mutate -> Eval -> Promote"]
+    DRILL[("content/verified_drills.yaml<br/>loaded by misaki_rag.py")]
+    PB[("content/misaki_playbook.yaml<br/>loaded by misaki_playbook.py")]
+  end
+
+  Agent["Misaki Agent<br/>(misaki_agent.py)"] --> L1
+  CHK --> L1
+  CHK --> L2
+  L1 --> Agent
+  L2 --> Agent
+  CHK -- "POST /api/misaki/reinforce/outcome" --> SQL
+  SQL --> L3 --> CHK
+  L3 -- "--promote" --> DRILL --> Agent
+  SQL --> L4 -- "safety & score gates" --> PB --> Agent
+```
+
+- **Level 1 — Strategy Bandit (`frontend/js/misaki-reinforcement.js`, `backend/app/misaki_reinforcement.py`):** Misaki tags teaching moves (`contrast_pair`, `hint_first`, `step_by_step`, `vi_analogy`, `inline_drill`, `word_anchor`) and `focus_grammar`. Subsequent checker/puzzle passes/fails update decayed Beta-Bernoulli weights (`max_tries = 24`) to compute `preferred_strategies`, `avoid_strategies`, and `explore_strategy` per learner.
+- **Level 2 — Recursive Mastery & Cross-Mode Transfer (`misaki-reinforcement.js`, `diagnose_habits()`):** Tracks outcomes across `puzzle`, `rows`, `clinic`, and `roleplay` with a 14-day confidence half-life. Skills proved only in passive puzzles enter `transfer_due` until verified in productive free-write (`clinic`/`roleplay`) or delayed (>24 h) checks; any later miss re-opens the skill as `regressed`.
+- **Level 3 — Verifier-Gated Content Flywheel (`reinforce_store.py`, `reinforce_flywheel.py`, `scripts/reinforce_flywheel.py`):** Mines anonymized struggle clusters from `reinforce.sqlite`, proposes targeted contrast drills (offline cards or Gemini), and enforces 4 deterministic gates (valid target sentence, playable `custom_gen` puzzle, genuinely invalid `contrast_wrong`, clean bilingual tips) before promoting to `backend/content/verified_drills.yaml` (retrieved automatically by `misaki_rag.py`).
+- **Level 4 — Offline Playbook Evolution (`misaki_playbook.py`, `reinforce_evolve.py`, `scripts/reinforce_evolve.py`):** Reflects on anonymized struggle gaps & strategy win rates, proposes bounded rules for `backend/content/misaki_playbook.yaml`, evaluates safety/anti-injection/invariant/budget gates against the baseline, and promotes only strict score winners (`--promote`). Safety, crisis, answer-leak, and checker-authority rules remain immutable in `tutor_prompts.py`.
+
+---
+
+## 7. Knowledge Retrieval, Memory & Learner Profile
 
 - **Cached BM25 + Semantic RRF (`misaki_rag.py`, `misaki_embeddings.py`):** Per-document tokenization is memoized via `@lru_cache` (`_doc_counts`, 4,096 entries). On direct Gemini, teaching retrieval runs **on demand** via `search_teaching_notes` (combining BM25 + optional 768-dim `gemini-embedding-2` SQLite index via reciprocal-rank fusion, 4 s timeout, 60 s outage cooldown). On n8n single-turn mode and gameplay feedback tasks (`coach`, `explain`, `rematch`, `debrief`, `misaki_puzzle`), retrieval runs automatically from server evidence.
 - **Bundled & Owner Teaching Library:** Ships with 20 CC BY 4.0 Grimm Grammar bilingual notes in `backend/content/misaki_library.json` ([misaki-library.md](misaki-library.md)). Owners can import PDF/DOCX/TXT/Markdown into `backend/data/misaki_library.json` via `backend/scripts/import_misaki_library.py` and build vectors with `backend/scripts/index_misaki_library.py`.
@@ -262,7 +312,7 @@ Response fields:
 
 ---
 
-## 7. Live Classroom Teacher Co-Pilot
+## 8. Live Classroom Teacher Co-Pilot
 
 In live classrooms (`backend/app/room_copilot.py`, `frontend/js/rooms.js`), Misaki assists the teacher from the projector dashboard:
 - `POST /api/rooms/{code}/copilot` (`X-Teacher-Key` required): summarizes room accuracy, weakest topic, and top 3 misconceptions via `gemini-3.8-flash` (with deterministic offline fallback) without sending any student nicknames or player IDs.
@@ -270,7 +320,7 @@ In live classrooms (`backend/app/room_copilot.py`, `frontend/js/rooms.js`), Misa
 
 ---
 
-## 8. Offline Fallbacks, Safety & Live2D Model Setup
+## 9. Offline Fallbacks, Safety & Live2D Model Setup
 
 - **Without AI (`canned_chat`):** Lazy-computed rule-based Vietnamese/English fallback covers topic practice, article drills, mistake sets, boredom (`pvp_training`), stuck state (`practice_tray`), recommendations, and small talk; Sentence Clinic still runs the full deterministic checker and renders per-sentence Check Cards offline.
 - **Safety:** `misaki.is_crisis()` runs before any AI call on both the latest user message and any `custom_scenario` (accent-insensitive VI/EN/JA crisis patterns → fixed helpline reply `source: "safety"`, no voice, no action, no animation). Emails and phone numbers are redacted to `[đã ẩn]` before leaving the server.

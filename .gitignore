@@ -31,6 +31,7 @@ node_modules/
 backend/data/custom.sqlite
 backend/data/rooms.sqlite
 backend/data/sync.sqlite
+backend/data/reinforce.sqlite
 
 # SQLite runtime files beside the checked-in puzzle bank
 *.sqlite*-journal

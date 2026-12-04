@@ -28,6 +28,7 @@ import { createGermanRecorder, recordingSupported } from './misaki-recorder.js';
 import { cleanPerformance } from './misaki-performance.js';
 import { loadProfile } from './misaki-profile.js';
 import { inlinePuzzleCard, sentenceCheckList, wordCardList } from './misaki-cards.js';
+import * as reinforcement from './misaki-reinforcement.js';
 
 const $ = (id) => document.getElementById(id);
 const CHAT_KEY = 'syntaxstack.misaki.chat';
@@ -320,6 +321,12 @@ function rowFor(m, voice = voiceKey(m)) {
   const actionEl = m.action?.type === 'inline_puzzle'
     ? inlinePuzzleCard(m.action.puzzle, {
         onAnswer: (res) => {
+          reinforcement.recordVerifiedOutcome({
+            grammar: m.action.puzzle?.grammar || res.review_focus?.grammar || null,
+            errorGroup: res.error_group || null,
+            mode: 'puzzle',
+            passed: !!res.correct,
+          });
           setMood(res.correct ? 'excited' : 'thinking', {
             pose: res.correct ? 'celebrate' : 'gentle',
             gesture: res.correct ? 'nod' : 'shake',
@@ -487,6 +494,8 @@ async function send(raw, puzzleRequest, checked = gameplayAttempt) {
     Object.assign(context, memory.context(msgs, store.loadGrammar()));
     const profile = loadProfile();
     if (profile) context.profile = profile;
+    const reinforceSnap = reinforcement.buildSnapshot();
+    if (reinforceSnap) context.reinforcement = reinforceSnap;
     const activity = learning?.context();
     if (activity) context.activity = activity;
     else {
@@ -504,7 +513,26 @@ async function send(raw, puzzleRequest, checked = gameplayAttempt) {
   } catch {
     reply = { text: offline, mood: 'worried', action: null, local: true };
   }
-  if (reply?.source !== 'safety' && !reply?.local) memory.remember(text);
+  if (reply?.source !== 'safety' && !reply?.local) {
+    memory.remember(text);
+    const activeMode = learning?.context()?.mode === 'clinic' ? 'clinic' : 'roleplay';
+    if (Array.isArray(reply?.sentence_checks)) {
+      for (const chk of reply.sentence_checks) {
+        if (!chk?.checked) continue;
+        reinforcement.recordVerifiedOutcome({
+          grammar: learning?.context()?.grammar_key || reply?.focus_grammar || null,
+          errorGroup: chk.error_group || null,
+          mode: activeMode,
+          passed: !!chk.ok,
+        });
+      }
+    }
+    reinforcement.noteTeachingMove({
+      strategy: reply?.strategy || null,
+      focusGrammar: reply?.focus_grammar || learning?.context()?.grammar_key || null,
+      mode: activeMode,
+    });
+  }
   const text2 = typeof reply?.text === 'string' && reply.text.trim() ? reply.text.trim().slice(0, 700) : offline;
   const message = { role: 'misaki', text: text2, mood: reply?.mood, action: cleanAction(reply?.action),
     word_cards: Array.isArray(reply?.word_cards) ? reply.word_cards.slice(0, 2) : null,
@@ -567,9 +595,21 @@ async function practiceOne(action, key = ui.send) {
         first = result;
         if (item) {
           if (Reviews.recordResult(item.id, result.correct)) store.recordGrammar(item.focus.grammar, result.correct);
+          reinforcement.recordVerifiedOutcome({
+            grammar: item.focus.grammar,
+            errorGroup: result.error_group || null,
+            mode: 'puzzle',
+            passed: !!result.correct,
+          });
         } else {
           if (puzzle.grammar) store.recordGrammar(puzzle.grammar, result.correct);
           if (!result.correct) Reviews.noteGrammarMiss(result.review_focus, { puzzle_id: puzzle.id });
+          reinforcement.recordVerifiedOutcome({
+            grammar: puzzle.grammar || result.review_focus?.grammar || null,
+            errorGroup: result.error_group || null,
+            mode: 'puzzle',
+            passed: !!result.correct,
+          });
         }
         syncChanged();
       } });
@@ -697,6 +737,7 @@ function build() {
       toast(t('Không lưu được bộ nhớ trên thiết bị này.'));
       return;
     }
+    reinforcement.forgetReinforcement();
     remember.checked = false;
     // Also clear the active conversation so forgotten messages cannot return as recent context.
     newChat();

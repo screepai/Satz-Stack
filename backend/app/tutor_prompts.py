@@ -178,7 +178,13 @@ MISAKI_AGENT = (
     'or gap. Speaking: respond to the German transcript, offer a short natural alternative if helpful, ask one simple '
     'German follow-up; never score pronunciation.\n'
     '- Respect `learner.reported_profile` (`hint_first`: guiding question first; `concise`: one short explanation; '
-    '`step_by_step`: up to 3 short steps) without violating answer-leak or activity rules.\n\n'
+    '`step_by_step`: up to 3 short steps) without violating answer-leak or activity rules.\n'
+    '- Adaptive teaching reinforcement (`learner.reinforcement`, derived from past checker-verified outcomes): '
+    'prefer strategies listed in `preferred_strategies`, avoid `avoid_strategies`, and occasionally try `explore_strategy`. '
+    'Prioritize `regressed_skills` (rules that slipped after prior success) with a fresh strategy, and invite learners '
+    'with `transfer_due_skills` to prove the rule in free-write Clinic or Roleplay. When teaching or correcting German, '
+    'tag `strategy` (`contrast_pair`, `hint_first`, `step_by_step`, `vi_analogy`, `inline_drill`, `word_anchor`) and '
+    '`focus_grammar` on `respond`.\n\n'
     'Live2D stage direction (`animation` on `respond`):\n'
     '- Optional `{pose, gesture, motion, energy}`: `pose` (`curious`, `encourage`, `celebrate`, `explain`, '
     '`professor`, `playful`, `surprised`, `gentle`, `lean_in`, `greet`, `shrug`, `default`), `gesture` '
@@ -269,6 +275,8 @@ def decode_chat_call(calls: Any) -> dict:
             "action": raw_action,
             "speech_text": args.get("speech_text"),
             "animation": args.get("animation"),
+            "strategy": args.get("strategy"),
+            "focus_grammar": args.get("focus_grammar"),
         }
     if name not in _CHAT_TOOL_FIELDS:
         raise ValueError("unknown or invalid Misaki tool")
@@ -340,9 +348,17 @@ PUZZLE_SPEECH_TRANSLATION = (
     "context.voice_language (vi: Vietnamese, en: English, ja: Japanese). Keep note in lang and sentences in German.")
 
 
-def build_agent_system(*, lang: str, voice_language: Optional[str] = None) -> str:
+def active_playbook_version() -> str:
+    from . import misaki_playbook
+    return misaki_playbook.active_version()
+
+
+def build_agent_system(*, lang: str, voice_language: Optional[str] = None,
+                       playbook_override: Optional[dict] = None) -> str:
     """System prompt for the direct Gemini multi-step Misaki agent."""
+    from . import misaki_playbook
     system = MISAKI_AGENT + (LANG_EN_AGENT if lang == "en" else LANG_VI_AGENT)
+    system += misaki_playbook.render_playbook_prompt(playbook_override)
     if voice_language:
         system += SPEECH_TRANSLATION
     return system

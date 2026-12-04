@@ -2,6 +2,7 @@
 // Desktop: docks over the side column so the board stays visible. Phone: bottom sheet with a grab handle.
 import * as api from './api.js';
 import { recordMistake, recordSkill, recordGrammar, recordMetGrammar, practiceHistory, loadTipsSeen, markTipSeen } from './storage.js';
+import { recordVerifiedOutcome } from './misaki-reinforcement.js';
 import { noteGrammarMiss, noteMistake, reviewable } from './reviews.js';
 import { HINT_PENALTY_PCT } from './game.js';
 import { el, anim, EASE, reducedMotion, toast } from './ui.js';
@@ -39,7 +40,10 @@ function sentence(text, { slot = null, label = 'Câu tiếng Đức' } = {}) {
 // Skill map: the puzzle type comes from the template id suffix (falls back to the public `type`).
 const SKILL_SUFFIX = { _fill: 'fill_blank', _predict: 'predict_output', _parsons: 'parsons', _bug: 'find_bug' };
 function noteSkill(puzzle, topic, correct) {
-  if (puzzle.grammar) recordGrammar(puzzle.grammar, correct); // custom sets carry `grammar: null`: skipped
+  if (puzzle.grammar) {
+    recordGrammar(puzzle.grammar, correct); // custom sets carry `grammar: null`: skipped
+    recordVerifiedOutcome({ grammar: puzzle.grammar, mode: 'puzzle', passed: !!correct });
+  }
   const tpl = puzzle.template_id;
   if (!tpl) return;
   const hit = Object.keys(SKILL_SUFFIX).find((x) => tpl.endsWith(x));

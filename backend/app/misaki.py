@@ -8,7 +8,7 @@ import unicodedata
 from functools import partial
 from typing import Any, Optional
 
-from . import bank, custom, custom_gen, i18n, misaki_agent, misaki_animation, misaki_learning, misaki_rag, rows, tutor, tutor_prompts
+from . import bank, custom, custom_gen, i18n, misaki_agent, misaki_animation, misaki_learning, misaki_rag, misaki_reinforcement, rows, tutor, tutor_prompts
 from . import misaki_profile
 from .difficulty import EASY, LEVELS, STANDARD
 from .i18n import tr
@@ -251,6 +251,10 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
     reply = {"text": text, "mood": normalize_mood(raw.get("mood")), "action": action}
     if (animation := misaki_animation.sanitize(raw.get("animation"))) is not None:
         reply["animation"] = animation
+    if (strategy := misaki_reinforcement.sanitize_strategy(raw.get("strategy"))) is not None:
+        reply["strategy"] = strategy
+    if (focus_grammar := misaki_reinforcement.sanitize_focus_grammar(raw.get("focus_grammar"))) is not None:
+        reply["focus_grammar"] = focus_grammar
     if voice_language and (spoken := speech_text(raw.get("speech_text"), voice_language)):
         reply["speech_text"] = spoken
     return reply
@@ -582,6 +586,8 @@ def _learner_context(context: Optional[dict]) -> dict:
     if context.get("due_reviews"):
         learner["reported_due_reviews"] = [
             item for item in context["due_reviews"][:6] if item.get("grammar") in bank.KEYS]
+    if reinforced := misaki_reinforcement.summarize_for_agent(context.get("reinforcement")):
+        learner["reinforcement"] = reinforced
     return learner
 
 
@@ -626,6 +632,29 @@ def _redact_chat(text: str) -> str:
     return re.sub(r"(?<!\w)\+?\d(?:(?:[ ()\-]|\.(?=\d))*\d){7,}(?!\w)", "[đã ẩn]", text)
 
 
+def _tag_reinforcement(reply: dict, *, activity: Optional[dict] = None, review: Optional[list[dict]] = None) -> dict:
+    if reply.get("source") == "safety":
+        return reply
+    strategy = misaki_reinforcement.infer_strategy(
+        reply.get("strategy"),
+        action=reply.get("action"),
+        word_cards=reply.get("word_cards"),
+        sentence_checks=reply.get("sentence_checks"),
+    )
+    focus = misaki_reinforcement.infer_focus_grammar(
+        reply.get("focus_grammar"),
+        action=reply.get("action"),
+        activity=activity,
+        sentence_checks=reply.get("sentence_checks"),
+        review=review,
+    )
+    if strategy and reply.get("strategy") != strategy:
+        reply = {**reply, "strategy": strategy}
+    if focus and reply.get("focus_grammar") != focus:
+        reply = {**reply, "focus_grammar": focus}
+    return reply
+
+
 def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *,
          voice_language: Optional[str] = None, rehearsal: bool = False) -> dict:
     """``{"text", "source", "mood", "action"}``. The safety check runs first and never calls the tutor."""
@@ -667,18 +696,21 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                 "activity": activity,
                 **({"voice_language": voice_language} if voice_language else {}),
             }
-            return misaki_agent.run_chat_agent(
-                messages=redacted_messages,
-                context_envelope=envelope,
-                lang=i18n.cur(),
-                fallback=lambda: misaki_learning.fallback(activity, checks=clinic_checks),
-                validate=validate_activity,
-                client=client,
-                allow_action=False,
-                level=context.get("level") if context.get("level") in LEVELS else STANDARD,
-                completed=context.get("rows_completed"),
-                voice_language=voice_language,
-                initial_checks=clinic_checks,
+            return _tag_reinforcement(
+                misaki_agent.run_chat_agent(
+                    messages=redacted_messages,
+                    context_envelope=envelope,
+                    lang=i18n.cur(),
+                    fallback=lambda: misaki_learning.fallback(activity, checks=clinic_checks),
+                    validate=validate_activity,
+                    client=client,
+                    allow_action=False,
+                    level=context.get("level") if context.get("level") in LEVELS else STANDARD,
+                    completed=context.get("rows_completed"),
+                    voice_language=voice_language,
+                    initial_checks=clinic_checks,
+                ),
+                activity=activity,
             )
         canned = misaki_learning.fallback(activity, checks=clinic_checks)
         ai_context = _ai_context(redacted_messages, context, [])
@@ -772,7 +804,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
             reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate, client=client)
     if wants_review and not follow_up and (puzzle_request == "review" or (pending and pending.get("set_id"))):
         reply = _offer_review_retry(reply, review, context)
-    return _respect_rows_unlocks(reply, context.get("rows_completed"))
+    return _tag_reinforcement(_respect_rows_unlocks(reply, context.get("rows_completed")), review=review)
 
 
 # Each set is checked through the same creator as learner-pasted sentences.

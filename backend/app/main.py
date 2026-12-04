@@ -22,12 +22,13 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from . import bank, custom, drill, hints, i18n, misaki, misaki_learning, misaki_speech, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
+from . import bank, custom, drill, hints, i18n, misaki, misaki_learning, misaki_speech, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, tutor
 from .i18n import tr
 from .difficulty import Level, STANDARD
 from . import dashboard_updates, play_links, room_copilot, room_exports, sync
 from . import listen_tts
 from .misaki_profile import LearnerProfile
+from .misaki_reinforcement import ReinforcementSnapshot, StrategyName, SurfaceMode
 from .puzzle_sessions import PlayCredentials, PlayContext
 
 
@@ -267,6 +268,7 @@ class MisakiContext(BaseModel):
     previous_action: Optional[dict[str, Any]] = Field(default=None, max_length=8)
     memory: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]] = Field(default_factory=list, max_length=48)
     grammar_history: list[MisakiGrammarHistory] = Field(default_factory=list, max_length=26)
+    reinforcement: Optional[ReinforcementSnapshot] = None
 
 
 class MisakiVoiceOptions(BaseModel):
@@ -288,6 +290,15 @@ class MisakiChatRequest(MisakiVoiceOptions):
         if self.messages[-1].role != "user":
             raise ValueError("the last message must be from the user")
         return self
+
+
+class MisakiReinforceOutcomeRequest(BaseModel):
+    """Strictly enum-only anonymized outcome report (zero PII, zero free text)."""
+    mode: SurfaceMode
+    grammar: Optional[str] = Field(default=None, pattern=r"^[a-z_]{1,40}$")
+    error_group: Optional[Literal[FEEDBACK_GROUPS]] = None
+    strategy: Optional[StrategyName] = None
+    passed: bool
 
 
 class MisakiVoiceRequest(BaseModel):
@@ -754,6 +765,22 @@ def misaki_chat(req: MisakiChatRequest, request: Request):
                         req.context.model_dump() if req.context else None, client,
                         voice_language=req.translation_language(), rehearsal=req.rehearsal)
     return _attach_voice(reply, "text", req, client)
+
+
+@app.post("/api/misaki/reinforce/outcome", status_code=204)
+def misaki_reinforce_outcome(req: MisakiReinforceOutcomeRequest):
+    """Record one strictly anonymized, verifier-checked learning outcome for Levels 3 & 4."""
+    from . import tutor_prompts
+    reinforce_store.record_event(
+        kind="outcome",
+        mode=req.mode,
+        grammar=req.grammar if req.grammar in bank.KEYS else None,
+        error_group=req.error_group,
+        strategy=req.strategy,
+        passed=req.passed,
+        playbook_version=tutor_prompts.active_playbook_version(),
+    )
+    return Response(status_code=204)
 
 
 @app.get("/api/misaki/activities")

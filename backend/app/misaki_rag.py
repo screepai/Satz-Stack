@@ -115,9 +115,24 @@ def library():
     return _read_library(STARTER_LIBRARY) + _read_library(path)
 
 
+def verified_drills(lang):
+    from . import reinforce_store
+    out = []
+    for item in reinforce_store.load_promoted_drills_yaml():
+        tip = item["tip_en"] if lang == "en" else item["tip_vi"]
+        contrast = f"Wrong: {item['contrast_wrong']} -> Right: {item['sentence']}" if item.get("contrast_wrong") else item["sentence"]
+        out.append({
+            "kind": "verified_drill",
+            "source": f"verified_drill:{item['id']}",
+            "title": f"{item['grammar'].replace('_', ' ')} contrast drill",
+            "text": f"{contrast}\n{tip}"[:MAX_CHARS],
+        })
+    return out
+
+
 def documents(lang):
     cards = [{**doc, "title": doc["search_title"]} for doc in lessons(lang)]
-    return cards + library()
+    return cards + verified_drills(lang) + library()
 
 
 def recall_memory(query, memory=()):

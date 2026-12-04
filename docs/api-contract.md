@@ -304,8 +304,8 @@ as server output. Old clients that still call these get the errors above. `POST 
 
 # Chat with Misaki
 
-See [Misaki's API contract](misaki-chat.md#2-api) for chat messages and game actions, checked reviews, and signed
-speech tickets. Chat accepts optional `voice` and `voice_language` fields. The playback endpoint serves streamed PCM or
+See [Misaki's API contract](misaki-chat.md#5-http-api-contract-summary) for chat messages and game actions, checked reviews, signed
+speech tickets, and the strictly enum-only anonymized outcome endpoint `POST /api/misaki/reinforce/outcome` (`204`). Chat accepts optional `voice` and `voice_language` fields, plus optional `context.reinforcement` (`ReinforcementSnapshot`), and returns optional `strategy` and `focus_grammar` tags. The playback endpoint serves streamed PCM or
 buffered WAV.
 
 `sentence_voice` tickets (from `POST /api/puzzle/{id}/answer` and `POST /api/rows/levels/{id}/run`) are played with the same endpoint:

@@ -9,7 +9,7 @@ import re
 import time
 from typing import Any, Callable, Optional
 
-from . import bank, checker, custom_gen, grammar_cards, i18n, lexicon, misaki_animation, misaki_rag, misaki_voice, rows, tutor, tutor_prompts
+from . import bank, checker, custom_gen, grammar_cards, i18n, lexicon, misaki_animation, misaki_rag, misaki_reinforcement, misaki_voice, reinforce_store, rows, tutor, tutor_prompts
 from .difficulty import LEVELS, STANDARD
 from .grammar import KEYS
 
@@ -167,6 +167,16 @@ def respond_tool(*, allow_action: bool = True, include_speech: bool = False) -> 
         "text": {"type": "STRING", "description": "Short learner-facing reply in lang (plain text, <=3 sentences, <=450 chars)."},
         "mood": {"type": "STRING", "enum": list(MOODS)},
         "animation": misaki_animation.SCHEMA,
+        "strategy": {
+            "type": "STRING",
+            "enum": list(misaki_reinforcement.STRATEGIES),
+            "description": "Optional teaching strategy used on this turn (for verifier-gated adaptation).",
+        },
+        "focus_grammar": {
+            "type": "STRING",
+            "enum": sorted(KEYS),
+            "description": "Optional German grammar key taught or corrected on this turn.",
+        },
     }
     if include_speech:
         props["speech_text"] = {
@@ -686,14 +696,33 @@ def _diagnose_habits_tool(*, lang: str, learner: Optional[dict]) -> dict:
         due_now.append({**focus, "label": bank.review_label(focus)})
     weak = list(learner.get("weak_topics") or [])
     profile = learner.get("reported_profile") or {}
+    reinforce = learner.get("reinforcement") or {}
+    regressed = list(reinforce.get("regressed_skills") or [])
+    transfer_due = list(reinforce.get("transfer_due_skills") or [])
 
     plan = []
-    if enriched_recurring:
+    if regressed:
+        top_reg = regressed[0]
+        reg_key = top_reg["grammar"]
+        reg_card = grammar_cards.CARDS.get(reg_key)
+        reg_title = reg_card["title"][lang] if reg_card else reg_key
+        plan.append({"step": 1, "action": "inline_puzzle", "grammar": reg_key,
+                     "reason": f"Regressed skill ({reg_title}): passed earlier, then slipped in a later check"})
+        plan.append({"step": 2, "action": "open_grammar_card", "key": reg_key,
+                     "reason": f"Quick rule refresher for {reg_title} using a fresh strategy"})
+    elif enriched_recurring:
         top_g = enriched_recurring[0]
         plan.append({"step": 1, "action": "open_grammar_card", "key": top_g["grammar"],
                      "reason": f"Recurring misses ({top_g['misses']}/{top_g['attempts']}) on {top_g.get('title', top_g['grammar'])}"})
         plan.append({"step": 2, "action": "inline_puzzle", "grammar": top_g["grammar"],
                      "reason": "Immediate 1-question check on this rule"})
+    elif transfer_due:
+        top_td = transfer_due[0]
+        td_key = top_td["grammar"]
+        td_card = grammar_cards.CARDS.get(td_key)
+        td_title = td_card["title"][lang] if td_card else td_key
+        plan.append({"step": 1, "action": "practice_tray", "grammar": td_key,
+                     "reason": f"Transfer check due for {td_title}: proved in puzzles, ready for free-write Clinic or Roleplay"})
     elif due_now:
         first_due = due_now[0]
         plan.append({"step": 1, "action": "inline_puzzle", "grammar": first_due["grammar"],
@@ -710,7 +739,7 @@ def _diagnose_habits_tool(*, lang: str, learner: Optional[dict]) -> dict:
     if not plan:
         plan.append({"step": 1, "action": "rows", "reason": "No strong mistake cluster yet; start an unlocked Satz Rows scene"})
 
-    return {
+    out = {
         "note": "Derived from device-reported history (advisory, not independently verified grades).",
         "top_habits": top_habits,
         "recurring_grammar": enriched_recurring,
@@ -719,6 +748,9 @@ def _diagnose_habits_tool(*, lang: str, learner: Optional[dict]) -> dict:
         "profile_goal": profile.get("goal"),
         "recommended_plan": plan[:3],
     }
+    if reinforce:
+        out["reinforcement"] = reinforce
+    return out
 
 
 def execute_tool(name: str, args: Any, *, lang: str, client: Optional[str],
@@ -839,9 +871,11 @@ def run_chat_agent(
         if initial_checks:
             artifacts["sentence_checks"] = [_public_check_card(c) for c in initial_checks]
         deadline = time.monotonic() + DEADLINE_SECONDS
+        t_start = time.monotonic()
         api_key = os.environ["SYNTAX_STACK_GEMINI_API_KEY"]
         endpoint = tutor.GEMINI_ENDPOINT.format(model=model)
         tools_used = 0
+        steps_used = 0
         for step in range(MAX_STEPS):
             remaining = deadline - time.monotonic()
             if remaining < 1.5:
@@ -893,12 +927,24 @@ def run_chat_agent(
                 None,
             )
             if terminal is not None:
-                logger.info("misaki_agent steps=%d tools=%d model=%s", step + 1, tools_used, model)
+                steps_used = step + 1
+                logger.info("misaki_agent steps=%d tools=%d model=%s", steps_used, tools_used, model)
                 reply = validate({"function_calls": [terminal]})
                 if artifacts.get("word_cards"):
                     reply["word_cards"] = artifacts["word_cards"]
                 if artifacts.get("sentence_checks"):
                     reply["sentence_checks"] = artifacts["sentence_checks"]
+                reinforce_store.record_event(
+                    kind="chat_turn",
+                    mode=(context_envelope.get("activity") or {}).get("mode") or "chat",
+                    grammar=reply.get("focus_grammar"),
+                    strategy=reply.get("strategy"),
+                    source="ai",
+                    steps=steps_used,
+                    tools=tools_used,
+                    latency_ms=int((time.monotonic() - t_start) * 1000),
+                    playbook_version=tutor_prompts.active_playbook_version(),
+                )
                 return reply
             if final_step:
                 raise ValueError("Agent did not call respond on final step")
@@ -937,5 +983,12 @@ def run_chat_agent(
         resolved = fallback() if callable(fallback) else fallback
         if initial_checks:
             resolved = {**resolved, "sentence_checks": [_public_check_card(c) for c in initial_checks]}
+        reinforce_store.record_event(
+            kind="chat_turn",
+            mode=(context_envelope.get("activity") or {}).get("mode") or "chat",
+            source="canned",
+            fallback_reason="fallback",
+            playbook_version=tutor_prompts.active_playbook_version(),
+        )
         return {**resolved, "source": "canned"}
     return {**value, "source": source}

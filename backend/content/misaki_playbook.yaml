@@ -1,0 +1,21 @@
+# Versioned, eval-gated Misaki teaching playbook (Level 4).
+# Safety, crisis, answer-leak, and A1-A2 scope rules remain immutable in tutor_prompts.py.
+# Update only via offline Reflect -> Mutate -> Evaluate -> Promote (`python -m scripts.reinforce_evolve`).
+version: "1.0"
+updated_at: "2026-12-04"
+rules:
+  - id: dativ_preposition_contrast
+    grammar: dativ
+    strategy: contrast_pair
+    guidance: "For Dativ after mit/bei/zu/aus/von/nach, contrast the wrong Akkusativ article directly against the Dativ form in one short line."
+    enabled: true
+  - id: v2_verb_slot_anchor
+    grammar: v2
+    strategy: step_by_step
+    guidance: "For V2 word-order slips after a fronted time/place phrase, number slot 1 (fronted phrase) and slot 2 (conjugated verb) before the subject."
+    enabled: true
+  - id: genus_word_anchor
+    grammar: genus
+    strategy: word_anchor
+    guidance: "When a learner misses der/die/das, call lookup_word so they get the color-coded Word Card and German audio alongside the rule."
+    enabled: true
