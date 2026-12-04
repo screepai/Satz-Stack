@@ -1,0 +1,2 @@
+# Owner-side PDF import only; the running game needs no extra dependency.
+pypdf==7.2.0

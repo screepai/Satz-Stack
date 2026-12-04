@@ -231,6 +231,11 @@ class MisakiRowsReview(BaseModel):
     previous_rows: Optional[list[RowPlacement]] = Field(default=None, max_length=30)
 
 
+class MisakiGrammarHistory(BaseModel):
+    key: str = Field(pattern=r"^[a-z_]{1,40}$")
+    recent: list[Literal[0, 1]] = Field(min_length=1, max_length=10)
+
+
 class MisakiContext(BaseModel):
     level: Optional[Level] = None
     weak_topics: list[Topic] = Field(default_factory=list, max_length=4)
@@ -240,6 +245,8 @@ class MisakiContext(BaseModel):
     rows_review: Optional[MisakiRowsReview] = None
     puzzle_request: Optional[Literal["review", "follow_up"]] = None
     previous_action: Optional[dict[str, Any]] = Field(default=None, max_length=8)
+    memory: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]] = Field(default_factory=list, max_length=48)
+    grammar_history: list[MisakiGrammarHistory] = Field(default_factory=list, max_length=26)
 
 
 class MisakiVoiceOptions(BaseModel):
@@ -716,7 +723,7 @@ def _attach_voice(reply: dict, text_key: str, req: MisakiVoiceOptions, client: O
 
 @app.post("/api/misaki/chat")
 def misaki_chat(req: MisakiChatRequest, request: Request):
-    """A reply from Misaki: ``{text, source: ai|canned|safety, mood, action}``. Nothing is stored or logged."""
+    """A reply from Misaki; no learner profile is stored. Normal tutor caching applies."""
     client = _client_ip(request)
     reply = misaki.chat([m.model_dump() for m in req.messages],
                         req.context.model_dump() if req.context else None, client,

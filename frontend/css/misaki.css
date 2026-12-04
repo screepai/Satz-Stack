@@ -133,6 +133,11 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   border-top: var(--bw) solid var(--ink);
 }
 .mk-privacy { flex: 1 0 100%; margin: 0; }
+.mk-memory { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.mk-memory label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.mk-memory input { accent-color: var(--blue); }
+.mk-memory .btn { font-size: 12px; }
+.mk-memory span { flex-basis: 100%; }
 .mk-input {
   flex: 1 1 auto;
   min-width: 0;

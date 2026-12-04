@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "reviewed_on": "2026-12-04",
+  "attribution": {
+    "work": "Grimm Grammar",
+    "author": "Zsuzsanna Abrams and contributors",
+    "publisher": "The University of Texas at Austin / COERLL",
+    "url": "https://coerll.utexas.edu/gg/",
+    "credits_url": "https://coerll.utexas.edu/gg/gr/credits.html",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "license_evidence": "https://coerll.utexas.edu/coerll/materials/license/cc-by/",
+    "changes": "Satz Stack adaptations: concise English and Vietnamese teaching notes, selected beginner rules, and new neutral German examples. Navigation, exercises, answer keys, media and fairy-tale narratives omitted. These adaptations use CC BY 4.0. No university endorsement is implied."
+  },
+  "sources": [
+    {"id": "gg-genus", "url": "https://coerll.utexas.edu/gg/gr/no_02.html"},
+    {"id": "gg-plural", "url": "https://coerll.utexas.edu/gg/gr/no_03.html"},
+    {"id": "gg-artikel", "url": "https://coerll.utexas.edu/gg/gr/det_01.html"},
+    {"id": "gg-akkusativ", "url": "https://coerll.utexas.edu/gg/gr/cas_03.html"},
+    {"id": "gg-dativ", "url": "https://coerll.utexas.edu/gg/gr/cas_07.html"},
+    {"id": "gg-wechsel", "url": "https://coerll.utexas.edu/gg/gr/cas_09.html"},
+    {"id": "gg-negation", "url": "https://coerll.utexas.edu/gg/gr/con_02.html"},
+    {"id": "gg-coordination", "url": "https://coerll.utexas.edu/gg/gr/con_03.html"},
+    {"id": "gg-subordination", "url": "https://coerll.utexas.edu/gg/gr/con_04.html"},
+    {"id": "gg-praesens", "url": "https://coerll.utexas.edu/gg/gr/v_02.html"},
+    {"id": "gg-trennbar", "url": "https://coerll.utexas.edu/gg/gr/v_04.html"},
+    {"id": "gg-modal", "url": "https://coerll.utexas.edu/gg/gr/vm_01.html"},
+    {"id": "gg-perfekt", "url": "https://coerll.utexas.edu/gg/gr/vcp_01.html"},
+    {"id": "gg-partizip", "url": "https://coerll.utexas.edu/gg/gr/vcp_02.html"},
+    {"id": "gg-perfekt-sein", "url": "https://coerll.utexas.edu/gg/gr/vcp_04.html"},
+    {"id": "gg-fragen", "url": "https://coerll.utexas.edu/gg/gr/con_05.html"},
+    {"id": "gg-wortstellung", "url": "https://coerll.utexas.edu/gg/gr/con_06.html"},
+    {"id": "gg-uhrzeit", "url": "https://coerll.utexas.edu/gg/gr/cas_04.html"},
+    {"id": "gg-wochentage", "url": "https://coerll.utexas.edu/gg/gr/cas_05.html"},
+    {"id": "gg-monate", "url": "https://coerll.utexas.edu/gg/gr/cas_06.html"}
+  ],
+  "chunks": [
+    {
+      "kind": "document", "source": "gg-genus", "title": "Grimm Grammar notes — Noun gender / Genus / Giống danh từ", "page": null,
+      "text": "EN: Learn a noun together with its article and plural: der Tisch, die Tische. In nominative singular, der marks masculine, die feminine and das neuter gender. Grammatical gender is not always biological gender. Endings can help: -ung, -heit and -keit are feminine; diminutives in -chen and -lein are neuter. Do not guess every noun from its meaning.\nVI: Học danh từ cùng mạo từ và số nhiều: der Tisch, die Tische. Ở chủ cách số ít, der là giống đực, die giống cái, das giống trung. Giống ngữ pháp không luôn trùng giới tính. Đuôi -ung, -heit, -keit thuộc giống cái; -chen, -lein thuộc giống trung. Ví dụ: die Zeitung, das Mädchen."
+    },
+    {
+      "kind": "document", "source": "gg-plural", "title": "Grimm Grammar notes — Plural nouns / Plural / Số nhiều", "page": null,
+      "text": "EN: German plurals may add -e, -n/-en, -er or -s, change a vowel to an umlaut, or keep the same form. Learn each plural with its noun instead of adding one universal ending. The nominative plural definite article is die for every gender. Examples: der Tag → die Tage; das Kind → die Kinder; die Mutter → die Mütter.\nVI: Số nhiều có thể thêm -e, -n/-en, -er, -s, đổi nguyên âm thành Umlaut hoặc giữ nguyên. Không có một đuôi dùng cho mọi danh từ. Học từng cặp số ít–số nhiều. Mạo từ xác định ở chủ cách số nhiều luôn là die, bất kể giống của từ số ít. Ví dụ: das Mädchen → die Mädchen."
+    },
+    {
+      "kind": "document", "source": "gg-artikel", "title": "Grimm Grammar notes — Definite and indefinite articles / Artikel / Mạo từ", "page": null,
+      "text": "EN: Use an indefinite article for an unspecified singular noun and a definite article for an identified one. Nominative: der/ein Mann, die/eine Frau, das/ein Kind. There is no plural form of ein: Ich kaufe Bücher. Basic profession statements usually omit the article: Sie ist Lehrerin. Most country names have no article, but die Schweiz is an exception.\nVI: Mạo từ bất định giới thiệu một đối tượng chưa xác định; mạo từ xác định chỉ đối tượng đã biết. Ở chủ cách: der/ein Mann, die/eine Frau, das/ein Kind. Ein không có dạng số nhiều. Khi nói nghề nghiệp đơn giản thường bỏ mạo từ: Sie ist Lehrerin. Phần lớn tên nước không có mạo từ, nhưng die Schweiz là ngoại lệ."
+    },
+    {
+      "kind": "document", "source": "gg-akkusativ", "title": "Grimm Grammar notes — Accusative / Akkusativ / Đối cách", "page": null,
+      "text": "EN: The direct object commonly takes the accusative. Definite articles: den (masculine), die (feminine), das (neuter), die (plural). Masculine ein becomes einen. Es gibt also takes an accusative object. The prepositions durch, für, gegen, ohne and um govern the accusative. Example: Ich sehe einen Hund. Das Geschenk ist für den Lehrer.\nVI: Tân ngữ trực tiếp thường ở đối cách. Mạo từ xác định: den, die, das, die; ein giống đực đổi thành einen. Sau es gibt cũng dùng đối cách. Durch, für, gegen, ohne và um chi phối đối cách. Ví dụ: Es gibt einen Park. Đừng đổi mọi danh từ sang den: chỉ giống đực số ít có dạng này."
+    },
+    {
+      "kind": "document", "source": "gg-dativ", "title": "Grimm Grammar notes — Dative / Dativ / Tặng cách", "page": null,
+      "text": "EN: Dative can mark a recipient, follow a dative preposition, or be required by a verb. Definite articles: dem (masculine/neuter), der (feminine), den (plural). Aus, außer, bei, mit, nach, seit, von, zu and gegenüber govern dative. Helfen and danken require a dative object. Example: Ich helfe der Frau. Wir fahren mit dem Bus.\nVI: Tặng cách có thể chỉ người nhận, do giới từ hoặc động từ chi phối. Mạo từ: dem cho giống đực/trung, der cho giống cái, den cho số nhiều. Aus, außer, bei, mit, nach, seit, von, zu, gegenüber đi với Dativ. Helfen và danken đòi tân ngữ Dativ. Không phải mọi tân ngữ đều là Akkusativ: xem động từ và giới từ trước."
+    },
+    {
+      "kind": "document", "source": "gg-wechsel", "title": "Grimm Grammar notes — Two-way prepositions / Wechselpräpositionen / Giới từ hai cách", "page": null,
+      "text": "EN: An, auf, hinter, in, neben, über, unter, vor and zwischen can govern dative or accusative for spatial meaning. Use dative for location (wo?) and accusative for a destination or new position (wohin?). Movement inside one place can still take dative: Ich laufe im Park. Compare: Ich gehe in den Park. Im = in dem; ins = in das; am = an dem; ans = an das.\nVI: Với nghĩa không gian, các giới từ hai cách dùng Dativ để chỉ vị trí (wo?) và Akkusativ để chỉ đích đến (wohin?). Có chuyển động không có nghĩa là luôn dùng Akkusativ: Ich laufe im Park là chạy bên trong công viên; Ich gehe in den Park là đi vào công viên. Im = in dem, ins = in das."
+    },
+    {
+      "kind": "document", "source": "gg-negation", "title": "Grimm Grammar notes — Negation / Nicht und kein / Phủ định", "page": null,
+      "text": "EN: Kein negates a noun that would have an indefinite article or no article. Its ending follows gender, number and case: Ich habe keinen Hund. Nicht negates other elements, including adjectives or the statement: Der Hund ist nicht klein. Ich komme nicht. Useful distinctions: nie = never; nichts = nothing; niemand = nobody; nicht mehr = no longer.\nVI: Kein phủ định danh từ vốn đi với ein/eine hoặc không có mạo từ; đuôi đổi theo giống, số và cách: Ich habe keinen Hund. Nicht phủ định tính từ, hành động hay thành phần khác: Der Hund ist nicht klein. Hai từ không thay thế tự do cho nhau. Nie = không bao giờ; nichts = không có gì; niemand = không ai; nicht mehr = không còn."
+    },
+    {
+      "kind": "document", "source": "gg-coordination", "title": "Grimm Grammar notes — Coordinating conjunctions / Und aber oder denn sondern / Liên từ đẳng lập", "page": null,
+      "text": "EN: Und, aber, oder, denn and sondern join equal clauses. They do not send the conjugated verb to the end; an independent clause keeps its normal word order. Denn explains a reason, unlike weil it keeps main-clause order. Sondern corrects a preceding negative: Ich trinke keinen Kaffee, sondern Tee. Example: Ich bleibe zu Hause, denn ich bin müde.\nVI: Und, aber, oder, denn, sondern nối các thành phần ngang hàng. Chúng không đẩy động từ đã chia xuống cuối câu. Denn nêu lý do nhưng giữ trật tự mệnh đề chính, khác weil. Sondern đính chính một ý phủ định trước đó: Ich trinke keinen Kaffee, sondern Tee. Ví dụ: Ich lerne Deutsch und meine Schwester lernt Englisch."
+    },
+    {
+      "kind": "document", "source": "gg-subordination", "title": "Grimm Grammar notes — Subordinate clauses / Weil dass wenn ob / Mệnh đề phụ", "page": null,
+      "text": "EN: Subordinators such as weil, dass, wenn and ob introduce a dependent clause. In standard written German its conjugated verb goes at the end. Each clause has its own finite verb. Example: Ich bleibe zu Hause, weil ich müde bin. Dass introduces a statement: Ich weiß, dass sie heute kommt. Ob introduces an indirect yes/no question.\nVI: Weil, dass, wenn, ob mở mệnh đề phụ. Trong tiếng Đức viết chuẩn, động từ đã chia nằm cuối mệnh đề phụ; mỗi mệnh đề có động từ riêng. Ví dụ: Ich bleibe zu Hause, weil ich müde bin. Dass dẫn một nội dung khẳng định; ob dẫn câu hỏi gián tiếp có/không. Đừng áp dụng vị trí thứ hai của mệnh đề chính vào mệnh đề sau weil."
+    },
+    {
+      "kind": "document", "source": "gg-praesens", "title": "Grimm Grammar notes — Present tense / Präsens Konjugation / Chia động từ hiện tại", "page": null,
+      "text": "EN: Regular present-tense endings are ich -e, du -st, er/sie/es -t, wir -en, ihr -t, sie/Sie -en. Use the verb stem: lernen → ich lerne, du lernst. Many stems ending in -d or -t add e: du arbeitest, er arbeitet. German uses the same present form for a habit and an action happening now; gerade can clarify 'right now'.\nVI: Đuôi hiện tại của động từ có quy tắc: ich -e, du -st, er/sie/es -t, wir -en, ihr -t, sie/Sie -en. Ví dụ: ich lerne, du lernst. Với gốc kết thúc bằng -d/-t thường cần e: du arbeitest. Tiếng Đức không cần một thì tiếp diễn riêng cho việc đang xảy ra: Ich lerne gerade Deutsch. Sie lịch sự dùng cùng dạng chia với sie số nhiều."
+    },
+    {
+      "kind": "document", "source": "gg-trennbar", "title": "Grimm Grammar notes — Separable verbs / Trennbare Verben / Động từ tách", "page": null,
+      "text": "EN: Learn a prefixed verb as a whole word because the prefix changes its meaning. In a simple present main clause, a separable verb has its conjugated stem in the normal verb position and its prefix at the end: anrufen → Ich rufe dich an. With a modal, keep the infinitive together at the end: Ich kann dich anrufen. Common prefixes include ab-, an-, auf-, aus-, ein-, mit- and vor-.\nVI: Học cả động từ lẫn tiền tố vì nghĩa có thể thay đổi. Trong mệnh đề chính hiện tại, gốc đã chia ở vị trí động từ, tiền tố tách xuống cuối: Ich rufe dich an. Khi có động từ khuyết thiếu, nguyên mẫu giữ liền ở cuối: Ich kann dich anrufen. Không tách mọi động từ có tiền tố; cần biết từ đó có tách hay không."
+    },
+    {
+      "kind": "document", "source": "gg-modal", "title": "Grimm Grammar notes — Modal verbs / Modalverben / Động từ khuyết thiếu", "page": null,
+      "text": "EN: A modal is conjugated while its accompanying verb stays infinitive at the end of a main clause: Ich kann Deutsch lernen. Können describes ability; dürfen permission; müssen necessity; sollen an expectation; wollen an intention. Möchten expresses a polite wish. Nicht dürfen means a prohibition, while nicht müssen means no obligation: Du darfst nicht gehen versus Du musst nicht gehen.\nVI: Chia động từ khuyết thiếu, giữ động từ chính ở nguyên mẫu cuối mệnh đề chính: Ich kann Deutsch lernen. Können = có khả năng; dürfen = được phép; müssen = phải; sollen = được yêu cầu; wollen = muốn. Möchten diễn đạt mong muốn lịch sự. Nicht dürfen là không được phép; nicht müssen là không bắt buộc, không phải bị cấm."
+    },
+    {
+      "kind": "document", "source": "gg-perfekt", "title": "Grimm Grammar notes — Perfect tense / Perfekt / Thì quá khứ", "page": null,
+      "text": "EN: Perfekt commonly describes past events in conversation and informal writing. Form it with a conjugated haben or sein plus a past participle: Ich habe Deutsch gelernt. In a main clause the auxiliary occupies the finite-verb position and the participle goes at the end. German Perfekt is not restricted to the meaning of the English present perfect. Haben and sein are also often used in simple-past forms hatte and war.\nVI: Perfekt thường kể việc đã xảy ra trong hội thoại hoặc văn viết thân mật. Dùng haben/sein đã chia cùng Partizip II: Ich habe Deutsch gelernt. Trong mệnh đề chính, trợ động từ ở vị trí động từ đã chia, phân từ ở cuối. Không dịch máy móc theo thì hiện tại hoàn thành tiếng Anh. Hatte và war cũng thường xuất hiện khi kể quá khứ."
+    },
+    {
+      "kind": "document", "source": "gg-partizip", "title": "Grimm Grammar notes — Regular past participles / Partizip II / Phân từ quá khứ", "page": null,
+      "text": "EN: A regular participle commonly uses ge- + stem + -t: machen → gemacht, spielen → gespielt. Some stems add -et for pronunciation: arbeiten → gearbeitet. Use the participle with a conjugated auxiliary, not alone: Ich habe gearbeitet. Irregular participles must be learned separately. Do not infer every participle by simply attaching ge- and -t.\nVI: Phân từ của động từ có quy tắc thường có dạng ge- + gốc + -t: machen → gemacht, spielen → gespielt. Một số gốc cần -et: arbeiten → gearbeitet. Để tạo Perfekt phải thêm trợ động từ đã chia: Ich habe gearbeitet. Phân từ bất quy tắc cần học riêng; không áp dụng công thức này cho tất cả động từ."
+    },
+    {
+      "kind": "document", "source": "gg-perfekt-sein", "title": "Grimm Grammar notes — Perfect with sein / Perfekt mit sein / Chọn trợ động từ", "page": null,
+      "text": "EN: Many intransitive verbs describing a change of location or state form Perfekt with sein. Learn the auxiliary together with the participle: gehen → ist gegangen; kommen → ist gekommen; fahren → ist gefahren; werden → ist geworden. Bleiben and sein also take sein: ist geblieben, ist gewesen. This is a learning pattern, not a rule that every movement verb always uses sein.\nVI: Nhiều động từ không có tân ngữ trực tiếp, chỉ đổi vị trí hoặc trạng thái dùng sein trong Perfekt. Học cả trợ động từ và phân từ: gehen → ist gegangen; kommen → ist gekommen; werden → ist geworden. Bleiben và sein cũng dùng sein. Với fahren, dạng có tân ngữ có thể dùng haben; cần xét cách dùng trong câu."
+    },
+    {
+      "kind": "document", "source": "gg-fragen", "title": "Grimm Grammar notes — Questions / Fragen W-Fragen / Câu hỏi", "page": null,
+      "text": "EN: In a yes/no question the conjugated verb comes first: Lernst du Deutsch? A W-question normally starts with the question expression, then the conjugated verb: Wann lernst du Deutsch? Wo asks location; wohin destination; woher origin; warum reason; wie manner. Wer asks about a person as subject; wen and wem are its accusative and dative forms.\nVI: Câu hỏi có/không đặt động từ đã chia đầu câu: Lernst du Deutsch? Câu hỏi có từ hỏi thường theo mẫu từ hỏi + động từ đã chia: Wann lernst du Deutsch? Wo hỏi ở đâu; wohin hỏi đi đâu; woher hỏi từ đâu; warum hỏi lý do. Wer hỏi người ở chủ cách; wen là đối cách, wem là tặng cách."
+    },
+    {
+      "kind": "document", "source": "gg-wortstellung", "title": "Grimm Grammar notes — Word order / V2 Wortstellung / Trật tự câu", "page": null,
+      "text": "EN: In a standard German declarative main clause, the conjugated verb is the second constituent, not necessarily the second word. A whole time or place expression can occupy the first position: Am Montag lerne ich Deutsch. A yes/no question puts the finite verb first; a subordinate clause introduced by weil or dass places it last. Decide which clause type you have before moving the verb.\nVI: Trong câu trần thuật chính, động từ đã chia ở thành phần thứ hai, không nhất thiết là từ thứ hai. Cả cụm Am Montag chiếm vị trí đầu: Am Montag lerne ich Deutsch. Câu hỏi có/không đưa động từ lên đầu; mệnh đề phụ sau weil/dass đặt động từ ở cuối. Hãy xác định loại mệnh đề trước khi sửa trật tự từ."
+    },
+    {
+      "kind": "document", "source": "gg-uhrzeit", "title": "Grimm Grammar notes — Telling time / Uhrzeit halb Viertel / Giờ giấc", "page": null,
+      "text": "EN: Use um for an exact time and gegen for an approximate one: um acht Uhr, gegen acht Uhr. Halb acht means 7:30, halfway to eight. Viertel nach drei is 3:15; Viertel vor sechs is 5:45. Day periods commonly use am: am Morgen, am Nachmittag, am Abend. Say in der Nacht for 'at night'.\nVI: Um chỉ giờ chính xác; gegen chỉ khoảng giờ: um acht Uhr, gegen acht Uhr. Halb acht là 7 giờ 30, không phải 8 giờ 30. Viertel nach drei là 3 giờ 15; Viertel vor sechs là 5 giờ 45. Dùng am Morgen, am Nachmittag, am Abend; nhưng nói in der Nacht khi chỉ ban đêm. Các cách nói giờ theo vùng có thể khác nhau."
+    },
+    {
+      "kind": "document", "source": "gg-wochentage", "title": "Grimm Grammar notes — Weekdays / Wochentage Montag Sonntag / Ngày trong tuần", "page": null,
+      "text": "EN: The weekdays are Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag and Sonntag. Sonnabend is another word for Saturday. Use am for an event on a day: Am Montag lerne ich Deutsch. For a recurring weekday, use lowercase and -s: montags. Say nächsten Montag or jeden Montag without adding am.\nVI: Các ngày trong tuần: Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag. Sonnabend cũng có nghĩa là thứ Bảy. Dùng am khi một việc diễn ra vào ngày đó: am Montag. Montags viết thường nghĩa là vào các thứ Hai, có tính lặp lại. Nói nächsten Montag hoặc jeden Montag, không thêm am vào trước các cụm này."
+    },
+    {
+      "kind": "document", "source": "gg-monate", "title": "Grimm Grammar notes — Months and dates / Monate Datum / Tháng và ngày", "page": null,
+      "text": "EN: Months: Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember. Use im before a month: im Mai. For a date, use am and an ordinal: am ersten Mai, written am 1. Mai. Compare: Heute ist der erste Mai versus Wir treffen uns am ersten Mai. The written dot marks an ordinal date.\nVI: Các tháng là Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember. Dùng im với tháng: im Mai. Ngày cụ thể dùng am cùng số thứ tự: am ersten Mai, viết am 1. Mai. Phân biệt Heute ist der erste Mai (hôm nay là ngày...) với am ersten Mai (vào ngày...). Dấu chấm sau chữ số biểu thị số thứ tự."
+    }
+  ]
+}

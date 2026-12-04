@@ -21,6 +21,7 @@ import { LEVELS } from './rank-ui.js';
 import { load as loadReviews, focusId, noteGrammarMiss, skipVariant, misakiNudge, markMisakiDay } from './reviews.js';
 import { changed as syncChanged } from './sync-ui.js';
 import { openGrammarCard } from './grammar-card.js';
+import * as memory from './misaki-memory.js';
 
 const $ = (id) => document.getElementById(id);
 const CHAT_KEY = 'syntaxstack.misaki.chat';
@@ -366,6 +367,8 @@ function setBusy(on) {
   busy = on;
   ui.send.disabled = on;
   ui.language.disabled = on;
+  ui.remember.disabled = on;
+  ui.forget.disabled = on;
   ui.root.classList.toggle('is-busy', on);
   ui.log.setAttribute('aria-busy', on ? 'true' : 'false');
 }
@@ -407,6 +410,7 @@ async function send(raw, puzzleRequest, checked = gameplayAttempt) {
       .map(([id]) => id);
     const context = { level: nav.level(), weak_topics: store.weakTopics(TOPICS, 4), rows_completed: rowsCompleted,
       recent_mistakes: store.recentMistakePuzzleIds(1).length > 0 }; // Misaki only offers "practise my mistakes" when there are some
+    Object.assign(context, memory.context(msgs, store.loadGrammar()));
     if (checked) Object.assign(context, checked);
     else if (review?.attempts.length) context.puzzle_review = { set_id: review.set_id, attempts: review.attempts };
     if (puzzleRequest) context.puzzle_request = puzzleRequest;
@@ -420,6 +424,7 @@ async function send(raw, puzzleRequest, checked = gameplayAttempt) {
   } catch {
     reply = { text: offline, mood: 'worried', action: null, local: true };
   }
+  if (reply?.source !== 'safety' && !reply?.local) memory.remember(text);
   const text2 = typeof reply?.text === 'string' && reply.text.trim() ? reply.text.trim().slice(0, 700) : offline;
   const message = { role: 'misaki', text: text2, mood: reply?.mood, action: cleanAction(reply?.action),
     voice: reply?.voice,
@@ -568,7 +573,29 @@ function build() {
   // chat text goes to an outside AI provider; learners may be minors
   const privacy = el('p', { id: 'mk-privacy', class: 'tutor-foot mk-privacy',
     text: 'Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ).' });
-  const form = el('form', { class: 'mk-composer', novalidate: true }, input, send_, privacy);
+  const remember = el('input', { type: 'checkbox' });
+  remember.checked = memory.enabled();
+  remember.addEventListener('change', () => {
+    if (!memory.setEnabled(remember.checked)) {
+      remember.checked = memory.enabled();
+      toast(t('Không lưu được bộ nhớ trên thiết bị này.'));
+    }
+  });
+  const forget = el('button', { type: 'button', class: 'btn', text: 'Quên lịch sử đã nhớ' });
+  forget.addEventListener('click', () => {
+    if (busy) return;
+    if (!memory.forget()) {
+      toast(t('Không lưu được bộ nhớ trên thiết bị này.'));
+      return;
+    }
+    remember.checked = false;
+    // Also clear the active conversation so forgotten messages cannot return as recent context.
+    newChat();
+  });
+  const memoryControls = el('div', { class: 'mk-memory tutor-foot' },
+    el('label', {}, remember, 'Nhớ tin nhắn trên thiết bị này'), forget,
+    el('span', { text: 'Tin nhắn liên quan được gửi cho AI khi trò chuyện.' }));
+  const form = el('form', { class: 'mk-composer', novalidate: true }, input, send_, privacy, memoryControls);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     send(input.value);
@@ -622,10 +649,16 @@ function build() {
   bar.querySelector('.ed-meta').replaceWith(el('div', { class: 'mk-bar-r' }, voiceControl, fresh, toggle));
 
   const log = el('ol', { class: 'mk-log', role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions', 'aria-label': 'Cuộc trò chuyện với Misaki' });
-  const scroller = el('div', { class: 'mk-scroll' }, log, el('p', { class: 'tutor-foot mk-foot-ai', text: DISCLAIMER }));
+  const credits = el('p', { class: 'tutor-foot mk-foot-ai' }, 'Tài liệu tham khảo: ',
+    el('a', { href: 'https://coerll.utexas.edu/gg/', target: '_blank', rel: 'noopener noreferrer', text: 'Grimm Grammar' }),
+    ' — Zsuzsanna Abrams / UT Austin (',
+    el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer', text: 'CC BY 4.0' }),
+    '). ', 'Ghi chú đã được rút gọn, dịch và thêm ví dụ.');
+  const scroller = el('div', { class: 'mk-scroll' }, log,
+    el('p', { class: 'tutor-foot mk-foot-ai', text: DISCLAIMER }), credits);
   const win = el('div', { class: 'editor mk-win' }, bar, scroller, form);
   $('mk-chat').replaceChildren(win);
-  return { root: $('screen-misaki'), log, scroller, input, send: send_, toggle, language };
+  return { root: $('screen-misaki'), log, scroller, input, send: send_, toggle, language, remember, forget };
 }
 
 // ---- hide / show the stage ----------------------------------------------------------------------------------------

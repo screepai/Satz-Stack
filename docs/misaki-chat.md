@@ -66,6 +66,9 @@ Request:
   Wort Rescue answer. The learner can return to the game from the chat.
 - `context.rows_review` holds `level_id`, `rows`, and optionally `previous_rows` from a built-in Satz Rows scene.
   The server rechecks the board before explaining a failed row or comparing it with the corrected row.
+- `context.memory` contains up to 48 older learner messages (1–500 characters each). It is optional and
+  request-local. `context.grammar_history` holds up to 26 `{key, recent}` records, with 1–10 outcomes
+  (`0` or `1`) per grammar point. These are learner-reported background, not checked verdicts.
 
 Response:
 
@@ -171,6 +174,64 @@ The browser estimates vowel shapes from the speech audio and blends the rig's mo
 during playback. The current expression takes over when playback ends. Sending a new message or leaving the playback
 screen stops the clip. The speaker button stops or replays the reply, with the most recent completed clip cached in
 the tab.
+
+### Retrieved knowledge and optional memory
+
+Before an AI chat call, `backend/app/misaki_rag.py` uses BM25 lexical matching to select up to four
+relevant grammar cards/shared-document excerpts and up to two earlier learner messages. The query is
+the latest user message, with the same email/phone redaction as chat. An explicit recall question may
+use the two latest saved messages when keyword matching finds none. The provider sees these as
+`context.retrieved_context`, with source titles, grammar keys/document filenames and PDF page numbers.
+Document-based replies are instructed to name the title/page; this attribution is model-generated.
+Both Gemini and the reference n8n workflow treat excerpts as data and preserve checker authority.
+No-match document questions must say the information was not found. Authored fallback replies still
+work when AI or the shared library is unavailable.
+
+The chat composer has an off-by-default **Remember messages on this device** checkbox. When enabled,
+the browser saves at most 60 learner messages in localStorage across new chats; assistant replies,
+offline failures and safety replies are not archived. Email addresses/phone numbers are redacted before
+archiving. Names and addresses are not detected. Older messages not in the current 12-message window
+are sent for retrieval when chatting. **Forget saved messages** removes that archive, disables memory
+and clears the active chat. Turning the checkbox off also clears the archive. Storage failure leaves
+chat usable. Memory stays on that browser/device; it is not progress-synced or stored as a server-side
+learner profile. Normal tutor request/reply caching still applies, including the optional Redis cache.
+
+### Owner-managed teaching library
+
+The app ships with 20 bilingual beginner teaching notes adapted from UT Austin's openly licensed
+Grimm Grammar. They are stored in `backend/content/misaki_library.json`, including the source URL
+for every note, author credits, CC BY 4.0 licence and adaptation notice. The chat footer links to the
+original reference and licence. See [library sources](misaki-library.md) for selection and maintenance.
+The bundled library is included in Docker and works without an owner import or network access.
+Owner documents supplement these notes; the built-in grammar cards also remain searchable.
+
+Import only documents intended to be shared with every learner. From the repository root:
+
+```powershell
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-rag.txt
+backend/.venv/Scripts/python.exe backend/scripts/import_misaki_library.py "C:/lessons/grammar.pdf" "C:/lessons/class-notes.docx"
+```
+
+The importer supports text PDFs, DOCX, UTF-8 TXT and Markdown. It writes
+`backend/data/misaki_library.json` (gitignored); original files and absolute paths are not served.
+Each run replaces the owner-imported portion with the supplied files, so omit a file to remove it. Failed
+imports preserve the existing library. Text is split into overlapping chunks of at most 1,200
+characters, bounded to 5,000 chunks and 10 MB total; input files are limited to 25 MB each.
+Scanned PDFs need OCR first; image-only files are rejected. PDF extraction happens only on the owner's
+machine; the game has no upload endpoint and needs no additional runtime dependency.
+
+Local runs read the default JSON path; `SYNTAX_STACK_MISAKI_LIBRARY` can override it. Compose reads the
+library from the existing persistent volume. After generating it locally, install it with:
+
+```sh
+docker compose cp backend/data/misaki_library.json game:/var/lib/syntax-stack/misaki_library.pending
+docker compose exec game python -c "import os; os.replace('/var/lib/syntax-stack/misaki_library.pending', '/var/lib/syntax-stack/misaki_library.json')"
+```
+
+The backend picks up file replacements on the next chat request. Delete that JSON to remove your
+imported documents; the bundled notes and built-in grammar retrieval continue. Check extracted text before deployment,
+especially tables. Lexical retrieval does not promise semantic matches across languages or paraphrases;
+multilingual embeddings are the next step if measured recall requires them.
 
 ## 3. AI tasks
 

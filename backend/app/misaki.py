@@ -8,7 +8,7 @@ import unicodedata
 from functools import partial
 from typing import Any, Optional
 
-from . import bank, custom, custom_gen, i18n, rows, tutor, tutor_prompts
+from . import bank, custom, custom_gen, i18n, misaki_rag, rows, tutor, tutor_prompts
 from .difficulty import EASY, LEVELS, STANDARD
 from .i18n import tr
 
@@ -628,6 +628,11 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
         if len(messages) > 1 and messages[-2]["role"] == "misaki":
             previous_action = validate_action(context.get("previous_action"))
         ai_context = _ai_context([{**m, "text": _redact_chat(m["text"]) if m["role"] == "user" else m["text"]} for m in messages], context, review)
+        memory = [_redact_chat(text) for text in context.get("memory", []) if not is_crisis(text)]
+        ai_context["retrieved_context"] = misaki_rag.retrieve(_redact_chat(last), i18n.cur(), memory)
+        if context.get("grammar_history"):
+            ai_context.setdefault("learner", {})["reported_grammar_history"] = [
+                point for point in context["grammar_history"] if point["key"] in bank.KEYS]
         if voice_language:
             ai_context["voice_language"] = voice_language
         if previous_action:

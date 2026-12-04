@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir -r backend/requirements.lock
 
 FROM base AS checks
 COPY --from=test-node /usr/local/bin/node /usr/local/bin/node
-COPY backend/requirements.txt backend/requirements-dev.txt backend/
+COPY backend/requirements.txt backend/requirements-dev.txt backend/requirements-rag.txt backend/
 RUN pip install --no-cache-dir -r backend/requirements-dev.txt
 COPY Dockerfile ./
 COPY backend/ backend/
@@ -52,6 +52,7 @@ COPY backend/content/mistake_labels.yaml backend/content/
 COPY backend/content/nickname_words.yaml backend/content/name_blocklist.yaml backend/content/
 # Misaki's coaching lines (PvP training mode): loaded at import time
 COPY backend/content/misaki_coach.yaml backend/content/
+COPY backend/content/misaki_library.json backend/content/
 COPY backend/scripts/generate_bank_de.py backend/scripts/
 RUN python backend/scripts/generate_bank_de.py
 COPY frontend/index.html frontend/index.html

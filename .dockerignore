@@ -4,6 +4,7 @@
 !backend/requirements.txt
 !backend/requirements.lock
 !backend/requirements-dev.txt
+!backend/requirements-rag.txt
 !backend/pytest.ini
 !backend/app/
 !backend/app/*.py
@@ -17,8 +18,10 @@
 !backend/content/lexicon/
 !backend/content/lexicon/*.yaml
 !backend/content/*.yaml
+!backend/content/misaki_library.json
 !backend/scripts/
 !backend/scripts/generate_bank_de.py
+!backend/scripts/import_misaki_library.py
 !backend/scripts/crosscheck_languagetool.py
 !backend/tests/
 !backend/tests/*.py

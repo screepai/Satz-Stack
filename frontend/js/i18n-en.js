@@ -9,6 +9,12 @@
 // Check coverage with: node frontend/tools/i18n-coverage.mjs
 
 export const EN = new Map([
+  ["Tài liệu tham khảo:", "References:"],
+  ["Ghi chú đã được rút gọn, dịch và thêm ví dụ.", "Notes condensed, translated and supplemented with examples."],
+  ["Nhớ tin nhắn trên thiết bị này", "Remember messages on this device"],
+  ["Quên lịch sử đã nhớ", "Forget saved messages"],
+  ["Tin nhắn liên quan được gửi cho AI khi trò chuyện.", "Relevant messages are sent to AI when you chat."],
+  ["Không lưu được bộ nhớ trên thiết bị này.", "Couldn't save memory on this device."],
   // ---- spaced review (Ôn tập) ----
   ["ôn tập", "review"],
   ["Ôn ngay", "Review now"],

@@ -28,6 +28,7 @@ services:
       # Direct Gemini for voice streaming and as the tutor provider when n8n is unavailable.
       SYNTAX_STACK_GEMINI_API_KEY: ${SYNTAX_STACK_GEMINI_API_KEY:-}
       SYNTAX_STACK_GEMINI_MODEL: ${SYNTAX_STACK_GEMINI_MODEL:-}
+      SYNTAX_STACK_MISAKI_LIBRARY: /var/lib/syntax-stack/misaki_library.json
       # Optional shared store for rate limits, tutor quotas and the reply cache (unset: process memory).
       SYNTAX_STACK_REDIS_URL: ${SYNTAX_STACK_REDIS_URL:-}
       # Asset version stamped on CSS/JS URLs; deploy/update.sh sets it to the git commit.

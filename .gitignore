@@ -55,3 +55,5 @@ docs/Syntax-Stack-finals.pptx.pptx
 backend/data/tts-voice/
 backend/data/tts-cache/
 backend/data/tts-tmp/
+backend/data/misaki_library.json
+backend/data/misaki_sources/
