@@ -4,11 +4,11 @@ The frontend is plain HTML, CSS and JavaScript ES modules. There is no framework
 build step: `frontend/index.html` loads `js/main.js` as `<script type="module">` and nine stylesheets.
 FastAPI serves the folder as static files at `/` (`backend/app/main.py`).
 
-Design reference: [design-brief.md](design-brief.md) (v2, "Keycap"; a redesign is specified in
-[satz-redesign-spec.md](satz-redesign-spec.md) and was being built when this was written). Sections 8 to 10
-describe the Keycap look of the step 5 commit (`b1b2408`) and need a pass once the redesign lands. This document
-describes what the code actually does. Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md) (Satz
-Rows), [ai-tutor.md](ai-tutor.md), [api-contract.md](api-contract.md).
+Design reference: [satz-redesign-spec.md](satz-redesign-spec.md), the implemented Bauhaus blocks design.
+[design-brief.md](design-brief.md) preserves the superseded Keycap look. Source and content status were
+reconciled on 2026-12-04; this does not establish completion of the spec's full visual acceptance tour.
+Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md), [ai-tutor.md](ai-tutor.md),
+[api-contract.md](api-contract.md).
 
 Contents: [1 Module map](#1-module-map) · [2 Screens and navigation](#2-screens-and-navigation) ·
 [3 Wort Rescue state](#3-wort-rescue-state-machine-gamejs) · [4 Satz Rows state](#4-satz-rows-state-rows-gamejs-and-rows-screenjs) ·
@@ -369,35 +369,33 @@ It no longer draws anything that looks like an editor:
 ## 9. Design system as implemented
 
 Source of truth for values is `css/base.css` `:root`; rationale is in [satz-redesign-spec.md](satz-redesign-spec.md)
-("Bauhaus blocks"). The table below still describes the earlier Keycap look and is due for an update.
+("Bauhaus blocks"). Values below describe the current implementation, not the historical Keycap palette.
 
 | Area | Implementation |
 | --- | --- |
-| Surfaces | `--bg #141518`, `--case #1d1f24`, `--case-hi #2a2d34`, `--plate #0f1013`, `--line`, `--text #ece8df`, `--muted`, `--faint`; a 3 % film-grain SVG on `body::before` |
-| Status | `--ok #7ee081`, `--warn #ffc447`, `--crash #ff5d5d`, `--led-off` |
-| Topic colours | classes `.t-variables` (Matcha, Mạo từ), `.t-conditions` (Mustard, Cách & giới từ), `.t-loops` (Coral, Động từ), `.t-functions` (Ice, Trật tự câu), `.t-neutral`, `.t-bug` (the ✕ danger tile), each setting `--cap`, `--skirt`, `--legend`; also `--cap-<topic>` vars for effects |
+| Surfaces | Light: `--bg #F2ECE0`, `--case #FBF8F1`, `--case-hi #E8E1D3`, `--plate #E4DCCB`, `--text #141210`. Dark: `#16140F`, `#221F19`, `#2E2A22`, `#100E0B`, text `#F2ECE0`. Flat fills, ink outlines and hard shadows; no film grain. |
+| Status | `--ok` green, `--warn` yellow, `--crash` red; `--led-off` uses the inset surface. Solid indicator circles with ink borders. |
+| Topic colours | `.t-variables` blue, `.t-conditions` yellow, `.t-loops` red, `.t-functions` ink; `.t-neutral` uses a paper block, `.t-bug` red hatching. Classes set cap/legend colours; gender marks use separate `--g-*` tokens after an answer. |
 | Easing | `--ease-out`, `--ease-in-out`, `--ease-drawer` (same values as `EASE` in `ui.js`) |
-| Radii and size | `--r-key 7px`, `--r-cap 6px`, `--r-case 18px`, `--r-panel 14px`, `--r-ctl 8px`, `--strip-h 52px`, `--gutter 16px` |
+| Radii and size | `--r-key 4px`, `--r-cap 3px`, `--r-case 6px`, `--r-panel 6px`, `--r-ctl 4px`, `--bw 2.5px`; blocks have a 4px hard shadow. |
 | Fonts | `--f-display`, `--f-ui` and `--f-mono` all resolve to Be Vietnam Pro, each with a system fallback stack (`css/base.css`; the old mono labels use the UI face). Weights 400, 600 and 800, latin and vietnamese subsets, self-hosted in `frontend/vendor/fonts/be-vietnam-pro/` (`fonts.css`, `OFL.txt`); `index.html` preloads the 400 latin file and links `fonts.css`. No request goes to Google Fonts. |
 | Ligatures | `*, *::before, *::after { font-variant-ligatures: none !important; ... }` |
 | Numbers | `font-variant-numeric: tabular-nums` on `body` |
-| Focus | no default ring; `:focus-visible` gets a 2 px Mustard outline with 2 px offset |
+| Focus | `:focus-visible` gets a 3px `--focus` outline with 2px offset; the token changes with the theme. |
 | Theme | Light is the default (`html { color-scheme: light }`); dark is `:root[data-theme="dark"]` in `base.css`, not a `prefers-color-scheme` query. `theme-init.js` sets the attribute before paint: the saved `satz-theme` choice, else the system preference. |
 
-**The keycap** (`keycap.js` + `.key` in `base.css`): `.key` (skirt colour, 4 px bottom padding)
-contains `.cap-top` (cap face with a radial highlight and a 1 px inner highlight) containing
-`.legend` (top-left, mono 700, size scales with `--u`) or `.kb-label` (inline UI label). A
-`.key::before` layer carries the drop shadow so a press can change only its opacity. Pressed state:
-`.cap-top` moves down 2 px, shadow opacity drops; 90 ms down, 140 ms up. Hover (only in
-`@media (hover: hover) and (pointer: fine)`): 1 px rise, +4 % brightness. Width in units: tokens set
-`--w` and keycaps span grid columns. `enter: true` adds the `↵` icon at the bottom right (the
-"Kiểm tra" and "Chốt" keys). The danger tile (`.t-bug`) sits 1 px lower and has an SVG crack drawn in a
-`::after`; its legend is `✕`. Empty sockets draw a stem cross using two gradients on `.cell` / `.sock`.
+**The block** (`keycap.js` + `.key` in `base.css`): legacy component/class names remain, but `.cap-top`
+is a flat block with an ink border and hard shadow. `.legend` is centered, uses Be Vietnam Pro 800 and scales
+with `--u`; `.kb-label` is the inline UI label. Press moves the face down 3px and shrinks the shadow to 1px
+(90ms down, 140ms up). Fine-pointer hover raises it 1px. Selected segments use yellow. Danger blocks use red
+hatching with a paper-backed ✕; empty sockets use a centered dot. `enter: true` retains the ↵ key glyph.
 
 **Topic legends** on Wort Rescue pieces: `der` (Mạo từ), `mit` (Cách & giới từ), `V` (Động từ), `SVO`
-(Trật tự câu) (`pieces.js: TOPIC_GLYPH`). Colours never encode gender.
+(Trật tự câu) (`pieces.js: TOPIC_GLYPH`). Board topic colours do not encode gender. After a correct or revealed
+answer, `gender.js` marks nouns from `gender_marks`; passed Rows use phrase spans. Underlines and article labels
+show blue der, red die, green das and yellow plural, with a legend. Nothing is marked before an answer.
 
-**Icons** (`icons.js`): 27 hand-written 24-grid paths, stroke 1.75, round joins, `currentColor`, no
+**Icons** (`icons.js`): hand-written 24-grid paths, stroke 1.75, round joins, `currentColor`, no
 emoji anywhere. `icon(name, {size, cls, fill})` throws on an unknown name.
 
 **Chips** are squared (4 px radius); pills are not used except the light housing as in the brief.
@@ -416,7 +414,7 @@ Three easing tiles (`--ease-out`, `--ease-in-out`, `--ease-drawer`) mirrored in 
 | --- | --- | --- |
 | CSS transitions | State that the user can interrupt or repeat | keycap press and hover, LED colour, piece select lift, chunk reorder, sockets and row highlight opacity |
 | WAAPI `el.animate()` via `anim()` | One-off sequences that are triggered by code | placing, clearing, error row conversion, crack, crash, tray refill, panel in/out, toast, dialog, compile, stars, checker line |
-| CSS keyframes | Ambient loops and entrances | `screen-in` (240 ms), caret blink (1.1 s, `steps(1,end)`), `led-blink`, lock `breathe`, tutor dots |
+| CSS keyframes | Entrances and status feedback | `screen-in`, `led-blink`, tutor dots; historical caret and lock-glow effects are removed |
 | `requestAnimationFrame` | Score roll (`rollNumber`, 400 ms, cubic ease-out) | strip score |
 
 Only `transform`, `opacity`, `filter` and `clip-path` are animated. `transition: all` is not used.
@@ -427,7 +425,7 @@ Only `transform`, `opacity`, `filter` and `clip-path` are animated. `transition:
 | --- | --- | --- |
 | Place | `board.animatePlace` | drop 120 ms ease-out, then 2 px press 90 ms (delay 100 ms), 12 ms stagger per cell |
 | Tray refill | `renderTray` | 220 ms, delays 0 / 40 / 90 ms |
-| Lock | `syncLock` | sweep via `clip-path` 380 ms ease-in-out, then CSS `breathe` glow |
+| Lock | `syncLock` | solid frame and depressed locked blocks; CSS hides the historical sweep and removes the breathing glow |
 | Puzzle open / close | `openPuzzle` | desktop 260 ms translateX(24px); phone 340 ms drawer easing; close 180 ms |
 | Clear (correct) | `animateClear` | 260 ms per cap, stagger `min(22, 560/n)` ms from the last placed piece; floating `+points` 700 ms |
 | Error row | `animateBug` | shake 300 ms, blur crossfade 100 ms each way |
@@ -440,7 +438,7 @@ Only `transform`, `opacity`, `filter` and `clip-path` are animated. `transition:
 keeps only `opacity`/`filter` changes, capped at 150 ms, or does nothing if none remain; `rollNumber`
 sets the value directly; clear and crack wait 100 to 150 ms so
 state changes remain visible; the crash fall is replaced by the flicker; CSS turns `screen-in` into a
-150 ms fade, stops the caret, and removes the keycap press transform (colour and opacity remain).
+150 ms fade, removes the block press transform (colour and opacity remain).
 
 ## 11. Accessibility
 
@@ -596,17 +594,17 @@ keys afterwards.
 
 ## 15. Open questions
 
-- The Satz Rows mock has only scene `d1`, so the other scenes need the real server.
-- Practice items without a saved scene open a fixed easy scene per topic (`PRACTICE_LEVEL` in `main.js`: `d2`, `d3`, `d1`,
-  `d5`). Kept on purpose: the first scene of the articles topic is `d6`, which is too hard as a default.
-- `gender_marks` is in the API and the mock, but the puzzle panel does not use it yet; showing gender colours
-  after an answer is part of [satz-redesign-spec.md](satz-redesign-spec.md).
-- The visual redesign in that spec (Bauhaus blocks, light and dark themes, new share image and icons) was in
-  progress when this was written; until it lands, `og-image.png` and the icons are the old keycap art, and the
-  design table, fonts and motion notes here describe the Keycap look.
-- A slow tutor call keeps the "Misaki đang đọc" or "Đang tải gợi ý…" state until the 25 s tutor deadline (the server
-  gives the provider 20 s). Decision of 2026-12-01: after a week of traffic, set the timeouts to about 1.5 times the
-  p95 latency read from the tutor log lines.
+- **Tutor latency (Q5).** The frontend timeout is 25 s and provider timeout 20 s. After about a week of traffic,
+  calibrate to roughly 1.5 times measured p95. No completed measurement is recorded.
+- **Visual acceptance (V3).** Bauhaus styling, both themes, gender marks, share image and icons are implemented.
+  The full screenshot tour, accessibility/overflow checks and director sign-off specified in
+  [the redesign criteria](satz-redesign-spec.md#done-when) still need completion evidence.
+
+Intentional limits: Rows mock data contains only d1; other scenes use the real server. Practice without a
+saved scene uses the fixed easy defaults d2/d3/d1/d5; using d6 for articles would be too hard. These choices
+were closed as F11. Transform/Listen/Reply panels, listening opt-out, encountered-grammar tracking,
+one-time tips, imperative punctuation and grammar-example audio are implemented (see
+[the completed handoff](frontend-k-hij.md)). Track remaining work in [open-questions.md](open-questions.md).
 
 ## SEO and sharing
 
@@ -628,8 +626,8 @@ type), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`.
 
 Social card: `frontend/og-image.png` (1200x630) and the icons are generated from `tools/social/og-card.html` and
 `tools/social/icon.html`. Regenerate with `powershell -File tools/social/build.ps1` (headless Edge, needs network
-for Google Fonts); see `tools/social/README.md`. These images still show the Python-era look and are due for a
-redesign.
+for Google Fonts); see `tools/social/README.md`. The checked-in social card and icons use the Bauhaus
+blocks artwork. Their existence does not establish full visual acceptance of every app screen.
 
 Dynamic titles: `js/title.js` sets `document.title` per screen. `show()` in `main.js` calls `setScreenTitle(id)`;
 `rows-screen.js` calls `setLevelTitle(order, title)` when a scene opens (`Màn 3 · Đi đâu? — Satz Stack`).

@@ -7,6 +7,9 @@ D to L; the rows that changed were tried with `check_sentence` (some examples sh
 
 ## Reading limits
 
+Remaining evidence gaps and the proposed reduction of help after successful skill use are tracked as
+Q9/Q8 in [open-questions.md](open-questions.md); the implemented feedback work below stays resolved.
+
 The three downloaded papers were read on 2026-12-02, including the examples and tables in the Darmstadt paper.
 The SFU thesis remains unreviewed. The MERLIN tag list below comes from the annotation scheme PDF. I found no study
 I could open on Vietnamese A1-A2 learners of German, only one on B1; one A1-A2 study is cited but not found (see Sources).

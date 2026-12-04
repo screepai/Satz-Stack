@@ -124,9 +124,10 @@ How a sentence is checked:
    checked. Several word orders can satisfy one goal: *Heute warte ich auf den Bus* and *Ich warte heute
    auf den Bus* both pass.
 
-The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`, `adjectives.yaml`) has 650 nouns, 276 verbs with
-frames (and Partizip II and auxiliary), 50 adjectives, 22 prepositions, 15 adverbs, 12 clause introducers (*weil, dass, wenn, ob, als, obwohl, damit, bevor, um, ohne, statt, anstatt*),
-8 contractions and 2 fixed phrases (*nach Hause*, *zu Hause*). Every noun and verb has Vietnamese (`vi`) and
+The lexicon (`backend/content/lexicon/nouns.yaml`, `verbs.yaml`, `words.yaml`, `adjectives.yaml`) contains
+655 nouns, 276 verbs, 173 adjectives, 28 prepositions, 115 adverbs, 27 number words, 12 conjunction entries,
+8 contractions and 2 fixed-phrase entries (counts checked 2026-12-04). Verb frames include participles and
+auxiliaries. Every noun and verb has Vietnamese (`vi`) and
 English (`en`) glosses; the English ones appear in the English UI. The A1 to A2 entries added later take their
 grammar facts from English Wiktionary via kaikki.org (CC BY-SA 4.0; see the README credits). The tables for
 articles, pronouns and adjective endings (`ADJECTIVE_ENDINGS` in `checker.py`) are in code.
@@ -241,8 +242,9 @@ offer alone does not set `solution_code`. Scene runs accept optional `reveal_row
 `revealed_answer: {row, sentence, tokens: [{id, col}]}` only on that explicit request, without passing the
 row or exposing neighbouring answers. `/practice` remains an exercise with an authored mistake.
 
-The seed scope is three authored negation puzzles (Parsons, Transform and Reply), plus the derived Listen
-variant and a starter card. Claude supplies the remaining 25-puzzle content target and scene d19.
+The initial phase-L seed contained three authored negation puzzles and a starter card. That handoff is
+complete: the committed bank now has 68 playable negation puzzles (including derived Listen), the negation
+card exists, and scene d19 is authored (checked 2026-12-04).
 December 2 regressions also require the actual *Sie* in polite commands, accept nominal predicates after
 *werden*, and recognize *Les/Seh* as wrong imperative tiles while producing *Lies/Sieh*. An unrequested
 degree word *zu* changes an adjective goal's meaning; ordinary optional intensifiers retain existing behavior.
@@ -416,10 +418,18 @@ frontend, a live AI provider, or real pronunciation audio (no AI key was availab
 
 - Real speech output has not been listened to, and the live AI replies have had no systematic review. The owner
   spot-checked live replies on 2026-12-01 and they looked good.
-- A German teacher or mentor should review the lexicon, the 24 templates and the 19 scenes (planned
-  for later).
+- A German teacher or mentor should review the lexicon, the 24 templates, the 19 scenes, grammar cards,
+  hints and notes (Q1; review does not block implementation).
+- Provider retention remains an external information gap (Q3). See the
+  [current inventory](open-questions.md) for review status and other follow-ups.
 
 ## K, H–J backend acceptance
+
+Historical backend acceptance scope, retained to explain the original handoff. As of 2026-12-04, the
+frontend handles Transform/Listen/Reply, imperative punctuation and grammar-example audio; all 19 scenes
+and 26 cards exist. The bank contains 74 Transform and 50 Reply puzzles, exceeding the 40/30 launch targets.
+New grammar points from phases H–J and L each have at least 25 playable puzzles. This inventory check
+does not establish teacher review or a completed live audio/visual acceptance pass.
 
 This work adds three bank types, then imperative, past modals / es gab and polite forms,
 then grammar example audio and hint card links. Acceptance is observable: all generated solutions
@@ -429,7 +439,7 @@ are opaque; the four listening hints reveal only replay advice, a count, a first
 Transform and Reply participate in ranked replay, Listen is excluded. The full suite uses four
 workers, bank generation reports Coverage OK, and n8n tool declarations match Python.
 
-Scope deliberately excludes frontend changes, new scenes, the full launch 40/30 authored sets,
+The original backend slice deliberately excluded frontend changes, new scenes, the full launch 40/30 authored sets,
 ordinary verb Präteritum, Plusquamperfekt, wir/lass-uns imperatives and conditional clauses.
 Seed content exercises the existing generator, checker, hints, mistake labels and tutor paths.
 

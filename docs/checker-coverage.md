@@ -47,6 +47,10 @@ custom generator still needs to preserve when it builds an exercise goal.
 
 ## Release check
 
+Remaining vocabulary review and custom-generator goal preservation are tracked as Q6/Q7 in
+[open-questions.md](open-questions.md). The recognition figures above describe the original review extraction;
+this documentation reconciliation did not rerun that external word-list analysis.
+
 Add a reviewed correct example and a plausible mistake for each gap to
 [`test_everyday_german.py`](../backend/tests/test_everyday_german.py). Use the expected feedback
 group and corrected tile when the error has a specific repair. For a custom-set change,

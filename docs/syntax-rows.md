@@ -21,7 +21,8 @@ Contents: [1 Scene YAML](#1-scene-yaml-schema) · [2 Board assembly](#2-board-as
 
 ## The scenes
 
-Every scene has 3 rows (3 sentences) and 10 columns. `order` is the unlock order: a scene opens when
+Every authored scene has 3 rows (3 sentences). Scenes d11–d13 have 12 columns; the other scenes have 10.
+`order` is the unlock order: a scene opens when
 the one before it has at least 1 star.
 
 | Id | Title (vi / en) | Topic slot | What it practises |
@@ -295,15 +296,15 @@ file mount catches the path). The list of all removed endpoints is in
 
 ## 10. Open questions
 
-- The response still carries the Python-era fields `actual_output`, `expected_output`, `code`,
-  `prediction` and `trace.scope`. They are harmless; removing them would change the contract.
-- `docs/deutsch-misaki-report.md` (step 4) says satz teach-back is allowed. The code has no teach-back
-  endpoint any more (removed in step 5); the report is history.
-- The coach context carries each unsolved row's authored `check` goal, but the provider receives it trimmed to
-  roles (subject, verb, shape of the objects; no preposition or nouns). The answer is now a server guarantee, not
-  only a prompt rule: `tutor._run` checks Misaki's reply against the goal of every unsolved row, and a reply that
-  contains a sentence passing the checker (any word order) or the corrected phrase is replaced with the authored
-  hint (`canned:leak`). The guard data (`_tutor_guard`) is removed from the run response. The run response
-  itself still returns the full goal of each row to the browser; that is accepted under the classroom
-  fair-play bar (see [validator-and-safety.md](validator-and-safety.md#7-threat-model)).
-- Scene text and hints have not been reviewed by a German teacher yet.
+- **Content review (Q1).** Scene text and hints still need German teacher review.
+- **Legacy response cleanup (Q10).** D8 chose removal of unused Python-era fields, but `rows.py` still emits
+  fields such as `expected_output`, `actual_output`, `twist_output`, `predictions` and `indent_cols`.
+  The contract describes the current responses; removal requires coordinated API, client, mock and test changes.
+
+The step 4 Misaki report is explicitly historical; teach-back was removed in step 5. Before a reveal, coach
+provider evidence is trimmed to roles and the server checks replies against every unsolved row's goal.
+Passing sentences or corrected phrases are replaced with authored hints (`canned:leak`); `_tutor_guard` is
+removed at the provider boundary. The browser still receives full row goals, an accepted classroom fair-play
+limit ([validator threat model](validator-and-safety.md#7-threat-model)), not an unresolved tutor decision.
+
+See the [current inventory](open-questions.md) and [decision history](open-questions-triage.md).

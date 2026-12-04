@@ -402,12 +402,15 @@ sextax-deutsch/
 - Single process. Throughput is bounded by one Python interpreter; live 1v1 matches need exactly one worker.
   Trigger for changing this: more than about 3 classrooms at once, CPU sustained above 70% in a lesson, or a second
   instance for uptime (see section 8c).
-- `tutor.py` keeps its cache, concurrency counter and quotas in process memory. Running several uvicorn
-  workers would give each worker its own cache, its own 2 slots and its own daily count. The per-device and per-IP
-  buckets (`client_limits.py`) are in process memory too. Counters and the tutor cache are moving to Redis (in
-  progress); until that lands, use one worker.
+- Tutor concurrency slots and live matches remain per process. With `SYNTAX_STACK_REDIS_URL` configured,
+  rate-limit buckets, daily quotas, counters and the tutor reply cache share Redis (section 8c). Without Redis
+  or during an outage they use process memory; Redis and fallback histories are separate. Redis does not
+  make multiple workers safe for live matches.
 - Solo progress is browser-only unless a sync code is linked. Clearing site data resets stars, high score, the skill
   map, grammar results, reviews and mistake history; a sync code restores them. Rooms, ranked runs and ratings are
   server-side.
-- The checker covers A1 to A2 main clauses and one weil/dass clause (no adjective endings, genitive or other subordinate clauses).
-  See [validator-and-safety.md](validator-and-safety.md#1-the-checker).
+- The checker supports the documented A1/A2 constructions, including adjective endings, genitive, subordinate
+  and relative clauses, infinitives, coordination, questions, imperatives, selected past forms and polite requests.
+  It is a lexicon-bounded tile checker, not unrestricted German. The exact limits are in
+  [validator-and-safety.md](validator-and-safety.md#1-the-checker); custom-set generation preserves a narrower
+  range of clause shapes ([checker-coverage.md](checker-coverage.md#vocabulary-review)).

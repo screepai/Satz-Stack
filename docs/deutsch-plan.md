@@ -1,32 +1,28 @@
 # German version: plan (draft)
 
 Status (2026-11-29): steps 1 to 5 are built and tested. The game is Satz Stack, with Wort Rescue and Satz
-Rows, and no Python content is left. Full backend suite: 1,254 passed (`backend/MIGRATION_REPORT.md`).
+Rows, and no Python content is left. The historical migration recorded 1,254 backend tests passed;
+`backend/MIGRATION_REPORT.md` is not present in this checkout. No current suite count is claimed here.
 
-Since step 5 (German content and features, all built on the checker): custom puzzle sets in German (pasted by the
-learner, or written by Misaki, also from the learner's recent mistakes), the Perfekt, weil/dass clauses and
-personal pronouns by case in the bank and the checker, 14 grammar points with practice by point, the der/die/das
-drill, spaced review ("Ôn tập"), listening practice with a server German voice, sync codes instead of accounts,
-classroom rooms from a custom set with CSV exports, a two-choice level switch (Dễ / Chuẩn), English glosses and a
-lexicon of 613 nouns and 274 verbs. Each is described in the document for its area (see [README.md](README.md)).
-The bank has 1,360 playable puzzles and 376 debug-only forms.
+Current repository snapshot (2026-12-04): German custom puzzle sets, Misaki-authored sets, grammar practice,
+article drills, spaced review, listening, sync codes, classroom exports and vi/en UI are implemented.
+The committed bank has 2,494 playable puzzles and 512 debug-only forms, from 24 authored templates plus four
+derived Listen families. There are 26 grammar points/cards and 19 scenes (d1–d19). The lexicon has 655 nouns,
+276 verbs and 173 adjectives. See [puzzle-bank.md](puzzle-bank.md) for the measured counts and
+[validator-and-safety.md](validator-and-safety.md) for the supported grammar.
 
-Still open after step 5:
-
-- **Server and domain.** Satz Stack is live at https://satz.screepai.moe, on the owner's own server beside the
-  live Syntax Stack, with the same pull-from-GitHub deploy, at `/opt/stacks/satz-stack` on port 8001
-  ([operations.md](operations.md#production-server-satz-stack-beside-the-live-syntax-stack)).
-- **Share image and icons.** `og-image.png` and the icons are still the old keycap art until the redesign lands. A redesign is specified in
-  [satz-redesign-spec.md](satz-redesign-spec.md) and is being built.
-- **German content review.** The German content is A1 to A2 and good enough for now. A mentor will review the
-  lexicon, the 16 templates and the five scenes later; this is a later review, not a blocker.
-- Real AI replies and real German pronunciation were not checked (no AI key was available locally).
+Satz Stack is documented as live at `https://satz.screepai.moe`, beside Syntax Stack at
+`/opt/stacks/satz-stack` on port 8001 ([operations](operations.md#production-server-satz-stack-beside-the-live-syntax-stack)).
+The Bauhaus styling, gender marks and share assets are implemented. Remaining work includes German teacher
+review, systematic live AI/speech review and confirmation of visual acceptance; see
+[open-questions.md](open-questions.md). The German deadline is still unrecorded.
 
 What step 5 removed: the Python bank, templates and levels (`r1` to `r5`), the validator and sandbox, the Python custom
 puzzle sets, the Python tutor prompts, the Python Misaki puzzle writer (German versions of both came back later), the presenter rehearsal demo, and the Satz Rows
 twist, teach-back and prediction endpoints. Six endpoints were removed (`POST /api/misaki/puzzle` came back later with a German meaning); the list, with what each did, is in
-[api-contract.md](api-contract.md#removed-endpoints). The file `backend/MIGRATION_REPORT.md` has the full list of
-deleted files and tests. The sections below are the plan as it was written, kept as history; where they talk
+[api-contract.md](api-contract.md#removed-endpoints). The historical `backend/MIGRATION_REPORT.md` recorded
+deleted files and tests but is absent from this checkout. The sections below are the plan as it was written,
+kept as history; where they talk
 about `validator.py`, `generate_bank.py` or the Python levels, those files no longer exist. Two file names were
 kept: [syntax-rows.md](syntax-rows.md) now describes Satz Rows and [validator-and-safety.md](validator-and-safety.md)
 now describes the checker and the safety rules.
@@ -68,6 +64,9 @@ the checker yet. The lexicon has **not** been checked by a German teacher.
 A fork of Syntax Stack for another group that teaches German instead of Python. The game loop,
 classroom, ranked play, 1v1 and Misaki stay. The content and the thing that decides right or wrong
 change.
+
+The numbered sections 1–7 below preserve the original migration plan and phase-1 scope; they are not the
+current checker capability or content inventory.
 
 ## 1. Audience and scope
 
@@ -259,10 +258,11 @@ Each step is a separate slice that is tested before the next one starts.
 
 ## 8. Open questions
 
-- **Name and domain** for the German version.
-- **Who checks the German?** A teacher from the other group needs to sign off on the lexicon and
-  every level. Where does the word list come from: their syllabus, or a starter set we draft from an
-  open source (Wiktionary data, CC BY-SA) for them to check?
-- **Deadline.**
-- **Twist rule:** allow up to two changed tiles, or keep one tile and accept fewer twist levels?
-- **Adjective endings:** they are A2 but add a lot. Are they phase 2?
+- **German review (Q1).** Who will review the lexicon, templates, scenes, grammar cards, hints and notes, and
+  when? Confirm alignment with the learners' syllabus. Current headwords use the Goethe A1/A2 lists, with
+  grammar facts from Wiktionary/kaikki.org and game-authored glosses; this does not replace teacher review.
+- **Deadline (Q4).** The German release/demo deadline has not been recorded.
+
+Resolved: the name/domain are Satz Stack and `satz.screepai.moe`; the twist feature was removed; adjective
+endings and the subsequent A1/A2 grammar phases are implemented. Do not treat the original phase-1 exclusions
+as present limitations. See [the current inventory](open-questions.md) for other cross-document follow-ups.

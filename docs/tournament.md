@@ -196,6 +196,9 @@ backend.
 
 ## 12. Open decisions
 
+Tracked as T1–T4 in [the consolidated inventory](open-questions.md). The run-scoped puzzle-alias
+follow-up is T5; the recommendations below remain proposals, not approved scope.
+
 1. **Score or points?** Sum raw scores (simple, rewards big rounds) or rank-based points per round
    (less luck from one huge round, kinder to the middle of the class). Recommendation: raw scores in
    the first version, points as a teacher toggle later.

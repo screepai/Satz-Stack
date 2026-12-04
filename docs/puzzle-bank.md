@@ -62,32 +62,39 @@ The `type` keys are the old names; `predict_output` and `parsons` are kept for c
 Tier is the difficulty: 1, 2 or 3, matching the number of rows cleared in the game (1, 2, 3 or more).
 Each block in a template has a tier.
 
-Playable variants per template (all tiers; fill, context, parsons, bug): `artikel` 58, 43, 36, 43;
-`kasus` 118, 116, 114, 113; `verben` 92, 57, 57, 90; `satzbau` 143, 113, 113, 159. Per topic: Mạo từ 180,
-Cách & giới từ 461, Động từ 296, Trật tự câu 528. Every topic and tier cell has 50 to 204 variants. Debug-only
-forms exist for the four `*_fill` templates only (58 + 118 + 92 + 143 = 411).
+Snapshot checked against the committed bank on **2026-12-04**. There are 24 authored YAML templates
+and four derived Listen families (28 stored template IDs). Playable totals by type:
 
-The current generation drops eight variants whose distractors have valid plural readings (*meinen Kollegen*,
-*meinen Nachbarn*, *meine Nachbarn*, *die Zimmer*, *den Jungen*, *den Nachbarn*), plus two duplicate visible
-variants. These are valid alternative readings, not checker failures. Every block still meets its target;
-the full contexts and reasons are in `data/generator-de-report.txt`.
+| Type | Playable puzzles |
+| --- | ---: |
+| `fill_blank` | 512 |
+| `find_bug` | 500 |
+| `listen` | 463 |
+| `parsons` | 463 |
+| `predict_output` | 432 |
+| `reply` | 50 |
+| `transform` | 74 |
+
+Per topic: Mạo từ 252, Cách & giới từ 598, Động từ 506 and Trật tự câu 1,138. Individual stored
+families contain 10 to 234 playable variants. The four `*_fill` templates also supply 512 debug-only forms.
+A block's `count` is its maximum kept variants, not a universal 30–50 target. Dropped variants and their
+reasons belong to the report produced with that generation; a stale report is not the current bank's count.
 
 ### 1.1 Grammar points
 
-Every template block carries a required `grammar` key from `content/grammar_points.yaml` (the generator stops
-with an error for a missing or unknown key), and it is stored on the visible and the debug-only rows. The
-catalogue has 17 points. Playable puzzles per point, with the catalogue topic:
+Every template block carries a required `grammar` key from `content/grammar_points.yaml`; the key is stored
+on both playable and debug-only rows. The catalogue and grammar-card directory each contain 26 points.
+Playable counts below include derived Listen puzzles and use the catalogue's topic:
 
 | Topic | Grammar points (key: playable puzzles) |
 | --- | --- |
-| Mạo từ | `genus` 55, `plural` 50, `possessiv` 6, `adjektivendungen` 36, `komparation` 33 |
-| Cách & giới từ | `akkusativ` 23, `dativ` 31, `wechselpraepositionen` 147, `pronomen` 224, `genitiv` 36 |
-| Động từ | `konjugation` 47, `trennbare_verben` 15, `modalverben` 25, `perfekt` 360, `verb_praeposition` 29 |
-| Trật tự câu | `v2` 108, `weil_dass` 240 |
+| Mạo từ | `genus` 88, `plural` 58, `possessiv` 11, `adjektivendungen` 56, `komparation` 39 |
+| Cách & giới từ | `akkusativ` 24, `dativ` 51, `wechselpraepositionen` 183, `pronomen` 295, `genitiv` 45 |
+| Động từ | `konjugation` 54, `trennbare_verben` 24, `modalverben` 35, `perfekt` 427, `verb_praeposition` 42, `imperativ` 48, `praeteritum` 46, `hoeflichkeit` 47 |
+| Trật tự câu | `konjunktionen` 67, `fragen` 102, `v2` 214, `weil_dass` 305, `nebensaetze` 50, `relativsaetze` 50, `zu_infinitiv` 65, `negation` 68 |
 
-`perfekt` puzzles are stored under two topics (180 each in Động từ and Trật tự câu), although the catalogue
-lists the point under Động từ. `GET /api/grammar-points` returns the catalogue with this count (visible puzzles
-only), and the skill map shows a "Luyện" row for each point with at least one puzzle.
+A grammar point can have puzzles under more than one topic. `GET /api/grammar-points` returns catalogue
+entries with their playable counts; the skill map offers practice for each point with at least one puzzle.
 
 The Perfekt blocks use `haben` or `sein` with a Partizip II in last position; the weil/dass blocks put the
 finite verb last. Their puzzles accept either clause order: *Er geht zur Bank, weil er Geld wechseln will.*
@@ -149,7 +156,7 @@ blocks:
 Run `python scripts/generate_bank_de.py [--out PATH] [--seed N]` from `backend/`. Default seed
 `20260516`, default output `backend/data/puzzles_de.sqlite`.
 
-1. **Load the templates.** One file per topic and type (exactly 16, otherwise a `PROBLEM:` line).
+1. **Load the templates.** One authored file per topic and type (24: four topics times six types, otherwise a `PROBLEM:` line). Listen is derived from Parsons.
 2. **Seed.** Each template uses `random.Random(f"{seed}:{template_id}")`, so output does not depend on the
    order of templates.
 3. **Candidates.** For each block, the cartesian product of `params`, shuffled, with `derived` values
@@ -162,8 +169,9 @@ Run `python scripts/generate_bank_de.py [--out PATH] [--seed N]` from `backend/`
 6. **Type-specific work** (below).
 7. **De-duplicate** on the visible sentence and answer.
 8. **IDs.** Playable: `{template_id}__001`, `__002`, ... in acceptance order. Debug-only: `{template_id}__d001`.
-9. **Coverage.** The run fails (exit 1) if any template has fewer than 20 variants, any topic and tier cell has
-   fewer than 20, or the template set is not 16.
+9. **Coverage.** The run fails (exit 1) if a base-type template has fewer than 20 variants, a Transform or Reply
+   template has no surviving variant, a topic and tier cell has fewer than 20, or the authored template set is not 24.
+   Each derived Listen puzzle must also have two generated distractors.
 10. **Atomic write.** A temporary SQLite file is written and `os.replace`d over the bank **only when coverage
     passes**. A failed run leaves the existing bank untouched and removes its temporary file.
 
@@ -233,11 +241,12 @@ CREATE TABLE puzzles (
     id TEXT PRIMARY KEY,            -- artikel_fill__004, artikel_fill__d019
     template_id TEXT NOT NULL,
     topic TEXT NOT NULL,
-    type TEXT NOT NULL,             -- fill_blank | predict_output | parsons | find_bug
+    type TEXT NOT NULL,             -- fill_blank | predict_output | parsons | find_bug | transform | reply | listen
     tier INTEGER NOT NULL,          -- 1..3
     debug_only INTEGER NOT NULL DEFAULT 0,
     prompt TEXT NOT NULL,           -- Vietnamese; prompt_en is the English text
     code TEXT,                      -- the sentence with ___ (fill_blank), the wrong sentence (find_bug), else ""
+    grammar TEXT NOT NULL,          -- key from grammar_points.yaml
     expected_output TEXT NOT NULL,  -- always "" (old field name)
     solution_code TEXT NOT NULL,    -- the correct German sentence
     explanation TEXT NOT NULL,
@@ -266,10 +275,13 @@ rows are not `lang: de` is refused (`Malformed`).
 
 1. A missing `topic` becomes a random topic; a missing `tier` becomes 3.
 2. SQL: `topic = ? AND tier = ? AND debug_only = 0`.
-3. Remove ids in `exclude_ids` (hard: if nothing is left the answer is 404).
+3. Remove ids in `exclude_ids`. The solo HTTP endpoint retries without the seen-ID list if every otherwise
+   matching puzzle is excluded; ranked, room and match selection retain their own rules. An explicit
+   `different_from` puzzle remains excluded. If no eligible alternative exists the answer is 404.
 4. If `template_id` is given keep only that template.
 5. `exclude_templates` is a **soft** preference. The client sends its last 3 templates.
-6. Choose with `random.choices`; the weight of each **row** comes from `TYPE_WEIGHTS[level]`:
+6. Choose a **type first**, then choose uniformly among its eligible rows. The four base types share 50%
+   according to `TYPE_WEIGHTS[level]`:
 
 | Level | fill_blank | parsons | predict_output | find_bug |
 | --- | --- | --- | --- | --- |
@@ -277,8 +289,10 @@ rows are not `lang: de` is refused (`Malformed`).
 | `standard` | 2 | 2 | 2 | 2 |
 
 
-Because the weight is per row, the real chance of a type is the weight times the number of rows of that
-type in the pool.
+Transform gets 20%, Listen 15% and Reply 15%. Only encountered grammar is eligible for these three types
+(`met_grammar`, seen bank IDs, or deliberate grammar/template practice). Missing types are renormalized; bank
+volume does not change their intended share. Listen requires server audio, respects `listen_disabled` and is
+excluded from ranked/races and live duels.
 
 ### 4.2a The `grammar` filter
 
@@ -308,7 +322,7 @@ family is used up, so a long match never stalls ([pvp.md](pvp.md)).
 
 ## 5. The player view
 
-`bank.public_puzzle(row, level)` returns only: `id, template_id, topic, type, tier, prompt, code,
+`bank.public_puzzle(row, level)` returns these common fields: `id, template_id, topic, type, tier, prompt, code,
 expected_output (null), lines, options, lang ("de"), grammar` (custom `c-` puzzles carry `grammar: null`).
 `POST /api/puzzle/next` can add `speech` and `speech_audio` for a `parsons` puzzle when `listen` is true
 ([api-contract.md](api-contract.md#listening-audio)). It never contains `correct`, `solution_code`,
@@ -316,7 +330,15 @@ expected_output (null), lines, options, lang ("de"), grammar` (custom `c-` puzzl
 
 - `predict_output`: `code` is `""`.
 - `parsons`: `code` is `""`, `options` is `null`, `lines` is `[{id, text}]`.
-- `find_bug`: `lines` carries `indent` (0); each option carries `line_id`.
+- `find_bug`: each public option carries `line_id`; submitted indentation is zero.
+- `transform`: shuffled `lines` with spare chunks, plus `source` and localized `instruction`.
+- `reply`: shuffled `lines` with spare chunks, plus `bubble`, localized `bubble_translation` and optional
+  `speech_audio` for the bubble.
+- `listen`: shuffled `lines` with spare chunks, a generic prompt, empty `code`, and an opaque audio ticket.
+  There is no canonical sentence or gloss in the initial payload.
+- `question` and `exclamation` flags request client-added punctuation. They are not punctuation tiles.
+
+See [the detailed type contracts](api-contract.md#post-apipuzzlenext) for conditional fields.
 
 `option_policy.visible_options` selects up to three options for `easy` and four otherwise. It includes the
 correct answer even if an older row stores it outside that slice, then shuffles with a seed derived from the
@@ -332,6 +354,12 @@ The server rebuilds the learner's sentence from ids it owns and runs `check_sent
 | `predict_output` | the chosen option's text | the checker's group |
 | `find_bug` | the wrong sentence with the chosen word replaced | `wrong_line` if the word is not the wrong one, else `wrong_fix` or the checker's group |
 | `parsons` | the chunks in the learner's order | the checker's group (for example `verb_position`) |
+| `transform` | the selected chunks in order, matched to the transformed goal | `unchanged_transform` for an unchanged source; otherwise the checker's group |
+| `reply` | the selected chunks in order, matched to the intended reply meaning | the checker's group; grammatical off-topic replies are `wrong_meaning` |
+| `listen` | the selected chunks in order, matched to the hidden sentence goal | the checker's group |
+
+Transform, Reply and Listen allow unused spare chunks. After any Listen submission the response includes
+`listened_text`, localized `gloss` and its audio; ordinary `solution_code`/explanation reveal rules still apply.
 
 Response shaping: a correct answer always returns `solution_code` and `explanation`; a wrong one returns them
 only when `reveal` is true. The `message` is rule-only unless `reveal` is true
@@ -368,7 +396,7 @@ new `id`) needs only a new file and a regenerate.
 
 | Requirement | Enforced by |
 | --- | --- |
-| Every template has at least 20 playable variants | generator exit status; `test_bank_shape` |
+| Base and derived Listen families have at least 20 playable variants; Transform/Reply families have at least one | generator exit status; `test_generator_schema_metadata_and_coverage`, `test_bank_shape` |
 | Every topic x tier cell has at least 20 playable variants | same |
 | 24 authored templates, one per topic x type | generator (`PROBLEM:`), `test_bank_shape` |
 | Every answer passes the checker; every distractor fails it | generator (drops), `test_solutions_pass_and_distractors_fail`, `test_every_stored_answer_and_distractor` |
@@ -387,12 +415,15 @@ tested; the generator relies on `random.Random(str)` seeding with `shuffle` and 
 
 ## 9. Open questions
 
-- **Content review.** The 24 templates, the lexicon and the notes are drafted for A1 to A2 and have not
-  been reviewed by a German teacher or mentor yet. That review is planned for later.
-- **`kasus_fill` block 1** asks for at most five variants but has only four parameter combinations.
-- **Variants per template.** The early spec asked for 30 to 50; the real counts come from each block's `count`: 24 to 159 playable
-  variants per template (plus debug forms for the fill templates).
-- **Seen variants are not remembered across games.** Seen ids live only in the current game (`seenIds`).
-- **Debug puzzle tier.** The difficulty of a debug puzzle is not tied to the failed puzzle.
-- **Old field names.** `expected_output`, `code`, `solution_code`, `actual_output` and the topic and type keys
-  are Python-era names kept for compatibility.
+- **Content review (Q1).** A German teacher or mentor has not yet signed off on the lexicon, templates,
+  sentences and notes. Review is planned and does not block implementation.
+- **Legacy response cleanup (Q10).** D8 chose removal of unused compatibility fields, but `expected_output`
+  and `actual_output` remain in `bank.py` responses. Keep documenting the current API until the implementation,
+  clients, mocks and tests change together. `code`, `solution_code`, topic keys and type keys stay intentionally.
+- **Debug-tier policy (Q11).** Selection ignores the requested tier and samples the chosen template across tiers.
+  D7's recorded tier-1 preference is not enforced. Decide whether to implement that preference or revise it;
+  the current behavior is described in section 4.3.
+
+Resolved: `kasus_fill` block 1 uses `count: 4`; variant counts come from authored blocks; the last 500 seen bank
+IDs persist in localStorage and sync and are sent as `exclude_ids`. These are no longer open questions.
+See the [current inventory](open-questions.md) and [decision history](open-questions-triage.md).

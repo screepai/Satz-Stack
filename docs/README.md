@@ -12,6 +12,8 @@ keep working: `syntax-rows.md` (Satz Rows) and `validator-and-safety.md` (the ch
 
 | Document | Purpose |
 | --- | --- |
+| [open-questions.md](open-questions.md) | Consolidated open questions, follow-ups and completion checks, with source links; separates resolved decisions and historical scope. |
+| [open-questions-triage.md](open-questions-triage.md) | Original F/E/D triage and decision history; the current inventory is in `open-questions.md`. |
 | [deutsch-plan.md](deutsch-plan.md) | The plan for the German version, its status, and the history of steps 1 to 5. |
 | [deutsch-misaki-report.md](deutsch-misaki-report.md) | Step 4 handoff report: the German Misaki and the `sentence_voice` tickets (history). |
 | [architecture.md](architecture.md) | Components, who owns which state, request flows (Mermaid diagrams), trust boundaries, the "checker decides, AI explains" principle, directory map. |
@@ -27,8 +29,8 @@ keep working: `syntax-rows.md` (Satz Rows) and `validator-and-safety.md` (the ch
 | [pvp.md](pvp.md) | Real-time 1v1 ("Đối kháng"): rules, protocol, Misaki as opponent and training coach, rating. |
 | [ranked-and-race.md](ranked-and-race.md) | Ranked runs, races, leaderboards and the server replay that verifies scores. |
 | [tournament.md](tournament.md) | Proposal (not built): classroom tournament with timed, server-verified rounds on a shared seed, projector results, optional 1v1 final. |
-| [design-brief.md](design-brief.md) | Visual design brief v2 ("Keycap"): tokens, keycap component, layout, motion rules; points to the redesign spec. |
-| [satz-redesign-spec.md](satz-redesign-spec.md) | The director's spec for the "Bauhaus blocks" redesign (in progress). |
+| [design-brief.md](design-brief.md) | Historical Keycap design brief, superseded visually by the Bauhaus spec. |
+| [satz-redesign-spec.md](satz-redesign-spec.md) | Bauhaus design spec; styling, gender marks and social assets are implemented; visual acceptance remains to confirm. |
 
 Outside `docs/`:
 
@@ -36,8 +38,6 @@ Outside `docs/`:
 | --- | --- |
 | [../README.md](../README.md) | Project overview, quick start, repository layout. |
 | [../backend/README.md](../backend/README.md) | Backend install, bank generation, tests, running, tutor note, template writing guide. |
-| [../backend/MIGRATION_REPORT.md](../backend/MIGRATION_REPORT.md) | What step 5 removed (endpoints, files, tests) and how it was verified. |
-| [../backend/GREP_REPORT.md](../backend/GREP_REPORT.md) | The leftover old names in the code and why each remains. |
 
 ## Suggested reading order
 
@@ -56,8 +56,12 @@ Outside `docs/`:
 - A claim in these documents was checked in the code (or the tests) when they were written. Where the
   code, the contract or the specs disagree, or something looks unfinished, it is listed under an
   "Open questions" heading at the end of the relevant document instead of being guessed.
-- Counts are from the repository state at the time of writing: 2,458 playable puzzles plus 512 debug-only
-  forms in the bank, 26 grammar points, 24 templates, 19 Satz Rows scenes, a lexicon of 650 nouns and 276 verbs.
+  [open-questions.md](open-questions.md) consolidates the current status; the original triage preserves decisions.
+- `backend/MIGRATION_REPORT.md` and `backend/GREP_REPORT.md` are historical references in older text;
+  neither file is present in this checkout.
+- Counts checked on 2026-12-04: 2,494 playable puzzles plus 512 debug-only forms in the committed bank,
+  26 grammar points and cards, 24 authored templates (28 stored families including Listen), 19 Satz Rows scenes,
+  and a lexicon of 655 nouns and 276 verbs. Current bank detail is in [puzzle-bank.md](puzzle-bank.md).
   The full test count was not refreshed (see [validator-and-safety.md](validator-and-safety.md#8-how-the-tests-cover-it)).
 - The environment variables still start with `SYNTAX_STACK_`, and so do the browser storage keys
   (`syntaxstack.*`). They were kept on purpose so deploy files and saved progress keep working.
@@ -74,15 +78,15 @@ Outside `docs/`:
 | **Satz Rows** | Mode 2: each board row is one German sentence; the verb is given and the learner adds the rest. |
 | **Misaki** | The AI tutor and chat character. She explains and suggests; the checker decides. |
 | **Checker** | `backend/app/checker.py`: the deterministic German grammar checker. The only judge of German. |
-| **Lexicon** | The nouns, verbs and word classes the checker knows (`backend/content/lexicon/`): 650 nouns, 276 verbs, 173 adjectives, 28 prepositions, 98 adverbs, 23 number words, with Vietnamese and English glosses. |
-| **Topic** | One of four keys with a colour: `variables` = Mạo từ (Matcha), `conditions` = Cách & giới từ (Mustard), `loops` = Động từ (Coral), `functions` = Trật tự câu (Ice). The puzzle topic is the majority colour in the locked line. |
-| **Type** (puzzle type) | `fill_blank` (Điền chỗ trống, fill the gap), `predict_output` (Chọn câu đúng, pick the right sentence), `parsons` (Sắp xếp câu, put the words in order), `find_bug` (Sửa lỗi, fix the mistake). |
+| **Lexicon** | The nouns, verbs and word classes the checker knows (`backend/content/lexicon/`): 655 nouns, 276 verbs, 173 adjectives, 28 prepositions, 115 adverbs, 27 number words, with Vietnamese and English glosses. |
+| **Topic** | One of four keys with a colour: `variables` = Mạo từ (blue), `conditions` = Cách & giới từ (yellow), `loops` = Động từ (red), `functions` = Trật tự câu (ink). The puzzle topic is the majority colour in the locked line. |
+| **Type** (puzzle type) | `fill_blank` (Điền chỗ trống, fill the gap), `predict_output` (Chọn câu đúng, pick the right sentence), `parsons` (Sắp xếp câu, put the words in order), `find_bug` (Sửa lỗi, fix the mistake), plus `transform` (change a sentence), `reply` (build a reply) and derived `listen` (listen and build). |
 | **Chunk** | One tile of a word-order puzzle; it can be several words (*mit dem Bus*). |
 | **Tier** | Puzzle difficulty 1 to 3 = number of rows cleared at once (3 means 3 or more). A Boss clear (4+) asks two tier 3 puzzles. Not the same as level. |
 | **Level (player level)** | Two choices in the game: **Dễ** (`easy`: 3 options, first hint free) and **Chuẩn** (`standard`: 4 options). Decides how many options are shown and which puzzle types are favoured. |
 | **Scene** | One authored Satz Rows challenge, `d1` to `d19`, defined in a YAML file. The code and API still call it a "level". |
 | **Custom set** | Puzzles and one Satz Rows scene made from one to five German sentences, pasted by the learner ("Tạo câu đố từ câu") or written by Misaki (`POST /api/misaki/puzzle`). Puzzle ids are `c-<set>-<n>`, the scene is `c-<set>`; sets live 30 days in `custom.sqlite`. A classroom room can be opened for one. |
-| **Grammar point** | One of 14 authored skills (`genus`, `perfekt`, `weil_dass`, ...) from `backend/content/grammar_points.yaml`. Every template block and bank row has a `grammar` key; the skill map's "Điểm ngữ pháp" section practises one point with the `grammar` filter of `POST /api/puzzle/next`. |
+| **Grammar point** | One of 26 authored skills (`genus`, `perfekt`, `weil_dass`, ...) from `backend/content/grammar_points.yaml`. Every template block and bank row has a `grammar` key; the skill map's "Điểm ngữ pháp" section practises one point with the `grammar` filter of `POST /api/puzzle/next`. |
 | **Ôn tập** | Spaced review of mistakes in the browser: a wrong bank puzzle comes back after 1, 3, 7 and 14 days (at most 10 a day), then is retired. |
 | **Drill (der/die/das)** | A 60-second practice-only round on noun gender (`GET /api/drill/articles`). |
 | **Sync code** | A bearer code (`ABCD-EFGH-JKMN`) that lets a learner carry browser progress to another device without an account. The server keeps only a hash and an opaque object for 180 days of inactivity. |
@@ -108,7 +112,7 @@ Outside `docs/`:
 | **1u / 2u / 3u** | Width of a Satz Rows tile in grid columns, by word length. Field `w` in the scene YAML. |
 | **Socket** | An empty board cell, drawn as an empty key well. |
 | **Pinned verb** | The verb tile of a Satz Rows row: it starts on its row and cannot leave it. |
-| **Error group** | The category of a failure, in priority order: `empty`, `missing_comma`, `clause_needs_verb`, `split_particle_in_sub`, `sub_verb_position`, `missing_element`, `verb_position`, `wrong_auxiliary`, `participle_position`, `participle_form`, `extra_word`, `wrong_preposition`, `wrong_conjunction`, `comparison_word`, `wrong_case`, `pronoun_case`, `relative_pronoun`, `pronoun_order`, `wrong_article`, `adjective_ending`, `genitive_ending`, `comparative_form`, `wrong_conjugation`, `wrong_meaning`; puzzles add `wrong_line` and `wrong_fix`. |
+| **Error group** | The checker's diagnostic category, ordered by `PRIORITY` in `backend/app/checker.py`; puzzle checking also uses `wrong_line`, `wrong_fix` and `unchanged_transform`. See [the diagnostic table](validator-and-safety.md#2-error-groups-and-priority) for the groups and feedback rules. |
 | **Reveal** | Request flag on the answer endpoint; `true` on the final attempt so the server returns the solution and explanation of a wrong answer and names the right form in the message. |
 | **Rule-only message** | A checker message that names the rule and the tile to look at but not the right word. Used in Satz Rows and before a reveal. |
 | **Sentence breakdown** (trace) | Per-phrase record of a Satz Rows check: row, phrase text, role, case, gender and number. |

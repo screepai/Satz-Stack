@@ -421,19 +421,18 @@ checked against the provider):
 
 ## 10. Open questions
 
-- **Live AI and real speech were not systematically checked.** No AI key was available when step 4 and step 5 were
-  built; the provider calls are covered by mocks. The owner spot-checked live replies on 2026-12-01 and they looked
-  good. Speech output and a systematic review are still open.
-- **Personal data in chat: answered (2026-12-01).** The chat shows a notice, and the server redacts emails and
-  phone numbers (section 5). Names and addresses are not matched.
-- **The tutor and the authored goal: answered (2026-12-01).** The goal is trimmed to roles before a reveal and the
-  server checks every reply for the answer (section 5).
-- **Tutor text may contain markdown backticks** even though the prompt says no markdown; the frontend renders
-  backtick spans as emphasised German words, which is probably what is wanted.
-- **Single process state.** The two slots are per process. Cache, quotas and counters are shared through Redis when
-  `SYNTAX_STACK_REDIS_URL` is set and per process otherwise (see section 4 and [architecture.md](architecture.md)).
-- **n8n workflow id.** The workflow was renamed and given a new webhook id so it can sit beside the older one;
-  the Vietnamese prompts inside still name the game "Satz Stack".
+- **Live AI and speech review (Q2).** Provider calls have mocked coverage, and the owner spot-checked live
+  replies on 2026-12-01. Systematic review, including listening to actual speech, remains open.
+- **Provider retention (Q3).** Provider-side retention is not established in this repository. n8n execution
+  storage being disabled does not establish the provider's policy.
+- **Latency calibration (Q5).** The provider timeout is 20 s and frontend tutor timeout 25 s. The recorded
+  follow-up is to calibrate from about a week of traffic to roughly 1.5 times p95; completion is not recorded.
+
+Settled: chat displays the personal-data notice and redacts email/phone patterns; goal trimming and the
+server reply guard protect unrevealed answers; backtick spans intentionally emphasize German words.
+The workflow and prompts correctly use the product name Satz Stack. Redis shares cache, quotas and counters
+when configured; the two concurrency slots remain per process. These are current behavior, not open decisions.
+See [open-questions.md](open-questions.md).
 
 ### Grammar cards
 

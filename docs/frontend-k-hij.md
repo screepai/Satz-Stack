@@ -1,6 +1,14 @@
 # Frontend handoff: K / H / I / J
 
-Backend scope only; no frontend files were edited.
+Historical backend-to-frontend handoff. The original backend slice did not edit frontend files.
+
+**Status checked 2026-12-04:** the handoff is implemented in `puzzle-modal.js`, `api.js`, `storage.js`,
+`grammar-card.js` and the Rows screens: Transform/Reply/Listen panels, spare tiles, four Listen hints,
+no-penalty audio replacement, met-grammar tracking, local one-time tips, imperative punctuation and
+server grammar-example audio are present. The committed bank has 74 Transform and 50 Reply puzzles;
+all scenes d1–d19 and 26 grammar cards exist. The requirements below describe the shipped contract,
+not a list of unassigned work. Live speech review and full visual acceptance remain in
+[open-questions.md](open-questions.md).
 
 - All new puzzle types use `lines: [{id, text}]` and the existing
   `POST /api/puzzle/{id}/answer` body `order: [{line_id, indent: 0}]`.

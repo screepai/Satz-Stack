@@ -3,6 +3,11 @@
 Owner decision (2026-11-29): full frontend redesign in the Bauhaus blocks direction, plus a new share
 image and icons. This spec is the director's brief. Structure and behaviour stay the same; the look changes.
 
+Status checked 2026-12-04: Bauhaus CSS, theme selection, post-answer gender marks and Bauhaus social
+artwork are implemented. Full screenshot-tour/accessibility acceptance and director sign-off are not
+established by this documentation pass (V3 in [open-questions.md](open-questions.md)). The token table is
+the design reference; `frontend/css/base.css` is the implementation source of truth, including contrast fixes.
+
 ## Idea in one line
 
 Words are flat, solid blocks with thick ink outlines and hard shadows, stacked on warm paper. Primary
@@ -31,7 +36,7 @@ choice is saved. A light | dark switch sits beside VI | EN on the start screen (
 | `--blue` | `#2049B8` | `#4A78E8` | Bauhaus blue |
 | `--yellow` | `#F3B70C` | `#F5C21E` | Bauhaus yellow |
 | `--green` | `#23845A` | `#3BAA76` | only for "das" and success |
-| `--on-red/blue/green` | `#FFFFFF` | same | text on those fills |
+| `--on-red/blue/green` | `#FFFFFF` | `#0A0908` | text on those fills; dark text maintains contrast on brighter dark-theme fills |
 | `--on-yellow` | `#141210` | same | text on yellow |
 
 Mappings (keep the existing token names so the current CSS still resolves):
@@ -50,7 +55,8 @@ Mappings (keep the existing token names so the current CSS still resolves):
 ## Type
 
 - One family: **Be Vietnam Pro** (Vietnamese and German umlauts), weights 400, 600, 800.
-  The Google Fonts link loads only that family. Drop Bricolage Grotesque and JetBrains Mono.
+  The app self-hosts that family in `frontend/vendor/fonts/be-vietnam-pro/`; it makes no Google Fonts
+  request. Bricolage Grotesque and JetBrains Mono were removed. The social-card build tool still uses Google Fonts.
 - `--f-display` and `--f-ui` = Be Vietnam Pro. Point `--f-mono` at it too, so every former monospace
   label stops looking like code. Numbers use `font-variant-numeric: tabular-nums`.
 - Display (wordmark, screen titles, scores): 800, tracking -0.02em, tight leading 1.0–1.1.

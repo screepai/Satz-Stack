@@ -1,7 +1,20 @@
 # Open questions: triage
 
-This sorts every item from the "Open questions", "What is not protected" and "Limits of the trust model" sections
-across `docs/` into three groups. Snapshot of 2026-12-01; the source sections stay where they are.
+For the consolidated 2026-12-04 inventory, including tournament decisions and documentation conflicts, see
+[open-questions.md](open-questions.md). The tables and decisions below preserve the original triage history;
+read their later status notes before treating an item as open.
+
+Historical snapshot of the original 2026-12-01 triage, with subsequent decision notes. The original
+classification and identifiers are retained for traceability; old “still true”, queued and phase-status text
+below describes that snapshot, not the current backlog.
+
+**Reconciliation 2026-12-04:** all F items are recorded done/closed; D1–D6 and D9–D10 have decisions and
+implemented work. D8 field removal is decided but still unfinished (Q10); D11 latency measurement is still
+pending (Q5). D7's tier-1 preference is not enforced by current debug selection (Q11). Grammar phases,
+cards, scenes and K/H–J frontend handoffs are implemented; teacher/live reviews and visual sign-off remain.
+Current bank/content counts are in [puzzle-bank.md](puzzle-bank.md).
+
+Original categories:
 
 - **Fix**: a clear change with no real choice in it. Just do it (a bug fix or a doc edit).
 - **External**: waits on a person, a key or a step outside the code. Nothing to decide here; it needs scheduling.
@@ -128,11 +141,16 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
 
 ### D6 to D11 decisions
 
+The phase details below preserve the original implementation plan. All phases A–L, 26 grammar cards and
+scenes d1–d19 are now represented in the repository; see the reconciliation above for remaining work.
+
 - **D6:** keep the last 500 seen puzzle ids in localStorage and in the sync-code progress, and send them as
   `exclude_ids`. Done: `/api/puzzle/next` repeats a seen puzzle when every match is excluded (ranked runs and live
   matches keep their own rules).
-- **D7:** debug puzzles stay at tier 1 on purpose: easier practice of the same pattern right after a mistake.
-  Closed.
+- **D7 (recorded decision):** debug puzzles stay at tier 1 on purpose: easier practice of the same pattern
+  right after a mistake. Originally closed. **2026-12-04 verification:** `bank.select_puzzle` ignores tier for
+  debug and samples the template across tiers; the tier-1 preference is not implemented. Track this mismatch
+  as Q11 in [open-questions.md](open-questions.md).
 - **D8:** remove the always-null or unused fields (`expected_output`, `actual_output`, `twist_output`,
   `predictions`, `prediction`, `indent_cols`, `trace.scope`); keep `code` and `solution_code`. Update
   `api-contract.md`.
@@ -333,14 +351,14 @@ Ordered by how much they matter. D1 to D4 are about safety and trust; D5 onward 
 - **D11:** provider timeout 20 s, frontend tutor timeout 25 s. After a week of traffic, set it to about 1.5× the
   p95 latency from the tutor log lines.
 
-### Not open yet
+### Originally excluded tournament scope
 
-`tournament.md` is a design that has not been built (no `tournament.py` or tests). Its trust limits (teacher key on
-the projector, the 5 s grace) and its own open decisions (§12) belong in the grilling for that feature, not here.
+`tournament.md` is a design that has not been built (no `tournament.py` or tests). The original triage
+excluded its decisions until feature planning. They are now included as T1–T5 in the consolidated inventory;
+its teacher-key/projector and 5 s grace limits remain explicit proposal assumptions.
 
-## Suggested order
+## Suggested order (historical)
 
-1. Do F1 to F13 in one small cleanup pass. Most are doc edits; F1, F8 and F10 are code.
-2. Grill D1 first, then D2 and D3 together (both are about what learners and the public can reach), then D4 and D5.
-3. D6 to D11 can wait for the next content or product planning round.
-4. Record each decision in the source doc and remove the item from this file.
+The original cleanup and decision rounds are complete. Do not restart F1–F13 or D1–D11 from their old
+question tables. Use [open-questions.md](open-questions.md) for the remaining reviews, unfinished field
+cleanup, debug-policy mismatch, measurements and tournament planning.

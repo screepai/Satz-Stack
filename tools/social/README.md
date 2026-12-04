@@ -1,13 +1,17 @@
 # Social assets
 
-HTML sources for the images in `frontend/`. They reuse the app's `css/base.css` (tokens, grain, real keycap).
-Needs network for Google Fonts. `build.ps1` regenerates everything; the raw commands are below.
+Self-contained Bauhaus HTML sources for the images in `frontend/`. The card uses Be Vietnam Pro from
+Google Fonts and needs network during the build; the app itself self-hosts its fonts. The icon source is
+self-contained and does not depend on the active OS theme. These sources produce the checked-in Bauhaus
+card and stacked-block icons, replacing the old Keycap artwork.
 
-Social card (run from the repo root):
+Run from the repository root (Windows, headless Edge):
 
+```powershell
+powershell -File tools/social/build.ps1
 ```
-"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --screenshot=frontend/og-image.png --window-size=1200,630 --hide-scrollbars --force-device-scale-factor=1 --virtual-time-budget=4000 file:///F:/projects/sextax/tools/social/og-card.html
-```
+
+The script resolves source/output paths from its own directory; no machine-specific repository path is needed.
 
 Icons: `icon.html?s=SIZE[&mask=1]`, with `--window-size=SIZE,SIZE`; 192, 180 and 32 are downscaled from the 512 render.
 Outputs: `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (`&mask=1`), `apple-touch-icon.png` (180).

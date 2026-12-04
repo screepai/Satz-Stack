@@ -149,12 +149,13 @@ Output (abridged): one line per template block with kept and dropped counts and 
 reason, then per template, per topic and tier, and
 
 ```
-Total: 1360 puzzles + 376 debug-only forms
+Total: 2494 puzzles + 512 debug-only forms
 Coverage OK.
 ```
 
-- **Exit status**: 0 when coverage is met; 1 if any template has fewer than 20 variants, any topic x tier cell has
-  fewer than 20, or the template set is not 16 (one per topic x type). On failure the existing bank is **left
+- **Exit status**: 0 when coverage is met; 1 if a base-type template has fewer than 20 variants, a Transform/Reply
+  template has no surviving variant, a topic x tier cell has fewer than 20, a derived Listen puzzle lacks its
+  two distractors, or the authored template set is not 24 (four topics x six types). On failure the existing bank is **left
   untouched** and the temporary file is removed. The bank is replaced atomically only on success.
 - **Deterministic?** Yes for the same seed, templates, lexicon and Python. The step 5 migration compared builds by
   SHA-256.
@@ -570,8 +571,12 @@ supported today.
 
 ## 9. Open questions
 
-- `compose.yaml` and the Dockerfile use `SYNTAX_STACK_CUSTOM_DB` (the custom-sets database, whose folder also holds
-  the other databases) and the volume name `custom-sets` for the data directory. Under the `satz-stack` project the volume is new and empty; nothing from the
-  older site is shared.
-- The Live2D model files are not in git; copy them to the server once (section 6).
-- The committed `puzzles_de.sqlite` is checked against a fresh generation by `tests/test_bank_fresh.py`.
+- **Live2D deploy check (V1).** Model files intentionally remain outside git. Confirm that the read-only
+  production model folder has been populated; this checkout does not establish deployment completion.
+- **Cloudflare rule (V2).** Confirm the dashboard rate-limit rule described in section 6, including shared-IP
+  sizing and the WebSocket exception. The repository cannot establish whether it is enabled.
+
+Settled: the German site uses its own `satz-stack` project/data volume; the historical `custom-sets` volume
+name and `SYNTAX_STACK_CUSTOM_DB` variable are intentional. `tests/test_bank_fresh.py` checks the committed
+bank against fresh generation. Runtime dependencies are pinned in `requirements.lock`; Docker has a default
+command and health checks. See the [current inventory](open-questions.md).

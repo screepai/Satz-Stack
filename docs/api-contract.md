@@ -148,7 +148,12 @@ Response (`Puzzle`, never contains the answer):
   "grammar": "genus"
 }
 ```
-`code` and `expected_output` are the old field names; `code` now holds the German sentence (or `""`), and `expected_output` is always `null`. `lang` is always `"de"`. `grammar` is the key of the puzzle's grammar point (`null` for custom `c-` puzzles).
+`code` and `expected_output` are the old field names; `code` now holds the German sentence (or `""`), and `expected_output` is always `null`.
+D8 chose removal of unused legacy response fields, but that cleanup is not implemented: `bank.py` and
+`rows.py` still emit compatibility fields shown here. Keep this contract aligned with current responses;
+`code` and `solution_code` are intentionally retained. Track removal as Q10 in [open-questions.md](open-questions.md).
+
+`lang` is always `"de"`. `grammar` is the key of the puzzle's grammar point (`null` for custom `c-` puzzles).
 
 Per type:
 - `fill_blank`: `code` is a sentence with exactly one `___`. `options` = candidate fragments (an article, a preposition, a verb form).
