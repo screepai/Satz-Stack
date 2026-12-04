@@ -27,21 +27,21 @@ privacy trimming, caching, non-blocking concurrency control, quotas, answer-leak
 flowchart TD
   Call["Caller: main.py / misaki.py / misaki_agent.py / room_copilot.py / misaki_speech.py"] --> Cfg{"Provider configured?"}
   Cfg -- "None" --> Canned["Return authored fallback (canned:not_configured)"]
-  Cfg -- "Direct Gemini or n8n" --> Guard["Trim hidden goal -> _tutor_guard\nAttach grammar_cards + RAG (teaching tasks)"]
-  Guard --> Cache{"Reply cache hit?\n(128 LRU / Redis 24h)"}
+  Cfg -- "Direct Gemini or n8n" --> Guard["Trim hidden goal -> _tutor_guard<br/>Attach grammar_cards + RAG (teaching tasks)"]
+  Guard --> Cache{"Reply cache hit?<br/>(128 LRU / Redis 24h)"}
   Cache -- "Hit" --> LeakHit{"Unrevealed answer leak?"}
   LeakHit -- "Yes" --> LeakDrop["canned:leak"]
   LeakHit -- "No" --> ServeHit["Return cached AI reply (free, no slot)"]
-  Cache -- "Miss" --> Slot{"Acquire non-blocking slot\n_slots(4) text | _media_slots(4) media"}
+  Cache -- "Miss" --> Slot{"Acquire non-blocking slot<br/>_slots(4) text · _media_slots(4) media"}
   Slot -- "Full" --> Busy["canned:busy (never queues)"]
-  Slot -- "Acquired" --> Quota{"Reserve daily quota\nGlobal 500 | Device 40 | IP 250"}
+  Slot -- "Acquired" --> Quota{"Reserve daily quota<br/>Global 500 · Device 40 · IP 250"}
   Quota -- "Exceeded" --> Over["canned:limit / canned:client_limit"]
-  Quota -- "OK" --> Exec["Execute provider call\n(pooled httpx.Client, trust_env=False)"]
+  Quota -- "OK" --> Exec["Execute provider call<br/>(pooled httpx.Client, trust_env=False)"]
   Exec --> Safe{"Blocked / Error?"}
   Safe -- "Yes" --> Err["canned:blocked / canned:error"]
   Safe -- "No" --> LeakOut{"_leaks_answer(reply, guards)?"}
   LeakOut -- "Yes" --> LeakDrop
-  LeakOut -- "No" --> Store["Save to cache (if cacheable)\nLog INFO: task, outcome, latency_ms"]
+  LeakOut -- "No" --> Store["Save to cache (if cacheable)<br/>Log INFO: task, outcome, latency_ms"]
   Store --> Out["Return validated response (source: ai)"]
 ```
 
@@ -50,18 +50,18 @@ flowchart TD
 ```mermaid
 flowchart LR
   subgraph Tasks["AI Tasks & Model Routing"]
-    T1["misaki_chat (multi-step agent)\ncoach (Satz Rows / Rescue hints)\nroom_copilot (teacher briefing)"] --> M38["gemini-3.8-flash\nthinkingLevel: LOW"]
-    T2["explain, rematch, debrief\nmisaki_puzzle (+ 1 self-repair)\nmisaki_voice_translation\nmisaki_transcribe"] --> M35["gemini-3.5-flash-lite\nthinkingLevel: MINIMAL"]
-    T3["misaki_voice (TTS)"] --> MTTS["gemini-3.8-flash-lite-tts\n429 fallback -> gemini-3.8-flash-tts\n(Voice: Leda, 24 kHz PCM)"]
-    T4["misaki_embedding (optional RAG)"] --> MEMB["gemini-embedding-2\n768-dim normalized vectors"]
+    T1["misaki_chat (multi-step agent)<br/>coach (Satz Rows / Rescue hints)<br/>room_copilot (teacher briefing)"] --> M38["gemini-3.8-flash<br/>thinkingLevel: LOW"]
+    T2["explain, rematch, debrief<br/>misaki_puzzle (+ 1 self-repair)<br/>misaki_voice_translation<br/>misaki_transcribe"] --> M35["gemini-3.5-flash-lite<br/>thinkingLevel: MINIMAL"]
+    T3["misaki_voice (TTS)"] --> MTTS["gemini-3.8-flash-lite-tts<br/>429 fallback -> gemini-3.8-flash-tts<br/>(Voice: Leda, 24 kHz PCM)"]
+    T4["misaki_embedding (optional RAG)"] --> MEMB["gemini-embedding-2<br/>768-dim normalized vectors"]
   end
 
   subgraph Transport["Transport Selection (per call)"]
-    M38 --> Sel{"SYNTAX_STACK_TUTOR_URL\n+ TOKEN set?"}
+    M38 --> Sel{"SYNTAX_STACK_TUTOR_URL<br/>+ TOKEN set?"}
     M35 --> Sel
-    Sel -- "No (Direct Gemini primary)" --> Direct["Direct Gemini REST API\n(x-goog-api-key header, pooled HTTP)"]
-    Sel -- "Yes (n8n mode)" --> N8N["n8n webhook (single-turn)\nGemini first -> 3.7 Flash -> Vertex 3.8"]
-    MTTS --> VoiceDirect["Direct Gemini Interactions API\n(streamed PCM) or n8n WAV"]
+    Sel -- "No (Direct Gemini primary)" --> Direct["Direct Gemini REST API<br/>(x-goog-api-key header, pooled HTTP)"]
+    Sel -- "Yes (n8n mode)" --> N8N["n8n webhook (single-turn)<br/>Gemini first -> 3.7 Flash -> Vertex 3.8"]
+    MTTS --> VoiceDirect["Direct Gemini Interactions API<br/>(streamed PCM) or n8n WAV"]
     MEMB --> Direct
   end
 ```

@@ -38,26 +38,26 @@ The game was a Python-learning game (Syntax Stack) until step 5 of the German pl
 ```mermaid
 flowchart LR
   subgraph Browser["Browser (vanilla JS ES modules, no build step)"]
-    UI["UI + input\nmain.js, board.js, rows-*.js,\npuzzle-modal.js, rooms.js"]
-    MisakiUI["Misaki UI + Live2D Director\nmisaki-chat.js, misaki-cards.js,\nmisaki-learning.js, misaki-stage.js,\nmisaki-performance.js, misaki-voice.js"]
-    State["Game state + rules\ngame.js (Wort Rescue)\nrows-game.js (Satz Rows)"]
-    LS[("localStorage\nprefs, high score, stars,\nmistakes, profile, memory")]
+    UI["UI + input<br/>main.js, board.js, rows-*.js,<br/>puzzle-modal.js, rooms.js"]
+    MisakiUI["Misaki UI + Live2D Director<br/>misaki-chat.js, misaki-cards.js,<br/>misaki-learning.js, misaki-stage.js,<br/>misaki-performance.js, misaki-voice.js"]
+    State["Game state + rules<br/>game.js (Wort Rescue)<br/>rows-game.js (Satz Rows)"]
+    LS[("localStorage<br/>prefs, high score, stars,<br/>mistakes, profile, memory")]
     UI --> State
     MisakiUI --> LS
     State --> LS
   end
 
   subgraph Server["FastAPI process (backend/app)"]
-    Main["main.py\nroutes, request models, CORS,\nstatic mount"]
-    Bank["bank.py\nselect + check puzzles"]
-    Rows["rows.py\nscenes, assemble board,\nrun + diagnose"]
-    Custom["custom.py + custom_gen.py\npuzzles from pasted sentences"]
-    Chk["checker.py + lexicon.py\ndeterministic German grammar checker"]
-    Hints["hints.py\ncanned hints"]
-    Copilot["room_copilot.py\nclassroom briefing +\nverified follow-up sets"]
-    Agent["misaki.py + misaki_agent.py\nbounded 3-step agent (8 local tools),\nsafety, semantic Live2D, clinic/roleplay"]
-    Tutor["tutor.py + tutor_prompts.py\npooled HTTP, 4 text + 4 media slots,\nquotas, cache, leak guard, fallback"]
-    RAG["misaki_rag.py + misaki_embeddings.py\ncached BM25 + optional vectors"]
+    Main["main.py<br/>routes, request models, CORS,<br/>static mount"]
+    Bank["bank.py<br/>select + check puzzles"]
+    Rows["rows.py<br/>scenes, assemble board,<br/>run + diagnose"]
+    Custom["custom.py + custom_gen.py<br/>puzzles from pasted sentences"]
+    Chk["checker.py + lexicon.py<br/>deterministic German grammar checker"]
+    Hints["hints.py<br/>canned hints"]
+    Copilot["room_copilot.py<br/>classroom briefing +<br/>verified follow-up sets"]
+    Agent["misaki.py + misaki_agent.py<br/>bounded 3-step agent (8 local tools),<br/>safety, semantic Live2D, clinic/roleplay"]
+    Tutor["tutor.py + tutor_prompts.py<br/>pooled HTTP, 4 text + 4 media slots,<br/>quotas, cache, leak guard, fallback"]
+    RAG["misaki_rag.py + misaki_embeddings.py<br/>cached BM25 + optional vectors"]
     Main --> Bank
     Main --> Rows
     Main --> Custom
@@ -77,14 +77,14 @@ flowchart LR
     Custom --> Chk
   end
 
-  DB[("data/puzzles_de.sqlite\nread-only at play time")]
-  CDB[("custom.sqlite\n30-day sets")]
+  DB[("data/puzzles_de.sqlite<br/>read-only at play time")]
+  CDB[("custom.sqlite<br/>30-day sets")]
   Levels[("content/levels/d1..d19.yaml")]
   Lex[("content/lexicon/*.yaml")]
-  Lib[("content/misaki_library.json\n+ misaki_embeddings.sqlite")]
-  Gen["scripts/generate_bank_de.py\n(offline)"]
-  Tpl[("content/templates_de/*.yaml\ncontent/mistakes_de.yaml")]
-  LLM["Direct Gemini 3.8 / 3.5\nor n8n webhook (optional)"]
+  Lib[("content/misaki_library.json<br/>+ misaki_embeddings.sqlite")]
+  Gen["scripts/generate_bank_de.py<br/>(offline)"]
+  Tpl[("content/templates_de/*.yaml<br/>content/mistakes_de.yaml")]
+  LLM["Direct Gemini 3.8 / 3.5<br/>or n8n webhook (optional)"]
 
   UI -- "fetch /api/..." --> Main
   MisakiUI -- "fetch /api/misaki/*" --> Main

@@ -34,10 +34,10 @@ sequenceDiagram
   participant V as Voice + Live2D Stage
 
   L->>UI: type or record message
-  UI->>V: setAttention("thinking"), mood="loading"
-  UI->>API: POST /api/misaki/chat {messages, context, voice, voice_language}
-  API->>API: 1. is_crisis(last + custom_scenario) -> safety reply (no AI)
-  API->>API: 2. redact emails/phones; pre-check clinic sentences if mode="clinic"
+  UI->>V: setAttention(thinking), mood=loading
+  UI->>API: POST /api/misaki/chat (messages, context, voice, voice_language)
+  API->>API: 1. is_crisis(last + custom_scenario) returns safety reply (no AI)
+  API->>API: 2. redact emails/phones and pre-check sentences when mode=clinic
   API->>AG: run_chat_agent() inside 1 tutor._run() slot + 1 quota unit
   loop Up to 3 steps (18 s total deadline, 15 s/step)
     AG->>G: native alternating contents + AGENT_TOOLS + respond (final step: respond only)
@@ -47,16 +47,17 @@ sequenceDiagram
       Tools-->>AG: deterministic JSON + capture word_cards / sentence_checks
       AG->>AG: append model parts + functionResponse[] to contents
     else Model calls respond(...)
-      G-->>AG: respond {text, mood, animation?, speech_text?, action?}
+      G-->>AG: respond (text, mood, animation?, speech_text?, action?)
     end
   end
   AG->>API: validate_chat_reply() + expand inline_puzzle + sanitize animation
   API->>API: attach word_cards, sentence_checks, signed voice ticket
   API-->>UI: JSON reply
-  par Overlap voice fetch & UI render
-    UI->>V: playVoice(ticket) -> 120 ms first-chunk PCM + visemes
-    UI->>UI: render text, Check Cards, Word Cards, Inline Puzzle / Action keycap
-    UI->>V: setMood(mood) + setPerformance(animation, {expectSpeech})
+  par Fetch and stream voice
+    UI->>V: playVoice(ticket) - 120 ms first-chunk PCM + visemes
+  and Render UI cards and Live2D stage
+    UI->>UI: render text, Check Cards, Word Cards, Inline Puzzle or Action
+    UI->>V: setMood(mood) + setPerformance(animation, expectSpeech)
   end
 ```
 
@@ -72,7 +73,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  Agent["Misaki Agent\n(gemini-3.8-flash)"]
+  Agent["Misaki Agent<br/>(gemini-3.8-flash)"]
 
   subgraph LocalTools["Deterministic Local Tools (in-process Python)"]
     T1["check_german(sentence)"]
@@ -87,19 +88,19 @@ flowchart LR
 
   subgraph Sources["Authoritative Server Data"]
     S1[("checker.py")]
-    S2[("lexicon.py\n655 nouns, 276 verbs...")]
-    S3[("puzzles_de.sqlite\n2,494 puzzles")]
-    S4[("grammar_cards.py\n26 cards")]
-    S5[("misaki_rag.py +\nmisaki_embeddings.py")]
-    S6[("rows.py\nd1..d19 scenes")]
-    S7[("misaki_profile.py +\nrooms.mistake_label")]
+    S2[("lexicon.py<br/>655 nouns, 276 verbs...")]
+    S3[("puzzles_de.sqlite<br/>2,494 puzzles")]
+    S4[("grammar_cards.py<br/>26 cards")]
+    S5[("misaki_rag.py +<br/>misaki_embeddings.py")]
+    S6[("rows.py<br/>d1..d19 scenes")]
+    S7[("misaki_profile.py +<br/>rooms.mistake_label")]
     S8[("custom_gen.py")]
   end
 
   subgraph Cards["Auto-Attached Browser Cards (misaki-cards.js)"]
-    C1["sentence_checks[]\n✓/✕ + diagnosis + Nghe + Sửa lại"]
-    C2["word_cards[]\ngender badge + plural/Perfekt/frames + Nghe"]
-    C3["action: inline_puzzle\n1-tap options -> /api/puzzle/{id}/answer"]
+    C1["sentence_checks[]<br/>✓/✕ + diagnosis + Nghe + Sửa lại"]
+    C2["word_cards[]<br/>gender badge + plural/Perfekt/frames + Nghe"]
+    C3["action: inline_puzzle<br/>1-tap options -> /api/puzzle/{id}/answer"]
   end
 
   Agent --> T1 & T2 & T3 & T4 & T5 & T6 & T7 & T8
@@ -140,13 +141,13 @@ flowchart TD
   Tabs --> L["Bài học 5 phút (Adaptive Lesson)"]
   Tabs --> SP["Luyện nói (Speaking)"]
 
-  R --> RP1["3 Starter Presets\nbakery · tickets · directions\n(3 goals each)"]
-  R --> RP2["Custom Scenario (custom_scenario)\nAny learner A1–A2 situation\n(crisis-checked before AI)"]
-  C --> CL["Optional grammar focus\nServer pre-checks 1–4 sentences\nwith check_sentences_batch()"]
-  CL --> CLCard["Renders Check Cards\n(works online & offline) +\n1-click Sửa lại revision loop"]
-  TB --> TBC["26 bilingual grammar cards\nAdvisory explanation feedback +\noptional checked bank puzzle"]
-  L --> LS["Step 1: Due review / warm-up puzzle\nStep 2: Teach-back explanation\nStep 3: Final challenge puzzle\n(only 1st puzzle tries affect progress)"]
-  SP --> Rec["15 s MediaRecorder -> POST /api/misaki/transcribe\nEditable transcript -> explicit Send\n(advisory feedback, no pronunciation score)"]
+  R --> RP1["3 Starter Presets<br/>bakery · tickets · directions<br/>(3 goals each)"]
+  R --> RP2["Custom Scenario (custom_scenario)<br/>Any learner A1–A2 situation<br/>(crisis-checked before AI)"]
+  C --> CL["Optional grammar focus<br/>Server pre-checks 1–4 sentences<br/>with check_sentences_batch()"]
+  CL --> CLCard["Renders Check Cards<br/>(works online & offline) +<br/>1-click Sửa lại revision loop"]
+  TB --> TBC["26 bilingual grammar cards<br/>Advisory explanation feedback +<br/>optional checked bank puzzle"]
+  L --> LS["Step 1: Due review / warm-up puzzle<br/>Step 2: Teach-back explanation<br/>Step 3: Final challenge puzzle<br/>(only 1st puzzle tries affect progress)"]
+  SP --> Rec["15 s MediaRecorder -> POST /api/misaki/transcribe<br/>Editable transcript -> explicit Send<br/>(advisory feedback, no pronunciation score)"]
 ```
 
 - `GET /api/misaki/activities` returns localized presets, all 26 grammar cards, and `speaking_available`.
@@ -170,20 +171,20 @@ browser maps them deterministically onto verified DeepSeek-chan rig parameters.
 ```mermaid
 flowchart LR
   subgraph Server["Server (misaki_animation.py)"]
-    LLM["Gemini respond.animation\n{pose, gesture, motion, energy}"] --> San["sanitize()\nnon-fatal clamp & whitelist\n(never drops valid text)"]
+    LLM["Gemini respond.animation<br/>pose, gesture, motion, energy"] --> San["sanitize()<br/>non-fatal clamp & whitelist<br/>(never drops valid text)"]
   end
 
   subgraph Browser["Browser Director (misaki-performance.js + misaki-stage.js)"]
-    San --> Dir["POSE_PRESETS (12 rig-verified poses)\n+ ATTENTION_PRESETS (typing/recording/thinking)"]
+    San --> Dir["POSE_PRESETS (12 rig-verified poses)<br/>+ ATTENTION_PRESETS (typing/recording/thinking)"]
     UIEvt["Composer input / Recorder / Busy"] --> Att["stage.setAttention(state)"] --> Dir
-    Audio["misaki-voice.js (6-clip LRU)\nmisaki-pcm.js (120 ms first chunk)"] --> Vis["misaki-visemes.js\n(A/I/U/E/O -> mouth sliders)"]
-    Audio --> Env["Speech envelope\n(150 ms attack / 900 ms release)"] --> Dir
-    Dir --> Gest["Gestures: nod / shake / tilt / wave\n(speech-onset if voiced; visual beat if muted)"]
-    Dir --> Blend["Non-doubling face blend +\nEyeSmile override guard (key2/3/5/6)"]
-    Gaze["Pointer focus OR\nautonomous idle gaze drift"] --> Phys["DeepSeek-chan Cubism Physics\n(AngleX/Y/Z, PositionX/Y/Z, LeanInput, ParamBreath)"]
+    Audio["misaki-voice.js (6-clip LRU)<br/>misaki-pcm.js (120 ms first chunk)"] --> Vis["misaki-visemes.js<br/>(A/I/U/E/O -> mouth sliders)"]
+    Audio --> Env["Speech envelope<br/>(150 ms attack / 900 ms release)"] --> Dir
+    Dir --> Gest["Gestures: nod / shake / tilt / wave<br/>(speech-onset if voiced, visual beat if muted)"]
+    Dir --> Blend["Non-doubling face blend +<br/>EyeSmile override guard (key2/3/5/6)"]
+    Gaze["Pointer focus OR<br/>autonomous idle gaze drift"] --> Phys["DeepSeek-chan Cubism Physics<br/>(AngleX/Y/Z, PositionX/Y/Z, LeanInput, ParamBreath)"]
     Blend --> Phys
     Gest --> Phys
-    Vis --> Mouth["ParamMouthOpenY / Form / Pucker / Funnel\n(audio-owned, beforeModelUpdate)"]
+    Vis --> Mouth["ParamMouthOpenY / Form / Pucker / Funnel<br/>(audio-owned, beforeModelUpdate)"]
   end
 ```
 
