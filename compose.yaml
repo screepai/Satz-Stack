@@ -28,6 +28,11 @@ services:
       # Direct Gemini for voice streaming and as the tutor provider when n8n is unavailable.
       SYNTAX_STACK_GEMINI_API_KEY: ${SYNTAX_STACK_GEMINI_API_KEY:-}
       SYNTAX_STACK_GEMINI_MODEL: ${SYNTAX_STACK_GEMINI_MODEL:-}
+      # Optional paid Vertex AI failover (used ONLY when free AI Studio returns 429/5xx/timeout).
+      SYNTAX_STACK_VERTEX_PROJECT: ${SYNTAX_STACK_VERTEX_PROJECT:-}
+      SYNTAX_STACK_VERTEX_LOCATION: ${SYNTAX_STACK_VERTEX_LOCATION:-global}
+      SYNTAX_STACK_VERTEX_SA_FILE: ${SYNTAX_STACK_VERTEX_SA_FILE:-/var/lib/syntax-stack/vertex-sa.json}
+      SYNTAX_STACK_VERTEX_API_KEY: ${SYNTAX_STACK_VERTEX_API_KEY:-}
       SYNTAX_STACK_MISAKI_LIBRARY: /var/lib/syntax-stack/misaki_library.json
       # Optional shared store for rate limits, tutor quotas and the reply cache (unset: process memory).
       SYNTAX_STACK_REDIS_URL: ${SYNTAX_STACK_REDIS_URL:-}

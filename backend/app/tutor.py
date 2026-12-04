@@ -36,7 +36,7 @@ from typing import Any, Callable, Optional
 
 import httpx
 
-from . import i18n, tutor_prompts
+from . import i18n, tutor_prompts, vertex_auth
 
 logger = logging.getLogger(__name__)
 _slots = BoundedSemaphore(4)
@@ -122,30 +122,45 @@ def is_transient_gemini_error(exc: Exception) -> bool:
     return False
 
 
-def mark_model_unavailable(model: str, *, cooldown_s: float = MODEL_COOLDOWN_S) -> None:
+def mark_model_unavailable(model: str, *, backend: str = "aistudio", cooldown_s: float = MODEL_COOLDOWN_S) -> None:
+    key = model if ":" in model else f"{backend}:{model}"
     with _lock:
-        _model_cooldown[model] = time.monotonic() + cooldown_s
+        _model_cooldown[key] = time.monotonic() + cooldown_s
 
 
 def gemini_candidates(task: str, *, primary: Optional[str] = None) -> list[str]:
-    """Ordered Gemini text models for a task, skipping models in temporary 503/timeout cooldown."""
+    """Ordered AI Studio model names for a task (kept for backward compatibility)."""
+    return [m for b, m in gemini_route_candidates(task, primary=primary) if b == "aistudio"] or [primary or gemini_model(task)]
+
+
+def gemini_route_candidates(task: str, *, primary: Optional[str] = None) -> list[tuple[str, str]]:
+    """Ordered ``(backend, model)`` pairs: free AI Studio first, paid Vertex AI only as failover."""
     explicit = (os.getenv("SYNTAX_STACK_GEMINI_MODEL") or "").strip()
-    if explicit and primary is None:
-        return [explicit]
     first = primary or gemini_model(task)
-    chain = [first]
+    models = [first]
     if not explicit and first != tutor_prompts.DEFAULT_MODEL:
-        chain.append(tutor_prompts.DEFAULT_MODEL)
+        models.append(tutor_prompts.DEFAULT_MODEL)
+
+    chain: list[tuple[str, str]] = [("aistudio", m) for m in models]
+    if vertex_auth.configured():
+        chain.extend(("vertex", m) for m in models)
+
     now = time.monotonic()
     with _lock:
-        fresh = [m for m in chain if _model_cooldown.get(m, 0.0) <= now]
+        fresh = [(b, m) for b, m in chain if _model_cooldown.get(f"{b}:{m}", 0.0) <= now]
     return fresh or [chain[-1]]
 
 
-def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
-    """Call Gemini directly and normalize its response to the same envelope as the n8n flow.
+def gemini_endpoint_and_headers(backend: str, model: str) -> tuple[str, dict[str, str]]:
+    if backend == "vertex":
+        return vertex_auth.endpoint(model), vertex_auth.auth_headers(post_fn=http_post)
+    return GEMINI_ENDPOINT.format(model=model), {"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]}
 
-    The key travels only in the ``x-goog-api-key`` header (never in the URL, never logged)."""
+
+def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
+    """Call Gemini directly (free AI Studio first, paid Vertex AI only on transient failure).
+
+    Keys and bearer tokens travel only in headers (never in the URL, never logged)."""
     body = json.loads(payload)
     voice = body.get("task") == tutor_prompts.VOICE_TASK
     if voice:
@@ -162,25 +177,27 @@ def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
         return tutor_prompts.parse_voice_response(response.json())
 
     task = body.get("task")
-    candidates = gemini_candidates(task, primary=model)
+    candidates = gemini_route_candidates(task, primary=model)
     last_exc: Optional[Exception] = None
-    for idx, chosen in enumerate(candidates):
+    for idx, (backend, chosen) in enumerate(candidates):
         has_fallback = idx < len(candidates) - 1
         request = tutor_prompts.build_request(body, chosen)
         request["safetySettings"] = SAFETY_SETTINGS
         try:
+            url, headers = gemini_endpoint_and_headers(backend, chosen)
             response = http_post(
-                GEMINI_ENDPOINT.format(model=chosen),
+                url,
                 json=request,
-                headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
+                headers=headers,
                 timeout=timeout,
             )
             response.raise_for_status()
         except Exception as exc:
             if has_fallback and is_transient_gemini_error(exc):
-                mark_model_unavailable(chosen)
-                logger.warning("Gemini model %s unavailable (%s); falling back to %s",
-                               chosen, type(exc).__name__, candidates[idx + 1])
+                mark_model_unavailable(chosen, backend=backend)
+                nb, nm = candidates[idx + 1]
+                logger.warning("Gemini %s:%s unavailable (%s); falling back to %s:%s",
+                               backend, chosen, type(exc).__name__, nb, nm)
                 last_exc = exc
                 continue
             raise
@@ -282,6 +299,7 @@ def reset() -> None:
         _model_cooldown.clear()
         _leaks = _blocked = 0
         _day, _calls, _ai, _fallback = date.today(), 0, 0, 0
+    vertex_auth.reset()
 
 
 def _finish(task: str, started: float, outcome: str, value: Any, fallback: Any) -> tuple[Any, str]:

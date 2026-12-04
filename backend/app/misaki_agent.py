@@ -17,9 +17,9 @@ logger = logging.getLogger(__name__)
 
 MAX_STEPS = 3
 MAX_TOOLS_PER_STEP = 4
-DEADLINE_SECONDS = 24.0
+DEADLINE_SECONDS = 28.0
 STEP_TIMEOUT = 14.0
-PRIMARY_STEP_TIMEOUT = 10.0
+PRIMARY_STEP_TIMEOUT = 9.0
 
 TOPICS = ("variables", "conditions", "loops", "functions")
 MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "dizzy")
@@ -860,7 +860,7 @@ def run_chat_agent(
     }
     base_contents = build_contents(messages, context_envelope)
 
-    def _run_with_model(model: str, deadline: float, t_start: float, *, has_fallback: bool) -> dict:
+    def _run_with_model(backend: str, model: str, deadline: float, t_start: float, *, has_fallback: bool) -> dict:
         contents = [
             {"role": turn["role"], "parts": [dict(part) for part in turn["parts"]]}
             for turn in base_contents
@@ -868,8 +868,7 @@ def run_chat_agent(
         artifacts: dict[str, Any] = {}
         if initial_checks:
             artifacts["sentence_checks"] = [_public_check_card(c) for c in initial_checks]
-        api_key = os.environ["SYNTAX_STACK_GEMINI_API_KEY"]
-        endpoint = tutor.GEMINI_ENDPOINT.format(model=model)
+        endpoint, headers = tutor.gemini_endpoint_and_headers(backend, model)
         thinking = "MINIMAL" if model == tutor_prompts.DEFAULT_MODEL else "LOW"
         step_cap = PRIMARY_STEP_TIMEOUT if has_fallback else STEP_TIMEOUT
         tools_used = 0
@@ -898,7 +897,7 @@ def run_chat_agent(
             response = tutor.http_post(
                 endpoint,
                 json=request_body,
-                headers={"x-goog-api-key": api_key},
+                headers=headers,
                 timeout=min(step_cap, remaining),
             )
             response.raise_for_status()
@@ -926,7 +925,7 @@ def run_chat_agent(
             )
             if terminal is not None:
                 steps_used = step + 1
-                logger.info("misaki_agent steps=%d tools=%d model=%s", steps_used, tools_used, model)
+                logger.info("misaki_agent steps=%d tools=%d backend=%s model=%s", steps_used, tools_used, backend, model)
                 reply = validate({"function_calls": [terminal]})
                 if artifacts.get("word_cards"):
                     reply["word_cards"] = artifacts["word_cards"]
@@ -975,17 +974,18 @@ def run_chat_agent(
     def ask(_url: str, _payload: str) -> dict:
         t_start = time.monotonic()
         deadline = t_start + DEADLINE_SECONDS
-        candidates = tutor.gemini_candidates(tutor_prompts.CHAT_TASK)
+        candidates = tutor.gemini_route_candidates(tutor_prompts.CHAT_TASK)
         last_exc: Optional[Exception] = None
-        for idx, model in enumerate(candidates):
+        for idx, (backend, model) in enumerate(candidates):
             has_fallback = idx < len(candidates) - 1
             try:
-                return _run_with_model(model, deadline, t_start, has_fallback=has_fallback)
+                return _run_with_model(backend, model, deadline, t_start, has_fallback=has_fallback)
             except Exception as exc:
                 if has_fallback and tutor.is_transient_gemini_error(exc):
-                    tutor.mark_model_unavailable(model)
-                    logger.warning("misaki_agent model %s unavailable (%s); falling back to %s",
-                                   model, type(exc).__name__, candidates[idx + 1])
+                    tutor.mark_model_unavailable(model, backend=backend)
+                    nb, nm = candidates[idx + 1]
+                    logger.warning("misaki_agent %s:%s unavailable (%s); falling back to %s:%s",
+                                   backend, model, type(exc).__name__, nb, nm)
                     last_exc = exc
                     continue
                 raise
