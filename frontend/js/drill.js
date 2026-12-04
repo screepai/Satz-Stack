@@ -11,8 +11,9 @@ const $ = (id) => document.getElementById(id);
 const ROUND_S = 60;
 const BATCH = 20;
 const REFILL_AT = 4; // fetch the next batch when this many nouns are left
-const RIGHT_MS = 550; // feedback stays this long after a right answer, longer after a wrong one
-const WRONG_MS = 1600;
+const RIGHT_MS = 1100; // feedback stays long enough to read the verdict and plural; the clock pauses during feedback
+const WRONG_MS = 2800;
+const SKIP_GUARD_MS = 180;
 const ART = { m: 'der', f: 'die', n: 'das' };
 const HOTKEY = { 1: 'm', d: 'm', 2: 'f', i: 'f', 3: 'n', a: 'n' };
 const KEYLABEL = { m: '1 · D', f: '2 · I', n: '3 · A' };
@@ -134,6 +135,9 @@ function buildPlay() {
   const fb = el('div', { class: 'dr-fb', 'aria-live': 'polite' });
   const card = el('div', { class: 'dr-card' },
     el('div', { class: 'dr-noun-wrap' }, noun), glossEl, fb);
+  card.addEventListener('click', (e) => {
+    if (st.skippable && !e.target.closest('button')) advance();
+  });
 
   const keys = {};
   const row = el('div', { class: 'dr-keys', role: 'group', 'aria-label': 'Chọn mạo từ' });
@@ -258,6 +262,7 @@ function answer(g) {
   const n = st.cur;
   const ok = g === n.gender;
   st.answered = true;
+  pause(); // comfortable reading time should never eat into the 60-second clock
   st.total++;
   if (ok) {
     st.correct++;
@@ -269,7 +274,7 @@ function answer(g) {
     if (!st.missed.some((m) => m.noun.lemma === n.lemma)) st.missed.push({ noun: n, said: g });
   }
   paintHud();
-  // the right key stays bright and gets a tick; a wrong pick gets a cross; the rest dim (never colour alone)
+  // right turns solid green with a check; a wrong pick turns solid red with a cross; the rest dim
   for (const [key, k] of Object.entries(rd.keys)) {
     k.setAttribute('aria-disabled', 'true');
     if (key === n.gender) mark(k, 'right');
@@ -280,15 +285,17 @@ function answer(g) {
   rd.noun.dataset.art = ART[n.gender];
   rd.card.classList.add(ok ? 'is-right' : 'is-wrong');
   const plural = pluralText(n);
-  rd.fb.className = 'dr-fb g-' + n.gender + (ok ? ' is-right' : ' is-wrong');
+  rd.fb.className = 'dr-fb' + (ok ? ' is-right' : ' is-wrong');
   rd.fb.replaceChildren(
-    el('p', { class: 'dr-fb-main' }, icon(ok ? 'check' : 'x', { size: 20 }),
-      el('span', { class: 'dr-fb-t', text: ok ? 'Đúng!' : 'Chưa đúng. Đáp án:' }),
-      el('span', { class: 'dr-fb-art', lang: 'de', translate: 'no', text: `${ART[n.gender]} ${n.lemma}` })),
+    el('div', { class: 'dr-fb-main' },
+      el('span', { class: 'dr-verdict' }, icon(ok ? 'check' : 'x', { size: 15 }), el('span', { text: ok ? 'Đúng!' : 'Chưa đúng' })),
+      el('span', { class: 'dr-fb-ans', lang: 'de', translate: 'no' },
+        el('span', { class: 'dr-fb-pill g-' + n.gender, text: ART[n.gender] }),
+        ' ' + n.lemma)),
     el('p', { class: 'dr-fb-pl' }, plural ? [el('span', { text: 'Số nhiều: ' }), el('b', { lang: 'de', translate: 'no', text: plural })] : 'Không dùng số nhiều.'),
-    ...(ok ? [] : [el('button', { class: 'btn dr-skip', type: 'button', onclick: () => advance(), text: 'Tiếp' })])); // replaceChildren(null) would add the text "null"
-  st.skippable = !ok;
+    ...(ok ? [] : [el('button', { class: 'btn dr-skip', type: 'button', onclick: () => advance(), text: 'Tiếp' })]));
   const mine = roundId;
+  setTimeout(() => { if (mine === roundId && st.answered) st.skippable = true; }, SKIP_GUARD_MS);
   st.fb = setTimeout(() => advance(mine), ok ? RIGHT_MS : WRONG_MS);
 }
 

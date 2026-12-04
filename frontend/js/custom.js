@@ -81,10 +81,13 @@ function buildForm() {
   }
 
   const root = el('form', { class: 'cu-form', novalidate: true, onsubmit: (e) => { e.preventDefault(); generate(); } },
-    el('label', { class: 'pv-label', for: 'cu-text', text: 'Câu tiếng Đức của bạn (tối đa 5 câu)' }),
-    el('div', { class: 'cu-row' }, input, go),
-    el('p', { id: 'cu-help', class: 'cu-help' }, el('span', { text: EXPLAIN }), ' ', el('span', { text: HELP })),
-    err,
+    el('div', { class: 'cu-card-box' },
+      el('label', { class: 'pv-label', for: 'cu-text', text: 'Câu tiếng Đức của bạn (tối đa 5 câu)' }),
+      input,
+      err,
+      el('div', { class: 'cu-foot-row' },
+        el('p', { id: 'cu-help', class: 'cu-help' }, el('span', { text: EXPLAIN }), ' ', el('span', { text: HELP })),
+        go)),
     el('div', { class: 'cu-chips-wrap' }, el('span', { class: 'pv-label', text: 'Thử ví dụ' }), chips));
   return { root, input, go, setErr, grow };
 }

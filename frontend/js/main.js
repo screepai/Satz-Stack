@@ -66,7 +66,10 @@ function show(id) {
   setScreenTitle(id);
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   if (['screen-start', 'screen-end', 'screen-pvp-end', 'screen-pvp-replay'].includes(id)) showStrip(false);
-  $('strip').classList.toggle('strip-plain', ['screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race', 'screen-pvp', 'screen-misaki', 'screen-drill'].includes(id));
+  $('strip').classList.toggle('strip-plain', [
+    'screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race',
+    'screen-pvp', 'screen-misaki', 'screen-drill', 'screen-sync', 'screen-room-new', 'screen-room-join', 'screen-rows-select',
+  ].includes(id));
   Rooms.syncChip(id);
   syncChanged(); // progress may have changed (a game, a rows level, a drill ended): a linked device pushes it soon
   window.scrollTo(0, 0);

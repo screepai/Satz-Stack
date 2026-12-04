@@ -9,6 +9,16 @@
 // Check coverage with: node frontend/tools/i18n-coverage.mjs
 
 export const EN = new Map([
+  ["60 giây chọn giống danh từ", "60-second noun gender drill"],
+  ["Ôn lại những câu bạn hay sai", "Review puzzles you missed"],
+  ["Tiến độ 4 nhóm ngữ pháp", "Progress across 4 grammar groups"],
+  ["Thử thách 1 khay mỗi ngày", "One-tray daily puzzle"],
+  ["Gia sư AI", "AI tutor"],
+  ["Luyện nói & hỏi đáp tiếng Đức", "German speaking & Q&A"],
+  ["Nhấn để luyện nói, nhập vai tình huống hoặc hỏi đáp ngữ pháp bằng giọng nói.", "Tap to practise speaking, roleplay everyday scenes, or ask grammar questions by voice."],
+  ["Trò chơi chính", "Main games"],
+  ["Mở phòng theo dõi cả lớp theo thời gian thực", "Host a live room and follow class progress"],
+  ["Nhập câu tiếng Đức để tự sinh bộ bài tập", "Turn any German sentence into a puzzle set"],
   ["Bài này theo ngữ pháp bạn ưu tiên.", "This lesson follows your chosen grammar focus."],
   ["Bài này tập trung vào lỗi lặp lại trong tiến độ của bạn.", "This lesson targets recurring mistakes in your practice history."],
   ["Bài này theo nội dung đã đến hạn ôn.", "This lesson follows a review that's due."],

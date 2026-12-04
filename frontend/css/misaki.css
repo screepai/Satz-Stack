@@ -178,74 +178,131 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 .mk-learning-panel p { flex-basis: 100%; margin: 0; font: 400 13px/1.5 var(--f-ui); overflow-wrap: anywhere; }
 .mk-learning-panel select { flex-basis: 100%; margin: 4px 0; }
 .mk-learning-panel .btn { min-height: 34px; padding: 4px 2px; font-size: 13px; }
-.mk-custom-role { display: flex; flex-basis: 100%; gap: 6px; margin-top: 4px; }
+.mk-custom-role { display: flex; flex-basis: 100%; align-items: center; gap: 8px; margin-top: 4px; }
 .mk-custom-role input {
-  flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 10px;
+  flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 0 10px;
   border: 2px solid var(--ink); border-radius: var(--r-ctl);
-  background: var(--case); color: var(--text); font: 500 13px/1.2 var(--f-ui);
+  background: var(--bg); color: var(--text); font: 500 13px/1.2 var(--f-ui);
 }
-
-/* Rich inline cards inside Misaki's message bubble (Word Cards, Sentence Checks, Inline Quick-Puzzles) */
-.mk-cards, .mk-checks { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.mk-word-card {
-  padding: 9px 11px; border: 2px solid var(--ink); border-radius: var(--r-ctl);
-  background: var(--case); display: flex; flex-direction: column; gap: 6px;
-}
-.mk-wc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.mk-wc-badge {
-  padding: 2px 7px; border: 2px solid var(--ink); border-radius: 999px;
-  font: 800 11px/1.2 var(--f-ui); text-transform: uppercase; letter-spacing: 0.04em;
+.mk-custom-role input::placeholder { color: var(--muted); }
+.mk-custom-role .btn {
+  flex: none; min-height: 36px; padding: 0 12px;
+  border: 2px solid var(--ink); border-radius: var(--r-ctl);
   background: var(--neutral-cap); color: var(--on-neutral);
+  box-shadow: 0 2px 0 var(--ink);
+  font: 700 13px/1 var(--f-ui); text-decoration: none;
+  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out), background-color 120ms ease;
 }
-.mk-wc-badge.g-m { background: var(--g-m, #2563eb); color: #fff; }
-.mk-wc-badge.g-f { background: var(--g-f, #dc2626); color: #fff; }
-.mk-wc-badge.g-n { background: var(--g-n, #16a34a); color: #fff; }
-.mk-wc-badge.g-pl { background: var(--g-pl, #d97706); color: #fff; }
-.mk-wc-word { font: 800 15px/1.2 var(--f-display); color: var(--text); }
+.mk-custom-role .btn:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .mk-custom-role .btn:not(:disabled):hover { background: var(--yellow); color: var(--on-yellow); }
+}
+
+/* Rich cards under Misaki's text, inside her bubble: word cards, sentence checks, inline quick puzzles.
+   One family: paper card, ink border, a coloured left stripe that carries the meaning (gender / verdict / practice). */
+.mk-cards, .mk-checks { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.mk-word-card, .mk-check-item, .mk-inline-puzzle {
+  --stripe: var(--line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 10px 10px 12px;
+  border: 2px solid var(--ink);
+  border-left: 6px solid var(--stripe);
+  border-radius: var(--r-ctl);
+  background: var(--case);
+}
+
+/* word card: [der] Apfel  apple ............ (speaker) / Pl. die Äpfel · Gen. Apfels */
+.mk-word-card.is-m { --stripe: var(--g-m); }
+.mk-word-card.is-f { --stripe: var(--g-f); }
+.mk-word-card.is-n { --stripe: var(--g-n); }
+.mk-word-card.is-pl { --stripe: var(--g-pl); }
+.mk-wc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.mk-wc-badge {
+  align-self: center;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--case-hi);
+  color: var(--muted);
+  font: 800 10.5px/1 var(--f-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mk-wc-badge.g-m { background: var(--g-m); color: var(--on-blue); }
+.mk-wc-badge.g-f { background: var(--g-f); color: var(--on-red); }
+.mk-wc-badge.g-n { background: var(--g-n); color: var(--on-green); }
+.mk-wc-badge.g-pl { background: var(--g-pl); color: var(--on-yellow); }
+.mk-wc-word { font: 800 17px/1.2 var(--f-display); color: var(--text); letter-spacing: -0.01em; }
 .mk-wc-gloss { font: 500 13px/1.3 var(--f-ui); color: var(--muted); }
-.mk-wc-meta { display: flex; flex-wrap: wrap; gap: 5px; }
+.mk-wc-gloss::before { content: '· '; color: var(--faint); }
+.mk-wc-head > .sv { margin-left: auto; align-self: center; }
+.mk-wc-meta { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .mk-wc-chip {
-  padding: 2px 7px; border-radius: var(--r-ctl); background: var(--case-hi);
-  border: 1.5px solid var(--line-2); font: 600 12px/1.3 var(--f-ui); color: var(--text);
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--case-hi);
+  font: 600 12px/1.3 var(--f-ui);
+  color: var(--text);
+  white-space: nowrap;
 }
+.mk-wc-frame { white-space: normal; }
 
-.mk-check-item {
-  padding: 8px 10px; border: 2px solid var(--ink); border-left-width: 5px;
-  border-radius: var(--r-ctl); background: var(--case); display: flex; flex-direction: column; gap: 4px;
+/* speaker buttons inside cards: icon only (the full label stays in aria-label) */
+:is(.mk-word-card, .mk-check-item, .mk-iq-sol) .sv-btn {
+  display: grid; place-items: center; width: 30px; min-height: 30px; height: 30px; padding: 0;
+  border-radius: var(--r-ctl); color: var(--blue-text); text-decoration: none;
 }
-.mk-check-item.is-ok { border-left-color: var(--ok, #16a34a); }
-.mk-check-item.is-bad { border-left-color: var(--err, #dc2626); }
-.mk-check-item.is-unknown { border-left-color: var(--yellow); }
-.mk-check-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.mk-check-badge { font: 900 13px/1 var(--f-ui); }
-.mk-check-item.is-ok .mk-check-badge { color: var(--ok, #16a34a); }
-.mk-check-item.is-bad .mk-check-badge { color: var(--err, #dc2626); }
-.mk-check-de { font: 700 14px/1.35 var(--f-ui); color: var(--text); flex: 1 1 auto; }
-.mk-check-msg { margin: 0; font: 500 12.5px/1.4 var(--f-ui); color: var(--muted); }
-.mk-check-edit { min-height: 26px; padding: 2px 8px; font-size: 12px; }
+:is(.mk-word-card, .mk-check-item, .mk-iq-sol) .sv-btn > span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:is(.mk-word-card, .mk-check-item, .mk-iq-sol) .sv-btn:not(:disabled):hover { background: var(--case-hi); }
+:is(.mk-word-card, .mk-check-item, .mk-iq-sol) .sv-status:empty { display: none; }
+@media (pointer: coarse) { :is(.mk-word-card, .mk-check-item, .mk-iq-sol) .sv-btn { width: 44px; height: 44px; } }
 
-.mk-inline-puzzle {
-  margin-top: 8px; padding: 10px 12px; border: 2px solid var(--ink);
-  border-radius: var(--r-ctl); background: var(--case-hi);
-  display: flex; flex-direction: column; gap: 8px; max-width: 460px;
+/* sentence check: verdict mark, the German sentence, then what to fix */
+.mk-check-item.is-ok { --stripe: var(--ok); }
+.mk-check-item.is-bad { --stripe: var(--crash); }
+.mk-check-item.is-unknown { --stripe: var(--yellow); }
+.mk-check-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mk-check-badge {
+  flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  font: 900 11px/1 var(--f-ui); background: var(--stripe); color: var(--on-green);
 }
-.mk-iq-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.mk-iq-tag {
-  padding: 2px 7px; border: 2px solid var(--ink); border-radius: 999px;
-  background: var(--yellow); color: var(--on-yellow); font: 800 11px/1.2 var(--f-ui); text-transform: uppercase;
+.mk-check-item.is-bad .mk-check-badge { color: var(--on-red); }
+.mk-check-item.is-unknown .mk-check-badge { color: var(--on-yellow); }
+.mk-check-de { flex: 1 1 auto; min-width: 0; font: 700 14px/1.4 var(--f-ui); color: var(--text); overflow-wrap: anywhere; }
+.mk-check-msg { margin: 0 0 0 28px; font: 400 12.5px/1.45 var(--f-ui); color: var(--muted); }
+.mk-check-edit { flex: none; min-height: 30px; padding: 2px 4px; font-size: 12.5px; }
+
+/* inline quick puzzle */
+.mk-inline-puzzle { --stripe: var(--yellow); gap: 8px; width: 100%; max-width: 100%; margin-top: 2px; }
+.mk-iq-head { display: flex; flex-direction: column; gap: 4px; }
+.mk-iq-tag { font: 800 10.5px/1.2 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--yellow-text); }
+.mk-iq-prompt { font: 600 13.5px/1.4 var(--f-ui); color: var(--text); }
+.mk-iq-code {
+  margin: 0; padding: 8px 10px; border-radius: 3px; background: var(--case-hi);
+  font: 700 15px/1.45 var(--f-display); color: var(--text); overflow-wrap: anywhere;
 }
-.mk-iq-prompt { font: 600 13px/1.35 var(--f-ui); color: var(--text); }
-.mk-iq-code { margin: 0; font: 700 15px/1.4 var(--f-display); color: var(--text); }
 .mk-iq-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .mk-iq-opt {
-  min-height: 34px; padding: 4px 11px; border: 2px solid var(--ink); border-radius: var(--r-ctl);
-  background: var(--neutral-cap); color: var(--on-neutral); font: 700 13.5px/1.2 var(--f-ui); cursor: pointer;
+  min-height: 36px; padding: 4px 12px; border: 2px solid var(--ink); border-radius: var(--r-ctl);
+  background: var(--neutral-cap); color: var(--on-neutral); box-shadow: 0 2px 0 var(--ink);
+  font: 700 13.5px/1.2 var(--f-ui); text-decoration: none; cursor: pointer;
+  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
 }
-.mk-iq-opt.is-right { background: var(--ok, #16a34a); color: #fff; }
-.mk-iq-opt.is-wrong { background: var(--err, #dc2626); color: #fff; }
-.mk-iq-verdict { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1.5px solid var(--line); }
-.mk-iq-verdict strong.is-ok { color: var(--ok, #16a34a); }
-.mk-iq-verdict strong.is-bad { color: var(--err, #dc2626); }
+.mk-iq-opt:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.mk-iq-opt:disabled { cursor: default; opacity: 0.55; }
+.mk-iq-opt.is-picked { opacity: 1; transform: translateY(2px); box-shadow: none; }
+.mk-iq-opt.is-right { background: var(--green); color: var(--on-green); }
+.mk-iq-opt.is-wrong { background: var(--red); color: var(--on-red); }
+@media (hover: hover) and (pointer: fine) { .mk-iq-opt:not(:disabled):hover { background: var(--yellow); color: var(--on-yellow); } }
+@media (pointer: coarse) { .mk-iq-opt { min-height: 44px; } }
+.mk-iq-verdict { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 2px solid var(--line); }
+.mk-iq-verdict strong { font: 800 13.5px/1.3 var(--f-ui); }
+.mk-iq-verdict strong.is-ok { color: var(--green-text); }
+.mk-iq-verdict strong.is-bad { color: var(--red-text); }
 .mk-iq-sol { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 700 14px/1.4 var(--f-ui); }
 .mk-iq-note { margin: 0; font: 500 12.5px/1.4 var(--f-ui); color: var(--muted); }
 
@@ -274,8 +331,9 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 .mk-msg {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 4px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
   max-width: 100%;
   min-width: 0;
   padding: 9px 12px 10px 13px;
@@ -285,6 +343,7 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   animation: mk-msg-in 200ms var(--ease-out) both;
 }
 @keyframes mk-msg-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.mk-msg-main { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
 .mk-text { flex: 1 1 auto; min-width: 0; font: 400 14.5px/1.6 var(--f-ui); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .mk-text .term { font-weight: 800; font-style: normal; color: var(--blue-text); }
 .mk-msg .tutor-loading { white-space: normal; }

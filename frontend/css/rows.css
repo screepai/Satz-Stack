@@ -13,19 +13,21 @@
 .rs-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
 @media (min-width: 640px) { .rs-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .rs-levels { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 18px; } }
-.lvl { display: flex; flex-direction: column; gap: 14px; }
-.lvl .key { width: 100%; height: 112px; --u: 56px; }
-.lvl .cap-top { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 10px 12px 12px; text-align: left; }
-.lvl-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-width: 0; }
-.lvl-n { font: 800 30px/1 var(--f-mono); color: var(--legend); letter-spacing: -0.02em; }
-.lvl-t { font: 600 14px/1.25 var(--f-ui); color: var(--legend); }
-.lvl-lock { position: absolute; top: 11px; right: 11px; color: var(--legend); opacity: 0.85; }
-.lvl-stars { display: flex; gap: 4px; padding-left: 2px; }
-.lvl-stars .ico { color: var(--faint); }
-.lvl-stars .ico.on { color: var(--yellow-text); }
+.lvl { display: flex; flex-direction: column; }
+.lvl .key { width: 100%; height: 118px; --u: 56px; }
+.lvl .cap-top { flex-direction: column; align-items: stretch; justify-content: space-between; padding: 12px 14px; text-align: left; border-radius: 8px; }
+.lvl-body { flex: 1; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 8px; min-width: 0; }
+.lvl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.lvl-n { font: 800 28px/1 var(--f-mono); color: var(--legend); letter-spacing: -0.02em; }
+.lvl-t { font: 600 14.5px/1.25 var(--f-ui); color: var(--legend); }
+.lvl-lock { position: absolute; top: 12px; right: 12px; color: var(--legend); opacity: 0.7; }
+.lvl-stars { display: inline-flex; gap: 3px; }
+.lvl-stars .ico { color: var(--legend); opacity: 0.3; }
+.lvl-stars .ico.on { color: var(--yellow); opacity: 1; }
+.lvl-key.t-conditions .lvl-stars .ico.on { color: var(--on-yellow); }
 .lvl.is-locked .key { --cap: var(--case-hi); --legend: var(--muted); }
 .lvl.is-locked .lvl-n { opacity: 0.8; }
-.rs-rules { display: grid; gap: 22px; background: var(--case); border-radius: var(--r-case); padding: 18px 16px 20px; border: var(--bw) solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+.rs-rules { display: grid; gap: 22px; background: var(--case); border-radius: 10px; padding: 20px; border: 1.5px solid var(--line-2); }
 @media (min-width: 720px) { .rs-rules { grid-template-columns: 1.3fr 1fr; gap: 36px; padding: 22px; } }
 .rs-rules .report-h { margin: 0 0 12px; }
 .rs-steps { display: flex; flex-direction: column; gap: 10px; }

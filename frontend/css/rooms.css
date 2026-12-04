@@ -14,8 +14,16 @@
 .room-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .room-code-in { width: 150px; min-height: 44px; text-align: center; text-transform: uppercase; letter-spacing: 0.18em; font: 800 16px/1 var(--f-mono); }
 .room-code-in::placeholder { letter-spacing: 0.08em; font-size: 12px; }
+.room-card {
+  padding: 24px;
+  background: var(--case);
+  border: 1.5px solid var(--line-2);
+  border-radius: 10px;
+}
+.room-card .room-input { background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 8px; }
 .room-card .end-actions .key { min-width: 200px; }
 .room-card .setup-l { display: block; }
+@media (max-width: 559px) { .room-card { padding: 18px; } }
 
 /* strip chip: PHÒNG <code> · <nickname> */
 .room-chip {

@@ -338,10 +338,11 @@ function rowFor(m, voice = voiceKey(m)) {
       })
     : (m.action ? actionKey(m.action) : null);
   return misakiRow(
-    el('div', { class: 'mk-msg' }, el('span', { class: 'sr-only', text: 'Misaki: ' }),
-      el('p', { class: 'mk-text', lang: m.language, translate: m.language && 'no' },
-        voice?.spans ?? richText(m.text)),
-      voice?.button,
+    el('div', { class: 'mk-msg' },
+      el('div', { class: 'mk-msg-main' }, el('span', { class: 'sr-only', text: 'Misaki: ' }),
+        el('p', { class: 'mk-text', lang: m.language, translate: m.language && 'no' },
+          voice?.spans ?? richText(m.text)),
+        voice?.button),
       sentenceCheckList(m.sentence_checks, { onEdit: editSentenceInComposer }),
       wordCardList(m.word_cards)),
     actionEl);

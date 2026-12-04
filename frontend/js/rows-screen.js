@@ -128,11 +128,15 @@ export async function openSelect() {
     k.type = 'button';
     k.disabled = !open;
     const body = k.querySelector('.lvl-body');
-    body.append(el('span', { class: 'lvl-n', text: String(lv.order).padStart(2, '0') }), el('span', { class: 'lvl-t', text: lv.title }));
+    body.append(
+      el('div', { class: 'lvl-top' },
+        el('span', { class: 'lvl-n', text: String(lv.order).padStart(2, '0') }),
+        open ? el('div', { class: 'lvl-stars', 'aria-hidden': 'true' }, starIcons(p?.stars || 0, 15)) : null),
+      el('span', { class: 'lvl-t', text: lv.title }));
     if (!open) k.firstElementChild.append(icon('lock', { size: 18, cls: 'lvl-lock' }));
     k.setAttribute('aria-label', open ? `Màn ${lv.order}: ${lv.title}. ${p?.stars || 0} trên 3 sao.` : `Màn ${lv.order}: ${lv.title}. Đang khóa, hoàn thành màn trước để mở.`);
     k.addEventListener('click', () => openLevel(lv.id));
-    const li = el('li', { class: 'lvl' + (open ? '' : ' is-locked') }, k, el('div', { class: 'lvl-stars', 'aria-hidden': 'true' }, starIcons(p?.stars || 0, 18)));
+    const li = el('li', { class: 'lvl' + (open ? '' : ' is-locked') }, k);
     list.append(li);
   }
 }

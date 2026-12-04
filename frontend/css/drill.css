@@ -34,9 +34,18 @@
 .dr-card {
   --gc: var(--ink);
   display: flex; flex-direction: column; align-items: stretch; gap: 8px;
-  padding: 18px 16px 14px;
-  background: var(--case); border: var(--bw) solid var(--ink); border-radius: var(--r-panel); box-shadow: 4px 4px 0 var(--ink);
+  padding: 20px 18px 16px;
+  background: var(--case); border: var(--bw) solid var(--ink); border-radius: var(--r-panel); box-shadow: 0 4px 0 var(--ink);
   min-width: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.dr-card.is-right {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 11%, var(--case));
+}
+.dr-card.is-wrong {
+  border-color: var(--crash);
+  background: color-mix(in srgb, var(--crash) 11%, var(--case));
 }
 /* a fixed-height slot: nouns of any length (even "Geburtstagsgeschenk") never move what is below them */
 .dr-noun-wrap { container-type: inline-size; height: 76px; display: grid; place-items: center; min-width: 0; }
@@ -47,34 +56,62 @@
   font-size: clamp(20px, calc(100cqw / (var(--n) * 0.64)), 52px);
   letter-spacing: -0.02em; white-space: nowrap; text-align: center; overflow-wrap: normal;
 }
-.dr-noun.g { text-decoration-thickness: 5px; text-underline-offset: 6px; }
+.dr-noun.g { text-decoration-thickness: 4px; text-underline-offset: 6px; }
 .dr-noun.g::after { font-size: 12px; margin-left: 4px; }
-.dr-gloss { min-height: 3em; text-align: center; color: var(--muted); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.dr-gloss { min-height: 2.6em; text-align: center; color: var(--muted); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
 
-/* feedback: reserved height, so the keys below never jump */
-.dr-fb { min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; text-align: center; min-width: 0; }
-.dr-fb-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; font: 800 18px/1.3 var(--f-ui); }
-.dr-fb-main .ico { color: var(--gt, var(--text)); }
-.dr-fb-art { color: var(--gt, var(--text)); overflow-wrap: anywhere; }
-.dr-fb.is-wrong .dr-fb-t { color: var(--red-text); }
-.dr-fb-pl { font: 400 15px/1.4 var(--f-ui); color: var(--text); }
+/* feedback: reserved height, so the keys below never jump; verdict colour is strictly green = right, red = wrong */
+.dr-fb { min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; text-align: center; min-width: 0; }
+.dr-fb-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font: 800 17px/1.3 var(--f-ui); }
+.dr-verdict {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  font: 800 13px/1.1 var(--f-ui); letter-spacing: 0.02em;
+}
+.dr-fb.is-right .dr-verdict { background: var(--ok); color: var(--on-green); }
+.dr-fb.is-wrong .dr-verdict { background: var(--crash); color: var(--on-red); }
+.dr-fb-ans { display: inline-flex; align-items: center; gap: 6px; font: 800 18px/1.3 var(--f-display); color: var(--text); overflow-wrap: anywhere; }
+.dr-fb-pill {
+  padding: 2px 7px; border-radius: 3px;
+  font: 800 13px/1.2 var(--f-ui);
+}
+.dr-fb-pill.g-m { background: var(--g-m); color: var(--on-blue); }
+.dr-fb-pill.g-f { background: var(--g-f); color: var(--on-red); }
+.dr-fb-pill.g-n { background: var(--g-n); color: var(--on-green); }
+.dr-fb-pl { font: 400 14.5px/1.4 var(--f-ui); color: var(--text); }
 .dr-fb-pl span { color: var(--muted); }
 .dr-fb-pl b { font-weight: 800; }
-.dr-skip { min-height: 32px; padding-block: 2px; margin-top: -2px; }
+.dr-skip { min-height: 32px; padding-block: 2px; margin-top: -2px; font-size: 13.5px; }
 
+/* keys: calm neutral caps with a gender top accent stripe so right (green) / wrong (red) verdicts never clash with die / das */
 .dr-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.dr-key .cap-top { min-height: 104px; padding: 0 6px; align-items: center; justify-content: center; }
-.dr-k { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
-.dr-art { font: 800 clamp(30px, 9vw, 44px) / 1 var(--f-display); letter-spacing: -0.02em; color: var(--legend); }
-.dr-kh { font: 800 11px/1 var(--f-ui); letter-spacing: 0.06em; color: var(--legend); opacity: 0.85; }
-.dr-key.dr-g-m { --cap: var(--g-m); --legend: var(--on-blue); }
-.dr-key.dr-g-f { --cap: var(--g-f); --legend: var(--on-red); }
-.dr-key.dr-g-n { --cap: var(--g-n); --legend: var(--on-green); }
-.dr-key.is-dim { opacity: 0.4; }
+.dr-key { --cap: var(--neutral-cap); --legend: var(--on-neutral); }
+.dr-key .cap-top {
+  min-height: 100px; padding: 10px 6px 4px; align-items: center; justify-content: center;
+  overflow: hidden;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease, transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+}
+.dr-key .cap-top::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 6px;
+  background: var(--dr-accent, var(--ink));
+}
+.dr-k { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; }
+.dr-art { font: 800 clamp(28px, 8.5vw, 40px) / 1 var(--f-display); letter-spacing: -0.02em; color: var(--legend); }
+.dr-kh { font: 700 11px/1 var(--f-ui); letter-spacing: 0.06em; color: var(--legend); opacity: 0.65; }
+.dr-key.dr-g-m { --dr-accent: var(--g-m); }
+.dr-key.dr-g-f { --dr-accent: var(--g-f); }
+.dr-key.dr-g-n { --dr-accent: var(--g-n); }
+.dr-key.is-dim { opacity: 0.32; }
 .dr-key[aria-disabled='true'] { cursor: default; }
 .dr-mark { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--case); color: var(--text); border: 2px solid var(--ink); }
+.dr-key.is-right { --cap: var(--ok); --legend: var(--on-green); }
+.dr-key.is-right .cap-top { outline: 3px solid var(--ok); outline-offset: 2px; }
+.dr-key.is-right .cap-top::before, .dr-key.is-wrong .cap-top::before { display: none; }
+.dr-key.is-right .dr-mark { background: var(--case); color: var(--green-text); border-color: var(--ink); }
+.dr-key.is-wrong { --cap: var(--crash); --legend: var(--on-red); }
 .dr-key.is-wrong .cap-top { border-style: dashed; }
-.dr-key.is-right .cap-top { outline: 3px solid var(--ink); outline-offset: 2px; }
+.dr-key.is-wrong .dr-mark { background: var(--case); color: var(--red-text); border-color: var(--ink); }
 @media (hover: none) { .dr-kh { display: none; } }
 @media (max-width: 559px) { .dr-key .cap-top { min-height: 96px; } .dr-hud { gap: 8px; } .dr-n { font-size: 24px; } }
 

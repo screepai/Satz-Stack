@@ -1,53 +1,106 @@
-// Start screen: block wordmark (with the one-time press wave), the edge shapes and the two live mini previews.
-import { el, anim, EASE } from './ui.js';
+// Start screen: block wordmark (shuffled Bauhaus palette + choreographed wave jump on each load),
+// icons, and the two live mini previews.
+import { el, anim, EASE, reducedMotion } from './ui.js';
 import { keycap } from './keycap.js';
+import { icon } from './icons.js';
+import { misakiAvatar } from './misaki.js';
 import { TOPIC_GLYPH } from './pieces.js';
 
-const ROWS = ['SATZ', 'STACK']; // 4 blocks over 5
-// Bauhaus wordmark: SATZ = red, blue, paper, yellow. STACK = paper, ink (paper letter), paper, red, blue.
-const WM = [['wm-red', 'wm-blue', 'wm-paper', 'wm-yellow'], ['wm-paper', 'wm-ink', 'wm-paper', 'wm-red', 'wm-blue']];
-let waved = false;
+const ROWS = ['SATZ', 'STACK'];
+const WM_CLASSES = ['wm-red', 'wm-blue', 'wm-yellow', 'wm-paper', 'wm-ink'];
+// Non-uniform organic stagger (shrinking gaps + subtle word pause between SATZ and STACK).
+const WAVE_DELAYS = [0, 56, 108, 156, 226, 272, 314, 352, 386];
+const running = new WeakMap();
+
+/** Pick a fresh, balanced Bauhaus color layout across the 9 tiles: all 3 primary accents present, never identical twins touching. */
+function pickWordmarkColors() {
+  const pool = ['wm-red', 'wm-blue', 'wm-yellow', 'wm-ink', 'wm-ink', 'wm-paper', 'wm-paper', 'wm-paper', Math.random() < 0.5 ? 'wm-ink' : 'wm-paper'];
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const a = pool.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    const touchesAccent = a.some((cls, i) => i > 0 && cls !== 'wm-paper' && cls !== 'wm-ink' && a[i - 1] === cls);
+    const satzHasAccent = a.slice(0, 4).some((cls) => cls !== 'wm-paper' && cls !== 'wm-ink');
+    const stackHasAccent = a.slice(4).some((cls) => cls !== 'wm-paper' && cls !== 'wm-ink');
+    if (!touchesAccent && satzHasAccent && stackHasAccent) return [a.slice(0, 4), a.slice(4)];
+  }
+  return [['wm-red', 'wm-paper', 'wm-blue', 'wm-paper'], ['wm-ink', 'wm-paper', 'wm-yellow', 'wm-ink', 'wm-paper']];
+}
+
+function applyColors(keys) {
+  const [r1, r2] = pickWordmarkColors();
+  const colors = [...r1, ...r2];
+  keys.forEach((k, i) => {
+    k.classList.remove(...WM_CLASSES);
+    k.classList.add(colors[i]);
+  });
+}
 
 export function buildTitle() {
   const keys = [];
+  const [r1, r2] = pickWordmarkColors();
+  const rows = [r1, r2];
   ROWS.forEach((word, ri) => {
     const row = document.getElementById('tk-' + (ri + 1));
     row.textContent = '';
     [...word].forEach((ch, i) => {
-      const k = keycap({ topic: 'neutral', legend: ch, legendClass: 'legend legend-c', cls: WM[ri][i] });
+      const k = keycap({ topic: 'neutral', legend: ch, legendClass: 'legend legend-c', cls: rows[ri][i] });
       row.append(k);
       keys.push(k);
     });
   });
+  const titleEl = document.querySelector('.title-keys');
+  if (titleEl && !titleEl.dataset.wired) {
+    titleEl.dataset.wired = '1';
+    titleEl.addEventListener('click', () => {
+      applyColors(keys);
+      playWave(keys, { initialDelay: 0 });
+    });
+  }
   return keys;
 }
 
-/** Keys press in a left-to-right wave: rare, once per visit (delight allowed). */
-export function playWave(keys) {
-  if (waved) return;
-  waved = true;
-  try {
-    if (sessionStorage.getItem('ss.wave')) return;
-    sessionStorage.setItem('ss.wave', '1');
-  } catch {
-    /* storage blocked: still play once per page load */
-  }
+/** Choreographed keycap wave jump on load (and when the wordmark is clicked). Survives interruption. */
+export function playWave(keys, { initialDelay = 160 } = {}) {
+  if (reducedMotion()) return;
   keys.forEach((k, i) => {
-    anim(k.firstElementChild, [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)', offset: 0.35 }, { transform: 'translateY(0)' }], { duration: 300, delay: 250 + i * 70, easing: EASE.out });
-    anim(k, [{ transform: 'translateY(0)' }, { transform: 'translateY(-3px)', offset: 0.7 }, { transform: 'translateY(0)' }], { duration: 300, delay: 250 + i * 70, easing: EASE.out });
+    const prev = running.get(k);
+    if (prev) prev.forEach((a) => a.cancel());
+    const delay = initialDelay + (WAVE_DELAYS[i] ?? i * 48);
+    const cap = k.firstElementChild;
+    const a1 = anim(cap, [
+      { transform: 'translateY(0)' },
+      { transform: 'translateY(3px)', offset: 0.28 },
+      { transform: 'translateY(-1px)', offset: 0.65 },
+      { transform: 'translateY(0)' },
+    ], { duration: 340, delay, easing: EASE.out });
+    const a2 = anim(k, [
+      { transform: 'translateY(0)' },
+      { transform: 'translateY(1px)', offset: 0.22 },
+      { transform: 'translateY(-6px)', offset: 0.56 },
+      { transform: 'translateY(0)' },
+    ], { duration: 360, delay, easing: EASE.out });
+    running.set(k, [a1, a2].filter(Boolean));
   });
 }
 
-// ---- home backdrop: four flat shapes at the page edges (hidden under 1180px in game.css) -----------------------------
+// ---- home backdrop: clean warm paper ground (no competing edge shapes) ---------------------------------------
 export function buildBackdrop() {
   if (document.querySelector('.home-bg')) return;
-  const bg = el('div', { class: 'home-bg', 'aria-hidden': 'true' });
-  for (const shape of ['circle', 'quarter', 'triangle', 'bar']) bg.append(el('i', { class: 'hb hb-' + shape }));
-  document.body.append(bg);
+  document.body.append(el('div', { class: 'home-bg', 'aria-hidden': 'true' }));
 }
 
 // ---- previews ------------------------------------------------------------------------------------------------
 export function buildPreviews() {
+  // Hydrate home icons and Misaki's Kontakt avatar once.
+  document.querySelectorAll('#screen-start [data-home-icon]').forEach((slot) => {
+    if (!slot.childElementCount) slot.append(icon(slot.dataset.homeIcon, { size: Number(slot.dataset.iconSize) || 18 }));
+  });
+  const misakiSlot = document.getElementById('home-misaki-av');
+  if (misakiSlot && !misakiSlot.childElementCount) misakiSlot.append(misakiAvatar({ cls: 'hk-av' }));
+
   // Wort Rescue: 4x4 mini plate with a few caps
   const map = { v: 'variables', c: 'conditions', l: 'loops', f: 'functions' };
   const pattern = ['.vv.', 'cvvl', 'cc.l', 'f.ll'];

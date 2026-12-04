@@ -270,7 +270,7 @@ function viewUnlinked() {
   create.disabled = linkAction !== null;
   const input = el('input', { id: 'sy-input', class: 'room-input sy-input', type: 'text', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false',
     maxlength: '24', placeholder: 'XXXX-XXXX-XXXX', 'aria-describedby': 'sy-err', 'aria-label': 'Mã đồng bộ từ thiết bị khác', translate: 'no' });
-  const go = keycap({ tag: 'button', topic: 'neutral', legend: linkAction === 'joining' ? 'Đang đồng bộ…' : 'Đồng bộ', legendClass: 'kb-label', variant: 'btn', enter: true });
+  const go = keycap({ tag: 'button', topic: 'neutral', legend: linkAction === 'joining' ? 'Đang đồng bộ…' : 'Đồng bộ', legendClass: 'kb-label', variant: 'btn', enter: true, cls: 'sy-join-btn' });
   go.type = 'submit';
   go.disabled = linkAction !== null;
   const form = el('form', { class: 'sy-form', autocomplete: 'off', novalidate: true }, input, go);

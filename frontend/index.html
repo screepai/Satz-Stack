@@ -99,91 +99,182 @@
   <!-- START -->
   <section id="screen-start" class="screen start">
     <div class="start-wrap">
-      <!-- Language + theme toggles (js/i18n.js and js/theme.js wire them; the current choice is the pressed key) -->
-      <div class="start-tools">
-        <div class="switch lang-switch" role="radiogroup" aria-label="Language / Ngôn ngữ">
-          <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="vi" aria-label="Tiếng Việt"><span class="cap-top"><span class="kb-label" lang="vi">VI</span></span></label>
-          <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="en" aria-label="English"><span class="cap-top"><span class="kb-label" lang="en">EN</span></span></label>
+      <!-- Top header: compact wordmark on the left, language + theme switches on the right -->
+      <header class="start-top">
+        <div class="start-brand">
+          <h1 class="title-keys" aria-label="Satz Stack">
+            <span id="tk-1" class="tk-row" aria-hidden="true"></span>
+            <span id="tk-2" class="tk-row" aria-hidden="true"></span>
+          </h1>
+          <p class="lead">Học tiếng Đức bằng cách xếp khối từ.</p>
         </div>
-        <div class="switch theme-switch" role="radiogroup" aria-label="Giao diện">
-          <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="light" aria-label="Giao diện sáng"><span class="cap-top" data-icon="sun"></span></label>
-          <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="dark" aria-label="Giao diện tối"><span class="cap-top" data-icon="moon"></span></label>
-        </div>
-      </div>
-      <h1 class="title-keys" aria-label="Satz Stack">
-        <span id="tk-1" class="tk-row" aria-hidden="true"></span>
-        <span id="tk-2" class="tk-row" aria-hidden="true"></span>
-      </h1>
-      <p class="lead">Học tiếng Đức bằng cách xếp khối từ.</p>
-
-      <div class="modes">
-        <article id="card-rescue" class="mode-card">
-          <div class="mc-preview" id="pv-rescue" aria-hidden="true"></div>
-          <h2>Wort Rescue</h2>
-          <p>Xếp khối, giải đố từ vựng để dọn hàng. Sai 2 lần là sập.</p>
-          <button id="btn-play" class="key key-btn enter-key t-neutral" type="button"><span class="cap-top"><span class="kb-label">Chơi Wort Rescue</span><span class="ret" aria-hidden="true">↵</span></span></button>
-        </article>
-        <article id="card-rows" class="mode-card">
-          <div class="mc-preview" id="pv-rows" aria-hidden="true"></div>
-          <h2>Satz Rows</h2>
-          <p>Mỗi hàng là một câu tiếng Đức. Động từ có sẵn; thêm giới từ, mạo từ và danh từ cho đúng.</p>
-          <button id="btn-rows" class="key key-btn enter-key t-neutral" type="button"><span class="cap-top"><span class="kb-label">Chơi Satz Rows</span><span class="ret" aria-hidden="true">↵</span></span></button>
-        </article>
-      </div>
-
-      <div class="setup" aria-label="Thiết lập Wort Rescue">
-        <div class="setup-group">
-          <span class="setup-l">Cấp độ</span>
-          <div class="keyrow">
-            <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="easy" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="standard"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
+        <div class="start-tools">
+          <div class="switch lang-switch" role="radiogroup" aria-label="Language / Ngôn ngữ">
+            <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="vi" aria-label="Tiếng Việt"><span class="cap-top"><span class="kb-label" lang="vi">VI</span></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="lang" value="en" aria-label="English"><span class="cap-top"><span class="kb-label" lang="en">EN</span></span></label>
           </div>
-          <p class="setup-note" id="level-note" aria-live="polite"></p>
-        </div>
-        <div class="setup-group">
-          <span class="setup-l">Chế độ Wort Rescue</span>
-          <div class="switch">
-            <label class="key keyopt"><input class="sr-only" type="radio" name="mode" value="rescue" checked><span class="cap-top"><span class="kb-label">Rescue</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="mode" value="practice"><span class="cap-top"><span class="kb-label">Luyện tập</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="mode" value="ranked"><span class="cap-top"><span class="kb-label">Xếp hạng</span></span></label>
+          <div class="switch theme-switch" role="radiogroup" aria-label="Giao diện">
+            <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="light" aria-label="Giao diện sáng"><span class="cap-top" data-icon="sun"></span></label>
+            <label class="key keyopt"><input class="sr-only" type="radio" name="theme" value="dark" aria-label="Giao diện tối"><span class="cap-top" data-icon="moon"></span></label>
           </div>
-          <p class="setup-note">Rescue: 1 lần trả lời mỗi câu, sai 2 lần là thua. Luyện tập: không thua, 3 lần trả lời mỗi câu.</p>
-          <p id="ranked-note" class="setup-note setup-ranked" hidden>Xếp hạng: luật như Rescue. Điểm được máy chủ chơi lại và xác minh.</p>
-          <button id="btn-all-clear" class="btn all-clear-entry" type="button">Thử thách dọn sạch</button>
-          <button id="btn-daily-clear" class="btn all-clear-entry" type="button">Dọn sạch hằng ngày</button>
         </div>
+      </header>
+
+      <!-- Band 1: Learning first + Misaki Kontakt card -->
+      <div class="home-top">
+        <section class="learn-panel" aria-labelledby="home-learn-h">
+          <div class="home-sec-head">
+            <h2 id="home-learn-h" class="home-sec-h">Học</h2>
+            <button id="btn-review" class="btn review-btn" type="button" hidden></button>
+          </div>
+          <div class="learn-grid">
+            <button id="btn-drill" class="learn-tile" type="button">
+              <span class="lt-ico" data-home-icon="layers" aria-hidden="true"></span>
+              <span class="lt-body">
+                <span class="lt-title">Luyện der/die/das <span class="lt-dots" aria-hidden="true"><i class="d-m"></i><i class="d-f"></i><i class="d-n"></i></span></span>
+                <span class="lt-sub">60 giây chọn giống danh từ</span>
+              </span>
+            </button>
+            <button id="btn-practice-tray" class="learn-tile" type="button">
+              <span class="lt-ico" data-home-icon="rotate" aria-hidden="true"></span>
+              <span class="lt-body">
+                <span class="lt-title">Luyện theo lỗi</span>
+                <span class="lt-sub">Ôn lại những câu bạn hay sai</span>
+              </span>
+            </button>
+            <button id="btn-skills" class="learn-tile" type="button">
+              <span class="lt-ico" data-home-icon="book" aria-hidden="true"></span>
+              <span class="lt-body">
+                <span class="lt-title">Bản đồ kỹ năng</span>
+                <span class="lt-sub">Tiến độ 4 nhóm ngữ pháp</span>
+              </span>
+            </button>
+            <button id="btn-daily-clear" class="learn-tile" type="button">
+              <span class="lt-ico" data-home-icon="calendar" aria-hidden="true"></span>
+              <span class="lt-body">
+                <span class="lt-title">Dọn sạch hằng ngày</span>
+                <span class="lt-sub">Thử thách 1 khay mỗi ngày</span>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <button id="btn-misaki" class="kontakt-card" type="button">
+          <span class="hk-top">
+            <span class="hk-eyebrow" lang="de" translate="no">KONTAKT</span>
+            <span class="hk-status"><i class="hk-dot" aria-hidden="true"></i>Gia sư AI</span>
+          </span>
+          <span class="hk-who">
+            <span id="home-misaki-av" class="hk-av-slot" aria-hidden="true"></span>
+            <span class="hk-id">
+              <span class="hk-name">Misaki</span>
+              <span class="hk-role">Luyện nói &amp; hỏi đáp tiếng Đức</span>
+            </span>
+          </span>
+          <span class="hk-desc">Nhấn để luyện nói, nhập vai tình huống hoặc hỏi đáp ngữ pháp bằng giọng nói.</span>
+          <span class="hk-tags" aria-hidden="true">
+            <span>Luyện nói</span>
+            <span>Nhập vai</span>
+            <span>Sửa câu</span>
+          </span>
+          <span class="hk-cta">
+            <span class="hk-cta-l"><span data-home-icon="mic" data-icon-size="16" aria-hidden="true"></span>Trò chuyện với Misaki</span>
+            <span class="hk-arrow" data-home-icon="arrow-right" data-icon-size="16" aria-hidden="true"></span>
+          </span>
+        </button>
       </div>
+
+      <!-- Band 2: Main games + compact game setup -->
+      <section class="home-section" aria-labelledby="home-games-h">
+        <div class="home-sec-head">
+          <h2 id="home-games-h" class="home-sec-h">Trò chơi chính</h2>
+          <button id="btn-all-clear" class="btn all-clear-pill" type="button">Thử thách dọn sạch</button>
+        </div>
+
+        <div class="modes">
+          <article id="card-rescue" class="mode-card">
+            <div class="mc-preview" id="pv-rescue" aria-hidden="true"></div>
+            <div class="mc-copy">
+              <h3>Wort Rescue</h3>
+              <p>Xếp khối, giải đố từ vựng để dọn hàng. Sai 2 lần là sập.</p>
+            </div>
+            <button id="btn-play" class="key key-btn enter-key t-neutral" type="button"><span class="cap-top"><span class="kb-label">Chơi Wort Rescue</span><span class="ret" aria-hidden="true">↵</span></span></button>
+          </article>
+          <article id="card-rows" class="mode-card">
+            <div class="mc-preview" id="pv-rows" aria-hidden="true"></div>
+            <div class="mc-copy">
+              <h3>Satz Rows</h3>
+              <p>Mỗi hàng là một câu tiếng Đức. Động từ có sẵn; thêm giới từ, mạo từ và danh từ cho đúng.</p>
+            </div>
+            <button id="btn-rows" class="key key-btn enter-key mc-sec-cta t-neutral" type="button"><span class="cap-top"><span class="kb-label">Chơi Satz Rows</span><span class="ret" aria-hidden="true">↵</span></span></button>
+          </article>
+        </div>
+
+        <div class="setup" aria-label="Thiết lập Wort Rescue">
+          <div class="setup-group">
+            <span class="setup-l">Cấp độ</span>
+            <div class="keyrow">
+              <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="easy" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
+              <label class="key keyopt"><input class="sr-only" type="radio" name="level" value="standard"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
+            </div>
+            <p class="setup-note" id="level-note" aria-live="polite"></p>
+          </div>
+          <div class="setup-group">
+            <span class="setup-l">Chế độ Wort Rescue</span>
+            <div class="switch">
+              <label class="key keyopt"><input class="sr-only" type="radio" name="mode" value="rescue" checked><span class="cap-top"><span class="kb-label">Rescue</span></span></label>
+              <label class="key keyopt"><input class="sr-only" type="radio" name="mode" value="practice"><span class="cap-top"><span class="kb-label">Luyện tập</span></span></label>
+              <label class="key keyopt"><input class="sr-only" type="radio" name="mode" value="ranked"><span class="cap-top"><span class="kb-label">Xếp hạng</span></span></label>
+            </div>
+            <p class="setup-note">Rescue: 1 lần trả lời mỗi câu, sai 2 lần là thua. Luyện tập: không thua, 3 lần trả lời mỗi câu.</p>
+            <p id="ranked-note" class="setup-note setup-ranked" hidden>Xếp hạng: luật như Rescue. Điểm được máy chủ chơi lại và xác minh.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Band 3: Compete & Teachers as crisp cards -->
       <nav class="hub" aria-label="Các chức năng khác">
-        <div class="hub-col">
-          <h2 class="hub-h">Học</h2>
-          <button id="btn-review" class="btn review-btn" type="button" hidden></button>
-          <button id="btn-practice-tray" class="btn" type="button">Luyện theo lỗi</button>
-          <button id="btn-skills" class="btn" type="button">Bản đồ kỹ năng</button>
-          <button id="btn-drill" class="btn" type="button">Luyện der/die/das</button>
-          <button id="btn-misaki" class="btn" type="button">Trò chuyện với Misaki</button>
-          <button id="btn-sync" class="btn" type="button">Đồng bộ thiết bị</button>
-        </div>
-        <div class="hub-col">
-          <h2 class="hub-h">Thi đấu</h2>
-          <button id="btn-pvp" class="btn" type="button">Đối kháng 1v1</button>
-          <button id="btn-leaderboard" class="btn" type="button">Bảng xếp hạng</button>
-          <button id="btn-race-new" class="btn" type="button">Đấu tốc độ</button>
+        <div class="hub-card">
+          <h2 class="home-sec-h">Thi đấu</h2>
+          <div class="hub-chips">
+            <button id="btn-pvp" class="hub-action" type="button"><span data-home-icon="users" data-icon-size="16" aria-hidden="true"></span>Đối kháng 1v1</button>
+            <button id="btn-race-new" class="hub-action" type="button"><span data-home-icon="zap" data-icon-size="16" aria-hidden="true"></span>Đấu tốc độ</button>
+            <button id="btn-leaderboard" class="hub-action" type="button"><span data-home-icon="trophy" data-icon-size="16" aria-hidden="true"></span>Bảng xếp hạng</button>
+          </div>
           <div class="room-row">
             <form id="room-code-form" class="room-code-form" autocomplete="off">
               <label class="sr-only" for="room-code-in">Mã phòng (5 ký tự)</label>
               <input id="room-code-in" class="room-input room-code-in" type="text" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="MÃ PHÒNG" aria-describedby="room-code-err">
-              <button class="btn" type="submit">Vào phòng</button>
+              <button class="hub-join" type="submit">Vào phòng</button>
             </form>
             <p id="room-code-err" class="room-code-err" role="alert" hidden></p>
           </div>
         </div>
-        <div class="hub-col">
-          <h2 class="hub-h">Giáo viên</h2>
-          <button id="btn-room-new" class="btn" type="button" aria-keyshortcuts="Control+Alt+1" title="Ctrl+Alt+1">Lớp học trực tiếp</button>
-          <button id="btn-custom" class="btn" type="button" aria-keyshortcuts="Control+Alt+2" title="Ctrl+Alt+2">Tạo câu đố từ câu</button>
+        <div class="hub-card">
+          <h2 class="home-sec-h">Giáo viên</h2>
+          <div class="hub-list">
+            <button id="btn-room-new" class="hub-row" type="button" aria-keyshortcuts="Control+Alt+1" title="Ctrl+Alt+1">
+              <span class="lt-ico" data-home-icon="users" data-icon-size="16" aria-hidden="true"></span>
+              <span class="lt-body">
+                <span class="lt-title">Lớp học trực tiếp</span>
+                <span class="lt-sub">Mở phòng theo dõi cả lớp theo thời gian thực</span>
+              </span>
+            </button>
+            <button id="btn-custom" class="hub-row" type="button" aria-keyshortcuts="Control+Alt+2" title="Ctrl+Alt+2">
+              <span class="lt-ico" data-home-icon="bulb" data-icon-size="16" aria-hidden="true"></span>
+              <span class="lt-body">
+                <span class="lt-title">Tạo câu đố từ câu</span>
+                <span class="lt-sub">Nhập câu tiếng Đức để tự sinh bộ bài tập</span>
+              </span>
+            </button>
+          </div>
         </div>
       </nav>
-      <p id="hs-line" class="hs"></p>
+
+      <footer class="start-foot">
+        <p id="hs-line" class="hs"></p>
+        <button id="btn-sync" class="btn start-sync" type="button"><span data-home-icon="sliders" data-icon-size="15" aria-hidden="true"></span>Đồng bộ thiết bị</button>
+      </footer>
     </div>
   </section>
 
@@ -476,55 +567,65 @@
   <!-- ĐỐI KHÁNG (real-time 1v1): entry, searching, private duel waiting room -->
   <section id="screen-pvp" class="screen end" hidden>
     <div class="end-card race-card pvp-card">
-      <div class="race-top"><span id="pv-level" class="chip t-neutral" hidden></span><span id="pv-mock" class="tp-mock" hidden>mô phỏng (mock)</span></div>
-      <h1 id="pv-title" tabindex="-1">Đối kháng 1v1</h1>
-      <p id="pv-sub" class="end-sub">Hai người chơi cùng một bộ khối. Giải đố đúng để gửi hàng lỗi sang bàn của đối thủ. Ai hết chỗ đặt khối trước sẽ thua.</p>
-      <ul class="pv-rules" aria-label="Luật đối kháng">
-        <li><b>Hàng lỗi đẩy bàn lên từ dưới.</b> Khối bị đẩy qua hàng trên cùng sẽ mất (chưa thua ngay), còn hàng lỗi chiếm chỗ đến khi bạn sửa. Hết chỗ đặt khối là thua. Ô viền đỏ là khối sắp mất.</li>
-        <li><b>Giải đúng để tấn công và phòng thủ.</b> Hàng bạn gửi đi sẽ xoá hàng lỗi đang chờ của chính bạn trước.</li>
-        <li><b>Sai không thua ngay.</b> Hàng đó thành hàng lỗi trên bàn bạn; chạm vào để sửa.</li>
-        <li id="pv-timing-rules">Hàng lỗi tự rơi nếu bạn không đặt khối. Hết giờ giải khóa được tính là một câu sai.</li>
-      </ul>
+      <div class="pv-head">
+        <div class="race-top"><span id="pv-level" class="chip t-neutral" hidden></span><span id="pv-mock" class="tp-mock" hidden>mô phỏng (mock)</span></div>
+        <h1 id="pv-title" tabindex="-1">Đối kháng 1v1</h1>
+        <p id="pv-sub" class="end-sub">Hai người chơi cùng một bộ khối. Giải đố đúng để gửi hàng lỗi sang bàn của đối thủ. Ai hết chỗ đặt khối trước sẽ thua.</p>
+      </div>
 
-      <div id="pv-menu" class="pv-pane">
-        <div class="pv-id">
-          <div class="pv-id-main">
-            <span class="setup-l">Tên của bạn</span>
-            <b id="pv-name" class="pv-name"></b>
-            <span id="pv-rating" class="po-rating" hidden></span>
-          </div>
-          <button id="pv-rename" class="btn" type="button">Đổi tên</button>
+      <div id="pv-menu" class="pv-pane pv-menu-grid">
+        <div class="pv-col-main">
+          <ol id="pv-options" class="practice-list pv-options"></ol>
+          <section id="pv-misaki" class="pv-misaki" aria-labelledby="pv-mk-h">
+            <div class="pv-mk-head">
+              <span id="pv-mk-av" class="pv-mk-av"></span>
+              <div class="pv-mk-t">
+                <h2 id="pv-mk-h" class="pv-mk-h">Đấu với Misaki <span class="po-tag po-ai" title="Misaki là AI">AI</span></h2>
+                <p class="setup-note">Chọn cấp của Misaki. Thắng một cấp để mở cấp tiếp theo.</p>
+              </div>
+            </div>
+            <div id="pv-mk-ladder" class="pv-ladder" role="radiogroup" aria-labelledby="pv-mk-h"></div>
+            <div class="pv-train">
+              <label class="key keyopt pv-train-key"><input id="pv-train" class="sr-only" type="checkbox" role="switch" aria-describedby="pv-train-d"><span class="cap-top"><span class="kb-label">Luyện tập cùng Misaki</span></span></label>
+              <p id="pv-train-d" class="setup-note">Misaki chơi chậm hơn và hướng dẫn bạn. Không tính điểm.</p>
+            </div>
+            <div class="end-actions"><button id="pv-mk-go" class="key key-btn enter-key t-neutral" type="button"><span class="cap-top"><span class="kb-label">Vào trận với Misaki</span><span class="ret" aria-hidden="true">↵</span></span></button></div>
+          </section>
+          <form id="pv-join-form" class="pv-join" autocomplete="off">
+            <label class="setup-l" for="pv-code-in">Đã có mã từ bạn bè?</label>
+            <div class="pv-join-row">
+              <input id="pv-code-in" class="room-input room-code-in" type="text" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="MÃ TRẬN" aria-describedby="pv-err">
+              <button class="hub-join" type="submit">Vào trận</button>
+            </div>
+          </form>
         </div>
-        <div class="setup-group">
-          <span class="setup-l" id="pv-level-l">Cấp độ</span>
-          <div class="keyrow" role="radiogroup" aria-labelledby="pv-level-l">
-            <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="easy" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
-            <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="standard"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
+
+        <aside class="pv-col-side">
+          <div class="pv-id">
+            <div class="pv-id-main">
+              <span class="setup-l">Tên của bạn</span>
+              <b id="pv-name" class="pv-name"></b>
+              <span id="pv-rating" class="po-rating" hidden></span>
+            </div>
+            <button id="pv-rename" class="btn" type="button">Đổi tên</button>
           </div>
-        </div>
-        <ol id="pv-options" class="practice-list pv-options"></ol>
-        <section id="pv-misaki" class="pv-misaki" aria-labelledby="pv-mk-h">
-          <div class="pv-mk-head">
-            <span id="pv-mk-av" class="pv-mk-av"></span>
-            <div class="pv-mk-t">
-              <h2 id="pv-mk-h" class="pv-mk-h">Đấu với Misaki <span class="po-tag po-ai" title="Misaki là AI">AI</span></h2>
-              <p class="setup-note">Chọn cấp của Misaki. Thắng một cấp để mở cấp tiếp theo.</p>
+          <div class="pv-side-box setup-group">
+            <span class="setup-l" id="pv-level-l">Cấp độ</span>
+            <div class="keyrow" role="radiogroup" aria-labelledby="pv-level-l">
+              <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="easy" checked><span class="cap-top"><span class="kb-label">Dễ</span></span></label>
+              <label class="key keyopt"><input class="sr-only" type="radio" name="pv-level" value="standard"><span class="cap-top"><span class="kb-label">Chuẩn</span></span></label>
             </div>
           </div>
-          <div id="pv-mk-ladder" class="pv-ladder" role="radiogroup" aria-labelledby="pv-mk-h"></div>
-          <div class="pv-train">
-            <label class="key keyopt pv-train-key"><input id="pv-train" class="sr-only" type="checkbox" role="switch" aria-describedby="pv-train-d"><span class="cap-top"><span class="kb-label">Luyện tập cùng Misaki</span></span></label>
-            <p id="pv-train-d" class="setup-note">Misaki chơi chậm hơn và hướng dẫn bạn. Không tính điểm.</p>
-          </div>
-          <div class="end-actions"><button id="pv-mk-go" class="key key-btn enter-key t-neutral" type="button"><span class="cap-top"><span class="kb-label">Vào trận với Misaki</span><span class="ret" aria-hidden="true">↵</span></span></button></div>
-        </section>
-        <form id="pv-join-form" class="pv-join" autocomplete="off">
-          <label class="setup-l" for="pv-code-in">Đã có mã từ bạn bè?</label>
-          <div class="pv-join-row">
-            <input id="pv-code-in" class="room-input room-code-in" type="text" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="MÃ TRẬN" aria-describedby="pv-err">
-            <button class="btn" type="submit">Vào trận</button>
-          </div>
-        </form>
+          <details class="pv-rules-box">
+            <summary>Luật đối kháng</summary>
+            <ul class="pv-rules" aria-label="Luật đối kháng">
+              <li><b>Hàng lỗi đẩy bàn lên từ dưới.</b> Khối bị đẩy qua hàng trên cùng sẽ mất (chưa thua ngay), còn hàng lỗi chiếm chỗ đến khi bạn sửa. Hết chỗ đặt khối là thua. Ô viền đỏ là khối sắp mất.</li>
+              <li><b>Giải đúng để tấn công và phòng thủ.</b> Hàng bạn gửi đi sẽ xoá hàng lỗi đang chờ của chính bạn trước.</li>
+              <li><b>Sai không thua ngay.</b> Hàng đó thành hàng lỗi trên bàn bạn; chạm vào để sửa.</li>
+              <li id="pv-timing-rules">Hàng lỗi tự rơi nếu bạn không đặt khối. Hết giờ giải khóa được tính là một câu sai.</li>
+            </ul>
+          </details>
+        </aside>
       </div>
 
       <div id="pv-search" class="pv-pane panel" hidden>
