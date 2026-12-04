@@ -53,8 +53,10 @@ COPY backend/content/nickname_words.yaml backend/content/name_blocklist.yaml bac
 # Misaki's coaching lines (PvP training mode): loaded at import time
 COPY backend/content/misaki_coach.yaml backend/content/
 COPY backend/content/misaki_library.json backend/content/
+COPY backend/content/misaki_playbook.yaml backend/content/verified_drills.yaml backend/content/
 COPY backend/scripts/generate_bank_de.py backend/scripts/
 COPY backend/scripts/index_misaki_library.py backend/scripts/
+COPY backend/scripts/reinforce_flywheel.py backend/scripts/reinforce_evolve.py backend/scripts/
 RUN python backend/scripts/generate_bank_de.py
 COPY frontend/index.html frontend/index.html
 COPY frontend/*.png frontend/favicon.ico frontend/favicon.svg frontend/manifest.json frontend/robots.txt frontend/sitemap.xml frontend/
@@ -66,6 +68,7 @@ COPY frontend/vendor frontend/vendor
 # The legacy variable locates the data directory; no retired sets are read or modified.
 RUN mkdir -p /var/lib/syntax-stack && chown 10001 /var/lib/syntax-stack backend/data
 ENV SYNTAX_STACK_CUSTOM_DB=/var/lib/syntax-stack/custom.sqlite
+ENV SYNTAX_STACK_REINFORCE_DB=/var/lib/syntax-stack/reinforce.sqlite
 
 ENV PYTHONDONTWRITEBYTECODE=1
 USER 10001

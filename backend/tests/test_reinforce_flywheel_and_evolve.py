@@ -208,3 +208,13 @@ def test_level4_reflect_mutate_evaluate_promote_improves_and_gates(isolated_rein
     assert "akkusativ" in by_grammar
     assert by_grammar["akkusativ"]["strategy"] == "contrast_pair"
     assert by_grammar["dativ"]["strategy"] == "contrast_pair"
+
+
+def test_dockerfile_ships_reinforcement_content_scripts_and_volume_db():
+    from pathlib import Path
+    dockerfile = (Path(__file__).resolve().parents[2] / "Dockerfile").read_text(encoding="utf-8")
+    assert "backend/content/misaki_playbook.yaml" in dockerfile
+    assert "backend/content/verified_drills.yaml" in dockerfile
+    assert "backend/scripts/reinforce_flywheel.py" in dockerfile
+    assert "backend/scripts/reinforce_evolve.py" in dockerfile
+    assert "SYNTAX_STACK_REINFORCE_DB=/var/lib/syntax-stack/reinforce.sqlite" in dockerfile

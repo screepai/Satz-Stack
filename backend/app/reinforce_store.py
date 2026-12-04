@@ -25,13 +25,21 @@ from .misaki_reinforcement import MODES, STRATEGY_SET
 
 logger = logging.getLogger(__name__)
 
-DB_PATH = Path(
+def _default_db_path() -> Path:
+    if explicit := os.environ.get("SYNTAX_STACK_REINFORCE_DB"):
+        return Path(explicit)
+    if custom_db := os.environ.get("SYNTAX_STACK_CUSTOM_DB"):
+        return Path(custom_db).with_name("reinforce.sqlite")
+    return Path(__file__).resolve().parents[1] / "data" / "reinforce.sqlite"
+
+
+DB_PATH = _default_db_path()
+VERIFIED_DRILLS_YAML = Path(
     os.environ.get(
-        "SYNTAX_STACK_REINFORCE_DB",
-        Path(__file__).resolve().parents[1] / "data" / "reinforce.sqlite",
+        "SYNTAX_STACK_VERIFIED_DRILLS",
+        Path(__file__).resolve().parents[1] / "content" / "verified_drills.yaml",
     )
 )
-VERIFIED_DRILLS_YAML = Path(__file__).resolve().parents[1] / "content" / "verified_drills.yaml"
 
 RETENTION_S = 90 * 24 * 3600
 MAX_EVENTS = 50_000

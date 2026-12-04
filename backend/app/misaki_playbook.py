@@ -5,6 +5,7 @@ They can NEVER override immutable safety, crisis, answer-leak, or checker-author
 """
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Any, Optional
@@ -14,7 +15,12 @@ import yaml
 from .grammar import KEYS
 from .misaki_reinforcement import STRATEGY_SET
 
-PLAYBOOK_PATH = Path(__file__).resolve().parents[1] / "content" / "misaki_playbook.yaml"
+PLAYBOOK_PATH = Path(
+    os.environ.get(
+        "SYNTAX_STACK_MISAKI_PLAYBOOK",
+        Path(__file__).resolve().parents[1] / "content" / "misaki_playbook.yaml",
+    )
+)
 
 MAX_RULES = 12
 MAX_GUIDANCE_CHARS = 220
