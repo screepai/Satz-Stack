@@ -39,7 +39,17 @@ import httpx
 from . import i18n, tutor_prompts
 
 logger = logging.getLogger(__name__)
-_slots = BoundedSemaphore(2)
+_slots = BoundedSemaphore(4)
+_media_slots = BoundedSemaphore(4)
+_ORIG_HTTPX_POST = httpx.post
+_http_client = httpx.Client(trust_env=False, limits=httpx.Limits(max_connections=16, max_keepalive_connections=8))
+
+
+def http_post(url: str, *, httpx_module=httpx, **kwargs) -> httpx.Response:
+    """Pooled HTTP POST in production; delegates to ``httpx.post`` when monkeypatched in tests."""
+    if httpx_module.post is not _ORIG_HTTPX_POST:
+        return httpx_module.post(url, trust_env=False, **kwargs)
+    return _http_client.post(url, **kwargs)
 
 CACHE_SIZE = 128
 DEFAULT_DAILY_LIMIT = 500
@@ -77,11 +87,11 @@ def _check_usable(data):
 
 
 def request_tutor(url: str, payload: str, *, timeout: float) -> dict:
-    response = httpx.post(
+    response = http_post(
         url, content=payload,
         headers={"Content-Type": "application/json",
                  "X-Syntax-Stack-Token": os.environ["SYNTAX_STACK_TUTOR_TOKEN"]},
-        timeout=timeout, trust_env=False,
+        timeout=timeout,
     )
     response.raise_for_status()
     data = response.json()
@@ -109,11 +119,11 @@ def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
     request = tutor_prompts.build_voice_request(body) if voice else tutor_prompts.build_request(body, model)
     if not voice:
         request["safetySettings"] = SAFETY_SETTINGS
-    response = httpx.post(
+    response = http_post(
         tutor_prompts.VOICE_ENDPOINT if voice else GEMINI_ENDPOINT.format(model=model),
         json=request,
         headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
-        timeout=timeout, trust_env=False,
+        timeout=timeout,
     )
     if voice and response.status_code == 429:
         return {"status": 429}
@@ -245,9 +255,10 @@ def _finish(task: str, started: float, outcome: str, value: Any, fallback: Any) 
 
 
 @contextmanager
-def _call_slot(client: Optional[str]):
+def _call_slot(client: Optional[str], *, media: bool = False):
     global _calls
-    if not _slots.acquire(blocking=False):
+    sem = _media_slots if media else _slots
+    if not sem.acquire(blocking=False):
         yield "canned:busy"
         return
     try:
@@ -271,7 +282,7 @@ def _call_slot(client: Optional[str]):
             over = store.daily_take(_day, limit, buckets, memory)
         yield over
     finally:
-        _slots.release()
+        sem.release()
 
 
 def _provider_context(value: Any, guards: list[dict]) -> Any:
@@ -337,7 +348,7 @@ def _leaks_answer(reply: Any, guards: list[dict]) -> bool:
 
 
 def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: Optional[str],
-         ask: Callable[[str, str], Any], *, cache: bool = True) -> tuple[Any, str]:
+         ask: Callable[[str, str], Any], *, cache: bool = True, media: bool = False) -> tuple[Any, str]:
     """Shared core of ``feedback`` and ``ask_json``: configuration check, quotas, cache, slots, logging.
 
     ``ask(url, payload)`` makes the call and returns the validated reply (a string or a dict); it raises
@@ -376,7 +387,7 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
         if outcome == "ai" and guards and _leaks_answer(value, guards):
             return _finish(task, started, "canned:leak", None, fallback)
         return _finish(task, started, "cached" if outcome == "ai" else outcome, copy.deepcopy(value), fallback)
-    with _call_slot(client) as over:
+    with _call_slot(client, media=media) as over:
         if over:
             return _finish(task, started, over, None, fallback)
         try:
@@ -399,7 +410,7 @@ async def stream_voice(speech: dict, client: Optional[str], *, max_bytes: int):
     """Relay Gemini's 24 kHz mono PCM audio within the same tutor quota and concurrency limit."""
     started = time.monotonic()
     count = 0
-    with _call_slot(client) as over:
+    with _call_slot(client, media=True) as over:
         if over:
             _finish(tutor_prompts.VOICE_TASK, started, over, None, None)
             return
@@ -468,5 +479,6 @@ def ask_json(task: str, context: dict, fallback: dict, validate: Callable[[dict]
             raw = _call(url, json.dumps(body, ensure_ascii=False))
         return validate(raw)
 
-    value, source = _run(task, context, fallback, client, lang, ask, cache=cache)
+    value, source = _run(task, context, fallback, client, lang, ask, cache=cache,
+                         media=(task == tutor_prompts.VOICE_TASK))
     return {**value, "source": source}

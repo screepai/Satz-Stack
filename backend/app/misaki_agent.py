@@ -1,0 +1,941 @@
+"""Bounded multi-step direct-Gemini agent for Misaki with local deterministic tools."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import random
+import re
+import time
+from typing import Any, Callable, Optional
+
+from . import bank, checker, custom_gen, grammar_cards, i18n, lexicon, misaki_animation, misaki_rag, misaki_voice, rows, tutor, tutor_prompts
+from .difficulty import LEVELS, STANDARD
+from .grammar import KEYS
+
+logger = logging.getLogger(__name__)
+
+MAX_STEPS = 3
+MAX_TOOLS_PER_STEP = 4
+DEADLINE_SECONDS = 18.0
+STEP_TIMEOUT = 15.0
+
+TOPICS = ("variables", "conditions", "loops", "functions")
+MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "dizzy")
+ACTION_TYPES = (
+    "rescue", "rows", "make_puzzle", "follow_up_puzzle", "repeat_offer",
+    "open_grammar_card", "practice_tray", "article_drill", "skills", "pvp_training",
+    "inline_puzzle",
+)
+ARTICLES = {"m": "der", "f": "die", "n": "das"}
+_LEADING_ARTICLE = re.compile(r"^(?:der|die|das|den|dem|des|ein|eine|einen|einem|einer|kein|keine)\s+", re.I)
+
+AGENT_TOOLS = [
+    {
+        "name": "check_german",
+        "description": (
+            "Run the deterministic A1-A2 German grammar checker on a German sentence. "
+            "Use this to verify a learner's German sentence in chat, roleplay, or speaking practice, "
+            "or to double-check an example before explaining a rule. Never guess grammar when you can check."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "sentence": {"type": "STRING", "description": "A single German sentence (at most 140 characters)."},
+            },
+            "required": ["sentence"],
+        },
+    },
+    {
+        "name": "lookup_word",
+        "description": (
+            "Look up a German word (noun, verb, adjective, preposition, contraction, conjunction, adverb, or phrase) "
+            "or an English/Vietnamese meaning in the authoritative A1-A2 lexicon. Returns exact gender, plural, "
+            "conjugation, Perfekt auxiliary, verb preposition/case frames, and glosses. Also attaches a visual Word Card."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "word": {"type": "STRING", "description": "A German word, inflected form, or short gloss (at most 60 chars)."},
+            },
+            "required": ["word"],
+        },
+    },
+    {
+        "name": "pick_bank_puzzle",
+        "description": (
+            "Pick one verified puzzle from the 2,494-puzzle bank to embed as an interactive inline quick-drill "
+            "right inside the chat (use action type='inline_puzzle' with the returned puzzle_id). "
+            "Great when the learner wants to immediately test a rule without leaving chat."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "grammar": {"type": "STRING", "enum": sorted(KEYS), "description": "Optional grammar point key."},
+                "topic": {"type": "STRING", "enum": list(TOPICS), "description": "Optional topic filter."},
+                "focus_word": {"type": "STRING", "description": "Optional German word to target (e.g. mit, warten, weil)."},
+            },
+        },
+    },
+    {
+        "name": "lookup_grammar",
+        "description": "Read one authored bilingual A1-A2 grammar card (rule, pattern, examples, common mistake).",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "key": {"type": "STRING", "enum": sorted(KEYS)},
+            },
+            "required": ["key"],
+        },
+    },
+    {
+        "name": "search_teaching_notes",
+        "description": (
+            "Search the bundled grammar lessons and Grimm Grammar / owner teaching library for explanations "
+            "or document-specific questions. Only call when teaching references are needed."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "query": {"type": "STRING", "description": "Short topic, German word, or question to search (max 200 chars)."},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "inspect_scenes",
+        "description": "List unlocked Satz Rows scenes (d1-d19) with titles and topics so you only recommend playable scenes.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "topic": {"type": "STRING", "enum": list(TOPICS), "description": "Optional topic filter."},
+            },
+        },
+    },
+    {
+        "name": "diagnose_habits",
+        "description": (
+            "Analyze the learner's reported mistake habits, recurring grammar misses, and due spaced reviews "
+            "to produce a concrete, evidence-backed weak-spot diagnosis and 3-step micro study plan. "
+            "Call when the learner asks why they keep making mistakes, what to focus on, or for a study plan."
+        ),
+        "parameters": {"type": "OBJECT", "properties": {}},
+    },
+    {
+        "name": "validate_puzzle_sentences",
+        "description": "Check whether 1-4 German sentences are in the game lexicon and can generate valid puzzles.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "sentences": {
+                    "type": "ARRAY",
+                    "items": {"type": "STRING"},
+                    "description": "Up to 4 simple German A1-A2 sentences.",
+                },
+            },
+            "required": ["sentences"],
+        },
+    },
+]
+
+_ACTION_SCHEMA = {
+    "type": "OBJECT",
+    "description": (
+        "Optional single game activity button or inline quick-drill shown under Misaki's message. "
+        "Omit when just chatting or explaining. Include only the fields belonging to the chosen type."
+    ),
+    "properties": {
+        "type": {"type": "STRING", "enum": list(ACTION_TYPES)},
+        "mode": {"type": "STRING", "enum": ["rescue", "practice"], "description": "For type=rescue."},
+        "level": {"type": "STRING", "enum": list(LEVELS), "description": "For type=rescue."},
+        "focus_topic": {"type": "STRING", "enum": list(TOPICS), "description": "Optional topic for type=rescue."},
+        "level_id": {"type": "STRING", "description": "Unlocked Satz Rows id (d1-d19) for type=rows."},
+        "topic": {"type": "STRING", "enum": list(TOPICS), "description": "Required for type=make_puzzle."},
+        "idea": {"type": "STRING", "description": "Short exercise idea (<=200 chars) for make_puzzle or follow_up_puzzle."},
+        "from_mistakes": {"type": "BOOLEAN", "description": "For make_puzzle when learner.recent_mistakes is true."},
+        "key": {"type": "STRING", "enum": sorted(KEYS), "description": "Required for type=open_grammar_card."},
+        "misaki": {"type": "INTEGER", "minimum": 1, "maximum": 4, "description": "Bot difficulty 1-4 for type=pvp_training."},
+        "puzzle_id": {"type": "STRING", "description": "Exact puzzle_id returned by pick_bank_puzzle for type=inline_puzzle."},
+    },
+    "required": ["type"],
+}
+
+
+def respond_tool(*, allow_action: bool = True, include_speech: bool = False) -> dict:
+    """Single compact completion tool used to end a Misaki agent turn."""
+    props: dict[str, Any] = {
+        "text": {"type": "STRING", "description": "Short learner-facing reply in lang (plain text, <=3 sentences, <=450 chars)."},
+        "mood": {"type": "STRING", "enum": list(MOODS)},
+        "animation": misaki_animation.SCHEMA,
+    }
+    if include_speech:
+        props["speech_text"] = {
+            "type": "STRING",
+            "description": "Faithful spoken translation of text into context.voice_language.",
+        }
+    if allow_action:
+        props["action"] = _ACTION_SCHEMA
+    return {
+        "name": "respond",
+        "description": "Send the final reply to the learner (with optional Live2D stage direction and optional single game action).",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": props,
+            "required": ["text", "mood"],
+        },
+    }
+
+
+def _noun_card(noun: lexicon.Noun) -> dict:
+    article = "die" if noun.plural_only else ARTICLES.get(noun.gender, "der")
+    pronounce = f"{article} {noun.lemma}" + (f", die {noun.plural}" if noun.plural and not noun.plural_only else "")
+    return {
+        "kind": "noun",
+        "word": noun.lemma,
+        "article": article,
+        "gender": "pl" if noun.plural_only else noun.gender,
+        "plural": noun.plural,
+        "genitive": noun.genitive[0] if noun.genitive else None,
+        "mass": noun.mass,
+        "plural_only": noun.plural_only,
+        "vi": noun.vi,
+        "en": noun.en,
+        "pronounce": pronounce,
+    }
+
+
+def _format_frames(frames: list[dict]) -> list[str]:
+    out = []
+    for frame in frames[:4]:
+        parts = []
+        if frame.get("obj"):
+            parts.append(f"+ {frame['obj'].upper()}")
+        if frame.get("obj2"):
+            parts.append(f"+ {frame['obj2'].upper()}")
+        if frame.get("adjective"):
+            parts.append("+ Adj")
+        for pp in frame.get("pps", ()):
+            if "prep" in pp:
+                parts.append(f"{pp['prep']} + {pp['case'].upper()}")
+            elif "role" in pp:
+                parts.append(pp["role"])
+        label = " ".join(parts) or "intransitive"
+        if label not in out:
+            out.append(label)
+    return out
+
+
+def _verb_card(lemma: str, row: dict) -> dict:
+    pres = row["present"]
+    particle = row.get("particle")
+    suffix = f" {particle}" if particle else ""
+    perfekt = f"{row['aux']} {row['participle']}" if row.get("participle") and row.get("aux") else None
+    pronounce = f"{lemma}, er {pres[2]}{suffix}" + (f", {perfekt}" if perfekt else "")
+    card: dict[str, Any] = {
+        "kind": "verb",
+        "word": lemma,
+        "present": {
+            "ich": pres[0] + suffix,
+            "du": pres[1] + suffix,
+            "er/sie/es": pres[2] + suffix,
+            "wir": pres[3] + suffix,
+            "ihr": pres[4] + suffix,
+            "sie/Sie": pres[5] + suffix,
+        },
+        "perfekt": perfekt,
+        "aux": row.get("aux"),
+        "participle": row.get("participle"),
+        "particle": particle,
+        "modal": bool(row.get("modal")),
+        "reflexive": row.get("reflexive"),
+        "frames": _format_frames(row.get("frames", [])),
+        "vi": row.get("vi", ""),
+        "en": row.get("en", ""),
+        "pronounce": pronounce,
+    }
+    if "past" in row:
+        card["past_ich"] = row["past"][0] + suffix
+    return card
+
+
+def _lookup_word_tool(args: dict, *, lang: str) -> dict:
+    raw = args.get("word")
+    if not isinstance(raw, str) or not raw.strip() or len(raw.strip()) > 60:
+        return {"found": False, "error": "word must be 1..60 characters"}
+    lex = lexicon.load_lexicon()
+    query = raw.strip().strip(".,!?;:\"'`()[]")
+    bare = _LEADING_ARTICLE.sub("", query).strip() or query
+    folded = bare.casefold()
+
+    # 1. Nouns (exact, capitalised, or inflected forms like Bücher / Tischen).
+    noun = lex.nouns.get(bare) or lex.nouns.get(bare[:1].upper() + bare[1:])
+    if noun is None:
+        forms = lex.noun_forms.get(bare) or lex.noun_forms.get(bare[:1].upper() + bare[1:])
+        if forms:
+            noun = forms[0][0]
+    if noun is not None:
+        return {"found": True, "entry": _noun_card(noun)}
+
+    # 2. Verbs (lemma, present/past/imperative form, or past participle).
+    verb_lemma = None
+    if folded in lex.verbs:
+        verb_lemma = folded
+    elif folded in lex.verb_forms:
+        verb_lemma = lex.verb_forms[folded][0]
+    else:
+        for lemma, row in lex.verbs.items():
+            part = row.get("participle")
+            if isinstance(part, str) and part.casefold() == folded:
+                verb_lemma = lemma
+                break
+    if verb_lemma is not None:
+        return {"found": True, "entry": _verb_card(verb_lemma, lex.verbs[verb_lemma])}
+
+    # 3. Adjectives (lemma or inflected/comparative/superlative).
+    adj = lex.adjectives.get(folded)
+    if adj is None and folded in lex.adjective_forms:
+        adj = lex.adjective_forms[folded][0][0]
+    if adj is not None:
+        return {
+            "found": True,
+            "entry": {
+                "kind": "adjective",
+                "word": adj.lemma,
+                "comparative": adj.comparative,
+                "superlative": adj.superlative,
+                "level": adj.level,
+                "vi": adj.vi,
+                "en": adj.en,
+                "pronounce": f"{adj.lemma}, {adj.comparative}, am {adj.superlative}en",
+            },
+        }
+
+    # 4. Prepositions & contractions.
+    if folded in lex.prepositions:
+        row = lex.prepositions[folded]
+        return {
+            "found": True,
+            "entry": {
+                "kind": "preposition",
+                "word": folded,
+                "case": row["case"],
+                "vi": row.get("vi", ""),
+                "en": row.get("en", ""),
+                "pronounce": folded,
+            },
+        }
+    if folded in lex.contractions:
+        row = lex.contractions[folded]
+        return {
+            "found": True,
+            "entry": {
+                "kind": "contraction",
+                "word": folded,
+                "expansion": f"{row['prep']} + {row['article']}",
+                "case": lex.prepositions[row["prep"]]["case"],
+                "pronounce": f"{folded}: {row['prep']} {row['article']}",
+            },
+        }
+
+    # 5. Conjunctions, adverbs, fixed phrases, numbers.
+    if folded in lex.conjunctions:
+        row = lex.conjunctions[folded]
+        return {
+            "found": True,
+            "entry": {
+                "kind": "conjunction",
+                "word": folded,
+                "vi": row.get("vi", ""),
+                "en": row.get("en", ""),
+                "pronounce": folded,
+            },
+        }
+    if folded in lex.adverbs:
+        row = lex.adverbs[folded]
+        return {
+            "found": True,
+            "entry": {
+                "kind": "adverb",
+                "word": folded,
+                "vi": row.get("vi", ""),
+                "en": row.get("en", ""),
+                "pronounce": folded,
+            },
+        }
+    if query.casefold() in lex.phrases:
+        row = lex.phrases[query.casefold()]
+        return {
+            "found": True,
+            "entry": {
+                "kind": "phrase",
+                "word": row["form"],
+                "role": row["role"],
+                "vi": row.get("vi", ""),
+                "en": row.get("en", ""),
+                "pronounce": row["form"],
+            },
+        }
+    if folded in lex.numbers:
+        row = lex.numbers[folded]
+        return {
+            "found": True,
+            "entry": {
+                "kind": "number",
+                "word": folded,
+                "value": row["value"],
+                "vi": row.get("vi", ""),
+                "en": row.get("en", ""),
+                "pronounce": folded,
+            },
+        }
+
+    # 6. Gloss lookup (if the learner searched by English or Vietnamese meaning).
+    matches = []
+    for n in lex.nouns.values():
+        if folded and (folded == n.en.casefold() or folded == n.vi.casefold()
+                       or (len(folded) >= 3 and (folded in n.en.casefold().split(", ") or folded in n.vi.casefold().split(", ")))):
+            matches.append(_noun_card(n))
+            if len(matches) >= 3:
+                break
+    if not matches:
+        for a in lex.adjectives.values():
+            if folded and (folded == a.en.casefold() or folded == a.vi.casefold()):
+                matches.append({
+                    "kind": "adjective", "word": a.lemma, "comparative": a.comparative,
+                    "superlative": a.superlative, "level": a.level, "vi": a.vi, "en": a.en, "pronounce": a.lemma,
+                })
+                if len(matches) >= 3:
+                    break
+    if matches:
+        return {"found": True, "entry": matches[0], "related": matches[1:]}
+    return {"found": False, "word": query, "note": "Not in the A1-A2 game lexicon."}
+
+
+def _pick_bank_puzzle_tool(args: dict, *, lang: str) -> tuple[dict, Optional[dict]]:
+    grammar = args.get("grammar") if args.get("grammar") in KEYS else None
+    topic = args.get("topic") if args.get("topic") in TOPICS else None
+    focus_word = args.get("focus_word")
+    focus = focus_word.strip().casefold() if isinstance(focus_word, str) and focus_word.strip() else None
+    try:
+        con = bank._connect()
+    except bank.BankError:
+        return {"found": False, "error": "puzzle bank unavailable"}, None
+    try:
+        clauses = ["debug_only = 0", "type IN ('fill_blank', 'predict_output', 'parsons', 'find_bug')"]
+        params: list[Any] = []
+        if grammar:
+            clauses.append("grammar = ?")
+            params.append(grammar)
+        if topic:
+            clauses.append("topic = ?")
+            params.append(topic)
+        rows_found = con.execute(
+            f"SELECT * FROM puzzles WHERE {' AND '.join(clauses)} LIMIT 120", tuple(params)
+        ).fetchall()
+    finally:
+        con.close()
+    if not rows_found:
+        return {"found": False, "note": "No matching puzzle found; try broader filters."}, None
+    candidates = [bank._row_to_dict(r) for r in rows_found]
+    if focus:
+        narrowed = [
+            c for c in candidates
+            if re.search(rf"(?<!\w){re.escape(focus)}(?!\w)", c["solution_code"], re.I)
+        ]
+        if narrowed:
+            candidates = narrowed
+    # Prefer snappy 1-tap inline types (fill_blank, predict_output) over multi-step types.
+    inline_first = [c for c in candidates if c["type"] in ("fill_blank", "predict_output")]
+    pool = inline_first or candidates
+    picked = random.choice(pool)
+    summary = {
+        "found": True,
+        "puzzle_id": picked["id"],
+        "type": picked["type"],
+        "topic": picked["topic"],
+        "grammar": picked.get("grammar"),
+        "prompt": i18n.pick(picked, "prompt", lang),
+        "code_preview": picked["code"],
+    }
+    return summary, picked
+
+
+def check_german_sentence(sentence: str, *, lang: str, unrevealed_review: bool = False) -> dict:
+    """Run the deterministic A1-A2 checker on a single German sentence and return structured evidence."""
+    if not isinstance(sentence, str) or not sentence.strip() or len(sentence.strip()) > 140:
+        return {"sentence": str(sentence)[:140], "checked": False, "ok": False, "error": "sentence must be 1..140 characters"}
+    clean = sentence.strip()
+    tokens = checker.sentence_tokens(clean)
+    if not tokens:
+        return {"sentence": clean, "checked": False, "ok": False, "error": "empty sentence"}
+    unknown: list[str] = []
+    try:
+        result = checker.check_sentence(tokens)
+    except lexicon.LexiconError:
+        for tok in tokens:
+            word = tok.strip(",;:\"'„“”‚‘’»«()")
+            if not word:
+                continue
+            try:
+                checker.check_sentence([word])
+            except lexicon.LexiconError:
+                if word not in unknown:
+                    unknown.append(word)
+        return {
+            "sentence": clean,
+            "checked": False,
+            "ok": False,
+            "unknown_words": unknown[:10],
+            "note": "Some words are outside the A1-A2 game lexicon; explain generally without claiming checker verification.",
+        }
+    phrases = [
+        {
+            "role": p.role,
+            "text": " ".join(tokens[p.start:p.end]),
+            "lemma": p.lemma,
+            **({"case": p.case} if p.case else {}),
+            **({"gender": p.gender} if p.gender else {}),
+            **({"prep": p.prep} if p.prep else {}),
+        }
+        for p in result.phrases
+    ]
+    out: dict[str, Any] = {
+        "sentence": clean,
+        "checked": True,
+        "ok": result.ok,
+        "error_group": result.error_group,
+        "message": result.message(lang, reveal=not unrevealed_review),
+        "phrases": phrases,
+    }
+    if result.issues:
+        out["issues"] = [
+            {"group": issue.group, "message": issue.message(lang, reveal=not unrevealed_review)}
+            for issue in result.issues[:3]
+        ]
+    if unrevealed_review:
+        out["reminder"] = "Unrevealed puzzle in session: guide with rules only, never disclose its solution."
+    return out
+
+
+def check_sentences_batch(text: str, *, lang: str, unrevealed_review: bool = False, limit: int = 4) -> list[dict]:
+    """Split 1-4 learner German sentences and check each deterministically."""
+    if not isinstance(text, str) or not text.strip():
+        return []
+    masked = custom_gen._mask_internal_periods(text.strip())
+    parts: list[str] = []
+    start = 0
+    for match in re.finditer(r"[.!?\n]+", masked):
+        piece = text.strip()[start:match.end()].strip()
+        if piece:
+            parts.append(piece)
+        start = match.end()
+    tail = text.strip()[start:].strip()
+    if tail:
+        parts.append(tail)
+    checks = []
+    for item in parts[:limit]:
+        if len(item) <= 140:
+            checks.append(check_german_sentence(item, lang=lang, unrevealed_review=unrevealed_review))
+    return checks
+
+
+def _public_check_card(check: dict) -> dict:
+    card: dict[str, Any] = {
+        "sentence": check["sentence"],
+        "checked": bool(check.get("checked")),
+        "ok": bool(check.get("ok")),
+    }
+    if check.get("error_group"):
+        card["error_group"] = check["error_group"]
+    if check.get("message"):
+        card["message"] = check["message"]
+    if check.get("unknown_words"):
+        card["unknown_words"] = check["unknown_words"]
+    if card["checked"] and card["ok"]:
+        if voice := misaki_voice.issue(card["sentence"], "de"):
+            card["voice"] = voice
+    return card
+
+
+def _public_word_card(entry: dict) -> dict:
+    card = {k: v for k, v in entry.items() if k != "pronounce" and v not in (None, "", [])}
+    if pronounce := entry.get("pronounce"):
+        if voice := misaki_voice.issue(pronounce, "de"):
+            card["voice"] = voice
+    return card
+
+
+def _check_german_tool(args: dict, *, lang: str, unrevealed_review: bool) -> dict:
+    return check_german_sentence(args.get("sentence"), lang=lang, unrevealed_review=unrevealed_review)
+
+
+def _lookup_grammar_tool(args: dict, *, lang: str) -> dict:
+    key = args.get("key")
+    if not isinstance(key, str) or key not in grammar_cards.CARDS:
+        return {"found": False, "available_keys": sorted(KEYS)}
+    card = grammar_cards.CARDS[key]
+    return {
+        "found": True,
+        "key": key,
+        "title": card["title"][lang],
+        "rule": card["rule"][lang],
+        "pattern": card["pattern"],
+        "examples": [{"de": ex["de"], lang: ex[lang]} for ex in card["examples"][:3]],
+        "common_mistake": {
+            "wrong": card["mistake"]["wrong"],
+            "right": card["mistake"]["right"],
+            "note": card["mistake"]["note"][lang],
+        },
+    }
+
+
+def _search_notes_tool(args: dict, *, lang: str, client: Optional[str]) -> dict:
+    query = args.get("query")
+    if not isinstance(query, str) or not query.strip():
+        return {"results": []}
+    results = misaki_rag.retrieve(query.strip()[:200], lang, (), client=client, limit=4)
+    return {
+        "results": [
+            {
+                "kind": doc["kind"],
+                "source": doc["source"],
+                "title": doc["title"],
+                **({"page": doc["page"]} if doc.get("page") is not None else {}),
+                "text": doc["text"],
+            }
+            for doc in results
+        ]
+    }
+
+
+def _inspect_scenes_tool(args: dict, *, lang: str, completed: Optional[list[str]]) -> dict:
+    topic = args.get("topic")
+    if topic not in TOPICS:
+        topic = None
+    done = set(completed or ())
+    levels = rows.list_levels()
+    all_unlocked = []
+    for idx, lv in enumerate(levels):
+        is_unlocked = (completed is None) or idx == 0 or (levels[idx - 1]["id"] in done)
+        if not is_unlocked:
+            continue
+        title = lv.get("title_en") if lang == "en" and lv.get("title_en") else lv.get("title", lv["id"])
+        all_unlocked.append({
+            "id": lv["id"],
+            "order": lv.get("order", idx + 1),
+            "title": title,
+            "topic": lv.get("concept"),
+            "completed": lv["id"] in done,
+        })
+    filtered = [s for s in all_unlocked if not topic or s["topic"] == topic]
+    next_playable = next((s for s in all_unlocked if not s["completed"]), all_unlocked[0] if all_unlocked else None)
+    return {
+        "unlocked_scenes": filtered[:12],
+        "total_unlocked": len(all_unlocked),
+        **({"next_playable": next_playable} if next_playable else {}),
+    }
+
+
+def _validate_sentences_tool(args: dict, *, lang: str) -> dict:
+    items = args.get("sentences")
+    if not isinstance(items, list):
+        return {"results": [], "error": "sentences must be a list of strings"}
+    results = []
+    for raw in items[:4]:
+        if not isinstance(raw, str) or not raw.strip():
+            results.append({"sentence": str(raw)[:80], "ok": False, "error": "empty"})
+            continue
+        text = raw.strip()[:120]
+        try:
+            puzzles, _, _, clean = custom_gen.make_puzzles(text)
+            results.append({"sentence": clean, "ok": bool(puzzles), "puzzle_count": len(puzzles)})
+        except custom_gen.InvalidSource as exc:
+            results.append({"sentence": text, "ok": False, "error": exc.en if lang == "en" else str(exc)})
+    return {"results": results}
+
+
+def _diagnose_habits_tool(*, lang: str, learner: Optional[dict]) -> dict:
+    from . import misaki_profile, rooms
+    learner = learner or {}
+    history = learner.get("reported_grammar_history") or []
+    recurring = misaki_profile.patterns(history)
+    enriched_recurring = []
+    for item in recurring:
+        key = item["grammar"]
+        card = grammar_cards.CARDS.get(key)
+        enriched_recurring.append({
+            **item,
+            **({"title": card["title"][lang], "rule": card["rule"][lang]} if card else {}),
+        })
+    raw_habits = learner.get("reported_mistake_habits") or []
+    top_habits = [
+        {
+            "error_group": h["error_group"],
+            "label": rooms.mistake_label(h["error_group"], lang),
+            "count": h["count"],
+            **({"topic": h["topic"]} if h.get("topic") else {}),
+        }
+        for h in sorted(raw_habits, key=lambda x: (-x["count"], x["error_group"]))[:5]
+    ]
+    raw_due = learner.get("reported_due_reviews") or []
+    due_now = []
+    for item in raw_due[:5]:
+        if item.get("grammar") not in KEYS:
+            continue
+        focus = {k: v for k, v in item.items() if v}
+        due_now.append({**focus, "label": bank.review_label(focus)})
+    weak = list(learner.get("weak_topics") or [])
+    profile = learner.get("reported_profile") or {}
+
+    plan = []
+    if enriched_recurring:
+        top_g = enriched_recurring[0]
+        plan.append({"step": 1, "action": "open_grammar_card", "key": top_g["grammar"],
+                     "reason": f"Recurring misses ({top_g['misses']}/{top_g['attempts']}) on {top_g.get('title', top_g['grammar'])}"})
+        plan.append({"step": 2, "action": "inline_puzzle", "grammar": top_g["grammar"],
+                     "reason": "Immediate 1-question check on this rule"})
+    elif due_now:
+        first_due = due_now[0]
+        plan.append({"step": 1, "action": "inline_puzzle", "grammar": first_due["grammar"],
+                     "reason": f"Due spaced review: {first_due['label']}"})
+    elif profile.get("focus_grammar") in KEYS:
+        plan.append({"step": 1, "action": "open_grammar_card", "key": profile["focus_grammar"],
+                     "reason": "Matches learner's chosen grammar focus"})
+    if learner.get("recent_mistakes") and weak:
+        plan.append({"step": len(plan) + 1, "action": "make_puzzle", "topic": weak[0], "from_mistakes": True,
+                     "reason": "Re-practice sentences from recent mistakes"})
+    elif weak:
+        plan.append({"step": len(plan) + 1, "action": "rescue", "mode": "practice", "focus_topic": weak[0],
+                     "reason": f"Focused Wort Rescue on weak topic {weak[0]}"})
+    if not plan:
+        plan.append({"step": 1, "action": "rows", "reason": "No strong mistake cluster yet; start an unlocked Satz Rows scene"})
+
+    return {
+        "note": "Derived from device-reported history (advisory, not independently verified grades).",
+        "top_habits": top_habits,
+        "recurring_grammar": enriched_recurring,
+        "due_reviews": due_now,
+        "weak_topics": weak,
+        "profile_goal": profile.get("goal"),
+        "recommended_plan": plan[:3],
+    }
+
+
+def execute_tool(name: str, args: Any, *, lang: str, client: Optional[str],
+                 completed: Optional[list[str]], unrevealed_review: bool,
+                 artifacts: Optional[dict] = None, learner: Optional[dict] = None) -> dict:
+    """Execute one bounded local agent tool safely and record any structured UI cards."""
+    safe_args = args if isinstance(args, dict) else {}
+    try:
+        if name == "check_german":
+            result = _check_german_tool(safe_args, lang=lang, unrevealed_review=unrevealed_review)
+            if artifacts is not None and not unrevealed_review and (result.get("checked") or result.get("unknown_words")):
+                cards = artifacts.setdefault("sentence_checks", [])
+                if len(cards) < 4 and all(c["sentence"] != result["sentence"] for c in cards):
+                    cards.append(_public_check_card(result))
+            return result
+        if name == "lookup_word":
+            result = _lookup_word_tool(safe_args, lang=lang)
+            if artifacts is not None and result.get("found") and isinstance(result.get("entry"), dict):
+                cards = artifacts.setdefault("word_cards", [])
+                entry = result["entry"]
+                if len(cards) < 2 and all(c.get("word") != entry.get("word") or c.get("kind") != entry.get("kind") for c in cards):
+                    cards.append(_public_word_card(entry))
+            return result
+        if name == "pick_bank_puzzle":
+            summary, picked = _pick_bank_puzzle_tool(safe_args, lang=lang)
+            if artifacts is not None and picked is not None:
+                artifacts.setdefault("picked_puzzles", {})[picked["id"]] = picked
+            return summary
+        if name == "lookup_grammar":
+            return _lookup_grammar_tool(safe_args, lang=lang)
+        if name == "search_teaching_notes":
+            return _search_notes_tool(safe_args, lang=lang, client=client)
+        if name == "inspect_scenes":
+            return _inspect_scenes_tool(safe_args, lang=lang, completed=completed)
+        if name == "diagnose_habits":
+            return _diagnose_habits_tool(lang=lang, learner=learner)
+        if name == "validate_puzzle_sentences":
+            return _validate_sentences_tool(safe_args, lang=lang)
+        return {"error": f"unknown tool: {name}"}
+    except Exception as exc:
+        logger.warning("Misaki agent tool %s failed (%s)", name, type(exc).__name__)
+        return {"error": "tool execution failed"}
+
+
+def build_contents(messages: list[dict], context_envelope: dict) -> list[dict]:
+    """Convert chat history into native alternating Gemini user/model turns with compact context on the latest turn."""
+    contents: list[dict] = []
+    history = messages[:-1]
+    # Gemini requires contents to start with a user turn; fold any leading greeting into context_envelope.
+    leading_greeting = None
+    start = 0
+    while start < len(history) and history[start].get("role") != "user":
+        leading_greeting = history[start].get("text")
+        start += 1
+    for msg in history[start:]:
+        role = "user" if msg.get("role") == "user" else "model"
+        text = str(msg.get("text") or "").strip()
+        if not text:
+            continue
+        if contents and contents[-1]["role"] == role:
+            contents[-1]["parts"][0]["text"] += "\n" + text
+        else:
+            contents.append({"role": role, "parts": [{"text": text}]})
+    latest_text = str(messages[-1].get("text") or "").strip()
+    compact_ctx = {k: v for k, v in context_envelope.items() if v not in (None, [], {}, "")}
+    if leading_greeting and not contents:
+        compact_ctx.setdefault("opening_greeting", leading_greeting)
+    ctx_json = json.dumps(compact_ctx, ensure_ascii=False, separators=(",", ":"))
+    user_turn = f"<context>{ctx_json}</context>\n{latest_text}"
+    if contents and contents[-1]["role"] == "user":
+        contents[-1]["parts"][0]["text"] += "\n" + user_turn
+    else:
+        contents.append({"role": "user", "parts": [{"text": user_turn}]})
+    return contents
+
+
+def _has_unrevealed_review(review: list[dict]) -> bool:
+    return any(attempt.get("solution") is None for attempt in review)
+
+
+def run_chat_agent(
+    *,
+    messages: list[dict],
+    context_envelope: dict,
+    lang: str,
+    fallback: dict | Callable[[], dict],
+    validate: Callable[[dict], dict],
+    client: Optional[str],
+    allow_action: bool,
+    level: str = STANDARD,
+    completed: Optional[list[str]] = None,
+    review: list[dict] = (),
+    voice_language: Optional[str] = None,
+    initial_checks: Optional[list[dict]] = None,
+) -> dict:
+    """Run the bounded multi-step Misaki agent on direct Gemini within one tutor slot and quota unit."""
+    model = tutor.gemini_model(tutor_prompts.CHAT_TASK)
+    system = tutor_prompts.build_agent_system(lang=lang, voice_language=voice_language)
+    respond_decl = respond_tool(allow_action=allow_action, include_speech=bool(voice_language))
+    unrevealed = _has_unrevealed_review(review)
+    # Build cache key payload from messages + context envelope + mode flags (no eager RAG bloat!).
+    cache_context = {
+        "messages": messages,
+        "envelope": context_envelope,
+        "allow_action": allow_action,
+        "level": level,
+        "voice_language": voice_language,
+    }
+    base_contents = build_contents(messages, context_envelope)
+    thinking = "MINIMAL" if model == tutor_prompts.DEFAULT_MODEL else "LOW"
+
+    def ask(_url: str, _payload: str) -> dict:
+        contents = [
+            {"role": turn["role"], "parts": [dict(part) for part in turn["parts"]]}
+            for turn in base_contents
+        ]
+        artifacts: dict[str, Any] = {}
+        if initial_checks:
+            artifacts["sentence_checks"] = [_public_check_card(c) for c in initial_checks]
+        deadline = time.monotonic() + DEADLINE_SECONDS
+        api_key = os.environ["SYNTAX_STACK_GEMINI_API_KEY"]
+        endpoint = tutor.GEMINI_ENDPOINT.format(model=model)
+        tools_used = 0
+        for step in range(MAX_STEPS):
+            remaining = deadline - time.monotonic()
+            if remaining < 1.5:
+                raise ValueError("Misaki agent deadline exceeded")
+            final_step = step == MAX_STEPS - 1
+            decls = [respond_decl] if final_step else [*AGENT_TOOLS, respond_decl]
+            fc_config: dict[str, Any] = {"mode": "ANY"}
+            if final_step:
+                fc_config["allowedFunctionNames"] = ["respond"]
+            request_body = {
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": contents,
+                "tools": [{"functionDeclarations": decls}],
+                "toolConfig": {"functionCallingConfig": fc_config},
+                "generationConfig": {
+                    "maxOutputTokens": 1400,
+                    "temperature": 0.6,
+                    "thinkingConfig": {"thinkingLevel": thinking},
+                },
+                "safetySettings": tutor.SAFETY_SETTINGS,
+            }
+            response = tutor.http_post(
+                endpoint,
+                json=request_body,
+                headers={"x-goog-api-key": api_key},
+                timeout=min(STEP_TIMEOUT, remaining),
+            )
+            response.raise_for_status()
+            data = response.json()
+            if tutor._is_blocked(data):
+                raise tutor.ProviderBlocked()
+            candidates = data.get("candidates")
+            first = candidates[0] if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict) else {}
+            if first.get("finishReason") != "STOP":
+                raise tutor.ProviderBlocked()
+            model_content = first.get("content")
+            raw_parts = model_content.get("parts") if isinstance(model_content, dict) else None
+            if not isinstance(raw_parts, list):
+                raise ValueError("Missing candidate parts")
+            calls = [
+                part["functionCall"]
+                for part in raw_parts
+                if isinstance(part, dict) and not part.get("thought") and isinstance(part.get("functionCall"), dict)
+            ]
+            if not calls:
+                raise tutor.ProviderBlocked()
+            terminal = next(
+                (call for call in calls if call.get("name") == "respond" or call.get("name") in tutor_prompts._CHAT_TOOL_FIELDS),
+                None,
+            )
+            if terminal is not None:
+                logger.info("misaki_agent steps=%d tools=%d model=%s", step + 1, tools_used, model)
+                reply = validate({"function_calls": [terminal]})
+                if artifacts.get("word_cards"):
+                    reply["word_cards"] = artifacts["word_cards"]
+                if artifacts.get("sentence_checks"):
+                    reply["sentence_checks"] = artifacts["sentence_checks"]
+                return reply
+            if final_step:
+                raise ValueError("Agent did not call respond on final step")
+            # Preserve exact model content (including any thoughtSignature on Gemini 3.x parts).
+            contents.append({"role": "model", "parts": raw_parts})
+            tool_responses = []
+            seen_calls: set[str] = set()
+            for call in calls[:MAX_TOOLS_PER_STEP]:
+                name = call.get("name")
+                args = call.get("args")
+                if not isinstance(name, str):
+                    continue
+                sig = f"{name}:{json.dumps(args, sort_keys=True, ensure_ascii=False) if isinstance(args, dict) else ''}"
+                if sig in seen_calls:
+                    result = {"note": "duplicate call skipped"}
+                else:
+                    seen_calls.add(sig)
+                    tools_used += 1
+                    result = execute_tool(
+                        name, args, lang=lang, client=client,
+                        completed=completed, unrevealed_review=unrevealed,
+                        artifacts=artifacts, learner=context_envelope.get("learner"),
+                    )
+                tool_responses.append({"functionResponse": {"name": name, "response": result}})
+            if not tool_responses:
+                raise ValueError("No valid internal tool calls")
+            contents.append({"role": "user", "parts": tool_responses})
+        raise ValueError("Misaki agent exhausted steps")
+
+    # Compute canned fallback lazily ONLY if _run actually falls back.
+    sentinel = object()
+    value, source = tutor._run(
+        tutor_prompts.CHAT_TASK, cache_context, sentinel, client, lang, ask, cache=True
+    )
+    if value is sentinel:
+        resolved = fallback() if callable(fallback) else fallback
+        if initial_checks:
+            resolved = {**resolved, "sentence_checks": [_public_check_card(c) for c in initial_checks]}
+        return {**resolved, "source": "canned"}
+    return {**value, "source": source}

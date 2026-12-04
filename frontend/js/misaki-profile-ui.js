@@ -8,11 +8,11 @@ export function mountProfile(host, cards, start) {
     practice: ['Cân bằng', 'Ưu tiên ngữ pháp', 'Ưu tiên luyện nói'],
     feedback: ['Gợi ý trước', 'Ngắn gọn', 'Giải thích từng bước'],
   };
-  const box = el('details', { class: 'mk-profile' });
+  const box = el('section', { class: 'mk-profile', 'aria-labelledby': 'mk-profile-h' });
   host.prepend(box);
   function render() {
     const profile = loadProfile() || DEFAULT_PROFILE;
-    box.replaceChildren(el('summary', { text: 'Hồ sơ học tập' }),
+    box.replaceChildren(el('h4', { id: 'mk-profile-h', class: 'mk-sheet-sh', text: 'Hồ sơ học tập' }),
       el('p', { class: 'tutor-foot', text: 'Mục tiêu và sở thích chỉ lưu trên thiết bị này. Tiến độ câu đố giúp chọn bài tiếp theo; lời nhận xét của AI không tạo điểm.' }));
     const fields = {};
     for (const [key, name] of [['goal', 'Mục tiêu'], ['practice', 'Cách luyện'], ['feedback', 'Cách phản hồi']]) {
@@ -36,8 +36,8 @@ export function mountProfile(host, cards, start) {
       render();
     });
     const next = el('button', { type: 'button', class: 'btn', text: 'Bắt đầu bài được gợi ý' });
-    next.addEventListener('click', () => { box.open = false; void start(recommendedActivity(loadProfile())); });
-    box.append(save, forget, next);
+    next.addEventListener('click', () => void start(recommendedActivity(loadProfile())));
+    box.append(el('div', { class: 'mk-profile-actions' }, next, save, forget));
   }
   render();
   return { setDisabled(value) { box.querySelectorAll('select,button').forEach(field => { field.disabled = value; }); } };

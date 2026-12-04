@@ -8,9 +8,11 @@ export const voiceSupported = Boolean(Audio);
 
 const playbackKey = (voice) => voice.ticket;
 
+const MAX_CACHED_CLIPS = 6;
+
 export function createVoicePlayer(setSampler) {
   let playing;
-  let clip; // keep the most recently played reply for instant replay in this tab
+  const clipCache = new Map(); // LRU of recently played replies for instant 0 ms replay in this tab
 
   function stop() {
     if (!playing) return;
@@ -76,8 +78,11 @@ export function createVoicePlayer(setSampler) {
     try {
       if (context.state !== 'running') await context.resume();
       if (playing !== current) return;
-      if (clip?.key === key) {
-        enqueue(clip.buffer, false);
+      if (clipCache.has(key)) {
+        const cached = clipCache.get(key);
+        clipCache.delete(key);
+        clipCache.set(key, cached);
+        enqueue(cached, false);
       } else {
         const response = await misakiVoice(voice.ticket, current.abort.signal);
         if (playing !== current) return;
@@ -86,7 +91,8 @@ export function createVoicePlayer(setSampler) {
           ? await readVoiceStream(response, context, (part) => enqueue(part, true), () => next <= context.currentTime)
           : await context.decodeAudioData(await response.arrayBuffer());
         if (playing !== current) return;
-        clip = { key, buffer };
+        clipCache.set(key, buffer);
+        while (clipCache.size > MAX_CACHED_CLIPS) clipCache.delete(clipCache.keys().next().value);
         if (streamed) onClip(buffer);
         else enqueue(buffer, false);
       }

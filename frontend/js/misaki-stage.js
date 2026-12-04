@@ -29,7 +29,7 @@ const MOODS = {
   shy: { face: { ParamMouthForm: 0.2, key5: 1 } }, // squeezed eyes
   dizzy: { face: { ParamMouthOpenY: 0.15, key3: 1 } }, // white circle eyes
 };
-const FACE_PARAMS = [...new Set([...Object.values(MOODS).flatMap(({ face }) => Object.keys(face)), 'EyeSmile', 'BrowInnerUp'])];
+const FACE_PARAMS = [...new Set([...Object.values(MOODS).flatMap(({ face }) => Object.keys(face)), 'EyeSmile', 'BrowInnerUp', 'key1', 'key6', 'key11'])];
 // This export has no keyforms on ParamA/I/U/E/O. Map those sounds to the working mouth sliders.
 const VOWEL_POSES = [
   { opening: 0.88, form: 0.05, pucker: 0, funnel: 0 },    // A
@@ -135,20 +135,31 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
     mode: 'avatar',
     ready: Promise.resolve('avatar'),
     setMood() {},
+    setAttention() {},
     pause() {},
     resume() {},
     refit() {},
   };
   let mood = 'neutral';
+  let attention = 'idle';
   let voiceSampler = null;
   let performancePlan = null;
+  let performanceOptions = {};
   let live = null; // set once the model is up
   api.setMood = (m) => {
     mood = Object.hasOwn(MOODS, m) ? m : 'neutral';
     live?.apply(mood);
   };
+  api.setAttention = (state) => {
+    attention = state || 'idle';
+    live?.setAttention(attention);
+  };
   api.setVoiceSampler = (sample) => { voiceSampler = sample; };
-  api.setPerformance = (plan) => { performancePlan = plan; live?.perform(plan); };
+  api.setPerformance = (plan, options = {}) => {
+    performancePlan = plan;
+    performanceOptions = options || {};
+    live?.perform(plan, performanceOptions);
+  };
   const set = (mode) => {
     api.mode = mode;
     host.dataset.state = mode;
@@ -177,7 +188,8 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
     }
     set('model');
     live.apply(mood);
-    live.perform(performancePlan);
+    live.setAttention(attention);
+    live.perform(performancePlan, performanceOptions);
     Object.assign(api, {
       pause: () => live.pause(),
       resume: () => live.resume(),
@@ -285,6 +297,7 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
     if (returning) gesture = null;
     returning = false;
   });
+  let lastPointerAt = 0;
   im.on('afterMotionUpdate', () => {
     const now = performance.now();
     const t = now / 1000;
@@ -297,10 +310,17 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
       for (const index of indices) core.setParameterValueByIndex(index, 0);
     }
     // Set the face before physics so the eye, brow and cheek deformers respond to the sliders.
+    // Avoid doubling same-sign mood+pose expressions or putting EyeSmile over special eye toggles.
     const progress = calm ? Math.min(1, (now - faceStarted) / FACE_MS) : 1;
     const blend = 1 - (1 - progress) ** 3;
+    const eyeOverride = !!(face.key2 || face.key3 || face.key5 || (performanceFrame.parameters.key6 || 0) > 0.2);
     for (const slider of sliders) {
-      const target = Math.max(-1, Math.min(1, (face[slider.id] ?? 0) + (performanceFrame.parameters[slider.id] || 0)));
+      const base = face[slider.id] ?? 0;
+      const perf = (slider.id === 'EyeSmile' && eyeOverride) ? 0 : (performanceFrame.parameters[slider.id] || 0);
+      const combined = base && perf && Math.sign(base) === Math.sign(perf)
+        ? Math.sign(base) * Math.max(Math.abs(base), Math.abs(perf))
+        : base + perf;
+      const target = Math.max(-1, Math.min(1, combined));
       slider.value = lerp(slider.from, target, blend);
       core.setParameterValueByIndex(slider.index, slider.value);
     }
@@ -308,6 +328,12 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
     // belt and braces: never let a bad gaze value lock the pose (see the pointer handler)
     if (![fc.x, fc.y, fc.vx, fc.vy, fc.targetX, fc.targetY].every(Number.isFinite)) {
       Object.assign(fc, { x: 0, y: 0, vx: 0, vy: 0, targetX: 0, targetY: 0 });
+    }
+    // Subtle autonomous gaze drift when pointer is idle (or on touch devices) so she feels alive.
+    if (calm && now - lastPointerAt > 3500) {
+      const gx = 0.22 * Math.sin(t * 0.41) + 0.12 * Math.sin(t * 0.93 + 1.1);
+      const gy = 0.14 * Math.sin(t * 0.33 + 0.5) - 0.06;
+      fc.focus(gx, gy);
     }
     const fx = fc.x;
     const fy = fc.y;
@@ -324,13 +350,11 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
   });
 
   im.on('beforeModelUpdate', () => {
-    // Apply after saveParameters so offsets never accumulate into the authored arm pose.
-    if (!reducedMotion() && performanceFrame && gesture && holdTimer && !returning) {
-      const [armSwitch, ...joints] = ARM_PARAMS[gesture];
-      if (core.getParameterValueById(armSwitch) > 0.5) for (const id of joints) {
-        const offset = performanceFrame.parameters[id] || 0;
-        const wave = gesture === 'Raise' && id === 'Param62' ? performanceFrame.wave : 0;
-        core.setParameterValueById(id, Math.max(-1, Math.min(1, core.getParameterValueById(id) + offset + wave)));
+    // Apply wrist wave after saveParameters so offsets never accumulate into the authored arm pose.
+    if (!reducedMotion() && performanceFrame?.wave && gesture === 'Raise' && holdTimer && !returning) {
+      const [armSwitch] = ARM_PARAMS.Raise;
+      if (core.getParameterValueById(armSwitch) > 0.5) {
+        core.setParameterValueById('Param62', Math.max(-1, Math.min(1, core.getParameterValueById('Param62') + performanceFrame.wave)));
       }
     }
     if (body.value !== body.target) {
@@ -403,6 +427,7 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
       let dy = (e.clientY - r.top - eye.y) / reach;
       const len = Math.hypot(dx, dy);
       if (len > 1) { dx /= len; dy /= len; }
+      lastPointerAt = performance.now();
       im.focusController.focus(dx, -dy);
     });
   };
@@ -457,10 +482,13 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
 
   return {
     apply,
-    perform(plan) {
+    setAttention(state) {
+      performanceDriver.setAttention(state);
+    },
+    perform(plan, options = {}) {
       const safe = cleanPerformance(plan);
       selectedMotion = safe.motion;
-      performanceDriver.set(safe, performance.now());
+      performanceDriver.set(safe, performance.now(), options);
       apply(getMood());
     },
     fit,

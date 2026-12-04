@@ -34,7 +34,9 @@ export async function readVoiceStream(response, context, enqueue, needsBuffer) {
       if (done) break;
       pending.push(value);
       length += value.length;
-      const seconds = needsBuffer() ? 0.3 : 0.1;
+      // Start the very first spoken chunk quickly (~120 ms) so Misaki begins talking sooner;
+      // use a larger 240 ms cushion only if playback underruns mid-stream.
+      const seconds = clips.length === 0 ? 0.12 : needsBuffer() ? 0.24 : 0.1;
       if (length >= SAMPLE_RATE * 2 * seconds) flush();
     }
     if (length % 2) throw new Error('Incomplete Misaki voice stream');

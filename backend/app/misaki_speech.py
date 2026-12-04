@@ -54,9 +54,13 @@ def transcribe(encoded, mime, client):
                                                     "required": ["transcript"]}},
             "safetySettings": tutor.SAFETY_SETTINGS,
         }
-        response = httpx.post(tutor.GEMINI_ENDPOINT.format(model=tutor_prompts.DEFAULT_MODEL), json=request,
-                              headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
-                              timeout=20, trust_env=False)
+        response = tutor.http_post(
+            tutor.GEMINI_ENDPOINT.format(model=tutor_prompts.DEFAULT_MODEL),
+            httpx_module=httpx,
+            json=request,
+            headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
+            timeout=20,
+        )
         response.raise_for_status()
         data = response.json()
         if tutor._is_blocked(data):
@@ -68,5 +72,5 @@ def transcribe(encoded, mime, client):
             raise ValueError("invalid transcript")
         return {"transcript": transcript.strip()}
 
-    value, source = tutor._run("misaki_transcribe", {"mime": mime}, fallback, client, None, ask, cache=False)
+    value, source = tutor._run("misaki_transcribe", {"mime": mime}, fallback, client, None, ask, cache=False, media=True)
     return {**value, "source": source}

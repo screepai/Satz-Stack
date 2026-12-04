@@ -28,8 +28,7 @@ def test_crisis_never_has_a_performance_or_generated_speech(client, ai):
 
 
 def test_native_reply_preserves_only_valid_expressive_channels(client, ai):
-    animation = {"parameters": {"AngleX": 4, "AngleZ": -2, "ParamBrowLY": 0.2}, "gesture": "nod", "energy": 0.4}
-    # A native reply tool is used because animation is presentation, never a game action.
+    animation = {"pose": "explain", "gesture": "nod", "motion": "point", "energy": 0.4}
     ai.reply["misaki_chat"] = {"function_calls": [{"name": "reply", "args": {
         "text": "Mit takes the dative.", "mood": "happy", "animation": animation}}]}
     result = request(client)
@@ -38,9 +37,9 @@ def test_native_reply_preserves_only_valid_expressive_channels(client, ai):
 
 @pytest.mark.parametrize("animation", [
     {"parameters": {"Clothes2": 0}}, {"parameters": {"ParamMouthOpenY": 1}},
-    {"parameters": {"AngleX": 13}}, {"parameters": {"AngleX": True}},
-    {"parameters": {"AngleX": float("inf")}}, {"parameters": {"AngleX": float("nan")}},
-    {"parameters": []}, {"gesture": "change-clothes"}, {"energy": -1}, {"energy": "0.5"},
+    {"pose": "backflip"}, {"pose": 123}, {"motion": "arbitrary.motion3.json"},
+    {"gesture": "change-clothes"}, {"energy": -1}, {"energy": 1.5}, {"energy": "0.5"},
+    {"energy": float("inf")}, {"energy": float("nan")}, {"energy": True},
     {"code": "anything"}, [],
 ])
 def test_bad_animation_is_rejected(animation):
@@ -48,17 +47,18 @@ def test_bad_animation_is_rejected(animation):
         misaki_animation.validate(animation)
 
 
-def test_bad_animation_falls_back_to_authored_reply(client, ai):
+def test_bad_animation_is_sanitized_without_losing_ai_reply(client, ai):
     ai.reply["misaki_chat"] = {"function_calls": [{"name": "reply", "args": {
         "text": "Mit takes the dative.", "mood": "happy", "animation": {"parameters": {"Clothes2": 1}}}}]}
     result = request(client)
-    assert result["source"] == "canned" and "animation" not in result
+    assert result["source"] == "ai" and result["text"] == "Mit takes the dative." and "animation" not in result
 
 
-def test_parameter_budget_is_exposed_only_on_reply_tool():
-    tool = next(tool for tool in tutor_prompts.CHAT_TOOLS if tool["name"] == "reply")
-    assert tool["parameters"]["properties"]["animation"]["properties"]["parameters"]["properties"]["AngleX"]["maximum"] == 12
-    assert all("animation" not in tool["parameters"]["properties"] for tool in tutor_prompts.CHAT_TOOLS if tool["name"] != "reply")
+def test_semantic_stage_direction_schema_is_compact_and_available_on_chat_tools():
+    for tool in tutor_prompts.CHAT_TOOLS:
+        anim = tool["parameters"]["properties"]["animation"]
+        assert set(anim["properties"]) == {"pose", "gesture", "motion", "energy"}
+        assert "parameters" not in anim["properties"]
 
 
 @pytest.mark.parametrize("task", ["coach", "explain", "rematch", "debrief", "misaki_puzzle"])

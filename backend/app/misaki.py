@@ -8,7 +8,7 @@ import unicodedata
 from functools import partial
 from typing import Any, Optional
 
-from . import bank, custom, custom_gen, i18n, misaki_animation, misaki_learning, misaki_rag, rows, tutor, tutor_prompts
+from . import bank, custom, custom_gen, i18n, misaki_agent, misaki_animation, misaki_learning, misaki_rag, rows, tutor, tutor_prompts
 from . import misaki_profile
 from .difficulty import EASY, LEVELS, STANDARD
 from .i18n import tr
@@ -24,7 +24,7 @@ MAX_NOTE = 300
 MAX_SENTENCES = 2500  # The creator enforces its own, lower text limit.
 MAX_REVIEW_ATTEMPTS = 8  # up to two submissions per puzzle in the latest set
 MISAKI_LEVELS = (1, 2, 3, 4)
-ACTION_TYPES = ("open_grammar_card", "rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill")
+ACTION_TYPES = ("open_grammar_card", "rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill", "inline_puzzle")
 
 TOPIC_NAMES = {
     "variables": ("Mạo từ", "Articles"), "conditions": ("Cách & giới từ", "Cases & prepositions"),
@@ -139,7 +139,7 @@ def _is_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def validate_action(raw: Any) -> Optional[dict]:
+def validate_action(raw: Any, *, level: str = STANDARD) -> Optional[dict]:
     """The action as one of the whitelisted shapes (only the known fields), or ``None`` when it is invalid."""
     if not isinstance(raw, dict):
         return None
@@ -148,6 +148,16 @@ def validate_action(raw: Any) -> Optional[dict]:
         from .grammar_cards import CARDS
         key = raw.get("key")
         return {"type": kind, "key": key} if isinstance(key, str) and key in CARDS else None
+    if kind == "inline_puzzle":
+        puzzle_id = raw.get("puzzle_id")
+        if not isinstance(puzzle_id, str) or not puzzle_id.strip() or len(puzzle_id) > 80 or custom.is_custom_id(puzzle_id):
+            return None
+        try:
+            row = bank.get_puzzle(puzzle_id)
+        except bank.BankError:
+            return None
+        safe_level = level if level in LEVELS else STANDARD
+        return {"type": "inline_puzzle", "puzzle": bank.public_puzzle(row, safe_level)}
     if kind == "rescue":
         mode, level, focus = raw.get("mode"), raw.get("level"), raw.get("focus_topic")
         if focus == "":
@@ -212,7 +222,7 @@ def translate_speech(text: str, language: str, client: Optional[str]) -> Optiona
 
 def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, follow_up: bool = False,
                         previous_action: Optional[dict] = None, review_topic: Optional[str] = None,
-                        voice_language: Optional[str] = None) -> dict:
+                        voice_language: Optional[str] = None, level: str = STANDARD) -> dict:
     """Only a validated native game tool can supply a button."""
     raw = tutor_prompts.decode_chat_call(raw.get("function_calls"))
     text = raw.get("text")
@@ -228,9 +238,9 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
     elif kind == "follow_up_puzzle":
         if review_topic not in TOPICS:
             raise ValueError("A follow-up needs a checked topic")
-        action = validate_action({"type": "make_puzzle", "topic": review_topic, "idea": proposal.get("idea")})
+        action = validate_action({"type": "make_puzzle", "topic": review_topic, "idea": proposal.get("idea")}, level=level)
     else:
-        action = validate_action(proposal)
+        action = validate_action(proposal, level=level)
     if proposal is not None and action is None:
         raise ValueError("invalid Misaki tool arguments")
     if follow_up and not (action and action["type"] == "make_puzzle"):
@@ -239,7 +249,7 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
     if kind != "repeat_offer" and requested_topic and action_topic and action_topic != requested_topic:
         raise ValueError("action focuses on a different topic from the learner's request")
     reply = {"text": text, "mood": normalize_mood(raw.get("mood")), "action": action}
-    if (animation := misaki_animation.validate(raw.get("animation"))) is not None:
+    if (animation := misaki_animation.sanitize(raw.get("animation"))) is not None:
         reply["animation"] = animation
     if voice_language and (spoken := speech_text(raw.get("speech_text"), voice_language)):
         reply["speech_text"] = spoken
@@ -555,6 +565,26 @@ def _offer_review_retry(reply: dict, review: list[dict], context: dict) -> dict:
                                 "puzzle": bank.public_puzzle(retry, context.get("level") or STANDARD)}}
 
 
+def _learner_context(context: Optional[dict]) -> dict:
+    if not context:
+        return {}
+    learner: dict[str, Any] = {"level": context.get("level"), "weak_topics": list(context.get("weak_topics") or [])}
+    if context.get("profile"):
+        learner["reported_profile"] = context["profile"]
+        learner["reported_recurring_mistakes"] = misaki_profile.patterns(context.get("grammar_history", []))
+    if context.get("recent_mistakes"):
+        learner["recent_mistakes"] = True
+    if context.get("grammar_history"):
+        learner["reported_grammar_history"] = [
+            point for point in context["grammar_history"] if point["key"] in bank.KEYS]
+    if context.get("mistake_habits"):
+        learner["reported_mistake_habits"] = list(context["mistake_habits"][:8])
+    if context.get("due_reviews"):
+        learner["reported_due_reviews"] = [
+            item for item in context["due_reviews"][:6] if item.get("grammar") in bank.KEYS]
+    return learner
+
+
 def _ai_context(messages: list[dict], context: Optional[dict], review: list[dict]) -> dict:
     ctx = {"messages": [{"role": m["role"], "text": m["text"]} for m in messages],
            "rows_levels": sorted(rows_level_ids())}
@@ -603,23 +633,66 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
     if is_crisis(last):
         return safety_reply()
     context = context or {}
+    provider = tutor.provider()
+    redacted_messages = [
+        {**m, "text": _redact_chat(m["text"]) if m["role"] == "user" else m["text"]}
+        for m in messages
+    ]
     if context.get("activity"):
-        activity = misaki_learning.describe(context["activity"])
-        canned = misaki_learning.fallback(activity)
-        ai_context = _ai_context([{**m, "text": _redact_chat(m["text"])} for m in messages], context, [])
-        ai_context["activity"] = activity
-        query = activity.get("card", {}).get("title", "") + " " + _redact_chat(last)
-        ai_context["retrieved_context"] = misaki_rag.retrieve(query, i18n.cur(), client=client)
-        if voice_language:
-            ai_context["voice_language"] = voice_language
+        spec = context["activity"]
+        if spec.get("custom_scenario") and is_crisis(spec["custom_scenario"]):
+            return safety_reply()
+        activity = misaki_learning.describe(spec)
+        clinic_checks = (
+            misaki_agent.check_sentences_batch(last, lang=i18n.cur())
+            if activity["mode"] == "clinic" else None
+        )
+        if clinic_checks:
+            activity = {**activity, "clinic_checks": clinic_checks}
+        if provider is None:
+            reply = {**misaki_learning.fallback(activity, checks=clinic_checks), "source": "canned"}
+            if clinic_checks:
+                reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in clinic_checks]
+            return reply
+
         def validate_activity(raw):
             reply = validate_chat_reply(raw, voice_language=voice_language)
             if reply.get("action") is not None:
                 raise ValueError("activity replies cannot launch another activity")
             return reply
-        return tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate_activity, client=client)
+
+        if provider == "gemini":
+            envelope = {
+                "learner": _learner_context(context),
+                "activity": activity,
+                **({"voice_language": voice_language} if voice_language else {}),
+            }
+            return misaki_agent.run_chat_agent(
+                messages=redacted_messages,
+                context_envelope=envelope,
+                lang=i18n.cur(),
+                fallback=lambda: misaki_learning.fallback(activity, checks=clinic_checks),
+                validate=validate_activity,
+                client=client,
+                allow_action=False,
+                level=context.get("level") if context.get("level") in LEVELS else STANDARD,
+                completed=context.get("rows_completed"),
+                voice_language=voice_language,
+                initial_checks=clinic_checks,
+            )
+        canned = misaki_learning.fallback(activity, checks=clinic_checks)
+        ai_context = _ai_context(redacted_messages, context, [])
+        ai_context["activity"] = activity
+        query = activity.get("card", {}).get("title", "") + " " + _redact_chat(last)
+        ai_context["retrieved_context"] = misaki_rag.retrieve(query, i18n.cur(), client=client)
+        if voice_language:
+            ai_context["voice_language"] = voice_language
+        reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate_activity, client=client)
+        if clinic_checks:
+            reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in clinic_checks]
+        return reply
     folded = fold(last)
-    configured = tutor.configured()
+    configured = provider is not None
     pending = context.get("puzzle_review")
     rows_pending = context.get("rows_review")
     puzzle_request = context.get("puzzle_request")
@@ -632,39 +705,71 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
         elif pending:
             review = _checked_review(pending)
     review_topic = review[-1]["topic"] if review else None
-    if wants_review and not review:
-        canned = {"text": tr("Mình chưa tìm thấy lượt làm đã chấm. Bạn thử trả lời một câu đố mới của mình nhé.",
-                             "I couldn't find a checked attempt. Try answering one of my new puzzles first."),
-                  "mood": "thinking", "action": None}
-        if puzzle_request:
-            return {**canned, "source": "canned"}
-    elif follow_up:
-        canned = {"text": tr("Thử thêm một câu cùng chủ đề nhé.", "Try one more puzzle on the same idea."),
-                  "mood": "thinking", "action": validate_action({"type": "make_puzzle", "topic": review_topic, "idea": ""})}
+    if wants_review and not review and puzzle_request:
+        return {"text": tr("Mình chưa tìm thấy lượt làm đã chấm. Bạn thử trả lời một câu đố mới của mình nhé.",
+                           "I couldn't find a checked attempt. Try answering one of my new puzzles first."),
+                "mood": "thinking", "action": None, "source": "canned"}
+
+    def build_canned() -> dict:
+        if wants_review and not review:
+            return {"text": tr("Mình chưa tìm thấy lượt làm đã chấm. Bạn thử trả lời một câu đố mới của mình nhé.",
+                               "I couldn't find a checked attempt. Try answering one of my new puzzles first."),
+                    "mood": "thinking", "action": None}
+        if follow_up:
+            return {"text": tr("Thử thêm một câu cùng chủ đề nhé.", "Try one more puzzle on the same idea."),
+                    "mood": "thinking", "action": validate_action({"type": "make_puzzle", "topic": review_topic, "idea": ""})}
+        return _review_reply(review) if wants_review else canned_chat(messages, context)
+
+    if not configured:
+        reply = {**build_canned(), "source": "canned"}
     else:
-        canned = _review_reply(review) if wants_review else canned_chat(messages, context)
-    reply = {**canned, "source": "canned"}
-    if configured:
         previous_action = None
         if len(messages) > 1 and messages[-2]["role"] == "misaki":
             previous_action = validate_action(context.get("previous_action"))
-        ai_context = _ai_context([{**m, "text": _redact_chat(m["text"]) if m["role"] == "user" else m["text"]} for m in messages], context, review)
         memory = [_redact_chat(text) for text in context.get("memory", []) if not is_crisis(text)]
-        ai_context["retrieved_context"] = misaki_rag.retrieve(_redact_chat(last), i18n.cur(), memory, client=client)
-        if context.get("grammar_history"):
-            ai_context.setdefault("learner", {})["reported_grammar_history"] = [
-                point for point in context["grammar_history"] if point["key"] in bank.KEYS]
-        if voice_language:
-            ai_context["voice_language"] = voice_language
-        if previous_action:
-            ai_context["previous_action"] = previous_action
-        if puzzle_request:
-            ai_context["puzzle_request"] = puzzle_request
         topics = _strong_topics(folded)
         requested_topic = review_topic if follow_up else topics[0] if len(topics) == 1 else None
+        level = context.get("level") if context.get("level") in LEVELS else STANDARD
         validate = partial(validate_chat_reply, requested_topic=requested_topic, follow_up=follow_up,
-                           previous_action=previous_action, review_topic=review_topic, voice_language=voice_language)
-        reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate, client=client)
+                           previous_action=previous_action, review_topic=review_topic, voice_language=voice_language,
+                           level=level)
+        if provider == "gemini":
+            recalled = misaki_rag.recall_memory(_redact_chat(last), memory)
+            envelope: dict[str, Any] = {
+                "learner": _learner_context(context),
+                "puzzle_review": review or None,
+                "puzzle_request": puzzle_request,
+                "previous_action": previous_action,
+                "voice_language": voice_language,
+                "memory_recall": recalled or None,
+            }
+            reply = misaki_agent.run_chat_agent(
+                messages=redacted_messages,
+                context_envelope=envelope,
+                lang=i18n.cur(),
+                fallback=build_canned,
+                validate=validate,
+                client=client,
+                allow_action=True,
+                level=level,
+                completed=context.get("rows_completed"),
+                review=review,
+                voice_language=voice_language,
+            )
+        else:
+            canned = build_canned()
+            ai_context = _ai_context(redacted_messages, context, review)
+            ai_context["retrieved_context"] = misaki_rag.retrieve(_redact_chat(last), i18n.cur(), memory, client=client)
+            if context.get("grammar_history"):
+                ai_context.setdefault("learner", {})["reported_grammar_history"] = [
+                    point for point in context["grammar_history"] if point["key"] in bank.KEYS]
+            if voice_language:
+                ai_context["voice_language"] = voice_language
+            if previous_action:
+                ai_context["previous_action"] = previous_action
+            if puzzle_request:
+                ai_context["puzzle_request"] = puzzle_request
+            reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate, client=client)
     if wants_review and not follow_up and (puzzle_request == "review" or (pending and pending.get("set_id"))):
         reply = _offer_review_retry(reply, review, context)
     return _respect_rows_unlocks(reply, context.get("rows_completed"))
@@ -738,15 +843,23 @@ def make_puzzle(topic: str, idea: str, level: str, client: Optional[str], *,
         context = {"topic": topic, "idea": idea, "level": level}
         if voice_language:
             context["voice_language"] = voice_language
-        reply = tutor.ask_json("misaki_puzzle", context, {"sentences": "", "note": ""},
-                               partial(validate_puzzle_reply, voice_language=voice_language), client=client)
-        if reply["source"] == "ai":
+        validator = partial(validate_puzzle_reply, voice_language=voice_language)
+        reply = tutor.ask_json("misaki_puzzle", context, {"sentences": "", "note": ""}, validator, client=client)
+        for attempt in range(2):
+            if reply["source"] != "ai":
+                break
             try:
                 made = custom.create_set(reply["sentences"], level, client, from_misaki=True)
             except custom.CustomError as exc:
                 if exc.status == 429:
                     raise
-                logger.info("misaki puzzle: AI sentences rejected (%s)", exc.status)
+                logger.info("misaki puzzle: AI sentences rejected (%s, attempt=%d)", exc.status, attempt + 1)
+                if attempt == 0 and tutor.provider() == "gemini":
+                    repair_ctx = {**context, "previous_sentences": reply["sentences"], "checker_error": str(exc)}
+                    reply = tutor.ask_json("misaki_puzzle", repair_ctx, {"sentences": "", "note": ""},
+                                           validator, client=client, cache=False)
+                    continue
+                break
             else:
                 result = {"set": made, "source": "ai", "note": reply["note"] or _canned_note(topic)}
                 if "speech_text" in reply:

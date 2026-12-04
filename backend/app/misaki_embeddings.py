@@ -107,10 +107,14 @@ def query_vector(query, client):
     def ask(_url, _payload):
         global _unavailable_until
         try:
-            response = httpx.post(ENDPOINT + ":embedContent", headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
-                                  json={"model": "models/" + MODEL, "outputDimensionality": DIMENSIONS,
-                                        "content": {"parts": [{"text": "task: search result | query: " + query[:1200]}]}},
-                                  timeout=4, trust_env=False)
+            response = tutor.http_post(
+                ENDPOINT + ":embedContent",
+                httpx_module=httpx,
+                headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
+                json={"model": "models/" + MODEL, "outputDimensionality": DIMENSIONS,
+                      "content": {"parts": [{"text": "task: search result | query: " + query[:1200]}]}},
+                timeout=4,
+            )
             response.raise_for_status()
             return {"vector": normalized(response.json()["embedding"]["values"])}
         except (httpx.HTTPError, ValueError, KeyError, TypeError):

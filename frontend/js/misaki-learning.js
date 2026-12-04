@@ -8,7 +8,7 @@ import { lessonPlan, lessonResult } from './misaki-lesson.js';
 import { loadProfile } from './misaki-profile.js';
 import { mountProfile } from './misaki-profile-ui.js';
 
-export function mountLearning({ host, controlsHost, startFresh, append, practice, onAvailability }) {
+export function mountLearning({ host, controlsHost, profileHost = host, startFresh, append, practice, onAvailability }) {
   let catalog = null;
   let loading = null;
   let session = null;
@@ -18,7 +18,7 @@ export function mountLearning({ host, controlsHost, startFresh, append, practice
   let profileUI = null;
   const controls = el('div', { class: 'mk-learning-choices', role: 'group', 'aria-label': 'Luyện cùng Misaki' });
   const panel = el('section', { class: 'mk-learning-panel', hidden: true, 'aria-live': 'polite', 'aria-label': 'Hoạt động đang luyện' });
-  const labels = { roleplay: 'Nhập vai', teach_back: 'Giải thích lại', lesson: 'Bài học 5 phút', speaking: 'Luyện nói' };
+  const labels = { roleplay: 'Nhập vai', clinic: 'Sửa câu', teach_back: 'Giải thích lại', lesson: 'Bài học 5 phút', speaking: 'Luyện nói' };
   for (const [mode, text] of Object.entries(labels)) {
     const button = el('button', { type: 'button', class: 'btn', text });
     button.dataset.mode = mode;
@@ -32,7 +32,7 @@ export function mountLearning({ host, controlsHost, startFresh, append, practice
     if (!loading) loading = api.misakiActivities().then((value) => {
       if (!Array.isArray(value.cards) || !value.cards.length || !Array.isArray(value.roleplays) || !value.roleplays.length) throw new Error('Invalid activity catalogue');
       catalog = value;
-      if (!profileUI) profileUI = mountProfile(host, catalog.cards, start);
+      if (!profileUI) profileUI = mountProfile(profileHost, catalog.cards, start);
       profileUI.setDisabled(disabled);
       onAvailability(!!value.speaking_available);
       return value;
@@ -70,31 +70,74 @@ export function mountLearning({ host, controlsHost, startFresh, append, practice
     if (!session) return;
     panel.append(el('strong', { text: t(labels[session.mode]) }));
     if (session.mode === 'roleplay') {
-      const scenario = catalog.roleplays.find((item) => item.id === session.scenario);
+      const isCustom = !!session.customMode;
       const select = el('select', { 'aria-label': 'Tình huống nhập vai', disabled },
-        catalog.roleplays.map((item) => el('option', { value: item.id, text: item.title })));
-      select.value = session.scenario;
+        [...catalog.roleplays.map((item) => el('option', { value: item.id, text: item.title })),
+          el('option', { value: '__custom__', text: t('Tình huống tự chọn…') })]);
+      select.value = isCustom ? '__custom__' : session.scenario;
       select.addEventListener('change', () => {
+        if (select.value === '__custom__') {
+          session = { mode: 'roleplay', customMode: true, customScenario: session.customScenario || '', step: 0 };
+          answered = false;
+          render();
+          return;
+        }
         session = { mode: 'roleplay', scenario: select.value, step: 0 };
         answered = false;
         announce(catalog.roleplays.find((item) => item.id === session.scenario).steps[0].cue, 'de');
         render();
       });
-      const step = scenario.steps[session.step];
-      panel.append(select, line(`${session.step + 1}/3 · ${step.goal}`));
-      addButton('Gợi ý câu trả lời', () => announce(step.example, 'de'));
-      addButton(session.step === 2 ? 'Kết thúc nhập vai' : 'Mục tiêu tiếp theo', () => {
-        if (session.step === 2) {
-          announce(t('Bạn đã luyện qua ba mục tiêu. Bạn có thể chọn tình huống khác để luyện tiếp.'));
-          reset();
-        } else {
-          session.step++;
+      panel.append(select);
+      if (isCustom) {
+        const input = el('input', {
+          type: 'text', maxLength: 120, disabled, value: session.customScenario || '',
+          'aria-label': t('Nhập tình huống nhập vai'),
+          placeholder: t('Ví dụ: Gọi cà phê, đi khám bác sĩ…'),
+        });
+        const go = el('button', { type: 'button', class: 'btn', text: t('Đặt tình huống'), disabled });
+        const applyCustom = () => {
+          const text = input.value.trim().slice(0, 120);
+          if (!text) return;
+          session = { mode: 'roleplay', customMode: true, customScenario: text, step: 0 };
           answered = false;
-          announce(scenario.steps[session.step].cue, 'de');
+          announce(t(`Bắt đầu nhập vai: ${text}. Hãy nói câu tiếng Đức đầu tiên của bạn nhé!`));
           render();
-          panel.scrollIntoView({ block: 'start' });
+        };
+        go.addEventListener('click', applyCustom);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyCustom(); } });
+        panel.append(el('div', { class: 'mk-custom-role' }, input, go));
+        if (session.customScenario) {
+          panel.append(line(`${t('Đang nhập vai')}: ${session.customScenario}`));
         }
-      }, true);
+      } else {
+        const scenario = catalog.roleplays.find((item) => item.id === session.scenario);
+        const step = scenario.steps[session.step];
+        panel.append(line(`${session.step + 1}/3 · ${step.goal}`));
+        addButton('Gợi ý câu trả lời', () => announce(step.example, 'de'));
+        addButton(session.step === 2 ? 'Kết thúc nhập vai' : 'Mục tiêu tiếp theo', () => {
+          if (session.step === 2) {
+            announce(t('Bạn đã luyện qua ba mục tiêu. Bạn có thể chọn tình huống khác để luyện tiếp.'));
+            reset();
+          } else {
+            session.step++;
+            answered = false;
+            announce(scenario.steps[session.step].cue, 'de');
+            render();
+            panel.scrollIntoView({ block: 'start' });
+          }
+        }, true);
+      }
+    } else if (session.mode === 'clinic') {
+      const select = el('select', { 'aria-label': t('Chủ điểm ngữ pháp muốn tập'), disabled },
+        [el('option', { value: '', text: t('Tự do (mọi chủ điểm A1–A2)') }),
+          ...catalog.cards.map((item) => el('option', { value: item.key, text: item.title }))]);
+      select.value = session.grammar || '';
+      select.addEventListener('change', () => {
+        session.grammar = select.value || null;
+        render();
+      });
+      panel.append(select,
+        line(t('Viết 1–3 câu tiếng Đức ngắn. Bộ kiểm tra sẽ chấm từng câu và Misaki gợi ý cách sửa.')));
     } else if (session.mode === 'speaking') {
       panel.append(line(t('Nói một câu tiếng Đức, xem lại bản chép rồi gửi. Bạn cũng có thể gõ câu.')),
         line(t('Đây là luyện hội thoại, không chấm điểm phát âm.')));
@@ -167,6 +210,9 @@ export function mountLearning({ host, controlsHost, startFresh, append, practice
       if (mode === 'roleplay') {
         session = { mode, scenario: catalog.roleplays[0].id, step: 0 };
         announce(catalog.roleplays[0].steps[0].cue, 'de');
+      } else if (mode === 'clinic') {
+        session = { mode, grammar: null };
+        announce(t('Hãy viết 1–3 câu tiếng Đức ngắn về bất kỳ chủ đề nào, mình sẽ kiểm tra từng câu cho bạn nhé!'));
       } else if (mode === 'speaking') {
         session = { mode };
         announce(t('Kể cho mình một điều về ngày của bạn bằng tiếng Đức nhé.'));
@@ -185,7 +231,17 @@ export function mountLearning({ host, controlsHost, startFresh, append, practice
     setDisabled(value) { disabled = value; profileUI?.setDisabled(value); render(); },
     context() {
       if (!session || (session.mode === 'lesson' && session.step === 3)) return null;
-      if (session.mode === 'roleplay') return { mode: 'roleplay', scenario: session.scenario, step: session.step };
+      if (session.mode === 'roleplay') {
+        if (session.customMode) {
+          return session.customScenario
+            ? { mode: 'roleplay', custom_scenario: session.customScenario, step: session.step }
+            : null;
+        }
+        return { mode: 'roleplay', scenario: session.scenario, step: session.step };
+      }
+      if (session.mode === 'clinic') {
+        return { mode: 'clinic', ...(session.grammar ? { grammar: session.grammar } : {}) };
+      }
       if (session.mode === 'speaking') return { mode: 'speaking' };
       return { mode: session.mode === 'lesson' && session.step === 1 ? 'teach_back' : session.mode,
         grammar: session.grammar, step: Math.min(session.step, 2) };

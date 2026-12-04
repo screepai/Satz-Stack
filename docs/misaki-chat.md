@@ -212,27 +212,48 @@ during playback. The current expression takes over when playback ends. Sending a
 screen stops the clip. The speaker button stops or replays the reply, with the most recent completed clip cached in
 the tab.
 
-### Gemini-directed procedural expression
+### Gemini-directed semantic expression
 
-The native `reply` tool optionally returns `animation` with `parameters`, `gesture` (`none`, `nod`, `shake`),
-`motion` (`auto`, `none`, `raise_hand`, `point`, `wave`) and `energy` (0–1). There are 21 bounded rig channels:
-head angles; brow height, inner brow, eye smile and mouth form; body position and lean; and nine arm/hand joint
-offsets. Exact ranges are in `misaki_animation.py`. Facial controls combine into custom expressions;
-`auto` retains the mood's arm gesture, while an explicit motion selects the raised or pointing arm independently.
-The wave adds a small wrist oscillation to the raised-hand pose. These are expressive offsets. Unknown channels,
-nonfinite numbers and out-of-range values are rejected before the response reaches the browser. Animation cannot
-write clothing/body selection, mouth opening, scores, executable code, arbitrary motions or per-frame values.
+Chat replies (including action offers) may optionally return `animation` with four compact semantic fields:
+`pose` (`default`, `curious`, `encourage`, `celebrate`, `explain`, `professor`, `playful`, `surprised`,
+`gentle`, `lean_in`, `greet`, `shrug`), `gesture` (`none`, `nod`, `shake`, `tilt`), `motion` (`auto`, `none`,
+`raise_hand`, `point`, `wave`) and `energy` (0–1). Exact enums live in `misaki_animation.py`. The curated
+`professor` (`key11` glasses), `playful` (`key6` confident eyes), and `surprised` (`key1` comic shadow) poses
+use classroom-safe toggles from the DeepSeek-chan rig while never exposing clothing or inappropriate switches.
+While waiting, typing, or recording audio, the stage subtly shifts attention (`setAttention`) and applies slow
+autonomous idle gaze drift when the pointer is resting (suppressed under `prefers-reduced-motion`). On live model replies, `misaki_animation.sanitize()`
+clamps or drops unexpected fields instead of discarding a valid tutoring answer; `misaki_animation.validate()`
+enforces strict schema rejection in tests. Animation can never write clothing/body selection, mouth opening,
+scores, executable code, arbitrary motion files or raw per-frame values.
 
-`misaki-performance.js` smooths those targets over the stage's 200 ms expression timescale. Actual decoded playback
-drives a fast-attack/slow-release energy envelope, subtle head/body movement, and one short nod/shake at speech onset.
-No speech movement runs while audio is loading. Lip sync remains audio-owned, and the rig's physics receives head
-inputs before its update. Combined head angles are clamped to ±30. Silence, stop, interruption and hidden screens
-release movement; reduced motion keeps gentler facial/lip expression without the additional head/body movement.
-Replaying an older voice restores that reply's performance. Missing model/animation/audio still leaves usable text.
-Arm offsets apply only to the matching active pose, after Cubism saves its authored parameters, so repeated frames
-cannot accumulate offsets into a distorted arm. Gesture holds and return clips retain their existing timing.
-The rig exposes raised-hand and pointing-arm poses; control is limited to its actual joints, with no independent
-finger articulation added by software. Reduced motion suppresses arm offsets and waving as well as body motion.
+`misaki-performance.js` maps each semantic `pose` to rig-verified DeepSeek-chan parameter targets and smooths
+them over the stage's 200 ms expression timescale. `misaki-stage.js` prevents mood/pose double-stacking and
+suppresses `EyeSmile` over special eye toggles (`key2`/`key3`/`key5`). When voice playback is active, decoded
+audio drives a fast-attack/slow-release energy envelope, subtle head/body movement, and speech-onset gestures;
+when muted or text-only, gestures (`nod`, `shake`, `tilt`, `wave`) still play cleanly after a short visual beat.
+Lip sync remains audio-owned, and the rig's physics receives head inputs before its update. Combined head angles
+are clamped to ±30. Silence, stop, interruption and hidden screens release movement; reduced motion keeps gentler
+facial/lip expression without head/body/wave movement. Replaying an older voice restores that reply's performance.
+Missing model/animation/audio still leaves usable text.
+
+### Bounded multi-step direct-Gemini agent
+
+When using the direct Gemini API (`SYNTAX_STACK_GEMINI_API_KEY` without n8n), Misaki chat runs on
+`gemini-3.8-flash` via `backend/app/misaki_agent.py` with native multi-turn `contents` and up to three bounded
+tool steps (`MAX_STEPS = 3`, 18 s wall-clock budget, one shared quota unit). Simple turns complete in one step via
+the unified `respond` tool. When needed, Misaki can invoke local deterministic tools in parallel before replying:
+`check_german` (runs `checker.py`, attaching check cards), `lookup_word` (queries `lexicon.py`, attaching Word
+Cards with German audio), `pick_bank_puzzle` (embeds a verified inline quick-puzzle), `lookup_grammar` (reads
+`grammar_cards.CARDS`), `search_teaching_notes` (runs cached BM25 + optional embeddings on demand),
+`inspect_scenes` (lists unlocked Satz Rows scenes), `diagnose_habits` (analyzes mistake habits, recurring
+grammar misses, and due reviews into a 3-step micro-plan), and `validate_puzzle_sentences` (checks sentences
+against `custom_gen.py`). Roleplay accepts custom A1–A2 scenarios (`custom_scenario`) in addition to the three
+starter presets, and Sentence Clinic (`mode: "clinic"`) deterministically checks 1–4 German sentences per turn.
+Custom puzzle creation (`make_puzzle`) also performs one bounded checker-guided self-repair attempt on direct
+Gemini before falling back to authored sets. In live classrooms, `POST /api/rooms/{code}/copilot` and
+`POST /api/rooms/{code}/copilot/followup` (`room_copilot.py`, teacher-key authenticated) provide aggregate
+misconception briefings and 1-click verified follow-up puzzle sets without sending student nicknames to AI.
+The n8n webhook remains supported in single-turn mode with the synced semantic `CHAT_TOOLS` schema.
 
 References reviewed: AIRI's [model-specific control prompt](https://github.com/moeru-ai/airi/blob/main/packages/stage-ui/src/constants/prompts/live2d-act.ts),
 [speech activity envelope](https://github.com/moeru-ai/airi/blob/main/packages/stage-ui/src/features/motions/live2d/speech-activity.ts)

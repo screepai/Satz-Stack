@@ -260,9 +260,9 @@
           <label class="key keyopt"><input class="sr-only" type="radio" name="mk-body" value="chibi" checked><span class="cap-top"><span class="kb-label">Chibi</span></span></label>
           <label class="key keyopt"><input class="sr-only" type="radio" name="mk-body" value="normal"><span class="cap-top"><span class="kb-label">Thường</span></span></label>
         </div>
+        <span id="mk-plate" class="mk-plate" aria-hidden="true"></span>
       </div>
       <div class="mk-foot">
-        <span id="mk-plate" class="mk-plate" aria-hidden="true"></span>
         <p class="mk-credit">Mô hình Live2D: DeepSeek-chan — minh họa Kamiya Ryoko, rigging 霓虹猫_NeonNeko</p>
       </div>
     </div>
@@ -349,6 +349,16 @@
         <section class="panel tp-mist" aria-labelledby="tp-mist-h">
           <h2 id="tp-mist-h" class="panel-h">Lỗi phổ biến nhất</h2>
           <div id="tp-mist"></div>
+        </section>
+        <section class="panel tp-copilot" aria-labelledby="tp-copilot-h">
+          <div class="tp-copilot-head">
+            <h2 id="tp-copilot-h" class="panel-h">Misaki trợ giảng</h2>
+            <div class="tp-copilot-acts">
+              <button id="tp-copilot-run" class="btn" type="button">Phân tích lớp học</button>
+              <button id="tp-copilot-set" class="btn" type="button">Tạo bộ ôn cho lớp</button>
+            </div>
+          </div>
+          <div id="tp-copilot-body" class="tp-copilot-body" aria-live="polite"></div>
         </section>
         <section class="panel tp-board" aria-labelledby="tp-board-h">
           <h2 id="tp-board-h" class="panel-h">Bảng xếp hạng</h2>

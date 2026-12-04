@@ -22,10 +22,11 @@ def test_profile_accepts_only_known_preferences(client, profile):
     assert client.post("/api/misaki/chat", json={"messages": [{"role": "user", "text": "hi"}], "context": {"profile": profile}}).status_code == 422
 
 
-def test_gemini_can_compose_arm_body_and_face_but_not_clothes():
-    plan = {"motion": "point", "gesture": "nod", "parameters": {"LeanInput": -8, "PositionX": 4, "EyeSmile": 0.4, "Param39": 0.1}}
-    assert misaki_animation.validate(plan)["motion"] == "point"
-    for bad in ({"motion": "arbitrary_file.motion3.json"}, {"parameters": {"Clothes1": 1}}, {"parameters": {"Param59": 1}}):
+def test_gemini_can_compose_semantic_stage_direction_but_not_clothes():
+    for pose in ("explain", "professor", "playful", "surprised"):
+        plan = {"pose": pose, "motion": "point", "gesture": "nod", "energy": 0.4}
+        assert misaki_animation.validate(plan)["pose"] == pose
+    for bad in ({"motion": "arbitrary_file.motion3.json"}, {"parameters": {"Clothes1": 1}}, {"pose": "undress"}):
         with pytest.raises(ValueError):
             misaki_animation.validate(bad)
 

@@ -104,6 +104,13 @@
 @media (max-width: 479px) { .mist-list li { grid-template-columns: minmax(0, 1fr) auto; } .mist-list .chip { display: none; } }
 
 /* unsolved */
+.tp-copilot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.tp-copilot-acts, .tp-cp-acts, .tp-cp-chips { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.tp-copilot-body { display: flex; flex-direction: column; gap: 8px; }
+.tp-cp-sum { margin: 0; font: 600 15px/1.45 var(--f-ui); color: var(--text); }
+.tp-cp-tip { margin: 0; padding: 8px 12px; border-left: 4px solid var(--yellow); background: var(--case-hi); border-radius: var(--r-ctl); font: 500 14px/1.45 var(--f-ui); color: var(--text); }
+
+/* unsolved */
 .tp-uns-list { display: flex; flex-direction: column; }
 .uns-item { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 .uns-item:first-child { border-top: 0; padding-top: 0; }

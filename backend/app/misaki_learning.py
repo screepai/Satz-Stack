@@ -1,4 +1,4 @@
-"""Authored activity context. Learners advance goals; only game puzzles award checked results."""
+"""Authored + dynamic learning activities. Only the deterministic checker awards verified results."""
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -38,20 +38,33 @@ ROLEPLAYS = {
 
 class ActivitySpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["roleplay", "teach_back", "lesson", "speaking"]
+    mode: Literal["roleplay", "teach_back", "lesson", "speaking", "clinic"]
     scenario: Literal["bakery", "tickets", "directions"] | None = None
+    custom_scenario: str | None = Field(default=None, max_length=120)
     grammar: str | None = Field(default=None, max_length=40)
     step: int = Field(default=0, ge=0, le=2)
 
     @model_validator(mode="after")
     def valid_activity(self):
+        if self.custom_scenario is not None:
+            cleaned = " ".join(self.custom_scenario.split())
+            if not cleaned:
+                raise ValueError("custom_scenario cannot be blank")
+            self.custom_scenario = cleaned
         if self.mode == "roleplay":
-            if self.scenario is None or self.grammar is not None:
-                raise ValueError("a roleplay needs a scenario")
+            has_preset = self.scenario is not None
+            has_custom = self.custom_scenario is not None
+            if has_preset == has_custom or self.grammar is not None:
+                raise ValueError("a roleplay needs either a preset scenario or a custom_scenario")
         elif self.mode in {"teach_back", "lesson"}:
-            if self.grammar not in grammar_cards.CARDS or self.scenario is not None:
+            if self.grammar not in grammar_cards.CARDS or self.scenario is not None or self.custom_scenario is not None:
                 raise ValueError("the activity needs a known grammar card")
-        elif self.scenario is not None or self.grammar is not None or self.step != 0:
+        elif self.mode == "clinic":
+            if self.scenario is not None or self.custom_scenario is not None or self.step != 0:
+                raise ValueError("clinic takes only an optional grammar focus")
+            if self.grammar is not None and self.grammar not in grammar_cards.CARDS:
+                raise ValueError("unknown grammar focus for clinic")
+        elif self.scenario is not None or self.custom_scenario is not None or self.grammar is not None or self.step != 0:
             raise ValueError("speaking has no scenario, grammar or step")
         return self
 
@@ -85,21 +98,62 @@ def catalog():
 
 def describe(spec):
     if spec["mode"] == "roleplay":
+        if spec.get("custom_scenario"):
+            title = spec["custom_scenario"]
+            return {
+                "mode": "roleplay",
+                "scenario": title,
+                "dynamic": True,
+                "role": f"Play a realistic, friendly A1-A2 German conversation partner for this situation: {title}.",
+                "step": spec["step"],
+                "goal": tr(
+                    "Tiếp tục hội thoại tự nhiên bằng tiếng Đức A1–A2 và gợi mở bước tiếp theo.",
+                    "Continue the conversation naturally in A1-A2 German and give a simple next cue.",
+                ),
+            }
         scenario = ROLEPLAYS[spec["scenario"]]
         goal, cue, example = scenario["steps"][spec["step"]]
         return {"mode": "roleplay", "scenario": _pair(scenario["title"]), "role": scenario["role"],
                 "step": spec["step"], "goal": _pair(goal), "partner_cue": cue, "example": example}
     if spec["mode"] in {"teach_back", "lesson"}:
         return {"mode": spec["mode"], "step": spec["step"], "card": card(spec["grammar"])}
+    if spec["mode"] == "clinic":
+        out = {"mode": "clinic"}
+        if spec.get("grammar"):
+            out["card"] = card(spec["grammar"])
+        return out
     return {"mode": "speaking"}
 
 
-def fallback(activity):
+def fallback(activity, checks=None):
     if activity["mode"] == "roleplay":
-        text = activity["partner_cue"] + tr(" Một cách trả lời: ", " One possible reply: ") + activity["example"]
+        if activity.get("dynamic"):
+            text = tr(
+                f"Cùng nhập vai tình huống «{activity['scenario']}» nhé! Thử nói một câu tiếng Đức ngắn để mở đầu.",
+                f"Let's roleplay «{activity['scenario']}»! Try a short German sentence to keep the scene going.",
+            )
+        else:
+            text = activity["partner_cue"] + tr(" Một cách trả lời: ", " One possible reply: ") + activity["example"]
     elif activity["mode"] in {"teach_back", "lesson"}:
         rule = activity["card"]
         text = tr("Đối chiếu lời giải thích của bạn với quy tắc này: ", "Compare your explanation with this rule: ") + rule["rule"] + " " + rule["example"]
+    elif activity["mode"] == "clinic":
+        if checks:
+            passed = sum(1 for c in checks if c.get("checked") and c.get("ok"))
+            first_err = next((c for c in checks if not c.get("ok")), None)
+            if first_err is None:
+                text = tr(f"Tuyệt vời! Cả {passed} câu của bạn đều đạt kiểm tra ngữ pháp.",
+                          f"Great job! All {passed} of your sentences passed the grammar checker.")
+            elif first_err.get("unknown_words"):
+                words = ", ".join(first_err["unknown_words"][:5])
+                text = tr(f"Bộ kiểm tra A1–A2 chưa có các từ: {words}. Hãy thử diễn đạt lại bằng từ quen thuộc hơn nhé.",
+                          f"The A1-A2 checker doesn't know: {words}. Try rephrasing with simpler words.")
+            else:
+                text = first_err.get("message") or tr("Hãy xem lại lỗi được đánh dấu bên dưới rồi sửa thử nhé.",
+                                                      "Check the highlighted issue below and try revising your sentence.")
+            return {"text": text[:600], "mood": "happy" if first_err is None else "thinking", "action": None}
+        text = tr("Hãy viết 1–3 câu tiếng Đức ngắn để bộ kiểm tra chấm trực tiếp nhé.",
+                  "Write 1-3 short German sentences and the checker will review each one.")
     else:
         text = tr("Thử nói một câu ngắn về ngày của bạn nhé. Ví dụ: Ich lerne heute Deutsch.",
                   "Try a short sentence about your day. For example: Ich lerne heute Deutsch.")

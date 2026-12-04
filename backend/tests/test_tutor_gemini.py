@@ -80,7 +80,7 @@ def test_request_shape_header_key_and_no_key_in_url(gemini):
     tutor.ask_json("misaki_chat", {"messages": [{"role": "user", "text": "hi"}]}, {"text": "c"},
                    lambda raw: raw, lang="en")
     (call,) = gemini.calls
-    assert call["url"] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+    assert call["url"] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
     assert KEY not in call["url"] and "key=" not in call["url"]
     assert call["headers"]["x-goog-api-key"] == KEY
     assert call["trust_env"] is False and call["timeout"] == 20
@@ -93,12 +93,12 @@ def test_request_shape_header_key_and_no_key_in_url(gemini):
     assert "responseMimeType" not in config and "responseSchema" not in config
     assert body["tools"] == [{"functionDeclarations": tutor_prompts.CHAT_TOOLS}]
     assert body["toolConfig"] == {"functionCallingConfig": {"mode": "ANY"}}
-    assert (config["maxOutputTokens"], config["temperature"]) == (700, 0.6)
-    assert config["thinkingConfig"] == {"thinkingLevel": "MINIMAL"}
+    assert (config["maxOutputTokens"], config["temperature"]) == (1400, 0.6)
+    assert config["thinkingConfig"] == {"thinkingLevel": "LOW"}
 
 
 @pytest.mark.parametrize("task, system, schema, tokens, temp", [
-    ("misaki_chat", tutor_prompts.MISAKI_CHAT, None, 700, 0.6),
+    ("misaki_chat", tutor_prompts.MISAKI_CHAT, None, 1400, 0.6),
     ("coach", tutor_prompts.TUTOR, None, 512, 0.35),
     ("explain", tutor_prompts.TUTOR, None, 512, 0.35),
 ])
@@ -116,7 +116,8 @@ def test_build_request_per_task(task, system, schema, tokens, temp):
 
 def test_default_models_and_override(gemini, monkeypatch):
     assert tutor_prompts.default_model("coach") == "gemini-3.8-flash"
-    for task in ("misaki_chat", "explain", "rematch", "debrief"):
+    assert tutor_prompts.default_model("misaki_chat") == "gemini-3.8-flash"
+    for task in ("explain", "rematch", "debrief"):
         assert tutor_prompts.default_model(task) == "gemini-3.5-flash-lite"
     tutor.feedback("coach", {"n": 1}, "c")
     assert "/models/gemini-3.8-flash:generateContent" in gemini.calls[-1]["url"]

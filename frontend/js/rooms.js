@@ -332,6 +332,10 @@ function buildTeach(code, key) {
   const close = $('tp-close');
   close.disabled = false;
   close.textContent = 'Đóng phòng';
+  const copilotBody = $('tp-copilot-body');
+  if (copilotBody) {
+    copilotBody.replaceChildren(el('p', { class: 'tp-none', text: 'Bấm Phân tích lớp học để Misaki tóm tắt lỗi nổi bật và gợi ý bài ôn.' }));
+  }
 
   // heatmap skeleton
   const grid = el('div', { class: 'sk-grid sk-map hm-grid', role: 'table', 'aria-label': 'Bản đồ nhiệt của cả lớp: 4 chủ đề, mỗi chủ đề 7 dạng câu đố' });
@@ -401,6 +405,64 @@ function buildTeach(code, key) {
       if (document.fullscreenElement) document.exitFullscreen?.();
       else document.documentElement.requestFullscreen?.().catch(() => toast('Trình duyệt không cho phép toàn màn hình.'));
     });
+    const runBtn = $('tp-copilot-run');
+    const setBtn = $('tp-copilot-set');
+    if (runBtn) {
+      runBtn.addEventListener('click', async () => {
+        if (!teachView || runBtn.disabled) return;
+        const { code: c, key: k } = teachView;
+        const prev = runBtn.textContent;
+        runBtn.disabled = true;
+        runBtn.textContent = 'Đang phân tích…';
+        try {
+          const data = await api.roomCopilot(c, k);
+          if (!teachView || teachView.code !== c) return;
+          const chips = (data.top_misconceptions || []).map((m) =>
+            el('span', { class: 'chip t-neutral', text: `${m.label} (${m.count})` }));
+          $('tp-copilot-body').replaceChildren(
+            el('p', { class: 'tp-cp-sum', text: data.summary }),
+            el('p', { class: 'tp-cp-tip', text: data.teaching_tip }),
+            chips.length ? el('div', { class: 'tp-cp-chips' }, ...chips) : null,
+          );
+        } catch (e) {
+          toast('Chưa phân tích được lớp: ' + e.message);
+        } finally {
+          runBtn.disabled = false;
+          runBtn.textContent = prev;
+        }
+      });
+    }
+    if (setBtn) {
+      setBtn.addEventListener('click', async () => {
+        if (!teachView || setBtn.disabled) return;
+        const { code: c, key: k } = teachView;
+        const prev = setBtn.textContent;
+        setBtn.disabled = true;
+        setBtn.textContent = 'Đang tạo bộ ôn…';
+        try {
+          const data = await api.roomCopilotFollowup(c, k);
+          if (!teachView || teachView.code !== c) return;
+          const setId = data?.set?.id;
+          const openBtn = el('button', { class: 'btn', type: 'button', text: 'Mở phòng mới với bộ này' });
+          openBtn.addEventListener('click', () => openRoomNew({ set: setId }));
+          const copyBtn = el('button', { class: 'btn', type: 'button', text: 'Sao chép liên kết chia sẻ' });
+          copyBtn.addEventListener('click', async () => {
+            const url = activityUrl({ set: String(setId).replace(/^c-/, '') }).href;
+            try { await navigator.clipboard.writeText(url); toast('Đã sao chép liên kết bộ câu đố.'); }
+            catch { toast(url); }
+          });
+          $('tp-copilot-body').replaceChildren(
+            el('p', { class: 'tp-cp-sum', text: data.note || 'Đã tạo bộ câu đố ôn tập cho lớp.' }),
+            el('div', { class: 'tp-cp-acts' }, openBtn, copyBtn),
+          );
+        } catch (e) {
+          toast('Chưa tạo được bộ ôn: ' + e.message);
+        } finally {
+          setBtn.disabled = false;
+          setBtn.textContent = prev;
+        }
+      });
+    }
   }
   renderEmpty();
 }

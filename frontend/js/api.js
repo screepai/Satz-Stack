@@ -283,6 +283,16 @@ export async function roomSummary(code, key) {
   return request('GET', room(code) + '/summary', null, { headers: keyHeader(key), timeout: 8000 });
 }
 
+export async function roomCopilot(code, key) {
+  if (isMock) return (await mock()).roomCopilot(code, key);
+  return request('POST', room(code) + '/copilot', {}, { headers: keyHeader(key), timeout: TUTOR_TIMEOUT_MS });
+}
+
+export async function roomCopilotFollowup(code, key) {
+  if (isMock) return (await mock()).roomCopilotFollowup(code, key);
+  return request('POST', room(code) + '/copilot/followup', {}, { headers: keyHeader(key), timeout: TUTOR_TIMEOUT_MS });
+}
+
 export async function closeRoom(code, key) {
   if (isMock) return (await mock()).closeRoom(code, key);
   return request('POST', room(code) + '/close', {}, { headers: keyHeader(key) });

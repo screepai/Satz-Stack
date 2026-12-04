@@ -1,44 +1,112 @@
-"""The expressive channels Gemini may suggest; speech and model appearance stay locally owned."""
-import math
+"""Semantic Live2D stage directions for Misaki; the browser maps them to rig-verified poses."""
+from __future__ import annotations
 
-PARAMETERS = {
-    "AngleX": (-12, 12), "AngleY": (-8, 8), "AngleZ": (-8, 8),
-    "ParamBrowLY": (-0.2, 0.5), "ParamBrowRY": (-0.2, 0.5), "ParamMouthForm": (-0.4, 0.75),
-    "EyeSmile": (0, 0.6), "BrowInnerUp": (0, 0.5),
-    "PositionX": (-6, 6), "PositionY": (-4, 4), "PositionZ": (-6, 6), "LeanInput": (-12, 8),
-    **{key: (-0.2, 0.2) for key in ("Param59", "Param60", "Param61", "Param62", "Param36", "Param39", "Param41", "Param42", "Param43")},
-}
-GESTURES = ("none", "nod", "shake")
+import math
+from typing import Any, Optional
+
+POSES = (
+    "default",
+    "curious",
+    "encourage",
+    "celebrate",
+    "explain",
+    "gentle",
+    "lean_in",
+    "greet",
+    "shrug",
+    "professor",
+    "playful",
+    "surprised",
+)
+GESTURES = ("none", "nod", "shake", "tilt")
 MOTIONS = ("auto", "none", "raise_hand", "point", "wave")
+DEFAULT_ENERGY = 0.35
+
+ALLOWED_KEYS = frozenset({"pose", "gesture", "motion", "energy"})
+
 SCHEMA = {
     "type": "OBJECT",
-    "description": "Compose Live2D face, body and arm poses. Param59-62 offset the raised arm/hand; Param36/39/41-43 offset the pointing arm. Arm offsets apply only with the corresponding motion. Mouth opening, blinking, clothes and physics are app-owned.",
+    "description": (
+        "Optional expressive stage direction for Misaki's Live2D avatar. "
+        "Choose high-level intent; the client maps it safely to rig parameters and speech motion."
+    ),
     "properties": {
-        "parameters": {"type": "OBJECT", "properties": {
-            key: {"type": "NUMBER", "minimum": lo, "maximum": hi} for key, (lo, hi) in PARAMETERS.items()}},
-        "gesture": {"type": "STRING", "enum": list(GESTURES)},
-        "motion": {"type": "STRING", "enum": list(MOTIONS), "description": "Choose a hand/arm motion independently of the head gesture. auto follows mood; none rests the arms."},
-        "energy": {"type": "NUMBER", "minimum": 0, "maximum": 1,
-                   "description": "Speech-driven movement strength; usually 0.2 to 0.5."},
+        "pose": {
+            "type": "STRING",
+            "enum": list(POSES),
+            "description": "Overall posture and facial nuance (curious, encourage, celebrate, explain, professor, playful, surprised, gentle, lean_in, greet, shrug, default).",
+        },
+        "gesture": {
+            "type": "STRING",
+            "enum": list(GESTURES),
+            "description": "Short head gesture: nod (encourage/confirm), shake (gentle correction), tilt (curious/listening), none.",
+        },
+        "motion": {
+            "type": "STRING",
+            "enum": list(MOTIONS),
+            "description": "Arm pose: wave (greeting), point (explaining a rule), raise_hand (encouraging/celebrating), none (rest), auto (follow mood).",
+        },
+        "energy": {
+            "type": "NUMBER",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Expressive movement intensity, usually 0.25 to 0.6.",
+        },
     },
 }
 
 
-def validate(value):
+def _finite_number(value: Any) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def validate(value: Any) -> Optional[dict]:
+    """Strict validation used by unit tests and strict callers; raises ``ValueError`` on invalid input."""
     if value is None:
         return None
-    if not isinstance(value, dict) or value.keys() - {"parameters", "gesture", "motion", "energy"}:
+    if not isinstance(value, dict) or value.keys() - ALLOWED_KEYS:
         raise ValueError("invalid animation")
-    params = value.get("parameters", {})
-    if not isinstance(params, dict) or params.keys() - PARAMETERS.keys():
-        raise ValueError("unknown avatar parameter")
-    for key, number in {**params, **({"energy": value["energy"]} if "energy" in value else {})}.items():
-        lo, hi = PARAMETERS.get(key, (0, 1))
-        if type(number) not in (int, float) or not math.isfinite(number) or not lo <= number <= hi:
-            raise ValueError("avatar parameter out of range")
-    if value.get("gesture", "none") not in GESTURES:
+    pose = value.get("pose", "default")
+    if not isinstance(pose, str) or pose not in POSES:
+        raise ValueError("unknown avatar pose")
+    gesture = value.get("gesture", "none")
+    if not isinstance(gesture, str) or gesture not in GESTURES:
         raise ValueError("unknown avatar gesture")
-    if value.get("motion", "auto") not in MOTIONS:
+    motion = value.get("motion", "auto")
+    if not isinstance(motion, str) or motion not in MOTIONS:
         raise ValueError("unknown avatar motion")
-    return {"parameters": dict(params), "gesture": value.get("gesture", "none"), "energy": value.get("energy", 0.35),
-            **({"motion": value["motion"]} if "motion" in value else {})}
+    energy = value.get("energy", DEFAULT_ENERGY)
+    if not _finite_number(energy) or not 0 <= energy <= 1:
+        raise ValueError("avatar energy out of range")
+    return {
+        "pose": pose,
+        "gesture": gesture,
+        "motion": motion,
+        "energy": round(float(energy), 3),
+    }
+
+
+def sanitize(value: Any) -> Optional[dict]:
+    """Non-fatal sanitization for live model replies: clamps/drops bad fields so good tutoring text is never discarded."""
+    if not isinstance(value, dict):
+        return None
+    pose = value.get("pose")
+    pose = pose.strip().lower() if isinstance(pose, str) else "default"
+    if pose not in POSES:
+        pose = "default"
+    gesture = value.get("gesture")
+    gesture = gesture.strip().lower() if isinstance(gesture, str) else "none"
+    if gesture not in GESTURES:
+        gesture = "none"
+    motion = value.get("motion")
+    motion = motion.strip().lower() if isinstance(motion, str) else "auto"
+    if motion not in MOTIONS:
+        motion = "auto"
+    raw_energy = value.get("energy")
+    if _finite_number(raw_energy):
+        energy = round(max(0.0, min(1.0, float(raw_energy))), 3)
+    else:
+        energy = DEFAULT_ENERGY
+    if pose == "default" and gesture == "none" and motion == "auto" and "energy" not in value:
+        return None
+    return {"pose": pose, "gesture": gesture, "motion": motion, "energy": energy}

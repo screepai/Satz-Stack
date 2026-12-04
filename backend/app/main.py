@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from . import bank, custom, drill, hints, i18n, misaki, misaki_learning, misaki_speech, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
 from .i18n import tr
 from .difficulty import Level, STANDARD
-from . import dashboard_updates, play_links, room_exports, sync
+from . import dashboard_updates, play_links, room_copilot, room_exports, sync
 from . import listen_tts
 from .misaki_profile import LearnerProfile
 from .puzzle_sessions import PlayCredentials, PlayContext
@@ -239,12 +239,27 @@ class MisakiGrammarHistory(BaseModel):
     recent: list[Literal[0, 1]] = Field(min_length=1, max_length=10)
 
 
+class MisakiMistakeHabit(BaseModel):
+    error_group: str = Field(min_length=1, max_length=60)
+    count: int = Field(ge=1, le=200)
+    topic: Optional[Topic] = None
+
+
+class MisakiDueReview(BaseModel):
+    grammar: str = Field(pattern=r"^[a-z_]{1,40}$")
+    prep: Optional[str] = Field(default=None, max_length=24)
+    verb: Optional[str] = Field(default=None, max_length=32)
+    conjunction: Optional[str] = Field(default=None, max_length=24)
+
+
 class MisakiContext(BaseModel):
     profile: Optional[LearnerProfile] = None
     activity: Optional[misaki_learning.ActivitySpec] = None
     level: Optional[Level] = None
     weak_topics: list[Topic] = Field(default_factory=list, max_length=4)
     recent_mistakes: bool = False
+    mistake_habits: list[MisakiMistakeHabit] = Field(default_factory=list, max_length=8)
+    due_reviews: list[MisakiDueReview] = Field(default_factory=list, max_length=6)
     rows_completed: Optional[list[str]] = Field(default=None, max_length=40)
     puzzle_review: Optional[MisakiPuzzleReview] = None
     rows_review: Optional[MisakiRowsReview] = None
@@ -854,6 +869,16 @@ def rooms_progress(code: str, req: RoomProgressRequest):
 @app.get("/api/rooms/{code}/summary")
 def rooms_summary(code: str, x_teacher_key: Optional[str] = Header(default=None)):
     return rooms.summary(code, x_teacher_key)
+
+
+@app.post("/api/rooms/{code}/copilot")
+def rooms_copilot(code: str, request: Request, x_teacher_key: Optional[str] = Header(default=None)):
+    return room_copilot.briefing(code, x_teacher_key, _client_ip(request))
+
+
+@app.post("/api/rooms/{code}/copilot/followup")
+def rooms_copilot_followup(code: str, request: Request, x_teacher_key: Optional[str] = Header(default=None)):
+    return room_copilot.followup_set(code, x_teacher_key, _client_ip(request))
 
 
 @app.get("/api/rooms/{code}/updates")

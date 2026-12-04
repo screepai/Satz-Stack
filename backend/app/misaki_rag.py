@@ -29,18 +29,23 @@ def tokens(text):
     return [word for word in re.findall(r"[^\W_]+", text) if len(word) > 1 and word not in STOP]
 
 
+@lru_cache(maxsize=4096)
+def _doc_counts(title: str, text: str) -> tuple[tuple[str, int], ...]:
+    return tuple(Counter(tokens(title + " " + text)).items())
+
+
 def rank(query, documents, limit):
     """BM25; empty/no-overlap queries retrieve nothing, never arbitrary fallback chunks."""
     wanted = set(tokens(query))
     if not wanted or not documents:
         return []
-    counts = [Counter(tokens(doc["title"] + " " + doc["text"])) for doc in documents]
-    average = sum(map(lambda count: sum(count.values()), counts)) / len(counts) or 1
+    counts = [dict(_doc_counts(doc["title"], doc["text"])) for doc in documents]
+    lengths = [sum(count.values()) for count in counts]
+    average = sum(lengths) / len(counts) or 1
     frequencies = Counter(word for count in counts for word in wanted & count.keys())
     scored = []
-    for index, (doc, count) in enumerate(zip(documents, counts)):
+    for index, (doc, count, length) in enumerate(zip(documents, counts, lengths)):
         score = 0
-        length = sum(count.values())
         for word in wanted & count.keys():
             inverse = math.log(1 + (len(documents) - frequencies[word] + 0.5) / (frequencies[word] + 0.5))
             score += inverse * count[word] * 2.2 / (count[word] + 1.2 * (0.25 + 0.75 * length / average))
@@ -115,9 +120,24 @@ def documents(lang):
     return cards + library()
 
 
-def retrieve(query, lang, memory=(), *, client=None):
+def recall_memory(query, memory=()):
+    """Bounded, zero-HTTP keyword recall of earlier learner messages."""
+    if not memory:
+        return []
+    personal = [{"kind": "memory", "source": "learner", "title": "Earlier learner message", "text": text}
+                for text in memory]
+    personal.reverse()
+    recalled = rank(query, personal, 2)
+    recall_question = re.search(r"\b(remember|earlier|previously|last time|nho|truoc|lan truoc)\b",
+                                " ".join(tokens(query)))
+    if not recalled and recall_question:
+        recalled = personal[:2]
+    return recalled
+
+
+def retrieve(query, lang, memory=(), *, client=None, limit=4):
     corpus = documents(lang)
-    lexical = rank(query, corpus, 4)
+    lexical = rank(query, corpus, limit)
     from .misaki_embeddings import search, document_key
     semantic = search(query, corpus, client) if tokens(query) else []
     # Reciprocal-rank fusion retains exact grammar matches while admitting paraphrases.
@@ -127,22 +147,14 @@ def retrieve(query, lang, memory=(), *, client=None):
             key = document_key(doc)
             candidates[key] = doc
             scores[key] = scores.get(key, 0) + 1 / (60 + index + 1)
-    found = [candidates[key] for key in sorted(scores, key=lambda key: -scores[key])[:4]]
+    found = [candidates[key] for key in sorted(scores, key=lambda key: -scores[key])[:limit]]
     titles = {doc["source"]: doc["title"] for doc in lessons(lang)}
     found = [{k: v for k, v in doc.items() if k != "search_title"} for doc in found]
     for doc in found:
         if doc["kind"] == "lesson":
             doc["title"] = titles[doc["source"]]
     # Memory is ranked separately so a learner's statement never competes as a grammar authority.
-    personal = [{"kind": "memory", "source": "learner", "title": "Earlier learner message", "text": text}
-                for text in memory]
-    personal.reverse()
-    recalled = rank(query, personal, 2)
-    recall_question = re.search(r"\b(remember|earlier|previously|last time|nho|truoc|lan truoc)\b",
-                                " ".join(tokens(query)))
-    if not recalled and recall_question:
-        recalled = personal[:2]
-    return found + recalled
+    return found + recall_memory(query, memory)
 
 
 def retrieve_for_feedback(context, cards, lang, client=None):

@@ -213,3 +213,44 @@ export async function deleteRoom(code, key) {
   rooms.delete(code);
   return null;
 }
+
+
+export async function roomCopilot(code, key) {
+  await sleep(220);
+  if (key !== 'mock-key') throw fail(403, 'Sai khoá phòng');
+  const r = ensure(code);
+  const top = Object.values(r.mistakes).sort((a, b) => b.count - a.count).slice(0, 3)
+    .map((m) => ({ key: m.key, label: m.label, count: m.count, players: m.who.size, topic: m.topic }));
+  const answers = r.players.reduce((s, p) => s + p.answers, 0);
+  const correct = r.players.reduce((s, p) => s + p.correct, 0);
+  const pct = answers ? Math.round((100 * correct) / answers) : 0;
+  const en = lang() === 'en';
+  const first = top[0];
+  return {
+    summary: first
+      ? (en ? `Current accuracy is ${pct}% (${answers} answers). Top misconception: «${first.label}» (${first.count}x).`
+        : `Tỷ lệ đúng hiện tại ${pct}% (${answers} lượt). Lỗi nổi bật nhất là «${first.label}» (${first.count} lần).`)
+      : (en ? 'No recurring misconceptions yet.' : 'Chưa có lỗi lặp lại nổi bật.'),
+    teaching_tip: en
+      ? 'Spend 2 minutes reviewing one board example, then launch a follow-up set.'
+      : 'Dành 2 phút chữa một câu ví dụ trên bảng rồi mở bộ ôn tập ngay bên dưới.',
+    source: 'canned',
+    stats: { players: r.players.length, answers, correct, accuracy_pct: pct },
+    focus_topic: first?.topic || 'conditions',
+    top_misconceptions: top,
+    can_build_followup: answers > 0,
+  };
+}
+
+export async function roomCopilotFollowup(code, key) {
+  await sleep(250);
+  if (key !== 'mock-key') throw fail(403, 'Sai khoá phòng');
+  ensure(code);
+  const en = lang() === 'en';
+  return {
+    set: { id: 'mock0001', puzzles: [] },
+    source: 'canned',
+    note: en ? 'Follow-up set created from the class’s most missed puzzles.' : 'Đã tạo bộ ôn tập từ các câu lớp hay sai nhất.',
+    focus_topic: 'conditions',
+  };
+}
