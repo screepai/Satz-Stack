@@ -64,9 +64,10 @@ def de_path(bank_build, tmp_path_factory, request):
 
 @pytest.fixture(scope="session", autouse=True)
 def _worker_databases(tmp_path_factory):
-    from app import custom, ranked, rooms, sync
+    from app import custom, ranked, rooms, sync, misaki_embeddings
     root = tmp_path_factory.mktemp("application-databases")
     with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(misaki_embeddings, "index_path", lambda: root / "misaki_embeddings.sqlite")
         for module in (custom, ranked, rooms, sync):
             patch.setattr(module, "DB_PATH", root / (module.__name__.split(".")[-1] + ".sqlite"))
             patch.setattr(module, "_db_path_cache", None)
@@ -84,7 +85,8 @@ def de_rows(de_path):
 @pytest.fixture(autouse=True)
 def _reset_tutor_state():
     """Tutor cache and daily counters are process-wide; isolate every test."""
-    from app import tutor
+    from app import tutor, misaki_embeddings
+    misaki_embeddings.reset()
     tutor.reset()
     yield
     tutor.reset()

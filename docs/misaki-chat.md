@@ -18,6 +18,42 @@ German sentence is right. Every action she proposes is checked against a fixed w
 Related: [ai-tutor.md](ai-tutor.md) (quota, fallback, n8n), [validator-and-safety.md](validator-and-safety.md),
 [frontend.md](frontend.md), [pvp.md](pvp.md) (Misaki the character).
 
+## Guided learning activities
+
+Four controls above the conversation start a fresh activity:
+
+- **Roleplay:** bakery, train tickets and directions, each with three authored goals and optional German
+  examples. The learner advances after a reply. Goals are practice prompts, not graded achievements.
+- **Teach it back:** choose one of the 26 bilingual grammar cards and explain an example in your own words.
+  Misaki compares the explanation with the server-owned rule. Feedback is advisory; an optional bank puzzle
+  provides a checked result.
+- **5-minute lesson:** one due grammar review (or a warm-up), a teach-back question and a different final
+  puzzle on a weak grammar rule. Five minutes is an estimate. Only the first checked answer to each puzzle
+  enters the recap and grammar history; explanation quality never changes scores. Closing an unanswered
+  puzzle leaves the current step ready to resume. Activity state lasts until a new activity/chat or reload.
+- **Speaking practice:** record German or type a sentence, review/edit the transcript and explicitly send it.
+  Conversation feedback does not score pronunciation. A secure browser with MediaRecorder and microphone
+  permission is required for recording; typed practice remains available.
+
+`GET /api/misaki/activities` returns localized scenarios, cards and `speaking_available`. Chat requests may
+include `context.activity`: `{mode:"roleplay", scenario:"bakery", step:0}`, `{mode:"teach_back", grammar:"dativ"}`,
+`{mode:"lesson", grammar:"dativ", step:0}` or `{mode:"speaking"}`. Unknown keys, rules and steps are rejected.
+The server rebuilds rule/goal context from its catalog, runs the crisis check first, and accepts only reply
+tool calls during activities. Authored guidance remains available when the tutor is unavailable.
+
+`POST /api/misaki/transcribe` accepts `{audio:"<base64>", mime:"audio/webm"}` (also ogg/mp4/wav). The browser
+stops at 15 seconds; the server enforces a 256,000-byte decoded cap and validates the container signature.
+This route alone has a 350,000-byte JSON body cap; other routes retain their existing limits. A direct
+`SYNTAX_STACK_GEMINI_API_KEY` enables transcription, using the default Flash Lite model and the shared tutor
+quota/concurrency slot. n8n-only setups keep typed practice. Bad clips return 422; unavailable transcription
+returns 503 with typed fallback. Success returns `{transcript, source:"ai"}`; silence can return an empty string.
+
+Audio is held in browser memory and sent to Gemini for transcription, without application persistence,
+response caching or audio content logging. Cancelling, hiding the tab or leaving chat stops the microphone;
+pending transcription is aborted and late results ignored. Only a transcript explicitly sent as a chat
+message enters normal chat history, optional memory and tutor request caching. Same-origin microphone
+permission is allowed by Permissions-Policy; camera and other existing restrictions remain in place.
+
 ## 1. Scope
 
 - **In:** German A1 to A2 (articles and gender, cases after prepositions and verbs, conjugation, verbs with a
@@ -49,7 +85,8 @@ Request:
 - `messages`: 1 to 12 items, the last one has `role: "user"`. `role` is `user` or `misaki`, and `text`
   is 1 to 500 characters. The browser keeps chat history for the current tab. The tutor can cache
   recent requests and replies in memory.
-- `voice`: optional boolean, default `false`. Request a voice ticket for the reply when speech is available.
+- `voice`: boolean, default `true`. Every app reply requests a voice ticket when speech is available.
+  `false` remains accepted for older text-only API clients; the app has no voice-off mode.
 - `voice_language`: optional `"vi"`, `"en"`, or `"ja"` with `voice: true`. The voice selector in the chat header is
   saved in the browser. Written replies always use the game's language (`X-Lang`).
 - `rehearsal`: accepted for old clients and ignored. The presenter rehearsal demo (prerecorded Python audio) was
@@ -148,11 +185,11 @@ The web client shows a "Nghe" button (`sentence-voice.js`) that sends only the t
 
 ### Listening to a reply
 
-Misaki can read chat replies, German sentences and checked reviews aloud. Chat replies are manual by default.
-The voice selector remembers Vietnamese, English, Japanese or Voice off separately from the game's text language.
-The adjacent autoplay button remembers whether new replies should play automatically. Voice off and the game-wide
-mute both stop playback and skip speech translation and synthesis for new replies. German words in a spoken
-explanation keep their German pronunciation.
+Misaki reads generated chat replies, German sentences and checked reviews aloud. New generated replies play
+automatically; text remains visible. The selector remembers Vietnamese, English or Japanese separately from the
+game's text language. Previous Voice off/autoplay settings no longer disable this behavior. The game-wide mute
+stops playback. Replies still carry speech tickets while muted, but synthesis and any deferred translation wait
+until playback is requested, so muted replies do not spend a TTS call. German examples remain German in spoken explanations.
 
 When the voice language differs from the text language, the tutor can include a spoken translation with its reply
 (`speech_text`). If the translation is missing or unusable, the web client requests a signed ticket that lets the
@@ -175,6 +212,34 @@ during playback. The current expression takes over when playback ends. Sending a
 screen stops the clip. The speaker button stops or replays the reply, with the most recent completed clip cached in
 the tab.
 
+### Gemini-directed procedural expression
+
+The native `reply` tool optionally returns `animation` with `parameters`, `gesture` (`none`, `nod`, `shake`),
+`motion` (`auto`, `none`, `raise_hand`, `point`, `wave`) and `energy` (0–1). There are 21 bounded rig channels:
+head angles; brow height, inner brow, eye smile and mouth form; body position and lean; and nine arm/hand joint
+offsets. Exact ranges are in `misaki_animation.py`. Facial controls combine into custom expressions;
+`auto` retains the mood's arm gesture, while an explicit motion selects the raised or pointing arm independently.
+The wave adds a small wrist oscillation to the raised-hand pose. These are expressive offsets. Unknown channels,
+nonfinite numbers and out-of-range values are rejected before the response reaches the browser. Animation cannot
+write clothing/body selection, mouth opening, scores, executable code, arbitrary motions or per-frame values.
+
+`misaki-performance.js` smooths those targets over the stage's 200 ms expression timescale. Actual decoded playback
+drives a fast-attack/slow-release energy envelope, subtle head/body movement, and one short nod/shake at speech onset.
+No speech movement runs while audio is loading. Lip sync remains audio-owned, and the rig's physics receives head
+inputs before its update. Combined head angles are clamped to ±30. Silence, stop, interruption and hidden screens
+release movement; reduced motion keeps gentler facial/lip expression without the additional head/body movement.
+Replaying an older voice restores that reply's performance. Missing model/animation/audio still leaves usable text.
+Arm offsets apply only to the matching active pose, after Cubism saves its authored parameters, so repeated frames
+cannot accumulate offsets into a distorted arm. Gesture holds and return clips retain their existing timing.
+The rig exposes raised-hand and pointing-arm poses; control is limited to its actual joints, with no independent
+finger articulation added by software. Reduced motion suppresses arm offsets and waving as well as body motion.
+
+References reviewed: AIRI's [model-specific control prompt](https://github.com/moeru-ai/airi/blob/main/packages/stage-ui/src/constants/prompts/live2d-act.ts),
+[speech activity envelope](https://github.com/moeru-ai/airi/blob/main/packages/stage-ui/src/features/motions/live2d/speech-activity.ts)
+and [MAGIC motion driver](https://github.com/moeru-ai/airi/tree/main/packages/model-driver-magic-live2d).
+This is a small local procedural controller for the existing rig, not an import of AIRI's learned motion generator,
+Vue runtime, model assets or memory database.
+
 ### Retrieved knowledge and optional memory
 
 Before an AI chat call, `backend/app/misaki_rag.py` uses BM25 lexical matching to select up to four
@@ -187,6 +252,13 @@ Both Gemini and the reference n8n workflow treat excerpts as data and preserve c
 No-match document questions must say the information was not found. Authored fallback replies still
 work when AI or the shared library is unavailable.
 
+The shared tutor layer also retrieves up to four teaching excerpts for `coach`, `explain`, `rematch`, `debrief`
+and `misaki_puzzle`. These searches use grammar summaries and server-built grammar/diagnostic/preposition evidence,
+after hidden goal data has been trimmed. They never borrow chat memory or use an unrevealed goal/solution as a query.
+Existing answer-leak guards still check generated replies, including cache hits. Translation, speech synthesis,
+transcription and deterministic checking do not perform teaching retrieval. Keyword retrieval is combined with
+optional semantic retrieval as described below.
+
 The chat composer has an off-by-default **Remember messages on this device** checkbox. When enabled,
 the browser saves at most 60 learner messages in localStorage across new chats; assistant replies,
 offline failures and safety replies are not archived. Email addresses/phone numbers are redacted before
@@ -195,6 +267,54 @@ are sent for retrieval when chatting. **Forget saved messages** removes that arc
 and clears the active chat. Turning the checkbox off also clears the archive. Storage failure leaves
 chat usable. Memory stays on that browser/device; it is not progress-synced or stored as a server-side
 learner profile. Normal tutor request/reply caching still applies, including the optional Redis cache.
+
+### Editable learner profile and adaptive practice
+
+**Learning profile** stores explicit preferences on the current device: A1 foundations/everyday conversation/
+travel/A2 goals, balanced/grammar/speaking practice, hints-first/concise/step-by-step feedback, and an optional known
+grammar focus. Save and delete controls are separate from chat-memory controls. It has no name or free-text field,
+does not sync, and is sent only when chatting as `context.profile`; the server rejects unknown fields and values.
+Gemini receives these preferences as `learner.reported_profile`, with up to five recurring grammar-error counts
+derived from device-reported history. These are personalization hints, never independently verified mastery.
+
+The lesson planner prioritizes explicit grammar focus, ongoing recurring mistakes, a due review, then goal-aligned
+coverage and weaker topics. Three recent successful checked answers let a rule move out of the recurring-error
+priority. The lesson shows why its rule was selected. Recommended practice honors the speaking/grammar preference;
+balanced travel/conversation goals recommend roleplay. Only first checked puzzle attempts change practice history.
+Assistant praise, teach-back text and inferred preferences never become practice results or silently edit settings.
+
+### Semantic teaching index
+
+`misaki_embeddings.py` adds Gemini Embedding 2 vectors (768 dimensions) to the BM25 results using reciprocal-rank
+fusion. Up to four teaching excerpts are retained. The SQLite index contains content hashes and vectors for shared
+teaching chunks, not learner messages or profiles. Deleted/changed chunks stop matching their old vectors.
+The owner builds it with the same direct Gemini key used by the app:
+
+```sh
+cd backend
+python scripts/index_misaki_library.py
+# After deployment, inside the game container:
+docker compose exec game python backend/scripts/index_misaki_library.py
+```
+
+The index defaults beside the player databases (`misaki_embeddings.sqlite` under `SYNTAX_STACK_CUSTOM_DB`'s
+directory), or `backend/data` locally. `SYNTAX_STACK_MISAKI_EMBEDDINGS` overrides the index path. Rebuild after library
+imports. The maintenance command reuses current vectors, batches new chunks, and atomically publishes the completed
+index; failed builds preserve the previous file and unrelated databases are rejected before provider calls.
+The generated SQLite file is ignored by Git and must be built in the persistent volume on deployment.
+
+Runtime query embeddings use the existing tutor quotas/concurrency slots, a four-second provider timeout and
+memory-only caching (at most 256 hashed-query entries, 15-minute successful lifetime). Raw query text is not written
+to the vector database or content logs, and shared Redis response caching is bypassed for embedding calls. Provider
+failures cool down for 60 seconds; absent/stale indexes, exhausted quota or unavailable keys keep lexical retrieval
+working. Personal chat memory continues its separate bounded keyword recall. Query/document formatting follows the
+[Gemini embedding documentation](https://aistudio.google.com/docs/embeddings).
+
+Initial live check on 2026-12-04 indexed 72 bilingual teaching chunks and tried five synthetic queries. Paraphrases
+about a recipient and a verb moving after “because” retrieved dative and subordinate-clause notes; an unaccented
+Vietnamese politeness query was less precise, supporting the hybrid approach. This is a small smoke check, not a
+retrieval-quality benchmark. Two live chat probes also returned validated `wave` and `point` plans with composed
+face/head/arm values. Browser playback/gesture checks used synthetic audio, with real rig files and no renderer errors.
 
 ### Owner-managed teaching library
 
@@ -230,8 +350,8 @@ docker compose exec game python -c "import os; os.replace('/var/lib/syntax-stack
 
 The backend picks up file replacements on the next chat request. Delete that JSON to remove your
 imported documents; the bundled notes and built-in grammar retrieval continue. Check extracted text before deployment,
-especially tables. Lexical retrieval does not promise semantic matches across languages or paraphrases;
-multilingual embeddings are the next step if measured recall requires them.
+especially tables. Semantic retrieval helps with paraphrases and multilingual queries, but its confidence threshold
+and relevance still need evaluation on the owner's teaching material. Keyword matching remains the fallback.
 
 ## 3. AI tasks
 

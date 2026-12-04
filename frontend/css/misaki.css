@@ -119,6 +119,22 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 /* quick replies: small keycaps under the opening line */
 .mk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .mk-chip .cap-top { min-height: 36px; padding: 0 12px; }
+.mk-learning-choices { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.mk-learning-bar { flex: none; padding: 4px var(--gutter); border-bottom: 1px solid var(--ink); background: var(--case); }
+.mk-learning-choices .btn[aria-pressed="true"] { color: var(--blue-text); text-decoration: underline; }
+.mk-learning { flex: none; }
+.mk-profile { margin-bottom: 10px; font: 400 13px/1.5 var(--f-ui); }
+.mk-profile summary { cursor: pointer; font-weight: 700; }
+.mk-profile label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin: 8px 0; }
+.mk-profile select { max-width: 100%; color: var(--text); background: var(--case); padding: 6px; font: inherit; }
+.mk-profile .btn { margin: 4px 10px 4px 0; }
+.mk-learning-choices .btn { font-size: 12px; }
+.mk-learning-panel { margin-top: 8px; padding: 12px; border: 2px solid var(--ink); border-radius: var(--r-ctl); background: var(--case); }
+.mk-learning-panel p { margin: 8px 0; font: 400 13px/1.5 var(--f-ui); overflow-wrap: anywhere; }
+.mk-learning-panel select { display: block; max-width: 100%; margin: 8px 0; font: inherit; padding: 6px; color: var(--text); background: var(--case-hi); }
+.mk-learning-panel .btn { margin: 4px 10px 0 0; font-size: 12px; }
+.mk-record { flex: none; min-width: 44px; min-height: 44px; font-size: 12px; }
+.mk-record[aria-pressed="true"] { color: var(--crash); }
 @media (pointer: coarse) { .mk-chip .cap-top { min-height: 44px; } }
 
 /* composer: sticks to the bottom of the window; 16px type so phones do not zoom in */
@@ -133,13 +149,13 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   border-top: var(--bw) solid var(--ink);
 }
 .mk-privacy { flex: 1 0 100%; margin: 0; }
-.mk-memory { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.mk-memory { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .mk-memory label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
 .mk-memory input { accent-color: var(--blue); }
 .mk-memory .btn { font-size: 12px; }
 .mk-memory span { flex-basis: 100%; }
 .mk-input {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 48px;
   max-height: 132px;

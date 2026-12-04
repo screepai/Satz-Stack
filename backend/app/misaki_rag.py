@@ -1,4 +1,4 @@
-"""Bounded lexical retrieval over authored lessons, an owner library and request-local memory."""
+"""Hybrid teaching retrieval with bounded, separate keyword recall of learner messages."""
 from __future__ import annotations
 
 import json
@@ -110,10 +110,24 @@ def library():
     return _read_library(STARTER_LIBRARY) + _read_library(path)
 
 
-def retrieve(query, lang, memory=()):
-    # shortcut: lexical matching, add multilingual embeddings if paraphrase recall becomes insufficient.
+def documents(lang):
     cards = [{**doc, "title": doc["search_title"]} for doc in lessons(lang)]
-    found = rank(query, cards + library(), 4)
+    return cards + library()
+
+
+def retrieve(query, lang, memory=(), *, client=None):
+    corpus = documents(lang)
+    lexical = rank(query, corpus, 4)
+    from .misaki_embeddings import search, document_key
+    semantic = search(query, corpus, client) if tokens(query) else []
+    # Reciprocal-rank fusion retains exact grammar matches while admitting paraphrases.
+    scores, candidates = {}, {}
+    for matches in (lexical, semantic):
+        for index, doc in enumerate(matches):
+            key = document_key(doc)
+            candidates[key] = doc
+            scores[key] = scores.get(key, 0) + 1 / (60 + index + 1)
+    found = [candidates[key] for key in sorted(scores, key=lambda key: -scores[key])[:4]]
     titles = {doc["source"]: doc["title"] for doc in lessons(lang)}
     found = [{k: v for k, v in doc.items() if k != "search_title"} for doc in found]
     for doc in found:
@@ -129,3 +143,31 @@ def retrieve(query, lang, memory=()):
     if not recalled and recall_question:
         recalled = personal[:2]
     return found + recalled
+
+
+def retrieve_for_feedback(context, cards, lang, client=None):
+    """Search by server evidence and grammar summaries, without borrowing chat memory or hidden goals."""
+    # A specific exercise request (e.g. Dativ) takes priority over its broad topic (cases/prepositions).
+    idea = context.get("idea")
+    if isinstance(idea, str) and (specific := retrieve(idea[:200], lang, client=client)):
+        return specific
+    terms = [card["key"].replace("_", " ") + " " + card["title"] for card in cards]
+    topics = {"variables": "Artikel noun gender", "conditions": "Kasus case prepositions",
+              "loops": "Konjugation verbs", "functions": "Wortstellung word order"}
+    def visit(value):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if key in {"grammar", "error_group", "prep", "conjunction"} and isinstance(item, str):
+                    terms.append(item[:80].replace("_", " "))
+                elif key in {"topic", "focus_topic"} and isinstance(item, str) and item in topics:
+                    terms.append(topics[item])
+                elif key == "idea" and isinstance(item, str):
+                    terms.append(item[:200])
+                elif key not in {"goal", "solution", "target", "retrieved_context", "memory"}:
+                    visit(item)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item)
+    visit(context)
+    query = " ".join(dict.fromkeys(terms))[:1200]
+    return retrieve(query, lang, client=client) if query else []

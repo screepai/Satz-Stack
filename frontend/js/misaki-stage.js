@@ -6,6 +6,7 @@
 import { el, reducedMotion } from './ui.js';
 import { misakiAvatar } from './misaki.js';
 import * as store from './storage.js';
+import { cleanPerformance, createPerformance } from './misaki-performance.js';
 
 const BASE = new URL('../live2d/misaki/', import.meta.url);
 const MODEL_URL = new URL('misaki.model3.json', BASE).href;
@@ -28,7 +29,7 @@ const MOODS = {
   shy: { face: { ParamMouthForm: 0.2, key5: 1 } }, // squeezed eyes
   dizzy: { face: { ParamMouthOpenY: 0.15, key3: 1 } }, // white circle eyes
 };
-const FACE_PARAMS = [...new Set(Object.values(MOODS).flatMap(({ face }) => Object.keys(face)))];
+const FACE_PARAMS = [...new Set([...Object.values(MOODS).flatMap(({ face }) => Object.keys(face)), 'EyeSmile', 'BrowInnerUp'])];
 // This export has no keyforms on ParamA/I/U/E/O. Map those sounds to the working mouth sliders.
 const VOWEL_POSES = [
   { opening: 0.88, form: 0.05, pucker: 0, funnel: 0 },    // A
@@ -123,7 +124,7 @@ function portraitUrl() {
 
 /**
  * Builds the stage inside `host` (the host should have position: relative and a size). Returns
- * `{ ready, setMood, setVoiceSampler, pause, resume, refit, mode }`. `mode` changes as the model loads.
+ * `{ ready, setMood, setPerformance, setVoiceSampler, pause, resume, refit, mode }`. `mode` changes as the model loads.
  */
 export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch = null } = {}) {
   const avatar = el('div', { class: 'mk-fallback' }, misakiAvatar({ cls: 'mk-avatar-big' }));
@@ -140,12 +141,14 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
   };
   let mood = 'neutral';
   let voiceSampler = null;
+  let performancePlan = null;
   let live = null; // set once the model is up
   api.setMood = (m) => {
     mood = Object.hasOwn(MOODS, m) ? m : 'neutral';
     live?.apply(mood);
   };
   api.setVoiceSampler = (sample) => { voiceSampler = sample; };
+  api.setPerformance = (plan) => { performancePlan = plan; live?.perform(plan); };
   const set = (mode) => {
     api.mode = mode;
     host.dataset.state = mode;
@@ -174,6 +177,7 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
     }
     set('model');
     live.apply(mood);
+    live.perform(performancePlan);
     Object.assign(api, {
       pause: () => live.pause(),
       resume: () => live.resume(),
@@ -264,6 +268,10 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
   // of it clipped at 0, so it is replaced by a full 0..1 cycle.
   im.breath?.setParameters?.([]);
   const core = im.coreModel;
+  const performanceDriver = createPerformance();
+  let speechFrame = null;
+  let performanceFrame = null;
+  let selectedMotion = 'auto';
   const motionManager = im.motionManager;
   const sliders = FACE_PARAMS.map((id) => ({ id, index: core.getParameterIndex(id), from: 0, value: 0 }));
   const arms = Object.entries(ARM_PARAMS).map(([name, ids]) => [name, ids.map((id) => core.getParameterIndex(id))]);
@@ -281,6 +289,8 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
     const now = performance.now();
     const t = now / 1000;
     const calm = reducedMotion() ? 0 : 1; // reduced motion: breathing only, no sway
+    speechFrame = sampleVoice();
+    performanceFrame = performanceDriver.sample(now, speechFrame, !calm);
     // Cubism saves motion parameters here. Restore the unused arm's switch and joint angles together.
     for (const [name, indices] of arms) {
       if (calm && gesture === name) continue;
@@ -290,7 +300,8 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
     const progress = calm ? Math.min(1, (now - faceStarted) / FACE_MS) : 1;
     const blend = 1 - (1 - progress) ** 3;
     for (const slider of sliders) {
-      slider.value = lerp(slider.from, face[slider.id] ?? 0, blend);
+      const target = Math.max(-1, Math.min(1, (face[slider.id] ?? 0) + (performanceFrame.parameters[slider.id] || 0)));
+      slider.value = lerp(slider.from, target, blend);
       core.setParameterValueByIndex(slider.index, slider.value);
     }
     const fc = im.focusController;
@@ -301,23 +312,34 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
     const fx = fc.x;
     const fy = fc.y;
     const sway = (period, amp, phase = 0) => calm * amp * Math.sin((t / period + phase) * Math.PI * 2);
-    core.setParameterValueById('AngleX', fx * 24 + sway(6.5, 3));
-    core.setParameterValueById('AngleY', fy * 18 + sway(4.7, 2, 0.3));
-    core.setParameterValueById('AngleZ', -fx * fy * 14 + sway(5.6, 3, 0.6));
-    core.setParameterValueById('PositionX', fx * 9 + sway(8.3, 2, 0.2));
-    core.setParameterValueById('PositionY', fy * 5);
-    core.setParameterValueById('PositionZ', -fx * fy * 8 + sway(7.1, 2, 0.5));
+    const angle = (id, value) => core.setParameterValueById(id, Math.max(-30, Math.min(30, value + performanceFrame.parameters[id])));
+    angle('AngleX', fx * 24 + sway(6.5, 3) + performanceFrame.yaw);
+    angle('AngleY', fy * 18 + sway(4.7, 2, 0.3) + performanceFrame.pitch);
+    angle('AngleZ', -fx * fy * 14 + sway(5.6, 3, 0.6) + performanceFrame.roll);
+    angle('PositionX', fx * 9 + sway(8.3, 2, 0.2));
+    angle('PositionY', fy * 5 + performanceFrame.body);
+    angle('PositionZ', -fx * fy * 8 + sway(7.1, 2, 0.5));
+    core.setParameterValueById('LeanInput', performanceFrame.parameters.LeanInput);
     core.setParameterValueById('ParamBreath', 0.5 + 0.5 * Math.sin((t / 3.4) * Math.PI * 2));
   });
 
   im.on('beforeModelUpdate', () => {
+    // Apply after saveParameters so offsets never accumulate into the authored arm pose.
+    if (!reducedMotion() && performanceFrame && gesture && holdTimer && !returning) {
+      const [armSwitch, ...joints] = ARM_PARAMS[gesture];
+      if (core.getParameterValueById(armSwitch) > 0.5) for (const id of joints) {
+        const offset = performanceFrame.parameters[id] || 0;
+        const wave = gesture === 'Raise' && id === 'Param62' ? performanceFrame.wave : 0;
+        core.setParameterValueById(id, Math.max(-1, Math.min(1, core.getParameterValueById(id) + offset + wave)));
+      }
+    }
     if (body.value !== body.target) {
       const t = Math.min(1, (performance.now() - body.t0) / BODY_MS);
       body.value = t >= 1 ? body.target : lerp(body.from, body.target, 1 - (1 - t) ** 3);
       place();
     }
     im.coreModel.setParameterValueById(BODY_PARAM, body.value);
-    const speech = sampleVoice();
+    const speech = speechFrame;
     if (!speech) return;
     const amplitude = reducedMotion() ? 0.45 : 1;
     let vowelStrength = 0;
@@ -407,6 +429,7 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
 
   const apply = (name) => {
     const m = MOODS[name] || MOODS.neutral;
+    const motion = selectedMotion === 'auto' ? m.motion : ({ raise_hand: 'Raise', point: 'Finger', wave: 'Raise' })[selectedMotion];
     if (face !== m.face) {
       for (const slider of sliders) slider.from = slider.value;
       face = m.face;
@@ -418,14 +441,14 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
       stopGesture();
       return;
     }
-    if (!m.motion) {
+    if (!motion) {
       if (holdTimer) release();
       return;
     }
-    if (gesture !== m.motion || !holdTimer) {
+    if (gesture !== motion || !holdTimer) {
       // Stop the old clip or reservation before a new gesture takes over the shared rig.
       stopGesture();
-      gesture = m.motion;
+      gesture = motion;
       model.motion(gesture, 0, MotionPriority.FORCE).catch(() => {});
     }
     clearTimeout(holdTimer);
@@ -434,8 +457,17 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
 
   return {
     apply,
+    perform(plan) {
+      const safe = cleanPerformance(plan);
+      selectedMotion = safe.motion;
+      performanceDriver.set(safe, performance.now());
+      apply(getMood());
+    },
     fit,
-    pause() { PIXI.Ticker.shared.stop(); },
+    pause() {
+      clearTimeout(holdTimer); holdTimer = 0; stopGesture(); selectedMotion = 'none';
+      performanceDriver.reset(); speechFrame = performanceFrame = null; PIXI.Ticker.shared.stop();
+    },
     resume() { PIXI.Ticker.shared.start(); fit(); apply(getMood()); },
   };
 }

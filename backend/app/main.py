@@ -22,11 +22,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from . import bank, custom, drill, hints, i18n, misaki, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
+from . import bank, custom, drill, hints, i18n, misaki, misaki_learning, misaki_speech, misaki_voice, nicknames, pvp, ranked, rescue_engine, rooms, rows, tutor
 from .i18n import tr
 from .difficulty import Level, STANDARD
 from . import dashboard_updates, play_links, room_exports, sync
 from . import listen_tts
+from .misaki_profile import LearnerProfile
 from .puzzle_sessions import PlayCredentials, PlayContext
 
 
@@ -75,6 +76,8 @@ class _BodyLimit:
                                                        scope.get("path", "").startswith("/api/sync/")):
             return await self.app(scope, receive, send)  # sync bounds its own stream before JSON parsing
         limit = MAX_FINISH_BODY_BYTES if _FINISH_PATH.match(scope.get("path", "")) else self.limit
+        if scope.get("path") == "/api/misaki/transcribe":
+            limit = 350_000  # bounded base64 audio; other API requests retain their existing caps
         declared = dict(scope.get("headers") or []).get(b"content-length", b"")
         if declared.isdigit() and int(declared) > limit:
             response = JSONResponse({"detail": tr("Yêu cầu quá lớn.", "The request is too large.")}, status_code=413)
@@ -120,7 +123,7 @@ _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
 }
 
 
@@ -237,6 +240,8 @@ class MisakiGrammarHistory(BaseModel):
 
 
 class MisakiContext(BaseModel):
+    profile: Optional[LearnerProfile] = None
+    activity: Optional[misaki_learning.ActivitySpec] = None
     level: Optional[Level] = None
     weak_topics: list[Topic] = Field(default_factory=list, max_length=4)
     recent_mistakes: bool = False
@@ -250,7 +255,7 @@ class MisakiContext(BaseModel):
 
 
 class MisakiVoiceOptions(BaseModel):
-    voice: bool = False
+    voice: bool = True
     voice_language: Optional[Literal["vi", "en", "ja"]] = None
     defer_voice_translation: bool = False
 
@@ -273,6 +278,11 @@ class MisakiChatRequest(MisakiVoiceOptions):
 class MisakiVoiceRequest(BaseModel):
     ticket: str = Field(min_length=1, max_length=4096)
     stream: bool = False
+
+
+class MisakiTranscribeRequest(BaseModel):
+    audio: str = Field(min_length=1, max_length=misaki_speech.MAX_AUDIO_BASE64)
+    mime: Literal["audio/webm", "audio/ogg", "audio/mp4", "audio/wav"]
 
 
 class MisakiPuzzleRequest(MisakiVoiceOptions):
@@ -731,6 +741,23 @@ def misaki_chat(req: MisakiChatRequest, request: Request):
     return _attach_voice(reply, "text", req, client)
 
 
+@app.get("/api/misaki/activities")
+def misaki_activities():
+    return misaki_learning.catalog()
+
+
+@app.post("/api/misaki/transcribe")
+def misaki_transcribe(req: MisakiTranscribeRequest, request: Request):
+    try:
+        result = misaki_speech.transcribe(req.audio, req.mime, _client_ip(request))
+    except ValueError as exc:
+        raise HTTPException(422, tr("Đoạn ghi âm không hợp lệ.", "Invalid audio clip.")) from exc
+    if result["source"] != "ai":
+        raise HTTPException(503, tr("Chưa nhận dạng được giọng nói. Bạn có thể gõ câu thay thế.",
+                                     "Speech recognition is unavailable. You can type your sentence instead."))
+    return result
+
+
 @app.post("/api/misaki/puzzle")
 def misaki_puzzle(req: MisakiPuzzleRequest, request: Request):
     client = _client_ip(request)
@@ -757,7 +784,7 @@ def misaki_review_puzzle(req: MisakiReviewPuzzleRequest):
 
 
 @app.post("/api/misaki/voice")
-async def misaki_speech(req: MisakiVoiceRequest, request: Request):
+async def misaki_speech_stream(req: MisakiVoiceRequest, request: Request):
     speech = misaki_voice.read_ticket(req.ticket)
     if not speech:
         raise HTTPException(403, "Giọng nói này không còn khả dụng.")

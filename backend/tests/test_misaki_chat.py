@@ -12,7 +12,8 @@ PUZZLE = "/api/misaki/puzzle"
 
 
 def say(text, history=()):
-    return {"messages": [*history, {"role": "user", "text": text}]}
+    # Text-only requests remain compatible; separate tests cover the spoken default.
+    return {"messages": [*history, {"role": "user", "text": text}], "voice": False}
 
 
 @pytest.fixture(autouse=True)
@@ -817,7 +818,9 @@ def test_ai_sentences_go_through_creator_with_request_context(client, ai):
     assert body["set"]["text"] == text and body["set"]["rows_level"]
     assert custom.misaki_puzzles(body["set"]["id"])
     assert ai.calls[0]["task"] == "misaki_puzzle"
-    assert ai.calls[0]["context"] == {"topic": "loops", "idea": "du", "level": "easy"}
+    sent = dict(ai.calls[0]["context"])
+    assert sent.pop("retrieved_context")
+    assert sent == {"topic": "loops", "idea": "du", "level": "easy"}
 
 
 @pytest.mark.parametrize("reply", [

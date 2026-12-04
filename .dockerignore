@@ -22,6 +22,7 @@
 !backend/scripts/
 !backend/scripts/generate_bank_de.py
 !backend/scripts/import_misaki_library.py
+!backend/scripts/index_misaki_library.py
 !backend/scripts/crosscheck_languagetool.py
 !backend/tests/
 !backend/tests/*.py

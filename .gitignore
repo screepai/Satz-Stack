@@ -57,3 +57,4 @@ backend/data/tts-cache/
 backend/data/tts-tmp/
 backend/data/misaki_library.json
 backend/data/misaki_sources/
+backend/data/misaki_embeddings.sqlite

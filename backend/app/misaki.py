@@ -8,7 +8,8 @@ import unicodedata
 from functools import partial
 from typing import Any, Optional
 
-from . import bank, custom, custom_gen, i18n, misaki_rag, rows, tutor, tutor_prompts
+from . import bank, custom, custom_gen, i18n, misaki_animation, misaki_learning, misaki_rag, rows, tutor, tutor_prompts
+from . import misaki_profile
 from .difficulty import EASY, LEVELS, STANDARD
 from .i18n import tr
 
@@ -238,6 +239,8 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
     if kind != "repeat_offer" and requested_topic and action_topic and action_topic != requested_topic:
         raise ValueError("action focuses on a different topic from the learner's request")
     reply = {"text": text, "mood": normalize_mood(raw.get("mood")), "action": action}
+    if (animation := misaki_animation.validate(raw.get("animation"))) is not None:
+        reply["animation"] = animation
     if voice_language and (spoken := speech_text(raw.get("speech_text"), voice_language)):
         reply["speech_text"] = spoken
     return reply
@@ -557,6 +560,9 @@ def _ai_context(messages: list[dict], context: Optional[dict], review: list[dict
            "rows_levels": sorted(rows_level_ids())}
     if context:
         ctx["learner"] = {"level": context.get("level"), "weak_topics": list(context.get("weak_topics") or [])}
+        if context.get("profile"):
+            ctx["learner"]["reported_profile"] = context["profile"]
+            ctx["learner"]["reported_recurring_mistakes"] = misaki_profile.patterns(context.get("grammar_history", []))
         if context.get("recent_mistakes"):
             ctx["learner"]["recent_mistakes"] = True
     if review:
@@ -597,6 +603,21 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
     if is_crisis(last):
         return safety_reply()
     context = context or {}
+    if context.get("activity"):
+        activity = misaki_learning.describe(context["activity"])
+        canned = misaki_learning.fallback(activity)
+        ai_context = _ai_context([{**m, "text": _redact_chat(m["text"])} for m in messages], context, [])
+        ai_context["activity"] = activity
+        query = activity.get("card", {}).get("title", "") + " " + _redact_chat(last)
+        ai_context["retrieved_context"] = misaki_rag.retrieve(query, i18n.cur(), client=client)
+        if voice_language:
+            ai_context["voice_language"] = voice_language
+        def validate_activity(raw):
+            reply = validate_chat_reply(raw, voice_language=voice_language)
+            if reply.get("action") is not None:
+                raise ValueError("activity replies cannot launch another activity")
+            return reply
+        return tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate_activity, client=client)
     folded = fold(last)
     configured = tutor.configured()
     pending = context.get("puzzle_review")
@@ -629,7 +650,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
             previous_action = validate_action(context.get("previous_action"))
         ai_context = _ai_context([{**m, "text": _redact_chat(m["text"]) if m["role"] == "user" else m["text"]} for m in messages], context, review)
         memory = [_redact_chat(text) for text in context.get("memory", []) if not is_crisis(text)]
-        ai_context["retrieved_context"] = misaki_rag.retrieve(_redact_chat(last), i18n.cur(), memory)
+        ai_context["retrieved_context"] = misaki_rag.retrieve(_redact_chat(last), i18n.cur(), memory, client=client)
         if context.get("grammar_history"):
             ai_context.setdefault("learner", {})["reported_grammar_history"] = [
                 point for point in context["grammar_history"] if point["key"] in bank.KEYS]

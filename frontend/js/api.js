@@ -15,7 +15,7 @@ async function mock() {
 // Every request has a deadline so a slow server never leaves a loading state on screen forever.
 // Tutor-backed calls get longer: the server itself gives the tutor up to 20 s before falling back.
 const TIMEOUT_MS = 15000;
-const TUTOR_TIMEOUT_MS = 25000;
+const TUTOR_TIMEOUT_MS = 30000; // embedding lookup(s), then the tutor's 20-second deadline
 
 export async function request(method, url, body, { timeout = TIMEOUT_MS, headers = null, raw = false, response = false, signal } = {}) {
   const ctrl = new AbortController();
@@ -217,6 +217,15 @@ const MISAKI_PUZZLE_TIMEOUT_MS = 45000; // tutor (up to ~20 s) + the checks that
 export async function misakiChat(body) {
   if (isMock) return (await mock()).misakiChat(body);
   return request('POST', '/api/misaki/chat', body, { timeout: TUTOR_TIMEOUT_MS });
+}
+
+export async function misakiActivities() {
+  if (isMock) return (await mock()).misakiActivities();
+  return request('GET', '/api/misaki/activities');
+}
+
+export function misakiTranscribe(body, signal) {
+  return request('POST', '/api/misaki/transcribe', body, { timeout: TUTOR_TIMEOUT_MS, signal });
 }
 
 /** body: { topic, idea, level, from_puzzles?: up to 5 bank puzzle ids the learner got wrong, voice?, voice_language? } -> { set, source: 'ai'|'canned', note, voice? }. `set` has the custom-set shape. 429 = rate limited. */

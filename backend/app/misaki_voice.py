@@ -1,4 +1,4 @@
-"""Opt-in speech for a Misaki reply the server has already issued."""
+"""Signed speech for a Misaki reply the server has already issued."""
 import base64
 import hmac
 import os

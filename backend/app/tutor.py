@@ -357,6 +357,10 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
     cards = summaries(context, lang)
     if cards:
         context = {**context, "grammar_cards": cards}
+    if task in {"coach", "explain", "rematch", "debrief", "misaki_puzzle"}:
+        from .misaki_rag import retrieve_for_feedback
+        if excerpts := retrieve_for_feedback(context, cards, lang, client):
+            context = {**context, "retrieved_context": excerpts}
     try:
         from . import bank
         payload = json.dumps({"task": task, "lang": lang, "context": context,

@@ -54,6 +54,7 @@ COPY backend/content/nickname_words.yaml backend/content/name_blocklist.yaml bac
 COPY backend/content/misaki_coach.yaml backend/content/
 COPY backend/content/misaki_library.json backend/content/
 COPY backend/scripts/generate_bank_de.py backend/scripts/
+COPY backend/scripts/index_misaki_library.py backend/scripts/
 RUN python backend/scripts/generate_bank_de.py
 COPY frontend/index.html frontend/index.html
 COPY frontend/*.png frontend/favicon.ico frontend/favicon.svg frontend/manifest.json frontend/robots.txt frontend/sitemap.xml frontend/

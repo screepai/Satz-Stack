@@ -398,6 +398,15 @@ export async function misakiChat(body) {
       source: 'safety', mood: 'worried', action: null,
     };
   }
+  if (body.context?.activity) {
+    const activity = body.context.activity;
+    const catalog = await misakiActivities();
+    const scenario = catalog.roleplays.find((item) => item.id === activity.scenario);
+    const card = catalog.cards.find((item) => item.key === activity.grammar);
+    const step = scenario?.steps[activity.step || 0];
+    return { text: step ? `${step.cue} ${step.example}` : card?.rule || 'Was machst du heute?',
+      mood: 'thinking', action: null, source: 'canned' };
+  }
   const rowReview = body.context?.rows_review;
   if (rowReview && body.context?.puzzle_request === 'review') {
     const checked = await rowsRun(rowReview.level_id, { rows: rowReview.rows });
@@ -511,6 +520,31 @@ const MK_SENTENCES = {
   functions: 'Heute kaufe ich einen Apfel.',
 };
 
+export async function misakiActivities() {
+  const cards = await grammarCards();
+  const roleplays = [
+    { id: 'bakery', title: t('Ở tiệm bánh'), steps: [
+      { goal: t('Chào và gọi một món bánh.'), cue: 'Guten Tag! Was möchten Sie?', example: 'Ich möchte ein Brot, bitte.' },
+      { goal: t('Hỏi giá món bánh.'), cue: 'Haben Sie noch eine Frage?', example: 'Wie viel kostet das Brot?' },
+      { goal: t('Cảm ơn và chào tạm biệt.'), cue: 'Das kostet zwei Euro.', example: 'Danke! Auf Wiedersehen!' },
+    ] },
+    { id: 'tickets', title: t('Mua vé tàu'), steps: [
+      { goal: t('Xin mua một vé đi Berlin.'), cue: 'Wohin möchten Sie fahren?', example: 'Eine Fahrkarte nach Berlin, bitte.' },
+      { goal: t('Hỏi giờ tàu chạy.'), cue: 'Was möchten Sie wissen?', example: 'Wann fährt der Zug ab?' },
+      { goal: t('Cảm ơn và chào tạm biệt.'), cue: 'Der Zug fährt um neun Uhr ab.', example: 'Vielen Dank!' },
+    ] },
+    { id: 'directions', title: t('Hỏi đường'), steps: [
+      { goal: t('Lịch sự hỏi nhà ga ở đâu.'), cue: 'Kann ich Ihnen helfen?', example: 'Wo ist der Bahnhof?' },
+      { goal: t('Hỏi có thể đi bộ đến đó không.'), cue: 'Der Bahnhof ist in der Nähe.', example: 'Kann ich zu Fuß dorthin gehen?' },
+      { goal: t('Cảm ơn người chỉ đường.'), cue: 'Gehen Sie geradeaus.', example: 'Vielen Dank für Ihre Hilfe!' },
+    ] },
+  ];
+  return { roleplays, speaking_available: false, cards: cards.map((card) => ({ key: card.key,
+    topic: ['akkusativ', 'dativ', 'wechselpraepositionen'].includes(card.key) ? 'conditions' : 'functions',
+    title: card.title[lang()], rule: card.rule[lang()], example: card.examples[0].de,
+    question: t('Giải thích quy tắc này bằng lời của bạn.') + ' ' + card.examples[0].de })) };
+}
+
 export async function misakiPuzzle(body) {
   await sleep(900);
   const idea = String(body?.idea ?? '');
@@ -555,7 +589,8 @@ export async function articleDrill(level, n = 20) {
 }
 
 // Satz Rows mock lives in mock-rows.js
-export { grammarCards } from './mock-grammar.js';
+import { grammarCards } from './mock-grammar.js';
+export { grammarCards };
 export { rowsLevels, rowsLevel, rowsRun, rowsHint, rowsPractice } from './mock-rows.js';
 export { createRoom, getRoom, joinRoom, roomSummary, roomExport, closeRoom, deleteRoom, kickPlayer } from './mock-rooms.js';
 export { syncCreate, syncGet, syncPut, syncDelete } from './mock-sync.js';
