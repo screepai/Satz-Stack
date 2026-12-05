@@ -232,7 +232,7 @@
 .coach-hint .cap-top { min-height: 40px; }
 .coach-hint-in { display: inline-flex; align-items: center; gap: 6px; }
 .coach-hint.is-off { cursor: not-allowed; }
-.coach-bubble { position: relative; display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: var(--r-panel); background: var(--case); border: var(--bw) solid var(--ink); border-left: 8px solid var(--yellow); transition: opacity 600ms ease; }
+.coach-bubble { position: relative; display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 4px 10px 10px 10px; background: var(--case); border: 1.5px solid var(--line-2); transition: opacity 600ms ease; }
 .coach-bubble.is-dim { opacity: 0.62; }
 .coach-av { --u: 28px; width: 28px; height: 31px; padding-bottom: 3px; flex: none; }
 .coach-av .cap-top { box-shadow: 0 3px 0 var(--ink); }

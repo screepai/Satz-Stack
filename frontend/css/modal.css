@@ -59,8 +59,8 @@
 /* ---------- AI tutor note ---------- */
 .tutor {
   display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
-  border: var(--bw) solid var(--ink); border-left: 8px solid var(--blue); border-radius: var(--r-panel);
-  background: var(--case);
+  border: 1.5px solid var(--line-2); border-radius: 10px;
+  background: color-mix(in srgb, var(--blue) 5%, var(--case));
   animation: tutor-in 200ms var(--ease-out) both;
 }
 @keyframes tutor-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

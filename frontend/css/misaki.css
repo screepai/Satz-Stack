@@ -168,10 +168,9 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   align-items: center;
   gap: 4px 16px;
   margin: 10px 12px 0;
-  padding: 10px 14px 6px;
-  border: 2px solid var(--ink);
-  border-left: 6px solid var(--yellow);
-  border-radius: var(--r-ctl);
+  padding: 10px 14px 8px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 8px;
   background: var(--case-hi);
 }
 .mk-learning-panel > strong { flex-basis: 100%; font: 800 11px/1.3 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--yellow-text); }
@@ -207,11 +206,10 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding: 9px 10px 10px 12px;
-  border: 2px solid var(--ink);
-  border-left: 6px solid var(--stripe);
-  border-radius: var(--r-ctl);
-  background: var(--case);
+  padding: 10px 12px;
+  border: 1.5px solid color-mix(in srgb, var(--stripe) 45%, var(--line-2));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--stripe) 6%, var(--case));
 }
 
 /* word card: [der] Apfel  apple ............ (speaker) / Pl. die Äpfel · Gen. Apfels */
