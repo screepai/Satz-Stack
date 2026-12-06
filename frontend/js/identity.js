@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import * as api from './api.js';
 
-import { clearNickname, setNickname, checkNickname } from './identity-store.js';
+import { getNickname, clearNickname, setNickname, checkNickname } from './identity-store.js';
 export { getDeviceId, getNickname, clearNickname, setNickname, checkNickname } from './identity-store.js';
 
 /** Error text for a failed GET /api/nickname. */
