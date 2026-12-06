@@ -36,15 +36,15 @@ sequenceDiagram
 
   L->>UI: type or record message (with VAD + mic meter)
   UI->>V: setAttention(thinking), mood=loading
-  UI->>API: POST /api/misaki/chat/stream (SSE; /api/misaki/chat JSON also available)
+  UI->>API: POST /api/misaki/chat/stream (SSE, /api/misaki/chat JSON also available)
   API->>API: 1. is_crisis(last + custom_scenario) returns safety reply (no AI)
   API->>API: 2. redact emails/phones and pre-check German sentences when mode=clinic
   API->>AG: run_chat_agent() inside 1 tutor._run() slot + 1 quota unit
-  loop Up to 3 steps (28 s total deadline; 9 s primary / 14 s fallback per step)
+  loop Up to 3 steps (28 s total deadline, 9 s primary / 14 s fallback per step)
     AG->>G: native alternating contents + AGENT_TOOLS + respond (final step: respond only)
     alt Model calls internal tools (1..4 in parallel)
       G-->>AG: model parts (preserving thoughtSignature) + functionCall[]
-      AG-->>UI: SSE event: status {"tool": "..."}
+      AG-->>UI: SSE status event (active tool name)
       AG->>Tools: execute_tool(): check_german / lookup_word / pick_bank_puzzle / ...
       Tools-->>AG: deterministic JSON + capture word_cards / sentence_checks
       AG->>AG: append model parts + functionResponse[] to contents
