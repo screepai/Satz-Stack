@@ -136,6 +136,9 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
     ready: Promise.resolve('avatar'),
     setMood() {},
     setAttention() {},
+    setPerformance() {},
+    setMoodAndPerformance() {},
+    cancelExpectedSpeech() {},
     pause() {},
     resume() {},
     refit() {},
@@ -160,6 +163,16 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
     performanceOptions = options || {};
     live?.perform(plan, performanceOptions);
   };
+  api.setMoodAndPerformance = (m, plan, options = {}) => {
+    mood = Object.hasOwn(MOODS, m) ? m : 'neutral';
+    performancePlan = plan;
+    performanceOptions = options || {};
+    if (live) live.perform(plan, performanceOptions);
+  };
+  api.cancelExpectedSpeech = () => {
+    if (performanceOptions?.expectSpeech) performanceOptions = { ...performanceOptions, expectSpeech: false };
+    live?.cancelExpectedSpeech();
+  };
   const set = (mode) => {
     api.mode = mode;
     host.dataset.state = mode;
@@ -181,7 +194,10 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
     if (saveData() || !hasWebGL()) return showPortrait();
     try {
       const PIXI = await loadRuntime();
-      live = await buildModel(PIXI, host, isPhone, () => mood, bodySwitch, () => voiceSampler?.());
+      live = await buildModel(PIXI, host, isPhone, () => mood, bodySwitch, () => voiceSampler?.(), () => {
+        live = null;
+        void showPortrait();
+      });
     } catch (e) {
       console.warn('Misaki Live2D model unavailable:', e.message);
       return showPortrait();
@@ -200,10 +216,12 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
   return api;
 }
 
-async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice) {
+async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice, onContextLost = null) {
   const { Live2DModel, MotionPriority } = PIXI.live2d;
   const canvas = el('canvas', { class: 'mk-canvas' });
   const rect = host.getBoundingClientRect();
+  // Cap ticker to 60 fps so 120 Hz ProMotion displays don't double GPU/battery load.
+  if (PIXI.Ticker?.shared) PIXI.Ticker.shared.maxFPS = 60;
   const app = new PIXI.Application({
     view: canvas,
     width: Math.max(1, Math.round(rect.width)),
@@ -225,6 +243,12 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
   }
   host.append(canvas);
   app.stage.addChild(model);
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    PIXI.Ticker.shared.stop();
+    canvas.remove();
+    onContextLost?.();
+  }, { once: true });
   const im = model.internalModel;
 
   // hide the parts the old framework draws wrongly (see HIDE_DRAWABLES)
@@ -364,7 +388,12 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
     }
     im.coreModel.setParameterValueById(BODY_PARAM, body.value);
     const speech = speechFrame;
-    if (!speech) return;
+    if (!speech) {
+      // Clear mouth shape overrides when audio stops so O/U vowels never leave her mouth puckered.
+      core.setParameterValueById('Mouthpucker', 0);
+      core.setParameterValueById('MouthFunnel', 0);
+      return;
+    }
     const amplitude = reducedMotion() ? 0.45 : 1;
     let vowelStrength = 0;
     let opening = 0;
@@ -491,9 +520,12 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice)
       performanceDriver.set(safe, performance.now(), options);
       apply(getMood());
     },
+    cancelExpectedSpeech() {
+      performanceDriver.cancelExpectedSpeech(performance.now());
+    },
     fit,
     pause() {
-      clearTimeout(holdTimer); holdTimer = 0; stopGesture(); selectedMotion = 'none';
+      clearTimeout(holdTimer); holdTimer = 0; stopGesture();
       performanceDriver.reset(); speechFrame = performanceFrame = null; PIXI.Ticker.shared.stop();
     },
     resume() { PIXI.Ticker.shared.start(); fit(); apply(getMood()); },

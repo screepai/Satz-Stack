@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from . import client_limits, store
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -28,7 +29,7 @@ from .difficulty import Level, STANDARD
 from . import dashboard_updates, play_links, room_copilot, room_exports, sync
 from . import listen_tts
 from .misaki_profile import LearnerProfile
-from .misaki_reinforcement import ReinforcementSnapshot, StrategyName, SurfaceMode
+from .misaki_reinforcement import OutcomeMode, ReinforcementSnapshot, StrategyName, SurfaceMode
 from .puzzle_sessions import PlayCredentials, PlayContext
 
 
@@ -294,7 +295,7 @@ class MisakiChatRequest(MisakiVoiceOptions):
 
 class MisakiReinforceOutcomeRequest(BaseModel):
     """Strictly enum-only anonymized outcome report (zero PII, zero free text)."""
-    mode: SurfaceMode
+    mode: OutcomeMode
     grammar: Optional[str] = Field(default=None, pattern=r"^[a-z_]{1,40}$")
     error_group: Optional[Literal[FEEDBACK_GROUPS]] = None
     strategy: Optional[StrategyName] = None
@@ -767,9 +768,63 @@ def misaki_chat(req: MisakiChatRequest, request: Request):
     return _attach_voice(reply, "text", req, client)
 
 
+@app.post("/api/misaki/chat/stream")
+async def misaki_chat_stream(req: MisakiChatRequest, request: Request):
+    """SSE streaming variant of /api/misaki/chat emitting tool status events before the final reply."""
+    client = _client_ip(request)
+    lang_code = i18n.cur()
+    voice_lang = req.translation_language()
+    messages = [m.model_dump() for m in req.messages]
+    ctx = req.context.model_dump() if req.context else None
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue = asyncio.Queue()
+
+    def push(event: dict) -> None:
+        loop.call_soon_threadsafe(queue.put_nowait, event)
+
+    def worker() -> None:
+        token = i18n.set_lang(lang_code)
+        try:
+            reply = misaki.chat(messages, ctx, client, voice_language=voice_lang,
+                                rehearsal=req.rehearsal, on_event=push)
+            attached = _attach_voice(reply, "text", req, client)
+            push({"type": "done", "reply": attached})
+        except HTTPException as exc:
+            push({"type": "error", "status": exc.status_code, "detail": str(exc.detail)})
+        except Exception:
+            push({"type": "error", "status": 500, "detail": "Misaki chat stream failed"})
+        finally:
+            i18n.reset_lang(token)
+
+    async def stream():
+        task = asyncio.create_task(run_in_threadpool(worker))
+        try:
+            while True:
+                event = await queue.get()
+                etype = event.get("type")
+                if etype == "status":
+                    yield f"event: status\ndata: {json.dumps({'tool': event.get('tool')}, ensure_ascii=False)}\n\n"
+                elif etype == "done":
+                    yield f"event: done\ndata: {json.dumps(event['reply'], ensure_ascii=False)}\n\n"
+                    break
+                elif etype == "error":
+                    yield f"event: error\ndata: {json.dumps({'status': event.get('status', 500), 'detail': event.get('detail', '')}, ensure_ascii=False)}\n\n"
+                    break
+        finally:
+            await asyncio.gather(task, return_exceptions=True)
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.post("/api/misaki/reinforce/outcome", status_code=204)
-def misaki_reinforce_outcome(req: MisakiReinforceOutcomeRequest):
+def misaki_reinforce_outcome(req: MisakiReinforceOutcomeRequest, request: Request):
     """Record one strictly anonymized, verifier-checked learning outcome for Levels 3 & 4."""
+    if not reinforce_store.take_outcome_slot(_client_ip(request)):
+        raise HTTPException(429, tr("Bạn gửi quá nhanh, đợi một chút nhé.", "Too many outcome updates; please slow down."))
     from . import tutor_prompts
     reinforce_store.record_event(
         kind="outcome",
@@ -791,7 +846,7 @@ def misaki_activities():
 @app.post("/api/misaki/transcribe")
 def misaki_transcribe(req: MisakiTranscribeRequest, request: Request):
     try:
-        result = misaki_speech.transcribe(req.audio, req.mime, _client_ip(request))
+        result = misaki_speech.transcribe(req.audio, req.mime, _client_ip(request), lang=i18n.cur())
     except ValueError as exc:
         raise HTTPException(422, tr("Đoạn ghi âm không hợp lệ.", "Invalid audio clip.")) from exc
     if result["source"] != "ai":

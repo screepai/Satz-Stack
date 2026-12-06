@@ -26,7 +26,7 @@ def chat(client, activity, text="Ich möchte ein Brot, bitte."):
 def test_catalog_is_localized_and_only_contains_authored_cards(client):
     en = client.get("/api/misaki/activities", headers={"X-Lang": "en"}).json()
     vi = client.get("/api/misaki/activities", headers={"X-Lang": "vi"}).json()
-    assert len(en["roleplays"]) == 3
+    assert len(en["roleplays"]) == 6
     assert all(len(role["steps"]) == 3 for role in en["roleplays"])
     assert len(en["cards"]) == 26
     assert {card["key"] for card in en["cards"]} == set(misaki_learning.grammar_cards.CARDS)

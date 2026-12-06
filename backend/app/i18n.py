@@ -102,6 +102,14 @@ def split_en(table: Mapping) -> tuple[dict, dict]:
     return vi, en
 
 
+def set_lang(code: Optional[str]):
+    return _current.set(norm(code))
+
+
+def reset_lang(token) -> None:
+    _current.reset(token)
+
+
 class LangMiddleware:
     """Pure ASGI middleware: puts the request's language into the context variable for the whole request."""
 

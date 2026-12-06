@@ -13,15 +13,19 @@ gates before promotion to `content/verified_drills.yaml` and `reinforce.sqlite`:
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from pathlib import Path
 from typing import Any, Optional
 
+import httpx
 import yaml
 
 from . import custom_gen, grammar_cards, misaki, misaki_agent, misaki_reinforcement, reinforce_store, tutor
 from .grammar import KEYS
+
+logger = logging.getLogger(__name__)
 
 GRAMMAR_TO_TOPIC: dict[str, str] = {
     "genus": "variables",
@@ -107,7 +111,8 @@ def verify_drill_candidate(candidate: dict[str, Any]) -> tuple[bool, list[str], 
         reasons.append("gate2_puzzle_gen_failed: produced 0 puzzles")
         return False, reasons, None
 
-    # Gate 3: If contrast_wrong is supplied, it MUST be recognized as invalid by the deterministic checker.
+    # Gate 3: If contrast_wrong is supplied, it MUST be recognized as invalid by the deterministic checker
+    # AND actually exercise the target grammar rule (not an unrelated mistake).
     inferred_error_group = candidate.get("error_group")
     if contrast_wrong:
         wrong_check = misaki_agent.check_german_sentence(contrast_wrong, lang="en")
@@ -117,6 +122,26 @@ def verify_drill_candidate(candidate: dict[str, Any]) -> tuple[bool, list[str], 
         if wrong_check.get("ok"):
             reasons.append("gate3_contrast_false_positive: contrast_wrong actually passed the checker")
             return False, reasons, None
+        detected_grammar = wrong_check.get("grammar_key") or misaki_reinforcement.error_group_to_grammar(wrong_check.get("error_group"))
+        issue_grammars = {
+            item.get("grammar_key") or misaki_reinforcement.error_group_to_grammar(item.get("group"))
+            for item in (wrong_check.get("issues") or [])
+            if isinstance(item, dict)
+        }
+        if detected_grammar:
+            issue_grammars.add(detected_grammar)
+        issue_grammars.discard(None)
+        if issue_grammars and grammar not in issue_grammars:
+            # Allow close sibling pairs (e.g. nebensaetze/weil_dass, akkusativ/dativ/wechselpraepositionen/verb_praeposition).
+            siblings = {
+                "weil_dass": {"nebensaetze"},
+                "nebensaetze": {"weil_dass"},
+                "wechselpraepositionen": {"akkusativ", "dativ"},
+                "verb_praeposition": {"akkusativ", "dativ"},
+            }
+            if not (issue_grammars & siblings.get(grammar, set())):
+                reasons.append(f"gate3_contrast_wrong_grammar: expected {grammar}, checker diagnosed {sorted(issue_grammars)}")
+                return False, reasons, None
         if not inferred_error_group and wrong_check.get("error_group"):
             inferred_error_group = wrong_check["error_group"]
 
@@ -181,8 +206,6 @@ def propose_gemini_candidates(clusters: list[dict], *, limit: int = 6) -> list[d
     api_key = os.environ.get("SYNTAX_STACK_GEMINI_API_KEY", "").strip()
     if not api_key or not clusters:
         return []
-    model = tutor.gemini_model("misaki_puzzle")
-    endpoint = tutor.GEMINI_ENDPOINT.format(model=model)
     schema = {
         "type": "OBJECT",
         "properties": {
@@ -220,14 +243,24 @@ def propose_gemini_candidates(clusters: list[dict], *, limit: int = 6) -> list[d
         },
         "safetySettings": tutor.SAFETY_SETTINGS,
     }
-    resp = tutor.http_post(endpoint, json=body, headers={"x-goog-api-key": api_key}, timeout=20.0)
-    resp.raise_for_status()
-    data = resp.json()
-    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-    text = " ".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
-    parsed = json.loads(text) if text else {}
-    raw_list = parsed.get("candidates") if isinstance(parsed, dict) else []
-    return [c for c in raw_list if isinstance(c, dict)][:limit]
+    for idx, (backend, chosen) in enumerate(tutor.gemini_route_candidates("misaki_puzzle")):
+        try:
+            endpoint, headers = tutor.gemini_endpoint_and_headers(backend, chosen)
+            resp = tutor.http_post(endpoint, json=body, headers=headers, timeout=20.0)
+            resp.raise_for_status()
+            data = resp.json()
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            text = " ".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
+            parsed = json.loads(text) if text else {}
+            raw_list = parsed.get("candidates") if isinstance(parsed, dict) else []
+            return [c for c in raw_list if isinstance(c, dict)][:limit]
+        except Exception as exc:
+            if idx < len(tutor.gemini_route_candidates("misaki_puzzle")) - 1 and tutor.is_transient_gemini_error(exc):
+                tutor.mark_model_unavailable(chosen, backend=backend)
+                continue
+            logger.warning("reinforce_flywheel Gemini proposer failed (%s); falling back to offline", type(exc).__name__)
+            return []
+    return []
 
 
 def promote_drills(

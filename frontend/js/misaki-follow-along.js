@@ -71,7 +71,7 @@ function phraseTimes(buffer, weights) {
   });
 }
 
-export function createFollowAlong(text, transcript) {
+export function createFollowAlong(text, transcript, spokenLang = null) {
   const written = sentences(text);
   const spoken = typeof transcript === 'string' ? sentences(transcript) : written;
   const spans = [];
@@ -109,7 +109,7 @@ export function createFollowAlong(text, transcript) {
   function start(buffer, elapsed) {
     if (buffer) align(buffer);
     else {
-      const rate = /[\u3040-\u30ff]/.test(transcript) ? 8 : 15;
+      const rate = spokenLang === 'ja' || /[\u3040-\u30ff]/.test(transcript) ? 8 : 15;
       let offset = 0;
       times = weights.map((value) => {
         const time = offset;
@@ -119,7 +119,11 @@ export function createFollowAlong(text, transcript) {
     }
     function update() {
       const time = elapsed();
-      highlight(times.findLastIndex((boundary) => boundary <= time));
+      let idx = -1;
+      for (let i = times.length - 1; i >= 0; i--) {
+        if (times[i] <= time) { idx = i; break; }
+      }
+      highlight(idx);
       frame = requestAnimationFrame(update);
     }
     update();

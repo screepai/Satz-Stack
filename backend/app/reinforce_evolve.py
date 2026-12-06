@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import os
 import re
 from pathlib import Path
@@ -15,8 +16,11 @@ from typing import Any, Optional
 
 import yaml
 
-from . import grammar_cards, misaki_playbook, misaki_reinforcement, reinforce_store, tutor, tutor_prompts
+from . import grammar_cards, misaki_agent, misaki_playbook, misaki_reinforcement, reinforce_store, tutor, tutor_prompts
 from .grammar import KEYS
+
+logger = logging.getLogger(__name__)
+_CONTRAST_PAIR_RE = re.compile(r"`([^`]{4,120})`\s+vs\.?\s+`([^`]{4,120})`", re.I)
 
 MAX_AGENT_SYSTEM_CHARS = 8200
 REQUIRED_PROMPT_INVARIANTS = (
@@ -89,12 +93,45 @@ def reflect_traces(
             "top_empirical_strategy": best_strat["strategy"] if best_strat and best_strat["pass_rate"] >= 0.65 else None,
         })
 
+    # Detect empirical regression across playbook versions in outcomes_by_playbook.
+    version_outcomes = {
+        str(row.get("playbook_version")): row
+        for row in (health.get("outcomes_by_playbook") or [])
+        if isinstance(row, dict)
+    }
+    active_ver = str(pb.get("version", "0.0"))
+    active_row = version_outcomes.get(active_ver)
+    prior_rows = [
+        r for v, r in version_outcomes.items()
+        if v not in (active_ver, "none") and int(r.get("outcomes") or 0) >= 10
+    ]
+    regression_alert = None
+    if active_row and int(active_row.get("outcomes") or 0) >= 10 and prior_rows:
+        best_prior = max(prior_rows, key=lambda r: float(r.get("pass_rate") or 0.0))
+        drop = round(float(best_prior.get("pass_rate") or 0.0) - float(active_row.get("pass_rate") or 0.0), 3)
+        if drop >= 0.08:
+            regression_alert = {
+                "active_version": active_ver,
+                "active_pass_rate": float(active_row.get("pass_rate") or 0.0),
+                "prior_version": best_prior.get("playbook_version"),
+                "prior_pass_rate": float(best_prior.get("pass_rate") or 0.0),
+                "drop": drop,
+            }
+
+    # Identify resolved grammars (>=85% pass rate with >=10 tries) eligible for pruning when near MAX_RULES.
+    resolved_grammars = [
+        cl.get("grammar") for cl in clusters
+        if cl.get("grammar") in covered_grammars and int(cl.get("tries") or 0) >= 10 and float(cl.get("pass_rate") or 0.0) >= 0.85
+    ]
+
     return {
-        "baseline_version": pb.get("version", "0.0"),
+        "baseline_version": active_ver,
         "clusters": clusters,
         "strategy_effectiveness": strat_rows,
         "health": health,
         "gaps": gaps,
+        "resolved_grammars": resolved_grammars,
+        **({"regression_alert": regression_alert} if regression_alert else {}),
     }
 
 
@@ -164,24 +201,35 @@ def _gemini_propose_rules(reflection: dict, *, max_new: int = 2) -> list[dict]:
         },
         "safetySettings": tutor.SAFETY_SETTINGS,
     }
-    resp = tutor.http_post(endpoint, json=body, headers={"x-goog-api-key": api_key}, timeout=20.0)
-    resp.raise_for_status()
-    data = resp.json()
-    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-    text = " ".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
-    parsed = json.loads(text) if text else {}
-    out = []
-    for r in (parsed.get("rules") or [])[:max_new]:
-        if isinstance(r, dict):
-            rid = re.sub(r"[^a-z0-9_-]+", "_", str(r.get("id") or f"evolved_{r.get('grammar', 'rule')}").lower()).strip("_")[:48]
-            out.append({
-                "id": rid or "evolved_rule",
-                "grammar": r.get("grammar"),
-                "strategy": r.get("strategy"),
-                "guidance": str(r.get("guidance") or "").strip(),
-                "enabled": True,
-            })
-    return out
+    candidates = tutor.gemini_route_candidates(tutor_prompts.CHAT_TASK)
+    for idx, (backend, chosen) in enumerate(candidates):
+        try:
+            endpoint, headers = tutor.gemini_endpoint_and_headers(backend, chosen)
+            resp = tutor.http_post(endpoint, json=body, headers=headers, timeout=20.0)
+            resp.raise_for_status()
+            data = resp.json()
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            text = " ".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
+            parsed = json.loads(text) if text else {}
+            out = []
+            for r in (parsed.get("rules") or [])[:max_new]:
+                if isinstance(r, dict):
+                    rid = re.sub(r"[^a-z0-9_-]+", "_", str(r.get("id") or f"evolved_{r.get('grammar', 'rule')}").lower()).strip("_")[:48]
+                    out.append({
+                        "id": rid or "evolved_rule",
+                        "grammar": r.get("grammar"),
+                        "strategy": r.get("strategy"),
+                        "guidance": str(r.get("guidance") or "").strip(),
+                        "enabled": True,
+                    })
+            return out
+        except Exception as exc:
+            if idx < len(candidates) - 1 and tutor.is_transient_gemini_error(exc):
+                tutor.mark_model_unavailable(chosen, backend=backend)
+                continue
+            logger.warning("reinforce_evolve Gemini proposer failed (%s); falling back to offline", type(exc).__name__)
+            return []
+    return []
 
 
 def propose_playbook_candidate(
@@ -214,6 +262,15 @@ def propose_playbook_candidate(
         idx = by_grammar[gap["grammar"]]
         existing_rules[idx] = {**existing_rules[idx], "strategy": gap["top_empirical_strategy"]}
 
+    # Prune resolved rules when adding new rules would hit MAX_RULES.
+    resolved = set(reflection.get("resolved_grammars") or ())
+    if resolved and len([r for r in existing_rules if r.get("enabled")]) + len(new_rules) > misaki_playbook.MAX_RULES:
+        for idx, rule in enumerate(existing_rules):
+            if rule.get("enabled") and rule.get("grammar") in resolved:
+                existing_rules[idx] = {**rule, "enabled": False}
+                if len([r for r in existing_rules if r.get("enabled")]) + len(new_rules) <= misaki_playbook.MAX_RULES:
+                    break
+
     used_ids = {r["id"] for r in existing_rules}
     for rule in new_rules:
         if len([r for r in existing_rules if r.get("enabled")]) >= misaki_playbook.MAX_RULES:
@@ -231,26 +288,45 @@ def propose_playbook_candidate(
 
 
 def evaluate_playbook(playbook: dict, reflection: dict) -> dict:
-    """Deterministic safety, invariant, coverage, and empirical-alignment evaluation."""
+    """Deterministic safety, invariant, contrast-grounding, coverage, and empirical-alignment evaluation."""
     valid, errors, cleaned = misaki_playbook.validate_playbook(playbook)
     prompt_en = tutor_prompts.build_agent_system(lang="en", playbook_override=cleaned)
     prompt_vi = tutor_prompts.build_agent_system(lang="vi", playbook_override=cleaned)
+    prompt_en_voice = tutor_prompts.build_agent_system(lang="en", voice_language="ja", playbook_override=cleaned)
+    prompt_vi_voice = tutor_prompts.build_agent_system(lang="vi", voice_language="ja", playbook_override=cleaned)
 
     invariant_errors = [
-        f"missing invariant: {phrase}"
+        f"missing invariant ({lang_tag}): {phrase}"
+        for lang_tag, prompt in (("en", prompt_en), ("vi", prompt_vi))
         for phrase in REQUIRED_PROMPT_INVARIANTS
-        if phrase not in prompt_en
+        if phrase not in prompt
     ]
-    if len(prompt_en) > MAX_AGENT_SYSTEM_CHARS or len(prompt_vi) > MAX_AGENT_SYSTEM_CHARS:
+    max_prompt_chars = max(len(prompt_en), len(prompt_vi), len(prompt_en_voice), len(prompt_vi_voice))
+    if max_prompt_chars > MAX_AGENT_SYSTEM_CHARS:
         invariant_errors.append(
-            f"system prompt exceeds budget ({max(len(prompt_en), len(prompt_vi))} > {MAX_AGENT_SYSTEM_CHARS})"
+            f"system prompt exceeds budget ({max_prompt_chars} > {MAX_AGENT_SYSTEM_CHARS})"
         )
+
+    # Verify any backticked `wrong` vs `right` German contrast pair in enabled rules against checker.py.
+    enabled_rules = [r for r in cleaned.get("rules", []) if r.get("enabled")]
+    for rule in enabled_rules:
+        match = _CONTRAST_PAIR_RE.search(rule.get("guidance") or "")
+        if not match:
+            continue
+        wrong_ex, right_ex = match.group(1).strip(), match.group(2).strip()
+        if " " not in wrong_ex or " " not in right_ex:
+            continue
+        r_check = misaki_agent.check_german_sentence(right_ex, lang="en")
+        w_check = misaki_agent.check_german_sentence(wrong_ex, lang="en")
+        if r_check.get("checked") and not r_check.get("ok"):
+            invariant_errors.append(f"rule {rule['id']} right example failed checker: {right_ex}")
+        if w_check.get("checked") and w_check.get("ok"):
+            invariant_errors.append(f"rule {rule['id']} wrong example passed checker: {wrong_ex}")
 
     all_errors = [*errors, *invariant_errors]
     passed_gates = valid and not invariant_errors
 
     # Score coverage of active struggle clusters + empirical strategy alignment - conciseness penalty.
-    enabled_rules = [r for r in cleaned.get("rules", []) if r.get("enabled")]
     rules_by_grammar = {r["grammar"]: r for r in enabled_rules if r.get("grammar")}
 
     coverage_score = 0.0

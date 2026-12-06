@@ -1,6 +1,7 @@
 import { el, toast } from './ui.js';
 import { t } from './i18n.js';
 import { CHOICES, DEFAULT_PROFILE, loadProfile, saveProfile, forgetProfile, recommendedActivity } from './misaki-profile.js';
+import { changed as syncChanged } from './sync-ui.js';
 
 export function mountProfile(host, cards, start) {
   const labels = {
@@ -24,19 +25,29 @@ export function mountProfile(host, cards, start) {
       el('option', { value: '', text: 'Tự chọn theo tiến độ' }), cards.map(card => el('option', { value: card.key, text: card.title })));
     focus.value = profile.focus_grammar || '';
     box.append(el('label', {}, t('Ngữ pháp ưu tiên'), focus));
+    const readSelection = () => ({
+      ...Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value])),
+      focus_grammar: focus.value || null,
+    });
     const save = el('button', { type: 'button', class: 'btn', text: 'Lưu hồ sơ' });
     save.addEventListener('click', () => {
-      const value = { ...Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value])), focus_grammar: focus.value || null };
+      const value = readSelection();
       if (!saveProfile(value)) return toast(t('Không lưu được hồ sơ trên thiết bị này.'));
+      syncChanged();
       toast(t('Đã lưu hồ sơ học tập.')); render();
     });
     const forget = el('button', { type: 'button', class: 'btn', text: 'Xóa hồ sơ học tập' });
     forget.addEventListener('click', () => {
       if (!forgetProfile()) return toast(t('Không lưu được hồ sơ trên thiết bị này.'));
+      syncChanged();
       render();
     });
     const next = el('button', { type: 'button', class: 'btn', text: 'Bắt đầu bài được gợi ý' });
-    next.addEventListener('click', () => void start(recommendedActivity(loadProfile())));
+    next.addEventListener('click', () => {
+      const value = readSelection();
+      if (saveProfile(value)) syncChanged();
+      void start(recommendedActivity(value));
+    });
     box.append(el('div', { class: 'mk-profile-actions' }, next, save, forget));
   }
   render();

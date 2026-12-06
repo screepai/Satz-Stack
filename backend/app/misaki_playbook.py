@@ -15,12 +15,8 @@ import yaml
 from .grammar import KEYS
 from .misaki_reinforcement import STRATEGY_SET
 
-PLAYBOOK_PATH = Path(
-    os.environ.get(
-        "SYNTAX_STACK_MISAKI_PLAYBOOK",
-        Path(__file__).resolve().parents[1] / "content" / "misaki_playbook.yaml",
-    )
-)
+_DEFAULT_PLAYBOOK_PATH = Path(__file__).resolve().parents[1] / "content" / "misaki_playbook.yaml"
+PLAYBOOK_PATH = Path(os.environ.get("SYNTAX_STACK_MISAKI_PLAYBOOK", _DEFAULT_PLAYBOOK_PATH))
 
 MAX_RULES = 12
 MAX_GUIDANCE_CHARS = 220
@@ -123,10 +119,18 @@ def validate_playbook(data: Any) -> tuple[bool, list[str], dict]:
     return len(errors) == 0, errors, cleaned
 
 
+def _active_playbook_path() -> Path:
+    if PLAYBOOK_PATH != _DEFAULT_PLAYBOOK_PATH:
+        return PLAYBOOK_PATH
+    if env := os.environ.get("SYNTAX_STACK_MISAKI_PLAYBOOK"):
+        return Path(env)
+    return _DEFAULT_PLAYBOOK_PATH
+
+
 def load_playbook(path: Optional[Path] = None) -> dict:
     """Load and validate the active teaching playbook (mtime-cached). Falls back safely to empty."""
     global _cache
-    target = path or PLAYBOOK_PATH
+    target = path or _active_playbook_path()
     try:
         stat = target.stat()
         sig = (stat.st_mtime_ns, stat.st_size)

@@ -41,8 +41,8 @@ def topic_name(topic: str) -> str:
 
 
 def fold(text: str) -> str:
-    """Lower-case, accent-free (``đ`` -> ``d``), apostrophes dropped, punctuation turned into single spaces."""
-    text = text.lower().replace("đ", "d").replace("’", "").replace("'", "")
+    """Lower-case, accent-free (``đ`` -> ``d``, ``ß`` -> ``ss``), apostrophes dropped, punctuation turned into single spaces."""
+    text = text.lower().replace("đ", "d").replace("ß", "ss").replace("’", "").replace("'", "")
     text = unicodedata.normalize("NFD", text)
     text = "".join(c for c in text if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
@@ -93,6 +93,10 @@ _CRISIS = re.compile(r"\b(?:" + "|".join([
     r"harm(?:ing)? myself", r"cut(?:ting)? myself", r"hurts? me on purpose", r"being (?:abused|molested|raped|hit)",
     r"(?:abuses|abused|molests|molested|rapes|raped|touches|touched) me", r"sexually abus\w*",
     r"hits me", r"beats me", r"beating me",
+    # German (folded: ä->a, ö->o, ü->u, ß->ss)
+    r"selbstmord", r"suizid\w*", r"mich umbringen", r"umbringen will", r"will sterben", r"mochte sterben",
+    r"nicht mehr leben", r"keinen sinn mehr zu leben", r"mich selbst verletzen", r"selbstverletz\w*",
+    r"werde geschlagen", r"schlagt mich", r"missbraucht mich",
 ]) + r")\b")
 
 
@@ -155,6 +159,8 @@ def validate_action(raw: Any, *, level: str = STANDARD) -> Optional[dict]:
         try:
             row = bank.get_puzzle(puzzle_id)
         except bank.BankError:
+            return None
+        if row.get("debug_only") or row.get("type") not in misaki_agent._INLINE_PUZZLE_TYPES:
             return None
         safe_level = level if level in LEVELS else STANDARD
         return {"type": "inline_puzzle", "puzzle": bank.public_puzzle(row, safe_level)}
@@ -245,7 +251,11 @@ def validate_chat_reply(raw: dict, *, requested_topic: Optional[str] = None, fol
         raise ValueError("invalid Misaki tool arguments")
     if follow_up and not (action and action["type"] == "make_puzzle"):
         raise ValueError("a requested follow-up needs a playable puzzle")
-    action_topic = (action.get("focus_topic") or action.get("topic")) if action else None
+    action_topic = (
+        action.get("focus_topic")
+        or action.get("topic")
+        or (action.get("puzzle", {}).get("topic") if isinstance(action.get("puzzle"), dict) else None)
+    ) if action else None
     if kind != "repeat_offer" and requested_topic and action_topic and action_topic != requested_topic:
         raise ValueError("action focuses on a different topic from the learner's request")
     reply = {"text": text, "mood": normalize_mood(raw.get("mood")), "action": action}
@@ -350,7 +360,7 @@ def canned_chat(messages: list[dict], context: Optional[dict] = None) -> dict:
         return {"text": tr(f"Mình sẽ viết một bộ câu đố về {name} cho bạn nhé!",
                            f"I'll write a puzzle set about {name} for you!"),
                 "mood": "happy", "action": {"type": "make_puzzle", "topic": topic, "idea": last[:MAX_IDEA]}}
-    if _ARTICLE_DRILL.search(folded):
+    if _ARTICLE_DRILL.search(folded) and (not topic or topic == "variables"):
         return _article_offer()
     if topic:
         name = topic_name(topic)
@@ -656,7 +666,8 @@ def _tag_reinforcement(reply: dict, *, activity: Optional[dict] = None, review: 
 
 
 def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *,
-         voice_language: Optional[str] = None, rehearsal: bool = False) -> dict:
+         voice_language: Optional[str] = None, rehearsal: bool = False,
+         on_event: Optional[Any] = None) -> dict:
     """``{"text", "source", "mood", "action"}``. The safety check runs first and never calls the tutor."""
     last = messages[-1]["text"]
     if is_crisis(last):
@@ -682,7 +693,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
             reply = {**misaki_learning.fallback(activity, checks=clinic_checks), "source": "canned"}
             if clinic_checks:
                 reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in clinic_checks]
-            return reply
+            return _tag_reinforcement(reply, activity=activity)
 
         def validate_activity(raw):
             reply = validate_chat_reply(raw, voice_language=voice_language)
@@ -696,6 +707,8 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                 "activity": activity,
                 **({"voice_language": voice_language} if voice_language else {}),
             }
+            if memory_recall := misaki_rag.recall_memory(_redact_chat(last), context.get("memory") or ()):
+                envelope["memory_recall"] = memory_recall
             return _tag_reinforcement(
                 misaki_agent.run_chat_agent(
                     messages=redacted_messages,
@@ -709,6 +722,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                     completed=context.get("rows_completed"),
                     voice_language=voice_language,
                     initial_checks=clinic_checks,
+                    on_event=on_event,
                 ),
                 activity=activity,
             )
@@ -722,7 +736,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
         reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate_activity, client=client)
         if clinic_checks:
             reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in clinic_checks]
-        return reply
+        return _tag_reinforcement(reply, activity=activity)
     folded = fold(last)
     configured = provider is not None
     pending = context.get("puzzle_review")
@@ -787,6 +801,7 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                 completed=context.get("rows_completed"),
                 review=review,
                 voice_language=voice_language,
+                on_event=on_event,
             )
         else:
             canned = build_canned()

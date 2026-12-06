@@ -52,9 +52,16 @@ export function mountLearning({ host, controlsHost, profileHost = host, startFre
   }
   function addButton(text, handler, needsAnswer = false) {
     const button = el('button', { type: 'button', class: 'btn', text: t(text) });
+    if (needsAnswer) button.dataset.needsAnswer = '1';
     button.disabled = disabled || (needsAnswer && !answered);
     button.addEventListener('click', handler);
     panel.append(button);
+  }
+  function syncDisabled() {
+    controls.querySelectorAll('button').forEach((button) => { button.disabled = disabled; });
+    panel.querySelectorAll('select, input, button').forEach((field) => {
+      field.disabled = disabled || (field.dataset.needsAnswer === '1' && !answered);
+    });
   }
   function announce(text, language = lang()) {
     append({ role: 'misaki', text, language, local: true, mood: 'thinking' });
@@ -108,6 +115,10 @@ export function mountLearning({ host, controlsHost, profileHost = host, startFre
         panel.append(el('div', { class: 'mk-custom-role' }, input, go));
         if (session.customScenario) {
           panel.append(line(`${t('Đang nhập vai')}: ${session.customScenario}`));
+          addButton('Kết thúc nhập vai', () => {
+            announce(t('Bạn đã hoàn thành lượt nhập vai tự chọn. Bạn có thể chọn tình huống khác để luyện tiếp.'));
+            reset();
+          }, true);
         }
       } else {
         const scenario = catalog.roleplays.find((item) => item.id === session.scenario);
@@ -228,7 +239,8 @@ export function mountLearning({ host, controlsHost, profileHost = host, startFre
   return {
     load() { void load().catch(() => {}); },
     reset,
-    setDisabled(value) { disabled = value; profileUI?.setDisabled(value); render(); },
+    // Update disabled attributes in place so toggling busy/recording never wipes panel DOM, focus, or aria-live.
+    setDisabled(value) { disabled = value; profileUI?.setDisabled(value); syncDisabled(); },
     context() {
       if (!session || (session.mode === 'lesson' && session.step === 3)) return null;
       if (session.mode === 'roleplay') {

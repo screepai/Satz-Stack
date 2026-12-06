@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "chunks": [
+    {
+      "kind": "document",
+      "source": "satz-aussprache-umlaute",
+      "title": "Satz Stack notes — German pronunciation: Umlauts & vowels / Aussprache Umlaute ä ö ü ei ie / Phát âm nguyên âm tiếng Đức",
+      "page": null,
+      "text": "EN: Round your lips for ü (say 'ee' with rounded lips: über, fünf) and ö (say 'eh' with rounded lips: schön, öffnen). Pronounce ä like open 'eh' (spät, Bäckerei). Watch diphthongs: ei sounds like 'eye' (mein, drei), while ie is a long 'ee' (wie, vier); eu/äu sound like 'oy' (heute, Häuser). Double vowels or vowel + h are long (Staat, fahren); a vowel before double consonants is short (kommen, bitte).\nVI: Với ü, đặt lưỡi như âm 'i' rồi tròn môi (über, fünf); với ö, đặt lưỡi như 'ê' rồi tròn môi (schön, öffnen); ä gần âm 'e' mở (spät). Lưu ý nguyên âm đôi: ei đọc như 'ai' (mein, drei), ie đọc 'i' kéo dài (wie, vier), eu/äu đọc như 'oi' (heute, Häuser). Nguyên âm trước h hoặc lặp đôi đọc dài (fahren); trước phụ âm kép đọc ngắn (bitte)."
+    },
+    {
+      "kind": "document",
+      "source": "satz-aussprache-konsonanten",
+      "title": "Satz Stack notes — German pronunciation: Consonants & stress / Aussprache ch sch sp st Auslautverhärtung / Phát âm phụ âm & trọng âm",
+      "page": null,
+      "text": "EN: After a, o, u, au, 'ch' is a back throat sound (ach, Buch, auch); after i, e, ä, ö, ü, eu, 'ch' is a soft front hiss (ich, nicht, Bücher). 'sch' is like English 'sh' (Schule); initial sp-/st- sound like 'shp'/'sht' (sprechen, Stadt). Final b/d/g become voiceless p/t/k (Tag -> Tak, Hund -> Hunt). Separable prefixes carry the main stress (ANfangen, AUFstehen); inseparable prefixes (be-, ver-, ge-) are unstressed.\nVI: Sau a, o, u, au đọc 'ch' sâu trong cổ họng (Buch, auch); sau i, e, ä, ö, ü đọc 'ch' nhẹ ở vòm miệng trước (ich, nicht). 'sch' đọc tròn môi nặng (Schule); sp-/st- đầu từ đọc 'shp-'/'sht-' (sprechen, Stadt). Cuối từ, b/d/g đọc vô thanh gần p/t/k (Tag, Hund). Tiền tố tách được mang trọng âm (ANfangen, AUFstehen); tiền tố không tách (be-, ver-) không nhấn."
+    },
+    {
+      "kind": "document",
+      "source": "satz-adjektivendungen",
+      "title": "Satz Stack notes — Adjective endings / Adjektivendungen / Đuôi tính từ",
+      "page": null,
+      "text": "EN: Predicate adjectives after sein/werden take no ending (Der Kaffee ist heiß). Attributive adjectives before a noun take an ending based on article + gender + case: after der/die/das use -e in nominative singular (der gute Kaffee, die neue Jacke, das kleine Kind) and -en in accusative masculine (den guten Kaffee), dative, and plural. After ein/kein/mein, show gender when ein lacks one (ein guter Kaffee, ein kleines Kind).\nVI: Tính từ đứng sau sein/werden không chia đuôi (Der Kaffee ist heiß). Đứng trước danh từ phải chia đuôi theo mạo từ + giống + cách: sau der/die/das dùng -e ở chủ cách số ít (der gute Kaffee, die neue Jacke, das kleine Kind) và -en ở đối cách giống đực (den guten Kaffee), tặng cách, số nhiều. Sau ein/kein/mein, tính từ mang dấu giống (ein guter Kaffee, ein kleines Kind)."
+    },
+    {
+      "kind": "document",
+      "source": "satz-genitiv",
+      "title": "Satz Stack notes — Genitive / Genitiv / Sở hữu cách",
+      "page": null,
+      "text": "EN: Genitive shows possession or follows prepositions like wegen, trotz, während. Articles become des (masculine/neuter) and der (feminine/plural). Masculine and neuter singular nouns usually add -s or -es: das Buch des Lehrers, die Farbe des Hauses, die Tasche der Frau. Short nouns or nouns ending in -s/-z/-ß prefer -es (des Hauses, des Tages).\nVI: Sở hữu cách (Genitiv) diễn tả sở hữu hoặc đi sau giới từ wegen, trotz, während. Mạo từ đổi thành des (đực/trung) và der (cái/số nhiều). Danh từ giống đực và trung số ít thường thêm -s hoặc -es: das Buch des Lehrers, die Farbe des Hauses, die Tasche der Frau. Từ ngắn hoặc tận cùng -s/-z/-ß thường thêm -es."
+    },
+    {
+      "kind": "document",
+      "source": "satz-hoeflichkeit",
+      "title": "Satz Stack notes — Politeness / Höflichkeit Sie du möchten / Phép lịch sự",
+      "page": null,
+      "text": "EN: Use du with friends, family, and peers; use capitalized Sie with strangers, teachers, and in shops/offices (conjugates like wir/sie: Wie heißen Sie? Können Sie mir helfen?). Soften requests with bitte, möchten, or könnten/hätten: Ich möchte einen Kaffee, bitte. Könnten Sie das bitte wiederholen? Avoid bare imperatives with strangers.\nVI: Dùng du với bạn bè, người thân; dùng Sie viết hoa với người lạ, thầy cô, nhân viên (chia giống wir: Wie heißen Sie? Können Sie mir helfen?). Làm mềm lời nhờ bằng bitte, möchten hoặc könnten: Ich möchte einen Kaffee, bitte. Tránh ra lệnh trống không với người lạ."
+    },
+    {
+      "kind": "document",
+      "source": "satz-imperativ",
+      "title": "Satz Stack notes — Imperative / Imperativ / Câu mệnh lệnh",
+      "page": null,
+      "text": "EN: Commands put the verb first. For du: drop -st and pronoun du (Komm! Mach das! Lies das Buch! — keep e->i/ie stem changes, drop umlaut on ä: Fahr!). For ihr: use the ihr present form without ihr (Kommt! Lest!). For Sie: verb + Sie (Kommen Sie bitte!). Sein is irregular: Sei! Seid! Seien Sie!\nVI: Câu mệnh lệnh đặt động từ ở vị trí đầu. Với du: bỏ -st và đại từ du (Komm! Lies das Buch! — giữ đổi gốc e->i/ie, bỏ umlaut ở ä: Fahr!). Với ihr: giữ dạng hiện tại bỏ ihr (Kommt!). Với Sie: động từ + Sie (Kommen Sie bitte!). Sein bất quy tắc: Sei! Seid! Seien Sie!"
+    },
+    {
+      "kind": "document",
+      "source": "satz-komparation",
+      "title": "Satz Stack notes — Comparatives and superlatives / Komparation Steigerung / So sánh",
+      "page": null,
+      "text": "EN: Equal comparison uses so ... wie (so groß wie). Comparative adds -er + als (schneller als). Many short a/o/u adjectives add an umlaut (alt -> älter, groß -> größer, kalt -> kälter). Superlative uses am ...-sten (am schnellsten) or -esten after -d/-t/-s/-z (am ältesten). Key irregulars: gut -> besser -> am besten; gern -> lieber -> am liebsten; viel -> mehr -> am meisten.\nVI: So sánh bằng dùng so ... wie (so groß wie); so sánh hơn thêm -er + als (schneller als). Nhiều tính từ ngắn chứa a/o/u thêm umlaut (alt -> älter, groß -> größer). So sánh nhất dùng am ...-sten (am schnellsten). Bất quy tắc hay gặp: gut -> besser -> am besten; gern -> lieber -> am liebsten; viel -> mehr -> am meisten."
+    },
+    {
+      "kind": "document",
+      "source": "satz-possessiv",
+      "title": "Satz Stack notes — Possessive determiners / Possessivartikel mein dein sein ihr unser euer / Từ sở hữu",
+      "page": null,
+      "text": "EN: Choose the stem by the owner (ich->mein, du->dein, er/es->sein, sie->ihr, wir->unser, ihr->euer, sie/Sie->ihr/Ihr), then add the same case/gender ending as ein/kein for the owned noun: mein Bruder (m Nom), meinen Bruder (m Akk), meiner Schwester (f Dat), meine Bücher (Pl). Euer drops the inner e before an ending: eure Wohnung.\nVI: Chọn gốc theo chủ sở hữu (ich->mein, du->dein, er/es->sein, sie->ihr, wir->unser, ihr->euer, Sie->Ihr), rồi thêm đuôi giống/cách như ein/kein theo danh từ bị sở hữu: mein Bruder, meinen Bruder, meiner Schwester, meine Bücher. Lưu ý euer khi thêm đuôi rút thành eure/euren."
+    },
+    {
+      "kind": "document",
+      "source": "satz-praeteritum",
+      "title": "Satz Stack notes — Simple past of sein, haben & modals / Präteritum / Quá khứ đơn",
+      "page": null,
+      "text": "EN: In everyday A1–A2 spoken German, use Perfekt for most verbs, but use Präteritum for sein (war, warst, war, waren), haben (hatte, hattest, hatte, hatten), and modal verbs (konnte, musste, wollte, durfte, sollte — drop the umlaut on können/müssen/dürfen!). Example: Ich war gestern müde und musste früh schlafen.\nVI: Trong giao tiếp A1–A2, phần lớn động từ dùng Perfekt, nhưng sein (war), haben (hatte) và động từ khuyết thiếu (konnte, musste, wollte, durfte, sollte — bỏ umlaut!) lại dùng Präteritum rất tự nhiên. Ví dụ: Ich war gestern müde und musste früh schlafen."
+    },
+    {
+      "kind": "document",
+      "source": "satz-pronomen",
+      "title": "Satz Stack notes — Personal pronouns / Personalpronomen mich mir dich dir ihm ihr / Đại từ nhân xưng",
+      "page": null,
+      "text": "EN: Pronouns change by case: Nom (ich, du, er, sie, es, wir, ihr, sie/Sie), Akk (mich, dich, ihn, sie, es, uns, euch, sie/Sie), Dat (mir, dir, ihm, ihr, ihm, uns, euch, ihnen/Ihnen). Use Akk for direct objects (Ich sehe ihn) and Dat for recipients or dative verbs (Ich helfe ihr; Das gefällt mir). With two pronoun objects, accusative usually precedes dative (Ich gebe es dir).\nVI: Đại từ đổi theo cách: Nom (ich, du, er, sie...), Akk (mich, dich, ihn, sie, es, uns, euch, sie/Sie), Dat (mir, dir, ihm, ihr, ihm, uns, euch, ihnen/Ihnen). Dùng Akk cho tân ngữ trực tiếp (Ich sehe ihn), Dat cho người nhận hoặc động từ Dativ (Ich helfe ihr; Das gefällt mir). Hai đại từ đi cùng: Akk đứng trước Dat (Ich gebe es dir)."
+    },
+    {
+      "kind": "document",
+      "source": "satz-relativsaetze",
+      "title": "Satz Stack notes — Relative clauses / Relativsätze der die das denen / Mệnh đề quan hệ",
+      "page": null,
+      "text": "EN: A relative clause adds info about a noun, starts after a comma with a relative pronoun, and sends the finite verb to the end. Gender and number match the antecedent noun; case depends on the pronoun's role inside the relative clause. Example: Das ist der Mann, der hier wohnt (Nom) / den ich kenne (Akk) / dem ich helfe (Dat). Dative plural is denen.\nVI: Mệnh đề quan hệ bổ nghĩa cho danh từ đứng trước, đặt sau dấu phẩy và đẩy động từ đã chia xuống cuối. Giống và số của đại từ quan hệ theo danh từ gốc; cách theo vai trò của nó trong mệnh đề quan hệ: der Mann, der hier wohnt (Nom) / den ich kenne (Akk) / dem ich helfe (Dat). Dativ số nhiều là denen."
+    },
+    {
+      "kind": "document",
+      "source": "satz-verb-praeposition",
+      "title": "Satz Stack notes — Verbs with fixed prepositions / Verben mit Präpositionen warten auf denken an / Động từ + giới từ cố định",
+      "page": null,
+      "text": "EN: Learn verb + preposition + case as one chunk. Accusative: warten auf (auf den Bus), denken an (an dich), sich freuen auf/über, sich interessieren für. Dative: sprechen mit, telefonieren mit, träumen von, erzählen von, fragen nach, teilnehmen an. For things, form questions with wo(r)+prep (Worauf wartest du?); for people use prep + wen/wem (Auf wen wartest du?).\nVI: Học trọn cụm động từ + giới từ + cách. Đi với Akkusativ: warten auf (chờ), denken an (nghĩ về), sich freuen auf/über, sich interessieren für. Đi với Dativ: sprechen mit, träumen von, erzählen von, fragen nach. Hỏi về vật dùng wo(r)+giới từ (Worauf wartest du?); hỏi về người dùng giới từ + wen/wem (Auf wen wartest du?)."
+    },
+    {
+      "kind": "document",
+      "source": "satz-zu-infinitiv",
+      "title": "Satz Stack notes — Infinitive with zu / zu-Infinitiv versuchen vergessen um zu / Động từ nguyên mẫu với zu",
+      "page": null,
+      "text": "EN: Use zu + infinitive at the end of the clause after verbs like versuchen, vergessen, anfangen, hoffen, vorhaben, or expressions like Es ist wichtig, ...: Ich versuche, jeden Tag Deutsch zu lernen. With separable verbs, put zu between prefix and stem as one word (anzufangen, aufzustehen). Never use zu after modal verbs (Ich kann schwimmen) or gehen/sehen/hören.\nVI: Dùng zu + động từ nguyên mẫu cuối mệnh đề sau versuchen, vergessen, anfangen, hoffen hoặc Es ist wichtig, ...: Ich versuche, jeden Tag Deutsch zu lernen. Với động từ tách, chen zu vào giữa thành một từ (anzufangen, aufzustehen). Không dùng zu sau động từ khuyết thiếu (Ich kann schwimmen)."
+    }
+  ]
+}

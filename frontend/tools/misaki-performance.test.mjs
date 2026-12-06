@@ -129,3 +129,15 @@ test('curated professor, playful, and surprised poses activate safe toggles and 
   assert.ok(frame.parameters.key11 > 0.95);
   assert.ok(Math.abs(frame.parameters.LeanInput) < 0.001);
 });
+
+test('cancelExpectedSpeech unblocks queued gesture when TTS fails or times out', () => {
+  const driver = createPerformance();
+  driver.set({ pose: 'encourage', gesture: 'nod', energy: 0.6 }, 0, { expectSpeech: true });
+  assert.equal(driver.sample(500, null).pitch, 0);
+  driver.cancelExpectedSpeech(600);
+  let maxPitch = 0;
+  for (let now = 620; now <= 1500; now += 20) {
+    maxPitch = Math.max(maxPitch, Math.abs(driver.sample(now, null).pitch));
+  }
+  assert.ok(maxPitch > 1.0);
+});

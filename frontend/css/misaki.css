@@ -132,7 +132,7 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 .mk-language:disabled { opacity: 0.6; cursor: default; }
 @media (pointer: coarse) { .mk-tool, .mk-voice-language { height: 40px; } .mk-tool { width: 40px; } }
 
-/* activity tabs: one quiet row, scrolls sideways on phones */
+/* activity tabs: one quiet row, scrolls sideways on phones with right-edge fade hint */
 .mk-learning-bar {
   flex: none;
   padding: 8px 12px;
@@ -140,6 +140,8 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   border-bottom: 2px solid var(--line);
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
+  mask-image: linear-gradient(to right, #000 92%, transparent);
 }
 .mk-learning-bar::-webkit-scrollbar { display: none; }
 .mk-learning-choices { display: flex; flex-wrap: nowrap; gap: 6px; width: max-content; }
@@ -494,8 +496,26 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 }
 .mk-record[hidden] { display: none; }
 .mk-record:not(:disabled):hover { background: var(--case-hi); color: var(--text); }
-.mk-record[aria-pressed='true'] { background: var(--red); color: var(--on-red); animation: mk-rec 1.2s ease-in-out infinite; }
+.mk-record[aria-pressed='true'] {
+  background: var(--red);
+  color: var(--on-red);
+  box-shadow: 0 0 0 calc(3px + var(--mic-level, 0) * 7px) color-mix(in srgb, var(--red) 32%, transparent);
+  animation: mk-rec 1.2s ease-in-out infinite;
+}
 .mk-record:disabled { opacity: 0.45; cursor: default; }
+@media (pointer: coarse) {
+  .mk-record { width: 44px; height: 44px; margin: 2px 2px 2px 0; }
+}
+.mk-retry {
+  margin-top: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-ctl);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font: 700 13px/1 var(--f-ui);
+}
 @keyframes mk-rec { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 30%, transparent); } }
 .mk-send { flex: none; }
 .mk-send .cap-top { min-height: 47px; }
@@ -551,6 +571,11 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
   .mk-body .cap-top { border-radius: var(--r-key) !important; }
   .mk-body-l { text-align: center; margin: 0 0 2px; }
   .mk-body .keyopt .cap-top { min-height: 36px; padding: 0 8px; }
+}
+/* Collapse the Live2D stage on short mobile viewports (e.g. software keyboard open) so the chat thread stays usable. */
+@media (max-width: 899px) and (max-height: 540px) {
+  .misaki { grid-template-rows: 0px minmax(0, 1fr); }
+  .misaki .mk-stage { visibility: hidden; opacity: 0; padding-top: 0; }
 }
 @media (max-width: 899px) and (pointer: coarse) { .mk-body .keyopt .cap-top { min-height: 40px; } }
 @media (max-width: 599px) {

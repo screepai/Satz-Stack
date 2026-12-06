@@ -538,6 +538,21 @@ export async function misakiActivities() {
       { goal: t('Hỏi có thể đi bộ đến đó không.'), cue: 'Der Bahnhof ist in der Nähe.', example: 'Kann ich zu Fuß dorthin gehen?' },
       { goal: t('Cảm ơn người chỉ đường.'), cue: 'Gehen Sie geradeaus.', example: 'Vielen Dank für Ihre Hilfe!' },
     ] },
+    { id: 'doctor', title: t('Đi khám bác sĩ (A2)'), steps: [
+      { goal: t('Nói bạn bị đau gì và từ bao giờ.'), cue: 'Guten Tag! Was fehlt Ihnen denn?', example: 'Ich habe seit zwei Tagen Kopfschmerzen.' },
+      { goal: t('Trả lời câu hỏi và hỏi cần làm gì.'), cue: 'Haben Sie auch Fieber?', example: 'Nein, kein Fieber. Muss ich Medikamente nehmen?' },
+      { goal: t('Xin giấy nghỉ ốm hoặc cảm ơn hẹn tái khám.'), cue: 'Ruhen Sie sich gut aus.', example: 'Kann ich bitte eine Krankschreibung bekommen? Vielen Dank!' },
+    ] },
+    { id: 'restaurant', title: t('Đặt bàn & gọi món (A2)'), steps: [
+      { goal: t('Hỏi còn bàn cho hai người không.'), cue: 'Guten Abend! Haben Sie reserviert?', example: 'Nein, haben Sie noch einen Tisch für zwei Personen?' },
+      { goal: t('Gọi món chính và đồ uống.'), cue: 'Was möchten Sie essen und trinken?', example: 'Ich hätte gern die Suppe und ein stilles Wasser, bitte.' },
+      { goal: t('Gọi thanh toán bằng thẻ hoặc tiền mặt.'), cue: 'Hat es Ihnen geschmeckt?', example: 'Ja, sehr lecker! Können wir bitte mit Karte zahlen?' },
+    ] },
+    { id: 'apartment', title: t('Xem phòng trọ (A2)'), steps: [
+      { goal: t('Chào chủ nhà và hỏi về tiền thuê phòng.'), cue: 'Hallo! Gefällt Ihnen das Zimmer?', example: 'Ja, das Zimmer ist sehr hell. Wie hoch ist die Miete?' },
+      { goal: t('Hỏi xem tiền thuê đã gồm chi phí phụ chưa.'), cue: 'Die Miete ist vierhundert Euro.', example: 'Sind die Nebenkosten schon inklusive?' },
+      { goal: t('Nói bạn rất thích và hỏi khi nào có thể dọn vào.'), cue: 'Ja, Heizung und Wasser sind dabei.', example: 'Super! Ab wann kann ich einziehen?' },
+    ] },
   ];
   return { roleplays, speaking_available: false, cards: cards.map((card) => ({ key: card.key,
     topic: ['akkusativ', 'dativ', 'wechselpraepositionen'].includes(card.key) ? 'conditions' : 'functions',

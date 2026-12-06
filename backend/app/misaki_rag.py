@@ -16,6 +16,7 @@ from . import grammar_cards
 logger = logging.getLogger(__name__)
 DEFAULT_LIBRARY = Path(__file__).resolve().parents[1] / "data/misaki_library.json"
 STARTER_LIBRARY = Path(__file__).resolve().parents[1] / "content/misaki_library.json"
+AUTHORED_NOTES = Path(__file__).resolve().parents[1] / "content/misaki_notes.json"
 MAX_CHUNKS = 5000
 MAX_CHARS = 1200
 MAX_LIBRARY_BYTES = 10_000_000
@@ -23,15 +24,45 @@ MAX_LIBRARY_BYTES = 10_000_000
 STOP = frozenset("a the i you me my is are was be to of on for and or it this that how what when why please explain about can do we with use help minh ban toi la va cua cho khi nao tai sao hay gi mot cac nhung nay voi duoc co khong thi o".split())
 
 
+_UMLAUT_MAP = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "đ": "d"})
+_DIGRAPH_RE = re.compile(r"(ae|oe|ue)")
+
+
+def _strip_accents(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.replace("đ", "d").replace("ß", "ss"))
+    return "".join(c for c in value if not unicodedata.combining(c))
+
+
 def tokens(text):
-    text = unicodedata.normalize("NFKD", text.casefold().replace("đ", "d"))
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    return [word for word in re.findall(r"[^\W_]+", text) if len(word) > 1 and word not in STOP]
+    lowered = text.casefold()
+    out: list[str] = []
+    for raw in re.findall(r"[^\W_]+", lowered):
+        plain = _strip_accents(raw)
+        if len(plain) <= 1 or plain in STOP:
+            continue
+        out.append(plain)
+        # Fold German umlauts (ä/ö/ü <-> ae/oe/ue) so "Nebensätze" matches "nebensaetze" & vice versa.
+        expanded = _strip_accents(raw.translate(_UMLAUT_MAP))
+        if expanded != plain and len(expanded) > 1 and expanded not in STOP:
+            out.append(expanded)
+        elif len(plain) >= 5 and _DIGRAPH_RE.search(plain):
+            collapsed = _DIGRAPH_RE.sub(lambda m: m.group(1)[0], plain)
+            if collapsed != plain and collapsed not in STOP:
+                out.append(collapsed)
+        # Light German plural/inflection stemming for long grammar terms (e.g. Präpositionen -> Präposition).
+        for variant in (plain, expanded):
+            if len(variant) >= 7 and variant.endswith("en"):
+                stem = variant[:-2]
+                if len(stem) >= 5 and stem not in STOP and stem not in (plain, expanded):
+                    out.append(stem)
+    return out
 
 
 @lru_cache(maxsize=4096)
 def _doc_counts(title: str, text: str) -> tuple[tuple[str, int], ...]:
-    return tuple(Counter(tokens(title + " " + text)).items())
+    title_tokens = tokens(title)
+    # Boost title/grammar-key tokens (2x) so direct topic queries outrank incidental mentions.
+    return tuple(Counter(title_tokens + title_tokens + tokens(text)).items())
 
 
 def rank(query, documents, limit):
@@ -58,9 +89,16 @@ def rank(query, documents, limit):
 def lessons(lang):
     result = []
     for key, card in grammar_cards.CARDS.items():
-        text = "\n".join([card["rule"][lang], card["pattern"],
-                          *[example["de"] + " — " + example[lang] for example in card["examples"]],
-                          card["mistake"]["note"][lang]])
+        parts = [
+            card["rule"][lang],
+            card["pattern"],
+            *[example["de"] + " — " + example[lang] for example in card["examples"]],
+            card["mistake"]["note"][lang],
+        ]
+        if isinstance(card.get("compare_vi"), dict) and card["compare_vi"].get(lang):
+            prefix = "Vietnamese comparison: " if lang == "en" else "So với tiếng Việt: "
+            parts.append(prefix + card["compare_vi"][lang])
+        text = "\n".join(parts)
         # Search both language titles even when the explanation language changes.
         result.append({"kind": "lesson", "source": key,
                        "title": card["title"][lang], "text": text[:MAX_CHARS],
@@ -115,16 +153,22 @@ def library():
     return _read_library(STARTER_LIBRARY) + _read_library(path)
 
 
+def authored_notes():
+    return _read_library(AUTHORED_NOTES)
+
+
 def verified_drills(lang):
     from . import reinforce_store
     out = []
     for item in reinforce_store.load_promoted_drills_yaml():
         tip = item["tip_en"] if lang == "en" else item["tip_vi"]
         contrast = f"Wrong: {item['contrast_wrong']} -> Right: {item['sentence']}" if item.get("contrast_wrong") else item["sentence"]
+        card = grammar_cards.CARDS.get(item["grammar"])
+        card_titles = " ".join(card["title"].values()) if card else item["grammar"].replace("_", " ")
         out.append({
             "kind": "verified_drill",
             "source": f"verified_drill:{item['id']}",
-            "title": f"{item['grammar'].replace('_', ' ')} contrast drill",
+            "title": f"{card_titles} ({item['grammar'].replace('_', ' ')}) contrast drill",
             "text": f"{contrast}\n{tip}"[:MAX_CHARS],
         })
     return out
@@ -132,7 +176,7 @@ def verified_drills(lang):
 
 def documents(lang):
     cards = [{**doc, "title": doc["search_title"]} for doc in lessons(lang)]
-    return cards + verified_drills(lang) + library()
+    return cards + verified_drills(lang) + authored_notes() + library()
 
 
 def recall_memory(query, memory=()):
@@ -152,9 +196,10 @@ def recall_memory(query, memory=()):
 
 def retrieve(query, lang, memory=(), *, client=None, limit=4):
     corpus = documents(lang)
-    lexical = rank(query, corpus, limit)
+    pool = max(limit * 3, 12)
+    lexical = rank(query, corpus, pool)
     from .misaki_embeddings import search, document_key
-    semantic = search(query, corpus, client) if tokens(query) else []
+    semantic = search(query, corpus, client, limit=pool) if tokens(query) else []
     # Reciprocal-rank fusion retains exact grammar matches while admitting paraphrases.
     scores, candidates = {}, {}
     for matches in (lexical, semantic):

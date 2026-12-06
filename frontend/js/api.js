@@ -219,12 +219,55 @@ export async function misakiChat(body) {
   return request('POST', '/api/misaki/chat', body, { timeout: TUTOR_TIMEOUT_MS });
 }
 
+/** Streaming SSE variant emitting tool status updates before resolving to the final chat reply. */
+export async function misakiChatStream(body, { onStatus = null, signal = null } = {}) {
+  if (isMock) return (await mock()).misakiChat(body);
+  const res = await request('POST', '/api/misaki/chat/stream', body, { timeout: TUTOR_TIMEOUT_MS, response: true, signal });
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (!ct.includes('text/event-stream') || !res.body) return res.json();
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  let eventName = '';
+  let finalReply = null;
+  let streamErr = null;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n')) !== -1) {
+        const line = buf.slice(0, idx).replace(/\r$/, '');
+        buf = buf.slice(idx + 1);
+        if (!line) { eventName = ''; continue; }
+        if (line.startsWith('event:')) { eventName = line.slice(6).trim(); continue; }
+        if (!line.startsWith('data:')) continue;
+        const raw = line.slice(5).trim();
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (eventName === 'status') onStatus?.(parsed);
+        else if (eventName === 'done') finalReply = parsed;
+        else if (eventName === 'error') {
+          streamErr = Object.assign(new Error(parsed.detail || 'Stream error'), { status: parsed.status || 500 });
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (streamErr) throw streamErr;
+  if (!finalReply) throw new Error('Incomplete Misaki chat stream');
+  return finalReply;
+}
+
 export async function misakiActivities() {
   if (isMock) return (await mock()).misakiActivities();
   return request('GET', '/api/misaki/activities');
 }
 
-export function misakiTranscribe(body, signal) {
+export async function misakiTranscribe(body, signal) {
+  if (isMock) return { transcript: 'Ich lerne heute Deutsch.', source: 'ai' };
   return request('POST', '/api/misaki/transcribe', body, { timeout: TUTOR_TIMEOUT_MS, signal });
 }
 
@@ -240,7 +283,8 @@ export async function misakiReviewPuzzle({ source, focus, variants }, level) {
   return request('POST', '/api/misaki/review-puzzle', body);
 }
 
-export function misakiVoice(ticket, signal) {
+export async function misakiVoice(ticket, signal) {
+  if (isMock) throw new Error('Mock mode does not stream audio');
   return request('POST', '/api/misaki/voice', { ticket, stream: true }, { timeout: TUTOR_TIMEOUT_MS, response: true, signal });
 }
 

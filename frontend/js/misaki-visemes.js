@@ -82,17 +82,28 @@ export function createVisemeSampler(analyser, sampleRate) {
     return closest < 4 ? match : -1;
   }
 
+  let lastSampleAt = null;
+  const RMS_WINDOW = 512;
+
   return () => {
+    const now = performance.now();
+    const dt = lastSampleAt === null ? 16.67 : Math.max(1, Math.min(100, now - lastSampleAt));
+    lastSampleAt = now;
     analyser.getFloatTimeDomainData(samples);
+    // Measure RMS on the newest 512 samples for tighter plosive lip-sync attack.
     let energy = 0;
-    for (const sample of samples) energy += sample * sample;
-    const level = Math.sqrt(energy / samples.length);
+    const start = Math.max(0, samples.length - RMS_WINDOW);
+    for (let i = start; i < samples.length; i++) energy += samples[i] * samples[i];
+    const level = Math.sqrt(energy / (samples.length - start));
     const opening = Math.max(0, Math.min(1, (level - 0.012) * 7));
-    face.opening += (opening - face.opening) * (opening > face.opening ? 0.65 : 0.40);
+    // Frame-rate-independent exponential smoothing (consistent across 30/60/120 Hz screens).
+    const openAlpha = 1 - Math.exp(-dt / (opening > face.opening ? 16 : 33));
+    const vowelAlpha = 1 - Math.exp(-dt / 21);
+    face.opening += (opening - face.opening) * openAlpha;
     const vowel = level >= 0.028 ? trackFormants() : -1;
     const strength = Math.min(1, opening * 1.45);
     for (let i = 0; i < face.vowels.length; i++) {
-      face.vowels[i] += ((i === vowel ? strength : 0) - face.vowels[i]) * 0.55;
+      face.vowels[i] += ((i === vowel ? strength : 0) - face.vowels[i]) * vowelAlpha;
     }
     return face;
   };

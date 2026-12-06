@@ -74,6 +74,7 @@ StrategyName = Literal[
 ]
 TransferStage = Literal["fragile", "practicing", "transfer_due", "mastered", "regressed"]
 SurfaceMode = Literal["puzzle", "rows", "clinic", "roleplay"]
+OutcomeMode = Literal["puzzle", "rows", "clinic", "roleplay", "chat", "teach_back", "lesson", "speaking"]
 
 
 class StrategyStat(BaseModel):
@@ -189,6 +190,8 @@ def infer_focus_grammar(
     if sentence_checks:
         for check in sentence_checks:
             if check.get("checked") and not check.get("ok"):
+                if key := sanitize_focus_grammar(check.get("grammar_key")):
+                    return key
                 if key := error_group_to_grammar(check.get("error_group")):
                     return key
     if review:
@@ -239,6 +242,20 @@ def summarize_for_agent(raw: Optional[dict]) -> Optional[dict]:
     transfer_due.sort(key=lambda x: (x["confidence"], x["grammar"]))
     fragile.sort(key=lambda x: (x["confidence"], x["grammar"]))
 
+    by_grammar_best: dict[str, tuple[float, str]] = {}
+    for stat in raw.get("strategy_stats") or []:
+        if not isinstance(stat, dict):
+            continue
+        gkey = sanitize_focus_grammar(stat.get("grammar"))
+        strat = sanitize_strategy(stat.get("strategy"))
+        tries = float(stat.get("tries") or 0.0)
+        wins = float(stat.get("wins") or 0.0)
+        if not gkey or not strat or tries < 2.0:
+            continue
+        posterior = (wins + 2.0) / (tries + 4.0)
+        if posterior >= 0.58 and (gkey not in by_grammar_best or posterior > by_grammar_best[gkey][0]):
+            by_grammar_best[gkey] = (posterior, strat)
+
     out: dict[str, Any] = {}
     if preferred:
         out["preferred_strategies"] = preferred
@@ -246,6 +263,10 @@ def summarize_for_agent(raw: Optional[dict]) -> Optional[dict]:
         out["avoid_strategies"] = avoid
     if explore:
         out["explore_strategy"] = explore
+    if by_grammar_best:
+        out["grammar_preferred_strategies"] = {
+            g: strat for g, (_, strat) in sorted(by_grammar_best.items())[:6]
+        }
     if regressed:
         out["regressed_skills"] = regressed[:4]
     if transfer_due:

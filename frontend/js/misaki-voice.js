@@ -9,6 +9,14 @@ export const voiceSupported = Boolean(Audio);
 const playbackKey = (voice) => voice.ticket;
 
 const MAX_CACHED_CLIPS = 6;
+const activePlayers = new Set();
+
+/** Stop every active voice player (chat TTS and sentence/word card TTS) across the app. */
+export function stopAllVoice(except = null) {
+  for (const stopper of activePlayers) {
+    if (stopper !== except) stopper();
+  }
+}
 
 export function createVoicePlayer(setSampler) {
   let playing;
@@ -21,17 +29,18 @@ export function createVoicePlayer(setSampler) {
     abort.abort();
     for (const source of sources) {
       source.onended = null;
-      source.stop();
-      source.disconnect();
+      try { source.stop(); } catch { /* already ended on Safari/WebKit */ }
+      try { source.disconnect(); } catch {}
     }
-    analyser.disconnect();
+    try { analyser.disconnect(); } catch {}
     setSampler(null);
     onState(false);
   }
+  activePlayers.add(stop);
 
   async function play(voice, onState, onStart, onClip) {
     if (isMuted() || !voiceSupported) return;
-    stop();
+    stopAllVoice();
     const context = prepareAudio();
     if (!context) return;
     const analyser = context.createAnalyser();
@@ -47,24 +56,37 @@ export function createVoicePlayer(setSampler) {
 
     function elapsed() {
       const now = context.currentTime;
-      const block = timeline.findLast(({ at }) => at <= now);
-      return block ? block.offset + Math.min(now - block.at, block.duration) : 0;
+      for (let i = timeline.length - 1; i >= 0; i--) {
+        const block = timeline[i];
+        if (block.at <= now) return block.offset + Math.min(now - block.at, block.duration);
+      }
+      return 0;
     }
 
     function enqueue(buffer, streamed) {
       if (playing !== current) return;
       const source = context.createBufferSource();
       source.buffer = buffer;
-      source.connect(analyser);
       const first = timeline.length === 0;
       const now = context.currentTime;
+      const underrun = !first && next < now;
       const at = next >= now && !first ? next : now + (first ? 0.015 : 0.08);
+      if (underrun && typeof context.createGain === 'function') {
+        // Short 4 ms fade-in avoids audible clicks after a network jitter underrun.
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(1, at + 0.004);
+        source.connect(gain);
+        gain.connect(analyser);
+      } else {
+        source.connect(analyser);
+      }
       next = at + buffer.duration;
       timeline.push({ at, offset: duration, duration: buffer.duration });
       duration += buffer.duration;
       source.onended = () => {
         current.sources.delete(source);
-        source.disconnect();
+        try { source.disconnect(); } catch {}
         if (playing === current && finished && !current.sources.size) stop();
       };
       source.start(at);

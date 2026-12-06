@@ -22,7 +22,7 @@ streak:
   - "Chuỗi {n}! Không dùng gợi ý tốn điểm thì lần tới bạn gửi thêm một dòng."
 
 wrong:
-  - "Không sao, sai là để học. Chạm vào dòng lỗi mới để sửa, hoặc hỏi tôi “Vì sao mình sai?”."
+  - "Không sao, sai là để học. Chạm vào dòng lỗi mới để sửa, hoặc hỏi mình “Vì sao mình sai?”."
   - "Hàng đó thành dòng lỗi rồi. Sửa nó bằng một câu cùng chủ đề {topic} nhé, bạn làm được."
 
 bugline:

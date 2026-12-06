@@ -104,7 +104,7 @@ export function sentenceCheckList(checks, { onEdit } = {}) {
 
     return el('div', { class: `mk-check-item ${ok ? 'is-ok' : unknown ? 'is-unknown' : 'is-bad'}` },
       el('div', { class: 'mk-check-head' },
-        el('span', { class: 'mk-check-badge', text: ok ? '✓' : unknown ? '?' : '✕', 'aria-label': statusText }),
+        el('span', { class: 'mk-check-badge', role: 'img', text: ok ? '✓' : unknown ? '?' : '✕', 'aria-label': statusText }),
         el('span', { class: 'mk-check-de', lang: 'de', translate: 'no', text: item.sentence }),
         ok ? sentenceListen(item.voice, item.sentence) : null,
         editBtn,
@@ -115,9 +115,9 @@ export function sentenceCheckList(checks, { onEdit } = {}) {
   return rows.length ? el('div', { class: 'mk-checks', role: 'group', 'aria-label': t('Kết quả kiểm tra câu') }, ...rows) : null;
 }
 
-export function inlinePuzzleCard(puzzle, { onAnswer, onOpenModal } = {}) {
+export function inlinePuzzleCard(puzzle, { initialResult = null, isBusy = null, onAnswer, onOpenModal } = {}) {
   if (!puzzle || typeof puzzle.id !== 'string') return null;
-  const canInline = (puzzle.type === 'fill_blank' || puzzle.type === 'predict_output')
+  const canInline = ['fill_blank', 'predict_output', 'reply', 'transform'].includes(puzzle.type)
     && Array.isArray(puzzle.options) && puzzle.options.length > 0;
   if (!canInline) {
     const btn = keycap({ tag: 'button', topic: 'neutral', legend: 'Thử nhanh câu này', legendClass: 'kb-label', variant: 'btn', enter: true, cls: 'mk-action' });
@@ -126,15 +126,36 @@ export function inlinePuzzleCard(puzzle, { onAnswer, onOpenModal } = {}) {
     return btn;
   }
 
-  let settled = false;
+  let settled = Boolean(initialResult);
   const verdict = el('div', { class: 'mk-iq-verdict', hidden: true, role: 'status' });
   const optionsWrap = el('div', { class: 'mk-iq-opts' });
   const buttons = [];
 
+  const renderVerdict = (res) => {
+    const solutionLine = res.solution_code
+      ? el('p', { class: 'mk-iq-sol', lang: 'de', translate: 'no' },
+        res.gender_marks?.length ? markedText(res.solution_code, res.gender_marks) : res.solution_code,
+        sentenceListen(res.sentence_voice, res.solution_code))
+      : null;
+    const note = [res.message, res.explanation].filter(Boolean).join(' ');
+    verdict.replaceChildren(
+      el('strong', { class: res.correct ? 'is-ok' : 'is-bad', text: res.correct ? t('Chính xác!') : t('Chưa đúng rồi') }),
+      solutionLine,
+      note ? el('p', { class: 'mk-iq-note', text: note }) : null,
+    );
+    verdict.hidden = false;
+  };
+
   for (const opt of puzzle.options) {
     const b = el('button', { type: 'button', class: 'btn mk-iq-opt', lang: 'de', translate: 'no', text: opt.text });
+    if (initialResult) {
+      b.disabled = true;
+      if (initialResult.option_id === opt.id) {
+        b.classList.add('is-picked', initialResult.correct ? 'is-right' : 'is-wrong');
+      }
+    }
     b.addEventListener('click', async () => {
-      if (settled) return;
+      if (settled || isBusy?.()) return;
       settled = true;
       for (const other of buttons) other.disabled = true;
       b.classList.add('is-picked');
@@ -146,19 +167,8 @@ export function inlinePuzzleCard(puzzle, { onAnswer, onOpenModal } = {}) {
           if (!res.correct && res.review_focus) noteGrammarMiss(res.review_focus, { puzzle_id: puzzle.id });
           syncChanged();
         }
-        const solutionLine = res.solution_code
-          ? el('p', { class: 'mk-iq-sol', lang: 'de', translate: 'no' },
-            res.gender_marks?.length ? markedText(res.solution_code, res.gender_marks) : res.solution_code,
-            sentenceListen(res.sentence_voice, res.solution_code))
-          : null;
-        const note = [res.message, res.explanation].filter(Boolean).join(' ');
-        verdict.replaceChildren(
-          el('strong', { class: res.correct ? 'is-ok' : 'is-bad', text: res.correct ? t('Chính xác!') : t('Chưa đúng rồi') }),
-          solutionLine,
-          note ? el('p', { class: 'mk-iq-note', text: note }) : null,
-        );
-        verdict.hidden = false;
-        onAnswer?.(res);
+        renderVerdict(res);
+        onAnswer?.({ ...res, option_id: opt.id });
       } catch (err) {
         settled = false;
         for (const other of buttons) other.disabled = false;
@@ -169,6 +179,7 @@ export function inlinePuzzleCard(puzzle, { onAnswer, onOpenModal } = {}) {
     buttons.push(b);
     optionsWrap.append(b);
   }
+  if (initialResult) renderVerdict(initialResult);
 
   return el('div', { class: 'mk-inline-puzzle' },
     el('div', { class: 'mk-iq-head' },

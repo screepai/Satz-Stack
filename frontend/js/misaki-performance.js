@@ -82,6 +82,11 @@ export function createPerformance() {
       // When no audio is expected (muted/text-only), start the gesture cleanly after a short visual beat.
       started = expectSpeech ? null : now + 80;
     },
+    cancelExpectedSpeech(now = performance.now()) {
+      if (!expectSpeech) return;
+      expectSpeech = false;
+      if (started === null) started = now;
+    },
     sample(now, speech, reduce = false) {
       const dt = last === null ? 0 : clamp(now - last, 0, 100);
       last = now;

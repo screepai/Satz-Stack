@@ -42,17 +42,47 @@ def pages(path):
 
 
 def chunks(text):
-    text = " ".join(text.split())
-    while text:
-        end = len(text) if len(text) <= MAX_CHARS else text.rfind(" ", MAX_CHARS // 2, MAX_CHARS + 1)
-        if end < 1:
-            end = MAX_CHARS
-        yield text[:end]
-        if end == len(text):
-            break
-        # Keep sentence context across boundaries without ever losing forward progress.
-        start = text.rfind(" ", max(1, end - 160), end)
-        text = text[start + 1 if start > 0 else end:].lstrip()
+    """Split text into <= MAX_CHARS chunks while preserving headings, lists, and paragraph breaks."""
+    raw_lines = [line.rstrip() for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    paragraphs: list[str] = []
+    buf: list[str] = []
+    for line in raw_lines:
+        stripped = line.strip()
+        if not stripped:
+            if buf:
+                paragraphs.append("\n".join(buf))
+                buf = []
+        else:
+            buf.append(stripped)
+    if buf:
+        paragraphs.append("\n".join(buf))
+
+    current = ""
+    for para in paragraphs:
+        if len(para) > MAX_CHARS:
+            if current:
+                yield current
+                current = ""
+            rest = para
+            while rest:
+                end = len(rest) if len(rest) <= MAX_CHARS else rest.rfind(" ", MAX_CHARS // 2, MAX_CHARS + 1)
+                if end < 1:
+                    end = MAX_CHARS
+                yield rest[:end].strip()
+                if end == len(rest):
+                    break
+                start = rest.rfind(" ", max(1, end - 160), end)
+                rest = rest[start + 1 if start > 0 else end:].lstrip()
+            continue
+        candidate = f"{current}\n\n{para}" if current else para
+        if len(candidate) <= MAX_CHARS:
+            current = candidate
+        else:
+            if current:
+                yield current
+            current = para
+    if current:
+        yield current
 
 
 def build(paths):
@@ -78,11 +108,19 @@ def build(paths):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("files", type=Path, nargs="+", help="Complete list of documents to include (replaces the library)")
+    parser.add_argument("files", type=Path, nargs="+", help="Documents to import into the library")
     parser.add_argument("--out", type=Path, default=DEFAULT_LIBRARY)
+    parser.add_argument("--append", action="store_true", help="Keep existing chunks from other sources and update/add these files")
     args = parser.parse_args(argv)
     try:
         data = build(args.files)
+        if args.append and args.out.exists():
+            existing = json.loads(args.out.read_text(encoding="utf-8"))
+            old_chunks = validate_library(existing)
+            replaced = {p.name.casefold() for p in args.files}
+            kept = [c for c in old_chunks if c["source"].casefold() not in replaced]
+            data = {"version": 1, "chunks": kept + data["chunks"]}
+            validate_library(data)
         raw = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
         if len(raw) > MAX_LIBRARY_BYTES:
             raise ValueError("library exceeds 10 MB")

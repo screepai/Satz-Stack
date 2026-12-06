@@ -1,11 +1,12 @@
 // Verifier-gated recursive reinforcement (Levels 1 & 2), stored device-locally.
 // Never grades Misaki's own prose: only deterministic checker / puzzle outcomes update weights.
 
-const STORAGE_KEY = 'syntaxstack.misaki.reinforce.v1';
+export const STORAGE_KEY = 'syntaxstack.misaki.reinforce.v1';
 const EPISODE_TTL_MS = 20 * 60 * 1000;
 const UNSCOPED_EPISODE_TTL_MS = 10 * 60 * 1000;
 const DELAYED_TRANSFER_MS = 24 * 60 * 60 * 1000;
 const HALF_LIFE_MS = 14 * 24 * 60 * 60 * 1000;
+const MODE_FRESHNESS_MS = 3 * HALF_LIFE_MS; // 42 days before productive proof ages out
 const MAX_EFFECTIVE_TRIES = 24;
 
 export const STRATEGIES = Object.freeze([
@@ -141,6 +142,10 @@ function evaluateSkill(skill, now) {
   const modesObj = skill.modes && typeof skill.modes === 'object' ? skill.modes : {};
   const activeModes = MODES.filter((m) => (modesObj[m]?.passes || 0) + (modesObj[m]?.fails || 0) > 0);
   const passedModes = MODES.filter((m) => (modesObj[m]?.passes || 0) > 0);
+  const freshPassedModes = passedModes.filter((m) => {
+    const lastModeTs = Number(modesObj[m]?.lastTs) || 0;
+    return !lastModeTs || (now - lastModeTs) <= MODE_FRESHNESS_MS;
+  });
   const totalPasses = passedModes.reduce((acc, m) => acc + (modesObj[m]?.passes || 0), 0);
   const recentPasses = recent.filter((r) => r.ok).length;
   const recentAcc = recent.length ? recentPasses / recent.length : 0;
@@ -149,7 +154,7 @@ function evaluateSkill(skill, now) {
   const ageMs = Math.max(0, now - lastTs);
   const decay = Math.pow(0.5, ageMs / HALF_LIFE_MS);
 
-  const hasProductivePass = passedModes.some((m) => PRODUCTIVE_MODES.has(m));
+  const hasProductivePass = freshPassedModes.some((m) => PRODUCTIVE_MODES.has(m));
   const hasDelayedPass = Boolean(
     skill.firstPassTs && lastEvent?.ok && (lastEvent.ts - skill.firstPassTs) >= DELAYED_TRANSFER_MS
   );
@@ -198,17 +203,20 @@ export function recordVerifiedOutcome({
   const state = loadState();
   let scoredStrategy = null;
 
-  // Level 1: score pending strategy episode if still fresh and relevant.
+  // Level 1: score pending strategy episode if still fresh and grammar-compatible.
+  // Never attribute an outcome for grammar B to a teaching move targeting grammar A.
   if (state.pending && STRATEGY_SET.has(state.pending.strategy)) {
     const age = now - (Number(state.pending.ts) || 0);
-    const matchesGrammar = state.pending.grammar && resolvedGrammar && state.pending.grammar === resolvedGrammar;
-    const withinWindow = matchesGrammar
+    const pendingGrammar = state.pending.grammar || null;
+    const grammarMismatch = Boolean(pendingGrammar && resolvedGrammar && pendingGrammar !== resolvedGrammar);
+    const matchesGrammar = Boolean(pendingGrammar && resolvedGrammar && pendingGrammar === resolvedGrammar);
+    const withinWindow = !grammarMismatch && (matchesGrammar
       ? age >= 0 && age <= EPISODE_TTL_MS
-      : age >= 0 && age <= UNSCOPED_EPISODE_TTL_MS;
+      : age >= 0 && age <= UNSCOPED_EPISODE_TTL_MS);
     if (withinWindow) {
       const strat = state.pending.strategy;
       state.strategies[strat] = bumpBeta(state.strategies[strat], !!passed);
-      const targetGrammar = resolvedGrammar || state.pending.grammar;
+      const targetGrammar = resolvedGrammar || pendingGrammar;
       if (targetGrammar && GRAMMAR_KEYS.has(targetGrammar)) {
         const gramMap = state.byGrammar[targetGrammar] || {};
         gramMap[strat] = bumpBeta(gramMap[strat], !!passed);
@@ -320,10 +328,21 @@ export function buildSnapshot(now = Date.now()) {
     }
   }
 
-  const strategy_stats = stratEntries
+  const overall_stats = stratEntries
     .sort((a, b) => b.tries - a.tries)
     .slice(0, 6)
     .map(({ strategy, wins, tries }) => ({ strategy, wins, tries }));
+
+  const per_grammar_stats = [];
+  for (const [grammar, map] of Object.entries(state.byGrammar || {})) {
+    if (!GRAMMAR_KEYS.has(grammar) || !map || typeof map !== 'object') continue;
+    for (const [strategy, row] of Object.entries(map)) {
+      if (!STRATEGY_SET.has(strategy) || !(row?.tries >= 2)) continue;
+      per_grammar_stats.push({ strategy, wins: row.wins, tries: row.tries, grammar });
+    }
+  }
+  per_grammar_stats.sort((a, b) => b.tries - a.tries || (b.wins / b.tries) - (a.wins / a.tries));
+  const strategy_stats = [...overall_stats, ...per_grammar_stats.slice(0, 6)];
 
   const stagePriority = { regressed: 0, transfer_due: 1, fragile: 2, practicing: 3, mastered: 4 };
   const transfer_skills = Object.entries(state.skills)

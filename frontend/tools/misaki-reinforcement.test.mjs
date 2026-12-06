@@ -93,3 +93,30 @@ test('Level 2 cross-mode transfer: puzzle -> transfer_due -> clinic -> mastered 
   assert.equal(buildSnapshot(t0 + 5000), null);
   assert.deepEqual(getReinforcementState().skills, {});
 });
+
+test('Level 1 never attributes an unrelated grammar outcome and serializes per-grammar stats', () => {
+  forgetReinforcement();
+  const t0 = 1_700_000_000_000;
+  noteTeachingMove({ strategy: 'contrast_pair', focusGrammar: 'dativ', mode: 'clinic', now: t0 });
+  // Unrelated grammar v2 must NOT consume or score the dativ episode
+  const mismatch = recordVerifiedOutcome({ grammar: 'v2', mode: 'puzzle', passed: false, now: t0 + 1000 });
+  assert.equal(mismatch.scoredStrategy, null);
+  // Matching dativ outcome still scores the pending dativ episode
+  const match1 = recordVerifiedOutcome({ grammar: 'dativ', mode: 'clinic', passed: true, now: t0 + 2000 });
+  assert.equal(match1.scoredStrategy, 'contrast_pair');
+  noteTeachingMove({ strategy: 'contrast_pair', focusGrammar: 'dativ', mode: 'clinic', now: t0 + 3000 });
+  recordVerifiedOutcome({ grammar: 'dativ', mode: 'clinic', passed: true, now: t0 + 4000 });
+  const snap = buildSnapshot(t0 + 5000);
+  assert.ok(snap.strategy_stats.some((s) => s.grammar === 'dativ' && s.strategy === 'contrast_pair'));
+});
+
+test('Level 2 ages out stale productive passes after 42+ days', () => {
+  forgetReinforcement();
+  const t0 = 1_700_000_000_000;
+  recordVerifiedOutcome({ grammar: 'dativ', mode: 'puzzle', passed: true, now: t0 });
+  recordVerifiedOutcome({ grammar: 'dativ', mode: 'puzzle', passed: true, now: t0 + 1000 });
+  recordVerifiedOutcome({ grammar: 'dativ', mode: 'clinic', passed: true, now: t0 + 2000 });
+  assert.equal(buildSnapshot(t0 + 3000).transfer_skills[0].stage, 'mastered');
+  const stale = buildSnapshot(t0 + 50 * 24 * 60 * 60 * 1000);
+  assert.notEqual(stale.transfer_skills[0].stage, 'mastered');
+});

@@ -33,13 +33,37 @@ ROLEPLAYS = {
             (("Cảm ơn người chỉ đường.", "Thank the person for helping."), "Ja. Gehen Sie geradeaus und dann nach links.", "Vielen Dank für Ihre Hilfe!"),
         ],
     },
+    "doctor": {
+        "title": ("Đi khám bác sĩ (A2)", "At the doctor's (A2)"), "role": "You are a friendly doctor at a clinic speaking clear A2 German.",
+        "steps": [
+            (("Nói bạn bị đau gì và từ bao giờ.", "Describe your symptom and since when."), "Guten Tag! Was fehlt Ihnen denn?", "Ich habe seit zwei Tagen Kopfschmerzen."),
+            (("Trả lời câu hỏi và hỏi cần làm gì.", "Answer and ask what you should do."), "Haben Sie auch Fieber? Sie sollten viel trinken.", "Nein, kein Fieber. Muss ich Medikamente nehmen?"),
+            (("Xin giấy nghỉ ốm hoặc cảm ơn hẹn tái khám.", "Ask for a sick note or thank the doctor."), "Nehmen Sie bitte diese Tabletten und ruhen Sie sich aus.", "Kann ich bitte eine Krankschreibung bekommen? Vielen Dank!"),
+        ],
+    },
+    "restaurant": {
+        "title": ("Đặt bàn & gọi món (A2)", "At a restaurant (A2)"), "role": "You are a polite server at a cozy German restaurant.",
+        "steps": [
+            (("Hỏi còn bàn cho hai người không.", "Ask if there is a table for two."), "Guten Abend! Haben Sie reserviert?", "Nein, haben Sie noch einen Tisch für zwei Personen?"),
+            (("Gọi món chính và đồ uống.", "Order a main dish and a drink."), "Gern, hier entlang. Was möchten Sie essen und trinken?", "Ich hätte gern die Suppe und ein stilles Wasser, bitte."),
+            (("Gọi thanh toán bằng thẻ hoặc tiền mặt.", "Ask to pay by card or cash."), "Hat es Ihnen geschmeckt?", "Ja, sehr lecker! Können wir bitte mit Karte zahlen?"),
+        ],
+    },
+    "apartment": {
+        "title": ("Xem phòng trọ (A2)", "Viewing an apartment (A2)"), "role": "You are a landlord showing a small student apartment.",
+        "steps": [
+            (("Chào chủ nhà và hỏi về tiền thuê phòng.", "Greet the landlord and ask about the rent."), "Hallo! Kommen Sie rein. Gefällt Ihnen das Zimmer?", "Ja, das Zimmer ist sehr hell. Wie hoch ist die Miete?"),
+            (("Hỏi xem tiền thuê đã gồm chi phí phụ chưa.", "Ask whether utilities are included."), "Die Miete ist vierhundert Euro im Monat.", "Sind die Nebenkosten schon inklusive?"),
+            (("Nói bạn rất thích và hỏi khi nào có thể dọn vào.", "Say you like it and ask when you can move in."), "Ja, Heizung und Wasser sind dabei.", "Super! Ab wann kann ich einziehen?"),
+        ],
+    },
 }
 
 
 class ActivitySpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: Literal["roleplay", "teach_back", "lesson", "speaking", "clinic"]
-    scenario: Literal["bakery", "tickets", "directions"] | None = None
+    scenario: Literal["bakery", "tickets", "directions", "doctor", "restaurant", "apartment"] | None = None
     custom_scenario: str | None = Field(default=None, max_length=120)
     grammar: str | None = Field(default=None, max_length=40)
     step: int = Field(default=0, ge=0, le=2)

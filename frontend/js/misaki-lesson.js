@@ -22,7 +22,6 @@ export function lessonPlan(cards, progress, due, weakTopics, profile = null) {
   const goal = profile && priority.map(key => cards.find(card => card.key === key && !(progress[key]?.recent?.length >= 3 && progress[key].recent.slice(-3).every(value => value === 1)))).find(Boolean);
   const focus = explicit || missed || cards.find((card) => card.key === review?.focus.grammar)
     || goal || cards.find((card) => weakTopics.includes(card.topic))
-    || cards.find((card) => card.key === review?.focus.grammar)
     || cards.find((card) => card.key === 'dativ') || cards[0];
   return focus ? { grammar: focus.key, review,
     ...(profile ? { basis: explicit ? 'focus' : missed ? 'mistakes' : review ? 'due' : goal ? 'goal' : 'progress' } : {}) } : null;

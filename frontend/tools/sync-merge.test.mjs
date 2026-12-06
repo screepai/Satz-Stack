@@ -13,6 +13,7 @@ test('allowlist holds exactly the progress keys', () => {
     'satz-theme', 'syntaxstack.grammar', 'syntaxstack.grammar.met', 'syntaxstack.tips.seen', 'syntaxstack.practice.listen', 'syntaxstack.practice.mistakes', 'syntaxstack.pvp.rating',
     'syntaxstack.puzzles.seen', 'syntaxstack.reviews', 'syntaxstack.rescue.highscore', 'syntaxstack.rescue.prefs', 'syntaxstack.rows.progress', 'syntaxstack.skills',
     'syntaxstack.skills.seen', 'syntaxstack.sound',
+    'syntaxstack.misaki.autoplay', 'syntaxstack.misaki.body', 'syntaxstack.misaki.language', 'syntaxstack.misaki.profile.v1', 'syntaxstack.misaki.reinforce.v1', 'syntaxstack.misaki.stage',
   ].sort());
 });
 
@@ -167,6 +168,35 @@ test('buildBlob and applyBlob only touch the allowlist', () => {
   assert.deepEqual(wrote, ['syntaxstack.sound']);
   assert.equal(data.get('syntaxstack.device'), 'secret');
   assert.equal(data.has('syntaxstack.sync'), false);
+});
+
+test('misaki reinforcement merges cleanly, drops transient pending, and is idempotent', () => {
+  const rk = 'syntaxstack.misaki.reinforce.v1';
+  const local = {
+    v: 1,
+    strategies: { contrast_pair: { wins: 3, tries: 4 } },
+    byGrammar: { dativ: { contrast_pair: { wins: 2, tries: 3 } } },
+    skills: { dativ: { modes: { puzzle: { passes: 2, fails: 0, lastTs: 100 } }, recent: [{ ok: true, mode: 'puzzle', ts: 100 }], peakStage: 'transfer_due', regressions: 0, firstPassTs: 50 } },
+    pending: { strategy: 'contrast_pair', grammar: 'dativ', ts: 100 },
+  };
+  const remote = {
+    v: 1,
+    strategies: { contrast_pair: { wins: 1, tries: 1 }, vi_analogy: { wins: 2, tries: 2 } },
+    byGrammar: { dativ: { vi_analogy: { wins: 2, tries: 2 } } },
+    skills: { dativ: { modes: { clinic: { passes: 1, fails: 0, lastTs: 200 } }, recent: [{ ok: true, mode: 'clinic', ts: 200 }], peakStage: 'mastered', regressions: 1, firstPassTs: 80 } },
+    pending: null,
+  };
+  const merged = mergeBlobs(blob({ [rk]: local }), blob({ [rk]: remote }));
+  const m = merged.keys[rk];
+  assert.equal(m.pending, null);
+  assert.equal(m.strategies.contrast_pair.tries, 4);
+  assert.equal(m.strategies.vi_analogy.tries, 2);
+  assert.equal(m.skills.dativ.modes.clinic.passes, 1);
+  assert.equal(m.skills.dativ.modes.puzzle.passes, 2);
+  assert.equal(m.skills.dativ.peakStage, 'mastered');
+  assert.equal(m.skills.dativ.regressions, 1);
+  assert.equal(m.skills.dativ.firstPassTs, 50);
+  assert.ok(sameBlob(merged, mergeBlobs(merged, merged)));
 });
 
 test('codes: Crockford, case and dashes ignored, O to 0, I and L to 1', () => {

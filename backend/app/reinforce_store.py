@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 import yaml
 
+from . import client_limits, store
 from .diagnostics import FEEDBACK_GROUPS
 from .grammar import KEYS
 from .misaki_reinforcement import MODES, STRATEGY_SET
@@ -33,24 +34,25 @@ def _default_db_path() -> Path:
     return Path(__file__).resolve().parents[1] / "data" / "reinforce.sqlite"
 
 
-DB_PATH = _default_db_path()
-VERIFIED_DRILLS_YAML = Path(
-    os.environ.get(
-        "SYNTAX_STACK_VERIFIED_DRILLS",
-        Path(__file__).resolve().parents[1] / "content" / "verified_drills.yaml",
-    )
-)
+_DEFAULT_DB_PATH = _default_db_path()
+DB_PATH = _DEFAULT_DB_PATH
+_DEFAULT_DRILLS_YAML = Path(__file__).resolve().parents[1] / "content" / "verified_drills.yaml"
+VERIFIED_DRILLS_YAML = Path(os.environ.get("SYNTAX_STACK_VERIFIED_DRILLS", _DEFAULT_DRILLS_YAML))
 
 RETENTION_S = 90 * 24 * 3600
 MAX_EVENTS = 50_000
 EVENT_KINDS = frozenset(("chat_turn", "outcome", "drill_promoted"))
-ALL_MODES = frozenset((*MODES, "chat"))
+ALL_MODES = frozenset((*MODES, "chat", "teach_back", "lesson", "speaking"))
 FEEDBACK_GROUP_SET = frozenset(FEEDBACK_GROUPS)
 TOPICS = frozenset(("variables", "conditions", "loops", "functions"))
 
 _db_lock = threading.Lock()
 _db_path_cache: Optional[Path] = None
 _drills_cache: tuple[Optional[tuple[int, int]], list[dict]] = (None, [])
+_writes_since_prune = 0
+_outcome_hits: dict[str, list[float]] = {}
+OUTCOME_LIMIT_PER_MIN = 60
+OUTCOME_IP_LIMIT_PER_MIN = 150
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -90,11 +92,17 @@ CREATE INDEX IF NOT EXISTS idx_drills_status_grammar ON verified_drills(status, 
 """
 
 
+def _active_db_path() -> Path:
+    if DB_PATH != _DEFAULT_DB_PATH:
+        return DB_PATH
+    return _default_db_path()
+
+
 def _resolve_db_path() -> Path:
     global _db_path_cache
-    if _db_path_cache is not None and _db_path_cache == DB_PATH:
+    path = _active_db_path()
+    if _db_path_cache is not None and _db_path_cache == path:
         return _db_path_cache
-    path = DB_PATH
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(path, timeout=2.0)) as conn:
@@ -102,18 +110,32 @@ def _resolve_db_path() -> Path:
         _db_path_cache = path
         return path
     except OSError:
+        # Never latch _db_path_cache to /tmp so a transient filesystem error recovers automatically.
         fallback = Path(tempfile.gettempdir()) / "syntax_stack_reinforce.sqlite"
         with closing(sqlite3.connect(fallback, timeout=2.0)) as conn:
             conn.executescript(_SCHEMA)
-        _db_path_cache = fallback
         return fallback
 
 
+def take_outcome_slot(client: Optional[str]) -> bool:
+    """Rate-limit POST /api/misaki/reinforce/outcome per device/IP (60/min client, 150/min IP)."""
+    if not client:
+        return True
+    keys = client_limits.keys(client)
+    who = keys if len(keys) > 1 else keys[0]
+    buckets = client_limits.buckets(who, OUTCOME_LIMIT_PER_MIN, OUTCOME_IP_LIMIT_PER_MIN)
+    with _db_lock:
+        return store.take("reinforce_outcome", _outcome_hits, buckets, time.time(), 60.0)
+
+
 def reset_cache() -> None:
-    """Reset cached DB path and YAML cache (for tests)."""
-    global _db_path_cache, _drills_cache
-    _db_path_cache = None
-    _drills_cache = (None, [])
+    """Reset cached DB path, rate-limiter, and YAML cache (for tests)."""
+    global _db_path_cache, _drills_cache, _writes_since_prune
+    with _db_lock:
+        _db_path_cache = None
+        _drills_cache = (None, [])
+        _writes_since_prune = 0
+        _outcome_hits.clear()
 
 
 def _connect() -> sqlite3.Connection:
@@ -173,6 +195,7 @@ def record_event(
         _clean_tag(fallback_reason, 24),
         _clean_tag(playbook_version, 24),
     )
+    global _writes_since_prune
     try:
         with _db_lock, closing(_connect()) as conn:
             conn.execute(
@@ -182,8 +205,10 @@ def record_event(
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 row,
             )
-            # Prune expired rows periodically (~1% of writes) to stay bounded.
-            if int(now) % 97 == 0:
+            # Prune expired rows deterministically every 100 writes to stay bounded without wall-clock bursts.
+            _writes_since_prune += 1
+            if _writes_since_prune >= 100:
+                _writes_since_prune = 0
                 conn.execute("DELETE FROM events WHERE ts < ?", (now - RETENTION_S,))
                 conn.execute(
                     "DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY id DESC LIMIT ?)",

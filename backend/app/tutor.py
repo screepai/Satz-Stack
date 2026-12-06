@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from . import client_limits, store
 
+import asyncio
 import base64
 import copy
 import hashlib
@@ -29,9 +30,9 @@ import os
 import re
 import time
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import date
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Lock, local as _thread_local
 from typing import Any, Callable, Optional
 
 import httpx
@@ -41,8 +42,36 @@ from . import i18n, tutor_prompts, vertex_auth
 logger = logging.getLogger(__name__)
 _slots = BoundedSemaphore(4)
 _media_slots = BoundedSemaphore(4)
+_slot_state = _thread_local()
 _ORIG_HTTPX_POST = httpx.post
+_ORIG_ASYNC_CLIENT = httpx.AsyncClient
 _http_client = httpx.Client(trust_env=False, limits=httpx.Limits(max_connections=16, max_keepalive_connections=8))
+_async_voice_clients: "OrderedDict[int, httpx.AsyncClient]" = OrderedDict()
+_VOICE_TIMEOUT = httpx.Timeout(connect=10.0, read=25.0, write=10.0, pool=10.0)
+
+
+@asynccontextmanager
+async def _voice_http_client():
+    """Reuse a pooled AsyncClient per event loop in production; respect monkeypatched httpx.AsyncClient in tests."""
+    if httpx.AsyncClient is not _ORIG_ASYNC_CLIENT:
+        async with httpx.AsyncClient(timeout=12, trust_env=False) as session:
+            yield session
+        return
+    loop_id = id(asyncio.get_running_loop())
+    client = _async_voice_clients.get(loop_id)
+    if client is None or client.is_closed:
+        client = httpx.AsyncClient(
+            timeout=_VOICE_TIMEOUT,
+            trust_env=False,
+            limits=httpx.Limits(max_connections=12, max_keepalive_connections=6),
+        )
+        _async_voice_clients[loop_id] = client
+        _async_voice_clients.move_to_end(loop_id)
+        while len(_async_voice_clients) > 4:
+            _async_voice_clients.popitem(last=False)
+    else:
+        _async_voice_clients.move_to_end(loop_id)
+    yield client
 
 
 def http_post(url: str, *, httpx_module=httpx, **kwargs) -> httpx.Response:
@@ -148,7 +177,8 @@ def gemini_route_candidates(task: str, *, primary: Optional[str] = None) -> list
     now = time.monotonic()
     with _lock:
         fresh = [(b, m) for b, m in chain if _model_cooldown.get(f"{b}:{m}", 0.0) <= now]
-    return fresh or [chain[-1]]
+    free = [item for item in chain if item[0] == "aistudio"]
+    return fresh or [free[-1] if free else chain[-1]]
 
 
 def gemini_endpoint_and_headers(backend: str, model: str) -> tuple[str, dict[str, str]]:
@@ -331,10 +361,16 @@ def _finish(task: str, started: float, outcome: str, value: Any, fallback: Any) 
 @contextmanager
 def _call_slot(client: Optional[str], *, media: bool = False):
     global _calls
+    # Nested helper calls (e.g. RAG query embeddings inside an active chat agent turn)
+    # reuse the parent's slot and quota unit instead of deadlocking or double-charging.
+    if not media and getattr(_slot_state, "active", False):
+        yield ""
+        return
     sem = _media_slots if media else _slots
     if not sem.acquire(blocking=False):
         yield "canned:busy"
         return
+    prev_active = getattr(_slot_state, "active", False)
     try:
         who = client_key(client)
         limit, per_client = daily_limit(), client_limit()
@@ -354,8 +390,12 @@ def _call_slot(client: Optional[str], *, media: bool = False):
                 return ""
 
             over = store.daily_take(_day, limit, buckets, memory)
+        if not over and not media:
+            _slot_state.active = True
         yield over
     finally:
+        if not media:
+            _slot_state.active = prev_active
         sem.release()
 
 
@@ -442,14 +482,11 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
     cards = summaries(context, lang)
     if cards:
         context = {**context, "grammar_cards": cards}
-    if task in {"coach", "explain", "rematch", "debrief", "misaki_puzzle"}:
-        from .misaki_rag import retrieve_for_feedback
-        if excerpts := retrieve_for_feedback(context, cards, lang, client):
-            context = {**context, "retrieved_context": excerpts}
     try:
         from . import bank
+        content_lang = context.get("lang", bank.content_language())
         payload = json.dumps({"task": task, "lang": lang, "context": context,
-                              "content_language": context.get("lang", bank.content_language())}, ensure_ascii=False)
+                              "content_language": content_lang}, ensure_ascii=False)
     except (TypeError, ValueError):
         return _finish(task, started, "canned:error", None, fallback)
     key = (url, lang, payload)
@@ -465,7 +502,14 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
         if over:
             return _finish(task, started, over, None, fallback)
         try:
-            reply = ask(url, payload)
+            call_payload = payload
+            if task in {"coach", "explain", "rematch", "debrief", "misaki_puzzle"}:
+                from .misaki_rag import retrieve_for_feedback
+                if excerpts := retrieve_for_feedback(context, cards, lang, client):
+                    enriched = {**context, "retrieved_context": excerpts}
+                    call_payload = json.dumps({"task": task, "lang": lang, "context": enriched,
+                                               "content_language": content_lang}, ensure_ascii=False)
+            reply = ask(url, call_payload)
             outcome = "canned:leak" if guards and _leaks_answer(reply, guards) else "ai"
         except ProviderBlocked:
             reply, outcome = fallback, "canned:blocked"
@@ -501,7 +545,7 @@ async def stream_voice(speech: dict, client: Optional[str], *, max_bytes: int):
             return
         outcome = "canned:error"
         try:
-            async with httpx.AsyncClient(timeout=12, trust_env=False) as session:
+            async with _voice_http_client() as session:
                 for fallback in (False, True):
                     body = tutor_prompts.build_voice_request({"context": {**speech, "fallback": fallback}})
                     body.update(stream=True, response_format={"type": "audio", "mime_type": "audio/l16", "sample_rate": 24000})

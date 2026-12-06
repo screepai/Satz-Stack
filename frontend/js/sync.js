@@ -139,6 +139,73 @@ function mergeHighscore(a, b) {
   return n.length ? String(Math.max(...n)) : undefined;
 }
 
+function mergeBeta(a, b) {
+  if (!isObj(a)) return isObj(b) ? { wins: Number(b.wins) || 0, tries: Number(b.tries) || 0 } : undefined;
+  if (!isObj(b)) return { wins: Number(a.wins) || 0, tries: Number(a.tries) || 0 };
+  const ta = Number(a.tries) || 0;
+  const tb = Number(b.tries) || 0;
+  return ta >= tb ? { wins: Number(a.wins) || 0, tries: ta } : { wins: Number(b.wins) || 0, tries: tb };
+}
+
+const SAFE_REINFORCE_KEY = /^[a-z0-9_]{1,40}$/;
+
+function mergeReinforce(a, b) {
+  if (!isObj(a) && !isObj(b)) return undefined;
+  const la = isObj(a) ? a : {};
+  const rb = isObj(b) ? b : {};
+  const strategies = {};
+  for (const k of keysOf(la.strategies, rb.strategies)) {
+    if (!SAFE_REINFORCE_KEY.test(k)) continue;
+    const v = mergeBeta(la.strategies?.[k], rb.strategies?.[k]);
+    if (v && v.tries > 0) strategies[k] = v;
+  }
+  const byGrammar = {};
+  for (const g of keysOf(la.byGrammar, rb.byGrammar)) {
+    if (!SAFE_REINFORCE_KEY.test(g)) continue;
+    const sub = {};
+    const am = isObj(la.byGrammar?.[g]) ? la.byGrammar[g] : {};
+    const bm = isObj(rb.byGrammar?.[g]) ? rb.byGrammar[g] : {};
+    for (const s of keysOf(am, bm)) {
+      if (!SAFE_REINFORCE_KEY.test(s)) continue;
+      const v = mergeBeta(am[s], bm[s]);
+      if (v && v.tries > 0) sub[s] = v;
+    }
+    if (Object.keys(sub).length) byGrammar[g] = sub;
+  }
+  const skills = {};
+  const stageRank = { fragile: 0, practicing: 1, transfer_due: 2, mastered: 3, regressed: 2 };
+  for (const g of keysOf(la.skills, rb.skills)) {
+    if (!SAFE_REINFORCE_KEY.test(g)) continue;
+    const x = isObj(la.skills?.[g]) ? la.skills[g] : null;
+    const y = isObj(rb.skills?.[g]) ? rb.skills[g] : null;
+    if (!x || !y) { skills[g] = { ...(x || y) }; continue; }
+    const xRecent = Array.isArray(x.recent) ? x.recent : [];
+    const yRecent = Array.isArray(y.recent) ? y.recent : [];
+    const xLast = Number(xRecent.at(-1)?.ts) || 0;
+    const yLast = Number(yRecent.at(-1)?.ts) || 0;
+    const modes = {};
+    for (const m of keysOf(x.modes, y.modes)) {
+      if (!SAFE_REINFORCE_KEY.test(m)) continue;
+      const mx = isObj(x.modes?.[m]) ? x.modes[m] : {};
+      const my = isObj(y.modes?.[m]) ? y.modes[m] : {};
+      modes[m] = {
+        passes: Math.max(Number(mx.passes) || 0, Number(my.passes) || 0),
+        fails: Math.max(Number(mx.fails) || 0, Number(my.fails) || 0),
+        lastTs: Math.max(Number(mx.lastTs) || 0, Number(my.lastTs) || 0),
+      };
+    }
+    const peak = (stageRank[x.peakStage] || 0) >= (stageRank[y.peakStage] || 0) ? (x.peakStage || 'fragile') : (y.peakStage || 'fragile');
+    skills[g] = {
+      modes,
+      recent: (xLast >= yLast ? xRecent : yRecent).slice(-8),
+      peakStage: peak,
+      regressions: Math.max(Number(x.regressions) || 0, Number(y.regressions) || 0),
+      firstPassTs: [x.firstPassTs, y.firstPassTs].filter((n) => Number.isFinite(n) && n > 0).sort((u, v) => u - v)[0] || null,
+    };
+  }
+  return { v: 1, strategies, byGrammar, skills, pending: null };
+}
+
 /** The allowlist. kind 'json': an object (or array) travelling as such; 'string': stored text. */
 export const SYNC_KEYS = [
   { key: 'syntaxstack.skills', kind: 'json', merge: byUpdated },
@@ -156,6 +223,12 @@ export const SYNC_KEYS = [
   { key: 'satz-theme', kind: 'string', merge: localOrRemote },
   { key: 'syntaxstack.practice.listen', kind: 'string', merge: localOrRemote },
   { key: 'syntaxstack.sound', kind: 'string', merge: localOrRemote },
+  { key: 'syntaxstack.misaki.profile.v1', kind: 'json', merge: localOrRemote },
+  { key: 'syntaxstack.misaki.reinforce.v1', kind: 'json', merge: mergeReinforce },
+  { key: 'syntaxstack.misaki.language', kind: 'string', merge: localOrRemote },
+  { key: 'syntaxstack.misaki.autoplay', kind: 'string', merge: localOrRemote },
+  { key: 'syntaxstack.misaki.body', kind: 'string', merge: localOrRemote },
+  { key: 'syntaxstack.misaki.stage', kind: 'string', merge: localOrRemote },
 ];
 
 const validValue = (spec, v) => (spec.kind === 'string' ? typeof v === 'string' && v.length > 0 && v.length <= 64 : spec.array ? Array.isArray(v) : isObj(v));

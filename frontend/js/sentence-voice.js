@@ -12,6 +12,11 @@ onMuteChange((muted) => {
   if (muted) player.stop();
   document.querySelectorAll('.sv-btn').forEach((button) => { button.disabled = muted; });
 });
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) player.stop();
+  });
+}
 
 export const usableVoice = (voice) => Boolean(voiceSupported && voice && typeof voice.ticket === 'string'
   && !(Number(voice.expires) * 1000 < Date.now()));
@@ -27,6 +32,7 @@ export function sentenceListen(voice, sentence) {
     const label = mode === 'playing' ? t('Dừng') : mode === 'loading' ? t('Đang tải…') : idle;
     button.setAttribute('aria-label', `${label}: ${text}`);
     button.setAttribute('aria-busy', mode === 'loading' ? 'true' : 'false');
+    button.setAttribute('aria-pressed', mode === 'idle' ? 'false' : 'true');
     button.title = isMuted() ? t('Âm thanh đang tắt') : label;
     button.classList.toggle('is-loading', mode === 'loading');
     button.replaceChildren(icon(mode === 'playing' ? 'volume-x' : 'volume', { size: 16 }), el('span', { text: label }));
