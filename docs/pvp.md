@@ -312,12 +312,14 @@ only that player's board, tray and incoming rows. The replay shows the effect of
 assumes a correct answer on any lock it creates. It runs locally and has no effect on the match result.
 
 ### 5.2 Ladder
+
 | Level | Name | Beam | Think delay per placement | Puzzle accuracy | Uses items |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Misaki · Tập sự | 1 (greedy, one piece) | 2.0–3.0 s | 60% | no |
 | 2 | Misaki · Khá | 4 | 1.4–2.2 s | 72% | bomb only |
 | 3 | Misaki · Giỏi | 12 | 0.9–1.5 s | 84% | yes |
 | 4 | Misaki · Bậc thầy | 32 | 0.5–1.0 s | 93% | yes |
+
 Puzzle answers take 3–8 s (tier 1 3–5 s, tier 2 4–6.5 s, boss locks 5.5–8 s per puzzle, times 1.0 / 0.95 /
 0.9 / 0.85 at levels 1–4, never outside 3–8 s), faster at higher levels; she never opens a hint. "Items" means
 Bomb (used when the board is crowded or the plan is bad and a 3x3 blast clearly improves it) and Shuffle (only
