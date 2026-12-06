@@ -11,7 +11,7 @@ do not establish completion. Source links identify the evidence; suggested next 
 | ID | Status | Question or remaining work | Source and recorded position |
 | --- | --- | --- | --- |
 | Q1 | Open | Who will review and sign off on the German content, and when? Confirm alignment with the learners' syllabus. | [Validator §10](validator-and-safety.md#10-open-questions), [bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions). Review covers the lexicon, 24 templates, scenes d1–d19, 26 cards, hints and notes; does not block implementation. |
-| Q2 | Open | Complete a systematic live AI review and listen to real speech output. Is the output accurate, understandable and appropriate for learners? | [Tutor §7](ai-tutor.md#7-open-follow-ups), [validator §10](validator-and-safety.md#10-open-questions). `backend/scripts/eval_misaki.py --mode live` supports repeatable live reply checks; systematic human listening review of German/VI/EN/JA TTS remains open. |
+| Q2 | Open | Complete a systematic live AI review and listen to real speech output. Is the output accurate, understandable and appropriate for learners? | [MISAKI §12](misaki.md#12-open-follow-ups), [validator §10](validator-and-safety.md#10-open-questions). `backend/scripts/eval_misaki.py --mode live` supports repeatable live reply checks; systematic human listening review of German/VI/EN/JA TTS remains open. |
 | Q3 | Open | What does the model provider retain? | [Validator: What is not protected](validator-and-safety.md#what-is-not-protected). Provider-side retention is external to the repository. |
 | Q4 | Open | What is the German version's deadline? | No date is recorded. Tournament timing also depends on the finals/demo schedule (T4). |
 | Q5 | Follow-up | Measure tutor latency after a week of traffic and calibrate timeouts. | [Frontend §15](frontend.md#15-open-questions). Current timeouts: `20 s` standard / `28 s` multi-step agent, `30 s` frontend (`TUTOR_TIMEOUT_MS`); later calibrate to ~1.5× observed p95. |
@@ -89,5 +89,5 @@ Keep these out of the open-decision count; they explain unresolved-looking lines
 
 Reviewed every explicit “Open questions” and “Open decisions” section, plus trust limits, architecture limits,
 coverage/research gaps, handoffs, redesign acceptance and historical decision notes. The remaining Markdown
-documents (`api-contract.md`, `misaki-chat.md`, `pvp.md` and `state-machines.md`) supplied contracts or existing
+documents (`api-contract.md`, `pvp.md`, and `state-machines.md`) supplied contracts or existing
 behavior, with no additional explicit unresolved question found. Obsidian workspace settings are editor metadata.

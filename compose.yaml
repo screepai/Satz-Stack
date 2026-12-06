@@ -18,7 +18,7 @@ services:
     volumes:
       # Classroom rooms and ranked player data; the legacy volume name preserves existing data.
       - custom-sets:/var/lib/syntax-stack
-      # Misaki's Live2D model (docs/misaki-chat.md section 6): copied onto the server only, never committed or
+      # Misaki's Live2D model (docs/misaki.md section 10): copied onto the server only, never committed or
       # baked into the image. A missing folder just shows her keycap avatar.
       - ./frontend/live2d:/app/frontend/live2d:ro
     environment:

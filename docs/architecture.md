@@ -5,7 +5,7 @@ state, how a request travels through the system, and where the trust boundaries 
 here was checked against the code in `backend/app/` and `frontend/js/`.
 
 Related documents: [validator-and-safety.md](validator-and-safety.md), [puzzle-bank.md](puzzle-bank.md),
-[syntax-rows.md](syntax-rows.md), [ai-tutor.md](ai-tutor.md), [frontend.md](frontend.md),
+[syntax-rows.md](syntax-rows.md), [misaki.md](misaki.md), [frontend.md](frontend.md),
 [operations.md](operations.md), [api-contract.md](api-contract.md).
 
 ## 1. What the system is
@@ -107,8 +107,8 @@ flowchart LR
 | Custom puzzle sets | `backend/app/custom.py`, `custom_gen.py` | "Make puzzles from a sentence": validates 1 to 5 pasted sentences with the checker, builds four puzzle types per sentence and a Satz Rows scene, keeping only options the checker verifies. Stores the sets in `custom.sqlite` for 30 days, with a rate limit of 10 per client per hour. Puzzle ids `c-<set>-<n>` and scene id `c-<set>` are routed to it by `main.py`; answers still go through `bank.check_answer` and `rows.run_level`. |
 | Grammar checker | `backend/app/checker.py`, `backend/app/lexicon.py` | `check_sentence(tokens, goal)`: the only judge of German. No AI, no I/O. See [validator-and-safety.md](validator-and-safety.md). |
 | Hints | `backend/app/hints.py` | Authored three-level hints (`source: "canned"`). |
-| Tutor runtime | `backend/app/tutor.py`, `tutor_prompts.py` | Optional AI runtime: pooled `httpx.Client`, split concurrency (`4` text + `4` media slots), quotas, Redis/memory cache, answer-leak guard, and canned fallbacks. Routes `misaki_chat`, `coach`, and `room_copilot` to `gemini-3.8-flash`. See [ai-tutor.md](ai-tutor.md). |
-| Misaki agent, RAG, voice & Live2D | `misaki.py`, `misaki_agent.py`, `misaki_animation.py`, `misaki_learning.py`, `misaki_profile.py`, `misaki_rag.py`, `misaki_embeddings.py`, `misaki_voice.py`, `misaki_speech.py` | Crisis check, bounded 3-step direct-Gemini agent with 8 local deterministic tools (`check_german`, `lookup_word`, `pick_bank_puzzle`, `lookup_grammar`, `search_teaching_notes`, `inspect_scenes`, `diagnose_habits`, `validate_puzzle_sentences`), preset/custom roleplay, Sentence Clinic, 1-retry `make_puzzle` self-repair, semantic Live2D stage directions, signed streaming PCM TTS, and audio transcription. See [misaki-chat.md](misaki-chat.md). |
+| Tutor runtime | `backend/app/tutor.py`, `tutor_prompts.py` | Optional AI runtime: pooled `httpx.Client`, split concurrency (`4` text + `4` media slots), quotas, Redis/memory cache, answer-leak guard, and canned fallbacks. Routes `misaki_chat`, `coach`, and `room_copilot` to `gemini-3.8-flash`. See [misaki.md](misaki.md#1-shared-ai-runtime-and-model-routing). |
+| Misaki agent, RAG, voice & Live2D | `misaki.py`, `misaki_agent.py`, `misaki_animation.py`, `misaki_learning.py`, `misaki_profile.py`, `misaki_rag.py`, `misaki_embeddings.py`, `misaki_voice.py`, `misaki_speech.py` | Crisis check, bounded 3-step direct-Gemini agent with 8 local deterministic tools (`check_german`, `lookup_word`, `pick_bank_puzzle`, `lookup_grammar`, `search_teaching_notes`, `inspect_scenes`, `diagnose_habits`, `validate_puzzle_sentences`), preset/custom roleplay, Sentence Clinic, 1-retry `make_puzzle` self-repair, semantic Live2D stage directions, signed streaming PCM TTS, and audio transcription. See [misaki.md](misaki.md#2-multi-step-agent-architecture). |
 | Grammar points, drill | `backend/app/grammar.py`, `grammar_cards.py`, `drill.py`, `content/grammar_points.yaml` | The catalogue of 26 grammar points (`GET /api/grammar-points`), bilingual grammar cards (`GET /api/grammar`), and the practice-only article drill samples (`GET /api/drill/articles`). |
 | Listening audio | `backend/app/listen_tts.py` | Signed `/api/listen/{token}.wav` URLs, Piper synthesis with the Thorsten voice (server only), a bounded disk cache and a per-client limit. The browser voice (`speech.js`) is the fallback. |
 | Sync codes | `backend/app/sync.py` | Stores an opaque browser progress object under the SHA-256 of a bearer code (`sync.sqlite`, 180-day expiry). The merge happens in the browser (`sync.js`). |
@@ -167,7 +167,7 @@ The tutor (`tutor.py`) never takes part in either decision:
 - The tutor receives the checked evidence as input (sentence, error group, phrase breakdown, goal, verb
   frames); it does not produce a verdict.
 
-Details and the safety rules: [validator-and-safety.md](validator-and-safety.md), [ai-tutor.md](ai-tutor.md).
+Details and the safety rules: [validator-and-safety.md](validator-and-safety.md), [misaki.md](misaki.md).
 
 ## 5. Trust boundaries
 
@@ -295,7 +295,7 @@ re-runs it, and builds the tutor context from the fresh diagnosis (`main.py: row
 
 On direct Gemini, `POST /api/misaki/chat` and `POST /api/misaki/chat/stream` (SSE) run a bounded 3-step agent loop (`misaki_agent.py`) that invokes local
 deterministic tools on demand before calling `respond`, attaches verified Word Cards / Check Cards / Inline Puzzles,
-and streams audio + semantic Live2D stage directions to the browser. See [misaki-chat.md](misaki-chat.md#1-multi-step-agent-architecture)
+and streams audio + semantic Live2D stage directions to the browser. See [misaki.md](misaki.md#2-multi-step-agent-architecture)
 for the complete tool table and Live2D director diagram.
 
 ```mermaid

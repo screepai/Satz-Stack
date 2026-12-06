@@ -362,7 +362,7 @@ export async function debrief(body) {
 
 const mockFail = (status, detail) => Object.assign(new Error(detail), { status });
 
-// ---- Chat with Misaki: the canned keyword rules of docs/misaki-chat.md section 4 (Vietnamese; i18n-en.js translates) ----
+// ---- Chat with Misaki: canned keyword rules (docs/misaki.md; Vietnamese; i18n-en.js translates) ----------------------
 const MK_TOPICS = ['variables', 'conditions', 'loops', 'functions'];
 const MK_TOPIC_RX = {
   variables: /\b(akkusativ|nominativ|mao tu|artikel|der die das|den dem)\b/,

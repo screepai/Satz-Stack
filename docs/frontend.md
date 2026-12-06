@@ -7,7 +7,7 @@ FastAPI serves the folder as static files at `/` (`backend/app/main.py`).
 Design reference: [satz-redesign-spec.md](satz-redesign-spec.md), the implemented Bauhaus blocks design.
 The visual tokens, light/dark themes, and Bauhaus blocks spec live in [satz-redesign-spec.md](satz-redesign-spec.md). Source and content status were
 reconciled on 2026-12-04; this does not establish completion of the spec's full visual acceptance tour.
-Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md), [ai-tutor.md](ai-tutor.md),
+Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md), [misaki.md](misaki.md),
 [api-contract.md](api-contract.md).
 
 Contents: [1 Module map](#1-module-map) · [2 Screens and navigation](#2-screens-and-navigation) ·
@@ -45,7 +45,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `speech.js` | Listening practice audio: plays the server's `speech_audio` clip ("Chậm" = 0.75 speed, pitch kept) and falls back to the browser's German `speechSynthesis` voice when there is no clip or it fails. | no | no (the clip is a same-origin request) |
 | `custom.js` | "Tạo câu đố từ câu" (`screen-custom`): the form for 1 to 5 sentences (`Ctrl+Enter` creates, example chips), the result list (up to four puzzles per sentence, then the Satz Rows scene), the share link (`?set=<id>`) and the shared view. A puzzle opens in the standalone puzzle panel (3 tries, no penalties, nothing recorded, tag TỰ TẠO); "Chơi lần lượt" plays the unsolved cards in order. | yes | via `api.js` |
 | `theme-init.js`, `theme.js` | The light \| dark theme. `theme-init.js` is a classic script in `<head>` that sets `html[data-theme]` before first paint from `localStorage` `satz-theme`, else the system preference (and follows system changes until a choice is saved), and updates the two `theme-color` metas. `theme.js` wires the two-key switch beside VI \| EN on the start screen. | yes | no |
-| `misaki-chat.js` | "Chat with Misaki": history (module + `sessionStorage`), composer with a personal-data notice under the input ("Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ).", always visible, linked to the input with `aria-describedby`), quick replies, her one action keycap, hide/show of the stage. See [misaki-chat.md](misaki-chat.md). | yes | via `api.js` |
+| `misaki-chat.js` | "Chat with Misaki": history (module + `sessionStorage`), composer with a personal-data notice under the input ("Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ).", always visible, linked to the input with `aria-describedby`), quick replies, her one action keycap, hide/show of the stage. See [misaki.md](misaki.md). | yes | via `api.js` |
 | `misaki-stage.js` | The stage: lazy-loads `vendor/` (PixiJS 6.5.10, `@pixi/unsafe-eval`, pixi-live2d-display 0.4.0) and Live2D Cubism Core, shows the model (mood to expression and motion, pointer follow, chibi/normal body via `Clothes2`), or a portrait, or the keycap avatar. | yes | model files, Cubism Core |
 | `misaki-voice.js`, `misaki-pcm.js`, `misaki-follow-along.js`, `misaki-visemes.js` | Unified `stopAllVoice()` bus across chat TTS and `sentence-voice.js` clips, 6-clip LRU cache, 120 ms first-chunk PCM streaming with underrun fade-ins, `dt`-smoothed lip-sync visemes, and an Options Sheet autoplay toggle (`syntaxstack.misaki.autoplay`). | yes | via `api.js` |
 | `pvp.js`, `pvp-screen.js`, `pvp-match.js` | 1v1 lobby, match UI and WebSocket client. See [pvp.md](pvp.md). | yes | via `api.js` |
@@ -362,7 +362,7 @@ It no longer draws anything that looks like an editor:
 | `sentenceList(lines, {label, extra})` | the built German sentences of a Satz Rows board, one per row, in the UI face; row states `err`, `ok` and `trace-active`; `extra(line)` may add a "Nghe" button |
 | `label(text)`, `note(text)` | a small uppercase label and a short plain note |
 | `richText(text)` | text with `` `German words` `` shown as emphasised text; always text nodes, never `innerHTML` |
-| `tutorNote({text, source, context, loading, named})` | AI block or canned note (see [ai-tutor.md](ai-tutor.md#5-how-the-frontend-labels-ai-vs-canned-text)) |
+| `tutorNote({text, source, context, loading, named})` | AI block or canned note (see [misaki.md](misaki.md#frontend-labeling-of-ai-vs-canned-text)) |
 
 `puzzle-modal.js` has its own `sentence()` block and the two-line comparison (`sentenceDiff`).
 

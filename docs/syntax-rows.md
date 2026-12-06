@@ -205,7 +205,7 @@ daily limit is above zero:
 The transcript is the authored `target` sentence of that row, never what the client sent. Failed rows
 never get a ticket. The web client shows a "Nghe" button; it calls `POST /api/misaki/voice` with the
 ticket. Issuing a ticket costs nothing; playing it uses the shared tutor quota. Details:
-[misaki-chat.md](misaki-chat.md#streaming-speech-playback-and-stage-lifecycle).
+[misaki.md](misaki.md#streaming-speech-playback-and-stage-lifecycle).
 
 ## 4. Sentence breakdown (trace)
 
@@ -251,7 +251,7 @@ or mistake history. See [frontend.md](frontend.md#the-practice-screen).
 
   The response is `{level, text, source: "ai" | "canned"}`.
 - The tutor never changes `passed`, stars or score. Prompts and safety rules:
-  [ai-tutor.md](ai-tutor.md), [validator-and-safety.md](validator-and-safety.md).
+  [misaki.md](misaki.md), [validator-and-safety.md](validator-and-safety.md).
 
 Input limits: 30 rows, 30 tokens per row, token id 40 characters, `level` 1 to 3.
 

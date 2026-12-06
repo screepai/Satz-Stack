@@ -1,4 +1,4 @@
-// "Chat with Misaki" (docs/misaki-chat.md): the learner talks to the game's AI character, she answers in text and with
+// "Chat with Misaki" (docs/misaki.md): the learner talks to the game's AI character, she answers in text and with
 // her Live2D model (misaki-stage.js), and may propose ONE action as an Enter keycap under her bubble. An action never
 // runs without a click. The validator decides, the AI explains. History lives in this module and in sessionStorage.
 import * as api from './api.js';
@@ -106,7 +106,7 @@ export function initMisakiChat(n) {
   nav = { ...nav, ...n, run: { ...(n.run || {}) } };
 }
 
-// ---- actions: whitelisted shapes (docs/misaki-chat.md section 2); anything else is dropped ----------------------------
+// ---- actions: whitelisted shapes (docs/misaki.md); anything else is dropped ------------------------------------------
 const isInt = (v) => Number.isInteger(v);
 export function cleanAction(a) {
   if (!a || typeof a !== 'object') return null;

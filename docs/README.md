@@ -18,8 +18,7 @@ and `validator-and-safety.md` (the checker, A1/A2 coverage baseline, and safety 
 | [error-taxonomy-gaps.md](error-taxonomy-gaps.md) | Literature comparison (Heift / MERLIN) of the checker's error taxonomy and feedback design. |
 | [puzzle-bank.md](puzzle-bank.md) | Wort Rescue content: the 24 German templates, the 26 grammar points, the offline generator, SQLite schema, selection rules (including the `grammar` filter), how to add content. |
 | [syntax-rows.md](syntax-rows.md) | Satz Rows: scene YAML schema, board assembly, per-sentence checking, sentence breakdown, practice, hints, stars and score, how to add a scene. |
-| [ai-tutor.md](ai-tutor.md) | Optional Gemini / Vertex / n8n tutor runtime: model tiering, failover, request formats per task, quotas, caching, privacy, and setup. |
-| [misaki-chat.md](misaki-chat.md) | Misaki's multi-step agent, SSE streaming, guided activities, voice & Live2D director, 4-level reinforcement, teaching library (Grimm Grammar CC BY 4.0 + authored notes), and golden evals. |
+| [misaki.md](misaki.md) | **MISAKI** (*Meta-Inference System for Adaptive Knowledge Internalization*): Gemini / Vertex / n8n runtime, failover, multi-step agent, SSE streaming, guided activities, voice & Live2D director, 4-level reinforcement, teaching library, Teacher Co-Pilot, quotas, and setup. |
 | [frontend.md](frontend.md) | Module map, screens, game state machines, rendering, drag system, puzzle panel, design system, motion, accessibility, local storage and sync allowlist, mock mode and demo hooks. |
 | [operations.md](operations.md) | Setup, running, environment variables (including listening voice, Vertex failover, and sync), regenerating the bank, tests, deployment, troubleshooting. |
 | [api-contract.md](api-contract.md) | HTTP endpoints, request and response formats, SSE streaming, sync codes, classroom CSV exports, and removed legacy endpoints. |
@@ -41,7 +40,7 @@ Outside `docs/`:
 - **New maintainer:** `README.md` (root), [architecture.md](architecture.md), then the document for the
   area you are changing, then [operations.md](operations.md).
 - **Judge, technical side:** [architecture.md](architecture.md) (principle and trust boundaries),
-  [validator-and-safety.md](validator-and-safety.md), [ai-tutor.md](ai-tutor.md) (sections 5 to 8),
+  [validator-and-safety.md](validator-and-safety.md), [misaki.md](misaki.md) (sections 1, 6, and 10),
   [puzzle-bank.md](puzzle-bank.md) (verification pipeline).
 - **Adding content:** [puzzle-bank.md](puzzle-bank.md) section 7 or [syntax-rows.md](syntax-rows.md) section 8;
   the lexicon is in `backend/content/lexicon/`.

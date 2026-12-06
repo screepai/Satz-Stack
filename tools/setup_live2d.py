@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the Live2D model for the "Chat with Misaki" screen (docs/misaki-chat.md section 6).
+"""Prepare the Live2D model for the "Chat with Misaki" screen (docs/misaki.md section 5 & 10).
 
     python -I tools/setup_live2d.py "<folder that contains the *.model3.json>"
 
@@ -28,7 +28,7 @@ DEFAULT_OUT = REPO / "frontend" / "live2d" / "misaki"
 TEXTURE_SIZE = 2048
 PORTRAIT_SIZE = 512
 
-# Expressions the chat uses (docs/misaki-chat.md mood table). Source name (Chinese) -> ASCII name.
+# Expressions the chat uses (docs/misaki.md mood table). Source name (Chinese) -> ASCII name.
 EXPRESSIONS = {
     "脸红": "blush",
     "爱心眼": "heart",

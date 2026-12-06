@@ -739,7 +739,7 @@ def custom_get(set_id: str, level: Level = STANDARD):
     return custom.get_set(set_id, level)
 
 
-# --------------------------------------------------------------------------- Chat with Misaki (docs/misaki-chat.md)
+# --------------------------------------------------------------------------- Chat with Misaki (docs/misaki.md)
 
 
 def _attach_voice(reply: dict, text_key: str, req: MisakiVoiceOptions, client: Optional[str]) -> dict:

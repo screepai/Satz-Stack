@@ -1,4 +1,4 @@
-'Chat with Misaki (docs/misaki-chat.md): /api/misaki/chat and /api/misaki/puzzle.'
+'Chat with Misaki (docs/misaki.md): /api/misaki/chat and /api/misaki/puzzle.'
 import json
 import re
 

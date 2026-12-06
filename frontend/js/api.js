@@ -210,7 +210,7 @@ export async function getCustomSet(id, level) {
   return request('GET', '/api/custom/sets/' + encodeURIComponent(id) + (level ? '?level=' + encodeURIComponent(level) : ''));
 }
 
-// ---- Chat with Misaki (docs/misaki-chat.md) ----
+// ---- Chat with Misaki (docs/misaki.md) ----
 const MISAKI_PUZZLE_TIMEOUT_MS = 45000; // tutor (up to ~20 s) + the checks that build the set
 
 /** body: { messages: [{role: 'user'|'misaki', text}], context?: { level, weak_topics } } -> { text, source, mood, action }. */

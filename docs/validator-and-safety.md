@@ -12,7 +12,7 @@ input. The content is about the checker and the AI-safety rules.
 Code: `backend/app/checker.py`, `backend/app/lexicon.py`, `backend/content/lexicon/`,
 `backend/app/bank.py`, `backend/app/rows.py`, `backend/app/misaki.py`, `backend/app/tutor.py`,
 `backend/app/misaki_voice.py`, `backend/app/client_limits.py`. Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md),
-[puzzle-bank.md](puzzle-bank.md), [ai-tutor.md](ai-tutor.md), [misaki-chat.md](misaki-chat.md).
+[puzzle-bank.md](puzzle-bank.md), [misaki.md](misaki.md).
 
 Contents: [1 The checker](#1-the-checker) · [2 Error groups and priority](#2-error-groups-and-priority) ·
 [3 Reveal and rule-only messages](#3-reveal-and-rule-only-messages) · [4 Where the checker is used](#4-where-the-checker-is-used) ·
