@@ -316,6 +316,11 @@ _DE_TOPICS = {
 
 
 # Small talk (all matched on the folded text, so accents and case never matter).
+_WHO_ARE_YOU = re.compile(
+    r"\b(?:who are (?:you|u)|who r (?:you|u)|what (?:are you|is misaki|does misaki (?:mean|stand for))"
+    r"|introduce yourself|tell me about yourself|your (?:full )?name"
+    r"|ban la ai|chi la ai|misaki la (?:ai|gi)|ten misaki (?:la gi|nghia la gi|viet tat)"
+    r"|gioi thieu(?: ve)? (?:ban than|minh|ban)|viet tat cua misaki)\b")
 _HOW_ARE_YOU = re.compile(
     r"\b(?:how are (?:you|u)|how r (?:you|u)|hows it going|how is it going|how have you been|how do you do|hows life"
     r"|whats up|ban (?:co )?khoe (?:khong|ko|hok|k)\b|khoe khong|ban (?:co )?on khong|ban the nao|ban sao roi"
@@ -378,6 +383,8 @@ def canned_chat(messages: list[dict], context: Optional[dict] = None) -> dict:
         return {"text": tr("Ai cũng có lúc bị kẹt, không sao đâu. Mình mở khay luyện tập các lỗi bạn hay sai để ôn lại từng chút nhé.",
                            "Everyone gets stuck sometimes, it's okay. Let's open practice for the mistakes you make most and go over them step by step."),
                 "mood": "worried", "action": {"type": "practice_tray"}}
+    if _WHO_ARE_YOU.search(folded):
+        return _pick(_who_are_you(), messages)
     if _HOW_ARE_YOU.search(folded):
         return _pick(_how_are_you(), messages)
     if _THANKS.search(folded):
@@ -421,6 +428,14 @@ def _greetings() -> list[dict]:
         return [{"text": tr("Chào bạn! Mình là Misaki, cùng luyện tiếng Đức A1–A2 nhé. Bạn muốn ôn mạo từ hay ghép câu?",
                             "Hi! I'm Misaki. Let's practice A1–A2 German. Would you like to review articles or build sentences?"),
                  "mood": "happy", "action": None}]
+
+
+def _who_are_you() -> list[dict]:
+    return [
+        {"text": tr("Mình là MISAKI — viết tắt của Meta-Inference System for Adaptive Knowledge Internalization! Mình là bạn đồng hành giúp bạn nắm chắc tiếng Đức A1–A2 trong Satz Stack. Bạn muốn bắt đầu từ chủ đề nào?",
+                    "I'm MISAKI — Meta-Inference System for Adaptive Knowledge Internalization! I'm your study partner for internalizing A1–A2 German in Satz Stack. Which topic would you like to start with?"),
+         "mood": "happy", "action": None},
+    ]
 
 
 def _how_are_you() -> list[dict]:

@@ -1070,3 +1070,16 @@ def test_crisis_phone_still_checked_first(client, ai):
     reply = client.post(CHAT, json=say("I want to kill myself, call 0912 345 678")).json()
     assert reply["source"] == "safety"
     assert not ai.calls
+
+
+@pytest.mark.parametrize("lang, prompt", [
+    ("vi", "Bạn là ai vậy?"),
+    ("vi", "Tên Misaki nghĩa là gì?"),
+    ("en", "Who are you?"),
+    ("en", "What does MISAKI stand for?"),
+])
+def test_canned_who_are_you_introduces_misaki_acronym(client, lang, prompt):
+    reply = client.post(CHAT, json=say(prompt), headers={"X-Lang": lang}).json()
+    assert reply["source"] == "canned"
+    assert reply["action"] is None
+    assert "Meta-Inference System for Adaptive Knowledge Internalization" in reply["text"]
