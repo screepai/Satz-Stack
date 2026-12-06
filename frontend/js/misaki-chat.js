@@ -417,10 +417,10 @@ function practiceChip() {
   return null;
 }
 
-function chipsRow(suggestion, fresh) {
+function chipsRow(suggestion) {
   const row = el('li', { class: 'mk-row mk-row-chips', dataset: { chips: '' } },
     el('div', { class: 'mk-chips', role: 'group', 'aria-label': 'Gợi ý câu hỏi' }));
-  const chips = fresh ? CHIPS.slice(suggestion ? 1 : 0).map((text) => ({ text })) : [];
+  const chips = CHIPS.slice(suggestion ? 1 : 0).map((text) => ({ text }));
   if (suggestion) chips.unshift(suggestion);
   for (const { text, action } of chips) {
     const c = el('button', { type: 'button', class: 'mk-chip' + (action ? ' is-suggested' : ''), text });
@@ -457,8 +457,7 @@ function scrollToEnd(smooth = true) {
 function renderAll() {
   ui.log.replaceChildren(...msgs.map((message) => rowFor(message)));
   const fresh = !msgs.some((m) => m.role === 'user');
-  const suggestion = learning?.context() ? null : practiceChip();
-  if (!learning?.context() && (fresh || suggestion)) ui.log.lastElementChild?.after(chipsRow(suggestion, fresh));
+  if (fresh && !learning?.context()) ui.log.lastElementChild?.after(chipsRow(practiceChip()));
   scrollToEnd(false);
 }
 
