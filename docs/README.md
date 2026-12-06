@@ -4,33 +4,30 @@ Technical documentation for Satz Stack, the German-learning game for Vietnamese 
 written for the team that maintains it and for judges who want to read the technical side. Start with
 [architecture.md](architecture.md).
 
-The game was a Python-learning game (Syntax Stack) until step 5 of [deutsch-plan.md](deutsch-plan.md). The
-documents below describe the German game. Two file names were kept from the Python version so that old links
-keep working: `syntax-rows.md` (Satz Rows) and `validator-and-safety.md` (the checker and the safety rules).
+The game was migrated from a Python-learning predecessor (Syntax Stack) to German. The documents below describe
+the current German game. Two file names were kept so old links continue working: `syntax-rows.md` (Satz Rows)
+and `validator-and-safety.md` (the checker, A1/A2 coverage baseline, and safety rules).
 
 ## Documents
 
 | Document | Purpose |
 | --- | --- |
-| [open-questions.md](open-questions.md) | Consolidated open questions, follow-ups and completion checks, with source links; separates resolved decisions and historical scope. |
-| [open-questions-triage.md](open-questions-triage.md) | Original F/E/D triage and decision history; the current inventory is in `open-questions.md`. |
-| [deutsch-plan.md](deutsch-plan.md) | The plan for the German version, its status, and the history of steps 1 to 5. |
-| [deutsch-misaki-report.md](deutsch-misaki-report.md) | Step 4 handoff report: the German Misaki and the `sentence_voice` tickets (history). |
 | [architecture.md](architecture.md) | Components, who owns which state, request flows (Mermaid diagrams), trust boundaries, the "checker decides, AI explains" principle, directory map. |
 | [state-machines.md](state-machines.md) | Lifecycle owners, transitions, and guardrails across gameplay, live sessions, persistence, and release. |
-| [validator-and-safety.md](validator-and-safety.md) | The deterministic German grammar checker, error groups and priority, reveal versus rule-only messages, Misaki's safety rules, quotas, threat model, test coverage. |
+| [validator-and-safety.md](validator-and-safety.md) | The deterministic German grammar checker, error groups and priority, A1/A2 coverage & Goethe vocabulary baseline, Misaki's safety rules, quotas, threat model, and test coverage. |
+| [error-taxonomy-gaps.md](error-taxonomy-gaps.md) | Literature comparison (Heift / MERLIN) of the checker's error taxonomy and feedback design. |
 | [puzzle-bank.md](puzzle-bank.md) | Wort Rescue content: the 24 German templates, the 26 grammar points, the offline generator, SQLite schema, selection rules (including the `grammar` filter), how to add content. |
 | [syntax-rows.md](syntax-rows.md) | Satz Rows: scene YAML schema, board assembly, per-sentence checking, sentence breakdown, practice, hints, stars and score, how to add a scene. |
-| [ai-tutor.md](ai-tutor.md) | Optional n8n and Gemini tutor: request formats per task (including Misaki's puzzle sets), runtime limits, fallbacks, privacy and setup. |
-| [misaki-chat.md](misaki-chat.md) | Misaki's Live2D chat, game actions (including custom puzzle sets and the article drill), checked reviews, German sentence voice, VI / EN / JA voice playback. |
-| [frontend.md](frontend.md) | Module map, screens, game state machines, rendering, drag system, puzzle panel, design system, motion, accessibility, local storage and what sync codes carry, mock mode and demo hooks. |
-| [operations.md](operations.md) | Setup, running, environment variables (including the listening voice and sync), regenerating the bank, tests, deployment beside the live Syntax Stack, troubleshooting. |
-| [api-contract.md](api-contract.md) | HTTP endpoints, request and response formats (grammar points, drill, listening audio, custom sets, Misaki's puzzle sets, sync codes, classroom CSV exports), the removed endpoints, and links to feature-specific contracts. |
+| [ai-tutor.md](ai-tutor.md) | Optional Gemini / Vertex / n8n tutor runtime: model tiering, failover, request formats per task, quotas, caching, privacy, and setup. |
+| [misaki-chat.md](misaki-chat.md) | Misaki's multi-step agent, SSE streaming, guided activities, voice & Live2D director, 4-level reinforcement, teaching library (Grimm Grammar CC BY 4.0 + authored notes), and golden evals. |
+| [frontend.md](frontend.md) | Module map, screens, game state machines, rendering, drag system, puzzle panel, design system, motion, accessibility, local storage and sync allowlist, mock mode and demo hooks. |
+| [operations.md](operations.md) | Setup, running, environment variables (including listening voice, Vertex failover, and sync), regenerating the bank, tests, deployment, troubleshooting. |
+| [api-contract.md](api-contract.md) | HTTP endpoints, request and response formats, SSE streaming, sync codes, classroom CSV exports, and removed legacy endpoints. |
 | [pvp.md](pvp.md) | Real-time 1v1 ("Đối kháng"): rules, protocol, Misaki as opponent and training coach, rating. |
 | [ranked-and-race.md](ranked-and-race.md) | Ranked runs, races, leaderboards and the server replay that verifies scores. |
+| [satz-redesign-spec.md](satz-redesign-spec.md) | Bauhaus blocks visual design spec (tokens, light/dark themes, gender marks, typography). |
+| [open-questions.md](open-questions.md) | Consolidated open questions, follow-ups, and external completion checks. |
 | [tournament.md](tournament.md) | Proposal (not built): classroom tournament with timed, server-verified rounds on a shared seed, projector results, optional 1v1 final. |
-| [design-brief.md](design-brief.md) | Historical Keycap design brief, superseded visually by the Bauhaus spec. |
-| [satz-redesign-spec.md](satz-redesign-spec.md) | Bauhaus design spec; styling, gender marks and social assets are implemented; visual acceptance remains to confirm. |
 
 Outside `docs/`:
 
@@ -57,12 +54,9 @@ Outside `docs/`:
   code, the contract or the specs disagree, or something looks unfinished, it is listed under an
   "Open questions" heading at the end of the relevant document instead of being guessed.
   [open-questions.md](open-questions.md) consolidates the current status; the original triage preserves decisions.
-- `backend/MIGRATION_REPORT.md` and `backend/GREP_REPORT.md` are historical references in older text;
-  neither file is present in this checkout.
-- Counts checked on 2026-12-04: 2,494 playable puzzles plus 512 debug-only forms in the committed bank,
+- Counts checked on 2026-12-06: 2,494 playable puzzles plus 512 debug-only forms in the committed bank,
   26 grammar points and cards, 24 authored templates (28 stored families including Listen), 19 Satz Rows scenes,
-  and a lexicon of 655 nouns and 276 verbs. Current bank detail is in [puzzle-bank.md](puzzle-bank.md).
-  The full test count was not refreshed (see [validator-and-safety.md](validator-and-safety.md#8-how-the-tests-cover-it)).
+  a lexicon of 655 nouns and 276 verbs, 5,045 passing backend tests, and 48 passing frontend tests. Current bank detail is in [puzzle-bank.md](puzzle-bank.md).
 - The environment variables still start with `SYNTAX_STACK_`, and so do the browser storage keys
   (`syntaxstack.*`). They were kept on purpose so deploy files and saved progress keep working.
 - Some identifiers keep Python-era names (`variables`, `conditions`, `loops`, `functions` for the four topics;

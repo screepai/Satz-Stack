@@ -5,12 +5,14 @@ Misaki is Satz Stack's optional AI tutor, conversational agent, voice presenter,
 Every AI feature has an authored fallback (`source: "canned"`), so the game remains completely playable offline or over quota.
 
 Code:
-- `backend/app/tutor.py` — shared runtime core (HTTP pooling, split concurrency slots, quotas, cache, leak guard, logging)
+- `backend/app/tutor.py` — shared runtime core (HTTP/async pooling, re-entrant split concurrency slots, Flash-Lite + Vertex failover, quotas, cache, leak guard, logging)
+- `backend/app/vertex_auth.py` — zero-dependency RS256 OAuth2 token exchange for paid Vertex AI failover
 - `backend/app/tutor_prompts.py` — model routing, system prompts, JSON schemas, and chat tool declarations
 - `backend/app/misaki.py` & `backend/app/misaki_agent.py` — safety checks, action validation, and the bounded multi-step direct-Gemini agent
 - `backend/app/room_copilot.py` — live-classroom Teacher Co-Pilot briefings and verified follow-up sets
-- `backend/app/misaki_rag.py` & `backend/app/misaki_embeddings.py` — cached BM25 + optional Gemini Embedding 2 retrieval
-- `backend/app/misaki_voice.py` & `backend/app/misaki_speech.py` — signed streaming TTS and audio transcription
+- `backend/app/misaki_rag.py` & `backend/app/misaki_embeddings.py` — umlaut-aware BM25 + optional Gemini Embedding 2 retrieval
+- `backend/app/misaki_voice.py` & `backend/app/misaki_speech.py` — signed streaming TTS and audio transcription (+ optional pronunciation tips)
+- `backend/scripts/eval_misaki.py` — offline deterministic + opt-in live LLM evaluation harness
 - `deploy/n8n-tutor.json` — reference n8n webhook workflow (kept in sync by `tests/test_tutor_gemini.py`)
 
 Related: [misaki-chat.md](misaki-chat.md) (full agent, tool, and Live2D specification), [architecture.md](architecture.md),
@@ -27,16 +29,16 @@ privacy trimming, caching, non-blocking concurrency control, quotas, answer-leak
 flowchart TD
   Call["Caller: main.py / misaki.py / misaki_agent.py / room_copilot.py / misaki_speech.py"] --> Cfg{"Provider configured?"}
   Cfg -- "None" --> Canned["Return authored fallback (canned:not_configured)"]
-  Cfg -- "Direct Gemini or n8n" --> Guard["Trim hidden goal -> _tutor_guard<br/>Attach grammar_cards + RAG (teaching tasks)"]
+  Cfg -- "Direct Gemini or n8n" --> Guard["Trim hidden goal -> _tutor_guard<br/>Attach grammar_cards"]
   Guard --> Cache{"Reply cache hit?<br/>(128 LRU / Redis 24h)"}
   Cache -- "Hit" --> LeakHit{"Unrevealed answer leak?"}
   LeakHit -- "Yes" --> LeakDrop["canned:leak"]
-  LeakHit -- "No" --> ServeHit["Return cached AI reply (free, no slot)"]
-  Cache -- "Miss" --> Slot{"Acquire non-blocking slot<br/>_slots(4) text · _media_slots(4) media"}
+  LeakHit -- "No" --> ServeHit["Return cached AI reply (free, no slot/RAG)"]
+  Cache -- "Miss" --> Slot{"Acquire non-blocking slot<br/>_slots(4) re-entrant · _media_slots(4)"}
   Slot -- "Full" --> Busy["canned:busy (never queues)"]
   Slot -- "Acquired" --> Quota{"Reserve daily quota<br/>Global 500 · Device 40 · IP 250"}
   Quota -- "Exceeded" --> Over["canned:limit / canned:client_limit"]
-  Quota -- "OK" --> Exec["Execute provider call<br/>(pooled httpx.Client, trust_env=False)"]
+  Quota -- "OK" --> Exec["Attach RAG (teaching tasks) + execute<br/>(AI Studio 3.8 -> 3.5-lite -> Vertex failover)"]
   Exec --> Safe{"Blocked / Error?"}
   Safe -- "Yes" --> Err["canned:blocked / canned:error"]
   Safe -- "No" --> LeakOut{"_leaks_answer(reply, guards)?"}
@@ -75,7 +77,7 @@ flowchart LR
 
 | Task | Endpoint(s) | Default Model | `maxOutputTokens` | Temp | Cache | Slot Pool | Purpose |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `misaki_chat` | `POST /api/misaki/chat` | `gemini-3.8-flash` | `1400` | `0.60` | Yes | `_slots` (4) | Bounded 3-step direct-Gemini agent (or single-turn n8n) with 8 local tools, inline cards, and semantic Live2D stage direction. See [misaki-chat.md](misaki-chat.md). |
+| `misaki_chat` | `POST /api/misaki/chat`, `POST /api/misaki/chat/stream` | `gemini-3.8-flash` (`3.5-flash-lite` + Vertex failover) | `1400` | `0.60` | Yes | `_slots` (4) | Bounded 3-step direct-Gemini agent (or single-turn n8n) with 8 local tools, SSE status events, inline cards, and semantic Live2D stage direction. See [misaki-chat.md](misaki-chat.md). |
 | `coach` | `POST /api/rows/levels/{id}/hint`, `GET /api/puzzle/{id}/hint?coach=true`, `POST /api/puzzle/{id}/explain?coach=true` | `gemini-3.8-flash` | `512` | `0.35` | Yes | `_slots` (4) | Progressive 3-level coaching hints on unrevealed boards/puzzles; protected by goal trimming + `_leaks_answer`. |
 | `room_copilot` | `POST /api/rooms/{code}/copilot` | `gemini-3.8-flash` | `600` | `0.40` | Yes | `_slots` (4) | Live classroom teacher briefing (`{summary, teaching_tip}`) from aggregate room stats only (no student names/IDs). |
 | `explain` | `POST /api/puzzle/{id}/explain`, `POST /api/rows/levels/{id}/hint` (`review=true`) | `gemini-3.5-flash-lite` | `512` | `0.35` | Yes | `_slots` (4) | Explains a checked attempt or compares a corrected board with `previous_attempt`. |
@@ -84,8 +86,8 @@ flowchart LR
 | `misaki_puzzle` | `POST /api/misaki/puzzle`, `POST /api/rooms/{code}/copilot/followup` | `gemini-3.5-flash-lite` | `1200` | `0.50` | Yes (repair: No) | `_slots` (4) | Proposes 1–4 A1–A2 German sentences (`{sentences, note, speech_text?}`), verified by `custom.create_set`. On direct Gemini, performs **1 bounded self-repair retry** feeding back `checker_error` if rejected (`422`). |
 | `misaki_voice_translation` | `POST /api/misaki/voice` (deferred) | `gemini-3.5-flash-lite` | `512` | `0.35` | Yes | `_slots` (4) | Translates a written reply into the selected spoken language (`vi`, `en`, `ja`) while keeping German examples intact. |
 | `misaki_voice` | `POST /api/misaki/voice` | `gemini-3.8-flash-lite-tts` (`-tts` fallback) | — | — | No | `_media_slots` (4) | Streams 24 kHz 16-bit mono PCM (or WAV) for signed speech tickets (`4 h` TTL). |
-| `misaki_transcribe` | `POST /api/misaki/transcribe` | `gemini-3.5-flash-lite` | `512` | `0.00` | No | `_media_slots` (4) | Uncached 15 s German speech-to-text (`<= 256 KB` decoded, validated container header). |
-| `misaki_embedding` | Internal (`misaki_rag.py`) | `gemini-embedding-2` | — | — | 256-entry mem LRU (15 m) | `_slots` (4) | Ephemeral 768-dim query vectors for hybrid semantic teaching retrieval (`4 s` timeout, `60 s` outage cooldown). |
+| `misaki_transcribe` | `POST /api/misaki/transcribe` | `gemini-3.5-flash-lite` | `512` | `0.00` | No | `_media_slots` (4) | Uncached 15 s German speech-to-text (`<= 256 KB` decoded, validated container header) + optional non-graded `pronunciation_tip`. |
+| `misaki_embedding` | Internal (`misaki_rag.py`) | `gemini-embedding-2` | — | — | 256-entry mem LRU (15 m) | `_slots` (4, re-entrant) | Ephemeral 768-dim query vectors for hybrid semantic teaching retrieval (`4 s` timeout, `60 s` outage cooldown). Reuses active parent slot inside chat/feedback calls. |
 
 Every standard task envelope (non-agent) is serialized as:
 
@@ -112,20 +114,21 @@ For `coach`, `explain`, `rematch`, `debrief`, and `misaki_puzzle`, `tutor._run()
 
 ---
 
-## 3. Environment Variables, Pooling & Runtime Limits
+## 3. Environment Variables, Pooling and Runtime Limits
 
 | Setting | Value / Default | Notes |
 | --- | --- | --- |
 | `SYNTAX_STACK_GEMINI_API_KEY` | Gemini API key | Enables direct Gemini agent, streaming PCM voice, transcription, semantic embeddings, and Teacher Co-Pilot AI. Key travels only in `x-goog-api-key` header. |
 | `SYNTAX_STACK_GEMINI_MODEL` | Optional override | Overrides the direct Gemini text model for all text tasks. |
+| `SYNTAX_STACK_VERTEX_*` | Optional paid failover (`PROJECT`, `LOCATION`, `SA_FILE` or `API_KEY`) | Paid Vertex AI failover used *only* after free AI Studio candidates fail transiently (`429`/`5xx`/timeout), with 60 s per-route cooldown (`vertex_auth.py`). |
 | `SYNTAX_STACK_TUTOR_URL` + `SYNTAX_STACK_TUTOR_TOKEN` | n8n webhook URL + shared secret | Preferred for single-turn text when both are set; token sent as `X-Syntax-Stack-Token` and signs voice tickets when n8n is primary. |
 | `SYNTAX_STACK_REDIS_URL` | Optional Redis URL | Shares daily quotas, `/api/health` counters, rate limits, and 24 h reply cache across restarts. Falls back to process memory on error. |
 | `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | Integer, default `500` | Global real outbound calls per local day (resets at local midnight). `0` disables AI and voice completely. Cache hits are free. |
 | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | Integer, default `40` | Per-device (`X-Device-Id`, hashed) daily limit; accompanied by a `250`/day per-IP ceiling when `X-Device-Id` is present (so shared school Wi-Fi does not starve a class). |
-| HTTP pooling | Persistent `httpx.Client` (`16` max conns, `8` keep-alive, `trust_env=False`) | Eliminates per-request TCP+TLS handshakes across `tutor.py`, `misaki_agent.py`, `misaki_embeddings.py`, `misaki_speech.py`, and `room_copilot.py`. |
-| Concurrency | `_slots = BoundedSemaphore(4)` + `_media_slots = BoundedSemaphore(4)` | Non-blocking (`acquire(blocking=False)` → `canned:busy`). Separate pools guarantee active TTS streams and audio transcription never starve chat or hints. |
-| Timeouts | `20 s` standard calls; `18 s` total / `15 s` per step for multi-step agent; `15 s` copilot; `12 s` voice stream; `4 s` embeddings | Frontend waits `25 s` for tutor calls and `45 s` for puzzle generation. |
-| Reply cache | `128`-entry in-memory LRU (or Redis `24 h` TTL) | Keyed by `(provider/model, lang, serialized_payload)`. Audio, transcription, and puzzle repair retries bypass cache. |
+| HTTP pooling | Persistent `httpx.Client` (`16` max conns) + per-loop `httpx.AsyncClient` for TTS | Eliminates per-request TCP+TLS handshakes across sync calls and streaming voice. |
+| Concurrency | `_slots = BoundedSemaphore(4)` (re-entrant) + `_media_slots = BoundedSemaphore(4)` | Non-blocking (`acquire(blocking=False)` → `canned:busy`). Nested RAG embedding calls inside an active text slot reuse the parent slot and quota unit. |
+| Timeouts | `20 s` standard calls; `28 s` total (`9 s` primary / `14 s` fallback per step) for multi-step agent; `15 s` copilot; `25 s` read timeout on voice stream; `4 s` embeddings | Frontend waits `30 s` for tutor calls (`TUTOR_TIMEOUT_MS`) and `45 s` for puzzle generation. |
+| Reply cache | `128`-entry in-memory LRU (or Redis `24 h` TTL) | Checked *before* RAG enrichment; agent cache keys include `playbook_version` & `rows_completed`, and cache hits re-mint fresh 4 h voice tickets. Audio, transcription, and puzzle repair retries bypass cache. |
 
 ### Outcomes & Observability
 
@@ -135,7 +138,7 @@ Every attempt emits one metadata-only INFO log line (never logging prompts, repl
 tutor task=<task> outcome=<ai|cached|canned:not_configured|canned:busy|canned:limit|canned:client_limit|canned:leak|canned:blocked|canned:error> latency_ms=<n>
 ```
 
-Direct-Gemini agent turns additionally log `misaki_agent steps=<1..3> tools=<n> model=<model>`. `GET /api/health` exposes `tutor: {configured, provider, calls_today, ai_today, fallback_today, leak_today, blocked_today, limit, client_limit, store}`.
+Direct-Gemini agent turns additionally log `misaki_agent steps=<1..3> tools=<n> backend=<aistudio|vertex> model=<model>`. `GET /api/health` exposes `tutor: {configured, provider, calls_today, ai_today, fallback_today, leak_today, blocked_today, limit, client_limit, store}`. Run `python -m scripts.eval_misaki` (`--mode offline` or `--mode live`) from `backend/` to verify safety, checker attribution, RAG recall, and live reply quality.
 
 ---
 
@@ -154,7 +157,7 @@ Direct-Gemini agent turns additionally log `misaki_agent steps=<1..3> tools=<n> 
 | Crisis interception | `misaki.is_crisis()` checks the last user message (and `custom_scenario`) before any AI call → fixed safety reply (`source: "safety"`, helpline `111` in VI, no voice/action/animation). |
 | Answer-leak guard | `_provider_context()` trims unrevealed goals; `_leaks_answer()` checks every AI reply (and cache hits!) against the checker and corrected phrases → `canned:leak`. |
 | Provider safety | `BLOCK_LOW_AND_ABOVE` across Harassment, Hate Speech, Sexually Explicit, and Dangerous Content → `canned:blocked`. |
-| Bounded agent budget | Multi-step agent is capped at `MAX_STEPS = 3`, `MAX_TOOLS_PER_STEP = 4`, `18 s` total deadline, and **1 quota unit** per user turn. |
+| Bounded agent budget | Multi-step agent is capped at `MAX_STEPS = 3`, `MAX_TOOLS_PER_STEP = 4`, `28 s` total deadline (`9 s` primary / `14 s` fallback per step), and **1 quota unit** per user turn. |
 | Safe rendering & actions | Plain text rendered via DOM text nodes (`el()`/`richText()`, never `innerHTML`); URLs stripped; every UI action validated against a server whitelist; Live2D stage directions sanitized to 4 safe semantic fields. |
 
 ---
@@ -185,5 +188,5 @@ Note: `deploy/n8n-tutor.json` sets `saveDataSuccessExecution` and `saveDataError
 
 - **Live AI & speech review (Q2):** Automated suites mock provider HTTP calls; systematic listening review of live German/Vietnamese/Japanese TTS remains open.
 - **Provider retention (Q3):** Model-provider retention policy is external to this repository.
-- **Latency calibration (Q5):** Recalibrate `20 s` provider / `25 s` frontend timeouts against observed p95 after sustained classroom traffic.
+- **Latency calibration (Q5):** Recalibrate `20 s` / `28 s` provider and `30 s` frontend timeouts against observed p95 after sustained classroom traffic.
 - See [open-questions.md](open-questions.md) for the consolidated project backlog.

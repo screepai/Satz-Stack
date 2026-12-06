@@ -17,7 +17,7 @@ Code: `backend/app/checker.py`, `backend/app/lexicon.py`, `backend/content/lexic
 Contents: [1 The checker](#1-the-checker) · [2 Error groups and priority](#2-error-groups-and-priority) ·
 [3 Reveal and rule-only messages](#3-reveal-and-rule-only-messages) · [4 Where the checker is used](#4-where-the-checker-is-used) ·
 [5 Misaki safety rules](#5-misaki-safety-rules) · [6 Quotas and limits](#6-quotas-and-limits) ·
-[7 Threat model](#7-threat-model) · [8 Tests](#8-how-the-tests-cover-it) · [9 Open questions](#9-open-questions)
+[7 Threat model](#7-threat-model) · [8 Tests](#8-how-the-tests-cover-it) · [9 Open questions](#10-open-questions)
 
 ## 1. The checker
 
@@ -423,81 +423,38 @@ refreshed; files without a number were not counted.
 `frontend/tools/sync-merge.test.mjs` tests the sync merge rules under Node. The tests do not cover the rest of the
 frontend, a live AI provider, or real pronunciation audio (no AI key was available when they were written).
 
-## 9. Open questions
+## 9. A1/A2 checker coverage and Goethe vocabulary baseline
 
-- Real speech output has not been listened to, and the live AI replies have had no systematic review. The owner
-  spot-checked live replies on 2026-12-01 and they looked good.
-- A German teacher or mentor should review the lexicon, the 24 templates, the 19 scenes, grammar cards,
-  hints and notes (Q1; review does not block implementation).
-- Provider retention remains an external information gap (Q3). See the
-  [current inventory](open-questions.md) for review status and other follow-ups.
+*(Consolidated from the former `checker-coverage.md`.)* This release baseline covers German tile exercises built from the supported lexicon—goal-aware grading, learner feedback, and custom sets ([Custom sets API](api-contract.md#post-apicustomsets)) guided by the [Goethe Start Deutsch 1](https://www.goethe.de/pro/relaunch/prf/de/Pruefungsziele_Testbeschreibung_A1_SD1.pdf#page=55) and [Goethe Fit in Deutsch A2](https://www.goethe.de/pro/relaunch/prf/de/Pruefungsziele_Testbeschreibung_A2_Fit2.pdf#page=105) inventories.
 
-## K, H–J backend acceptance
+| Area | Examples covered | Regression tests |
+| --- | --- | --- |
+| A1 verb forms and clause order | Present agreement, separable particles, modals, yes/no and W-questions, V2 and negation | `test_satz.py`, `test_word_order.py`, `test_questions.py`, `test_negation.py` |
+| A1 noun phrases and prepositions | Definite, indefinite, negative and possessive articles, plural, Nom/Akk/Dat, location vs. direction | `test_satz.py`, `test_checker_followup.py`, `test_taxonomy_gaps.py` |
+| A1 dates, schedules and amounts | `Heute ist Montag`, `am 5. Mai`, `um halb acht`, `von Montag bis Freitag`, `hundert Euro` | `test_taxonomy_gaps.py`, `test_everyday_german.py` |
+| A1/A2 everyday constructions | `Mir ist kalt`, `Es geht mir gut`, `Ich gehe einkaufen`, `Ich habe nichts zu tun`, goal-sensitive case and meaning | `test_taxonomy_gaps.py`, `test_everyday_german.py` |
+| A2 verb forms and complements | Perfekt, selected Präteritum (`war`, `hatte`, `kam`, `sagte`, past modals), `du`/`ihr`/`Sie` imperatives, polite requests, verb + fixed prepositions | `test_perfekt.py`, `test_past_modals.py`, `test_imperative.py`, `test_polite.py`, `test_everyday_german.py` |
+| A2 noun and adjective phrases | Indefinites, demonstratives, `beide`/`jeder`, attributive endings, comparisons, genitive (`Annas Rucksack`) | `test_taxonomy_gaps.py`, `test_adjectives.py`, `test_genitive.py`, `test_everyday_german.py` |
+| A2 connections and questions | `weil`, `dass`, `wenn`, `ob`, coordinated clauses, `deshalb`, `dann`, prepositional questions, `wie lange` | `test_weil.py`, `test_clauses.py`, `test_joining.py`, `test_everyday_german.py` |
+| Custom sets | Sentence splitting/punctuation, goal preservation (main clause + optional trailing `weil`/`dass`/`wenn`/`ob`), verified wrong options, playable Rows | `test_custom_puzzles.py`, `test_taxonomy_gaps.py`, `test_everyday_german.py` |
 
-Historical backend acceptance scope, retained to explain the original handoff. As of 2026-12-04, the
-frontend handles Transform/Listen/Reply, imperative punctuation and grammar-example audio; all 19 scenes
-and 26 cards exist. The bank contains 74 Transform and 50 Reply puzzles, exceeding the 40/30 launch targets.
-New grammar points from phases H–J and L each have at least 25 playable puzzles. This inventory check
-does not establish teacher review or a completed live audio/visual acceptance pass.
+### Vocabulary review and release check
 
-This work adds three bank types, then imperative, past modals / es gab and polite forms,
-then grammar example audio and hint card links. Acceptance is observable: all generated solutions
-pass their goals; wrong forms and off-topic replies fail; unchanged transforms have their own issue;
-Listen public payloads and provider evidence contain no canonical sentence or gloss; audio tickets
-are opaque; the four listening hints reveal only replay advice, a count, a first word and a verb.
-Transform and Reply participate in ranked replay, Listen is excluded. The full suite uses four
-workers, bank generation reports Coverage OK, and n8n tool declarations match Python.
+Distinct headword spellings from the [Goethe A1 word list](https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf) and [Goethe A2 word list](https://www.goethe.de/pro/relaunch/prf/de/Goethe-Zertifikat_A2_Wortliste.pdf) recognized by the checker:
+- **A1:** 659 of 665 single-word spellings; 9 of 12 multiword entries with known tokens.
+- **A2:** 1,129 of 1,144 single-word spellings; 18 of 24 multiword entries with known tokens.
+- Remaining lexical items (`ein paar`, `recht haben`, standalone greetings, abbreviations, extraction artifacts such as `FahrRad`) and broader custom-generator clause preservation are tracked as Q6/Q7 in [open-questions.md](open-questions.md). B1 constructions (passive, future `werden`, causative `lassen`) remain deferred scope.
 
-The original backend slice deliberately excluded frontend changes, new scenes, the full launch 40/30 authored sets,
-ordinary verb Präteritum, Plusquamperfekt, wir/lass-uns imperatives and conditional clauses.
-Seed content exercises the existing generator, checker, hints, mistake labels and tutor paths.
+## 10. Open questions
 
-New tile types submit the existing `order: [{line_id, indent: 0}]` to
-`POST /api/puzzle/{id}/answer`. Each submitted id must belong to the puzzle, appear once,
-and have zero indentation. Spare chunks may be omitted. The target goal, rather than a stored
-order, determines correctness. Transform carries `source` and localized `instruction`;
-Reply carries `bubble` and localized `bubble_translation`, while `prompt` gives the reply meaning;
-its `speech_audio` ticket (null without a server voice) reads the bubble only, never the answer.
-An unchanged transform uses `unchanged_transform` and its own bilingual message.
+- Real speech output has not been listened to, and live AI replies have had no systematic review (Q2).
+- A German teacher or mentor should review the lexicon, 24 templates, 19 scenes, 26 grammar cards, hints, and notes (Q1).
+- Provider retention remains an external information gap (Q3). See [open-questions.md](open-questions.md) for the consolidated backlog.
 
-Listen is cloned from verified Parsons blocks. Its public `code` is empty, and its prompt contains
-no translation. Only shuffled chunks and an opaque `speech_audio` URL are exposed. Answer responses
-include `listened_text` and localized `gloss`, even on an unsuccessful attempt, plus `speech_audio`.
-Normal `solution_code` / explanation reveal rules still apply. Before an answer, tutor evidence strips
-the goal, phrase breakdown and verb frames; private guard data holds the hidden sentence and checker
-goal and is removed at the provider boundary. All tutor replies still pass the answer leak guard.
+## 11. Transform, Listen, Reply and H–J checker invariants
 
-Listening tickets are server-held HMAC handles, bounded to 4096 entries and four hours, so decoding
-URLs cannot recover text. A process restart invalidates them. Existing synthesis slots, cache and
-per-client quotas apply. Playback speed is a client audio control and replays are unlimited.
+*(Consolidated summary of shipped Phases K and H–J.)* Transform, Listen, Reply, imperative punctuation (`exclamation`), past modals/`es gab`, polite forms (`polite: true`), and grammar-example audio (`GET /api/grammar/{key}/audio/{index}?alt=0`) are fully implemented in both backend and frontend (74 Transform and 50 Reply puzzles, 19 scenes `d1`–`d19`, 26 grammar cards):
 
-`met_grammar` on next-puzzle requests is the client’s list of encountered card keys; bank history
-in `exclude_ids`, an explicit grammar filter or a deliberate template selection also establishes
-encountered grammar. New types are restricted to those points. Selection chooses a type first:
-20% Transform, 15% Listen, 15% Reply, with existing difficulty weights sharing the other 50%.
-Unavailable types are renormalized. Ranked and live duels exclude Listen.
-`POST /api/puzzle/{id}/cant-listen` accepts the next-puzzle request fields and returns
-`{puzzle, listen_disabled: true, no_penalty: true}` without recording an answer. The client retains
-`listen_disabled` for that session and sends it on subsequent next-puzzle requests, preserving
-score and streak. Missing server audio also excludes Listen at selection.
-
-## H–J checker invariants
-
-Imperatives normalize an implicit du/ihr or explicit Sie into the existing clause checker;
-objects, cases, complements and separable particles retain their shared validation.
-The original positions are restored for feedback and tutor evidence. `imperative_form`
-sits immediately after `wrong_conjugation`; verb-first and particle-last failures remain
-`verb_position`, and a missing formal Sie is `missing_element`. Both reveal and rule-only
-messages exist in vi/en, and the group maps to the `imperativ` card. A public `exclamation`
-flag (or per-level `sentence_exclamations`) requests client punctuation, without a `!` tile.
-
-Past conjugations live in the lexicon, including the existing war/hatte and the A2 verb
-forms kam/sagte. Modal infinitives stay last. The impersonal es gab takes an accusative object. A present
-form against `tense: past` is `wrong_meaning` with a past-tense message. Past auxiliaries
-cannot introduce Perfekt, so Plusquamperfekt remains outside scope.
-
-Polite goals use `polite: true`, with the scoped haben/werden/können/sein forms. A plain
-form is `wrong_meaning` with a polite-form message; agreement and infinitive position
-still take precedence. These special meaning messages link to `praeteritum` or
-`hoeflichkeit`, while ordinary meaning mismatches keep the existing behavior.
-Each new card key is present in the n8n open_grammar_card enum and Python CHAT_TOOLS.
+- New tile types submit `order: [{line_id, indent: 0}]` to `POST /api/puzzle/{id}/answer` (spare chunks may be omitted). `unchanged_transform` diagnoses unchanged Transform answers; Reply grades meaning (`wrong_meaning`); Listen exposes no canonical text or gloss before an answer, uses opaque server-held 4 h HMAC audio handles, offers 4 progressive listening hints, is excluded from ranked/races/PvP, and supports no-penalty swap via `POST /api/puzzle/{id}/cant-listen`.
+- `met_grammar` on `POST /api/puzzle/next` gates new types to encountered grammar points (20% Transform, 15% Listen, 15% Reply, 50% existing difficulty weights).
+- `imperative_form` sits right after `wrong_conjugation` (mapping to `imperativ`); past-tense and polite mismatches reuse `wrong_meaning` with card links to `praeteritum` and `hoeflichkeit`. Plusquamperfekt and `wir`/`lass uns` imperatives remain outside scope.

@@ -192,7 +192,7 @@ Response:
   `solution_code`. `checker.sentence_text` renders it, generated Parsons `solution_code`, Satz Rows run
   `code` and `sentences[].sentence`, and tutor-context `choice`.
 - `gender_marks` is present when the solution is returned (correct or revealed). Each entry is `{ "word": "Hund", "gender": "m" | "f" | "n" | "pl" }`, one per noun in the solution, in order. The UI may colour the gender only here, after the answer, because a gender colour on the board would give the answer away.
-- `sentence_voice` is present only when the solution is returned and voice is configured and the tutor daily limit is above zero. Its transcript comes from the server's solution sentence. Issuing it does not call TTS or spend quota; playing it does (see [Chat with Misaki](misaki-chat.md#listening-to-a-reply)).
+- `sentence_voice` is present only when the solution is returned and voice is configured and the tutor daily limit is above zero. Its transcript comes from the server's solution sentence. Issuing it does not call TTS or spend quota; playing it does (see [Chat with Misaki](misaki-chat.md#streaming-speech-playback-and-stage-lifecycle)).
 - If the request carries `room`, `run_id` or `match_id` fields with valid tokens, the checked result is also recorded (rooms, ranked runs, 1v1 matches; see below).
 
 ## GET /api/puzzle/{id}/hint?level=1|2|3
@@ -305,8 +305,7 @@ as server output. Old clients that still call these get the errors above. `POST 
 # Chat with Misaki
 
 See [Misaki's API contract](misaki-chat.md#5-http-api-contract-summary) for chat messages and game actions, checked reviews, signed
-speech tickets, and the strictly enum-only anonymized outcome endpoint `POST /api/misaki/reinforce/outcome` (`204`). Chat accepts optional `voice` and `voice_language` fields, plus optional `context.reinforcement` (`ReinforcementSnapshot`), and returns optional `strategy` and `focus_grammar` tags. The playback endpoint serves streamed PCM or
-buffered WAV.
+speech tickets, `POST /api/misaki/chat/stream` (SSE emitting `event: status` tool progress followed by `event: done` / `event: error`), and the strictly enum-only anonymized outcome endpoint `POST /api/misaki/reinforce/outcome` (`204`, rate-limited to `60/min` device / `150/min` IP → `429`, accepting `puzzle|rows|clinic|roleplay|chat|teach_back|lesson|speaking`). Chat accepts optional `voice` and `voice_language` fields, plus optional `context.reinforcement` (`ReinforcementSnapshot`), and returns optional `strategy`, `focus_grammar`, `word_cards`, `sentence_checks` (including exact `grammar_key`), and `inline_puzzle` actions (`fill_blank`, `predict_output`, `reply`, `transform`, `parsons`, `find_bug`; `debug_only = 0`). `POST /api/misaki/transcribe` returns `{transcript, pronunciation_tip?, source}`. The playback endpoint serves streamed PCM or buffered WAV.
 
 `sentence_voice` tickets (from `POST /api/puzzle/{id}/answer` and `POST /api/rows/levels/{id}/run`) are played with the same endpoint:
 
@@ -332,7 +331,7 @@ Without `from_puzzles` the server asks the tutor for 1 to 4 German main-clause s
 ```
 `source` is `canned` for authored sentences and for sets from mistakes. `note` is at most 300 characters in the request's language; `voice` is present only when requested and available. Errors: `429` when the rate limit is hit, `503` when no set could be made, `422` for a bad body.
 
-A set made this way is marked as Misaki's. Only for such sets, `context.puzzle_review.set_id` in `POST /api/misaki/chat` lets the server re-check the attempts at the set's `c-` puzzles and let Misaki review them; any other custom set answers 422 ("Misaki doesn't review custom puzzle sets."). The chat action is `{ "type": "make_puzzle", "topic": "...", "idea": "...", "from_mistakes"?: true }`; a second action, `{ "type": "article_drill" }`, opens the der/die/das drill ([misaki-chat.md](misaki-chat.md#2-api)).
+A set made this way is marked as Misaki's. Only for such sets, `context.puzzle_review.set_id` in `POST /api/misaki/chat` lets the server re-check the attempts at the set's `c-` puzzles and let Misaki review them; any other custom set answers 422 ("Misaki doesn't review custom puzzle sets."). The chat action is `{ "type": "make_puzzle", "topic": "...", "idea": "...", "from_mistakes"?: true }`; a second action, `{ "type": "article_drill" }`, opens the der/die/das drill ([misaki-chat.md](misaki-chat.md#5-http-api-contract-summary)).
 
 ---
 

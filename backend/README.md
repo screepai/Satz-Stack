@@ -70,4 +70,3 @@ loads it. It does not change existing directory permissions.
 - [../docs/syntax-rows.md](../docs/syntax-rows.md): Satz Rows scenes (the file keeps its old name).
 - [../docs/operations.md](../docs/operations.md): environment variables, tests, deployment, listening audio.
 - [../docs/api-contract.md](../docs/api-contract.md): the HTTP contract.
-- [MIGRATION_REPORT.md](MIGRATION_REPORT.md) and [GREP_REPORT.md](GREP_REPORT.md): what step 5 removed and why a few old names remain.

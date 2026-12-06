@@ -5,7 +5,7 @@ build step: `frontend/index.html` loads `js/main.js` as `<script type="module">`
 FastAPI serves the folder as static files at `/` (`backend/app/main.py`).
 
 Design reference: [satz-redesign-spec.md](satz-redesign-spec.md), the implemented Bauhaus blocks design.
-[design-brief.md](design-brief.md) preserves the superseded Keycap look. Source and content status were
+The visual tokens, light/dark themes, and Bauhaus blocks spec live in [satz-redesign-spec.md](satz-redesign-spec.md). Source and content status were
 reconciled on 2026-12-04; this does not establish completion of the spec's full visual acceptance tour.
 Related: [architecture.md](architecture.md), [syntax-rows.md](syntax-rows.md), [ai-tutor.md](ai-tutor.md),
 [api-contract.md](api-contract.md).
@@ -33,7 +33,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `rows-game.js` | Pure Satz Rows rules: placement checks, sentence preview, payload, stars, score, error group labels, unlock logic. | no | no |
 | `rows-board.js` | `RowsBoard` class: sockets, row numbers, one keycap per tile, tray, pointer and keyboard input, compile animation. | yes | no |
 | `rows-screen.js` | Satz Rows scene select and game screen; the side panel (built sentences, trace, hints, result, "Hỏi Misaki"); `?demo=rows-*` hooks. It also plays a custom set's scene (`c-` id): label "SATZ ROWS · CÂU ĐỐ CỦA BẠN", chip TỰ TẠO, static hints, no stars, no saved progress, no "Hỏi Misaki" review. | yes | `api.js`, `storage.js` |
-| `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang` and `X-Device-Id` (the device id from `identity.js`, so per-client limits count each device); a 15 s deadline, 25 s for tutor calls (`TUTOR_TIMEOUT_MS`), 45 s for the Misaki puzzle call (`MISAKI_PUZZLE_TIMEOUT_MS`); `?mock=1` routes to the mocks. | no | yes |
+| `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang` and `X-Device-Id` (the device id from `identity.js`, so per-client limits count each device); a 15 s deadline, 30 s for tutor calls (`TUTOR_TIMEOUT_MS`), 45 s for the Misaki puzzle call (`MISAKI_PUZZLE_TIMEOUT_MS`); `?mock=1` routes to the mocks. | no | yes |
 | `mock-api.js`, `mock-rows.js`, `mock-pvp.js`, `mock-rooms.js`, `mock-ranked.js` | In-browser stand-ins for the API. Used only with `?mock=1`. | no | no |
 | `storage.js` | `localStorage` wrappers (all in try/catch). | no | no |
 | `skills.js` | The skill map: 4 topics x 7 puzzle types (below 720 px the types run down and the topics across), read from what `puzzle-modal.js` recorded; below it the **"Điểm ngữ pháp"** section: one row per grammar point (from `GET /api/grammar-points`, points with puzzles only) with the right answers of the last 10 and a "Luyện" button that runs 5 puzzles with the `grammar` filter. | yes | `api.js` |
@@ -47,7 +47,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `theme-init.js`, `theme.js` | The light \| dark theme. `theme-init.js` is a classic script in `<head>` that sets `html[data-theme]` before first paint from `localStorage` `satz-theme`, else the system preference (and follows system changes until a choice is saved), and updates the two `theme-color` metas. `theme.js` wires the two-key switch beside VI \| EN on the start screen. | yes | no |
 | `misaki-chat.js` | "Chat with Misaki": history (module + `sessionStorage`), composer with a personal-data notice under the input ("Đừng nhập thông tin cá nhân (tên thật, số điện thoại, địa chỉ).", always visible, linked to the input with `aria-describedby`), quick replies, her one action keycap, hide/show of the stage. See [misaki-chat.md](misaki-chat.md). | yes | via `api.js` |
 | `misaki-stage.js` | The stage: lazy-loads `vendor/` (PixiJS 6.5.10, `@pixi/unsafe-eval`, pixi-live2d-display 0.4.0) and Live2D Cubism Core, shows the model (mood to expression and motion, pointer follow, chibi/normal body via `Clothes2`), or a portrait, or the keycap avatar. | yes | model files, Cubism Core |
-| `misaki-voice.js`, `misaki-pcm.js`, `misaki-follow-along.js`, `misaki-visemes.js` | Stream or replay Misaki's replies and German sentences. The player supplies lip-sync samples and estimated phrase highlighting. Muted chat turns request text only. | yes | via `api.js` |
+| `misaki-voice.js`, `misaki-pcm.js`, `misaki-follow-along.js`, `misaki-visemes.js` | Unified `stopAllVoice()` bus across chat TTS and `sentence-voice.js` clips, 6-clip LRU cache, 120 ms first-chunk PCM streaming with underrun fade-ins, `dt`-smoothed lip-sync visemes, and an Options Sheet autoplay toggle (`syntaxstack.misaki.autoplay`). | yes | via `api.js` |
 | `pvp.js`, `pvp-screen.js`, `pvp-match.js` | 1v1 lobby, match UI and WebSocket client. See [pvp.md](pvp.md). | yes | via `api.js` |
 | `ranked.js`, `race.js`, `leaderboard.js`, `runlog.js`, `rank-ui.js` | Ranked play, races and the leaderboard. See [ranked-and-race.md](ranked-and-race.md). | yes | via `api.js` |
 | `rooms.js` | Live classroom, teacher and student. | yes | via `api.js` |
@@ -82,7 +82,7 @@ API calls made by `api.js` for the two games:
 | `rowsHint` | `POST /api/rows/levels/{id}/hint?level=n` when an attempt exists, otherwise `GET .../hint?level=n[&error_group=g]` |
 | `rowsReview` | `POST .../hint?level=1` with `review: true` and the earlier failed board |
 | `createCustomSet`, `getCustomSet` | `POST /api/custom/sets` (30 s deadline; a 422 or 429 `detail` is shown under the form), `GET /api/custom/sets/{id}?level=` |
-| `misakiChat`, `misakiVoice` | `POST /api/misaki/chat`, `POST /api/misaki/voice` |
+| `misakiChat`, `misakiChatStream`, `misakiVoice`, `misakiTranscribe` | `POST /api/misaki/chat`, `POST /api/misaki/chat/stream` (SSE), `POST /api/misaki/voice`, `POST /api/misaki/transcribe` |
 | `misakiPuzzle` | `POST /api/misaki/puzzle` (longer deadline; 429 means rate limited) |
 | `grammarPoints` | `GET /api/grammar-points` |
 | `articleDrill` | `GET /api/drill/articles?level=&n=` (8 s deadline) |
@@ -362,7 +362,7 @@ It no longer draws anything that looks like an editor:
 | `sentenceList(lines, {label, extra})` | the built German sentences of a Satz Rows board, one per row, in the UI face; row states `err`, `ok` and `trace-active`; `extra(line)` may add a "Nghe" button |
 | `label(text)`, `note(text)` | a small uppercase label and a short plain note |
 | `richText(text)` | text with `` `German words` `` shown as emphasised text; always text nodes, never `innerHTML` |
-| `tutorNote({text, source, context, loading, named})` | AI block or canned note (see [ai-tutor.md](ai-tutor.md#7-how-the-frontend-labels-ai-versus-canned-text)) |
+| `tutorNote({text, source, context, loading, named})` | AI block or canned note (see [ai-tutor.md](ai-tutor.md#5-how-the-frontend-labels-ai-vs-canned-text)) |
 
 `puzzle-modal.js` has its own `sentence()` block and the two-line comparison (`sentenceDiff`).
 
@@ -488,6 +488,9 @@ start with `syntaxstack.` from the Python version and were kept, so players keep
 | `syntaxstack.misaki.body` | `chibi` (default) or `normal`: which body her model shows | `misaki-stage.js` |
 | `syntaxstack.misaki.stage` | `hidden` or `shown` (default): the stage panel of the Misaki chat | `misaki-chat.js` |
 | `syntaxstack.misaki.language` | `vi`, `en`, or `ja` for Misaki's voice. Defaults to the game language until a choice is saved. | `misaki-chat.js` via `storage.js` |
+| `syntaxstack.misaki.autoplay` | `off` when Misaki voice auto-play is disabled in the Options Sheet | `misaki-chat.js` via `storage.js` |
+| `syntaxstack.misaki.profile.v1` | JSON learner preferences (`goal`, `practice`, `feedback`, `focus_grammar`) | `misaki-profile.js` |
+| `syntaxstack.misaki.reinforce.v1` | JSON Level 1 strategy bandit (`strategies`, `byGrammar`) & Level 2 cross-mode transfer graph (`skills`) | `misaki-reinforcement.js` |
 | `satz-theme` | `light` or `dark`; absent until the learner uses the switch (then the system preference applies and is followed live) | `theme-init.js` (no `syntaxstack.` prefix) |
 | `syntaxstack.puzzles.seen` | JSON array of the last 500 bank puzzle ids served, oldest first (a custom `c-` id is never stored). Sent as `exclude_ids`, so a puzzle seen in any game or in grammar practice is not repeated while others remain. | `recordSeenPuzzle` in `fetchPuzzle` (`main.js`) and `practiceGrammar` (`skills.js`); read by `loadSeenPuzzles` |
 | `syntaxstack.practice.mistakes` | JSON array of the last 40 mistakes: `{topic, puzzleId, errorGroup}` from Wort Rescue wrong answers (non-standalone, non-mock) and `{topic, levelId, errorGroup, rows}` from Satz Rows failures (not practice, not `empty`) | `recordMistake` |
@@ -500,8 +503,8 @@ is sent to the server, except the topic labels derived from it (`weak_topics`), 
 (`rows_completed`), the seen puzzle ids (`exclude_ids`, at most 500), the device id (the `X-Device-Id` header), the ids of recent mistakes (`from_puzzles`, only when the learner asks Misaki for a set from
 their mistakes), and, once a sync code is linked, the allowlisted keys below as one opaque object. The sync
 allowlist (`sync.js`) is: `skills`, `skills.seen`, `grammar`, `grammar.met`, `tips.seen`, `reviews`, `practice.mistakes`, `puzzles.seen`, `rows.progress`,
-`rescue.highscore`, `pvp.rating`, `rescue.prefs`, `practice.listen`, `sound` and `satz-theme`. Device ids,
-nicknames, tokens, tickets, room and run state, opened grammar cards (`grammar.seen`), the Misaki chat and the sync link itself are never in it.
+`rescue.highscore`, `pvp.rating`, `rescue.prefs`, `practice.listen`, `sound`, `satz-theme`, plus Misaki's structured non-PII settings & reinforcement (`misaki.profile.v1`, `misaki.reinforce.v1`, `misaki.language`, `misaki.autoplay`, `misaki.body`, `misaki.stage`). Device ids,
+nicknames, tokens, tickets, room and run state, opened grammar cards (`grammar.seen`), free-text Misaki chat/memory, and the sync link itself are never in it.
 Merge rules: newer entry per skill and per grammar point, the better stars and score per scene, the union of the
 mistake history (last 40), the union of the met grammar keys (last 80) and of the seen tips (last 20), the union of the seen puzzle ids (remote order first and local last, a repeated id keeps its latest place, no `c-` ids, last 500), the larger high score, for reviews the entry seen later (a tombstone wins unless the
 item was missed again after it), and the local value for plain settings.
@@ -594,17 +597,16 @@ keys afterwards.
 
 ## 15. Open questions
 
-- **Tutor latency (Q5).** The frontend timeout is 25 s and provider timeout 20 s. After about a week of traffic,
+- **Tutor latency (Q5).** The frontend timeout is 30 s (`TUTOR_TIMEOUT_MS`) and provider timeout is 20 s standard / 28 s multi-step agent. After about a week of traffic,
   calibrate to roughly 1.5 times measured p95. No completed measurement is recorded.
 - **Visual acceptance (V3).** Bauhaus styling, both themes, gender marks, share image and icons are implemented.
   The full screenshot tour, accessibility/overflow checks and director sign-off specified in
   [the redesign criteria](satz-redesign-spec.md#done-when) still need completion evidence.
 
 Intentional limits: Rows mock data contains only d1; other scenes use the real server. Practice without a
-saved scene uses the fixed easy defaults d2/d3/d1/d5; using d6 for articles would be too hard. These choices
-were closed as F11. Transform/Listen/Reply panels, listening opt-out, encountered-grammar tracking,
-one-time tips, imperative punctuation and grammar-example audio are implemented (see
-[the completed handoff](frontend-k-hij.md)). Track remaining work in [open-questions.md](open-questions.md).
+saved scene uses the fixed easy defaults d2/d3/d1/d5; using d6 for articles would be too hard. Transform/Listen/Reply
+panels, listening opt-out, encountered-grammar tracking, one-time tips, imperative punctuation and grammar-example audio
+are implemented ([validator-and-safety.md](validator-and-safety.md#11-transform-listen-reply-and-hj-checker-invariants)). Track remaining work in [open-questions.md](open-questions.md).
 
 ## SEO and sharing
 

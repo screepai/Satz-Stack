@@ -173,7 +173,7 @@ the blocks that use them.
   and written ordinals for the same day. Named possessives support both apostrophe forms in
   *Max' Bruder* and give a correction for a missing ending or apostrophe.
 
-The [A1/A2 coverage baseline](checker-coverage.md) tracks regression tests and the vocabulary review.
+The [A1/A2 coverage baseline](validator-and-safety.md#9-a1a2-checker-coverage-and-goethe-vocabulary-baseline) tracks regression tests and the vocabulary review.
 
 Orthography tags do not apply to a tile game.
 

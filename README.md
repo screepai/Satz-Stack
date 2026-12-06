@@ -121,8 +121,8 @@ sextax-deutsch/
 │   ├── update.sh                      server: pull main from GitHub and redeploy (cron, every 5 min)
 │   └── server-setup.sh                one-time server setup: git checkout + cron job
 ├── docs/                              documentation (index: docs/README.md)
-│   ├── deutsch-plan.md                the plan for the German version, with its status
-│   └── satz-redesign-spec.md          the "Bauhaus blocks" redesign (in progress)
+│   ├── architecture.md                components, state ownership, diagrams, trust boundaries
+│   └── misaki-chat.md                 Misaki agent, streaming, voice, Live2D, reinforcement, library
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                    FastAPI routes, request models, CORS, static mount
@@ -157,10 +157,10 @@ sextax-deutsch/
 │   │   ├── generator-de-report.txt    report of the last bank build
 │   │   └── custom.sqlite              custom puzzle sets, created at run time (not committed)
 │   ├── scripts/
-│   │   └── generate_bank_de.py        offline bank generator and verifier
-│   ├── tests/                         pytest suite (test_custom_puzzles.py: custom sets); js_harness/ plays the real game.js in Node
-│   ├── requirements.txt, pytest.ini, README.md
-│   └── MIGRATION_REPORT.md, GREP_REPORT.md   what step 5 removed, and the leftover old names
+│   │   ├── generate_bank_de.py        offline bank generator and verifier
+│   │   └── eval_misaki.py             offline + opt-in live Misaki evaluation harness
+│   ├── tests/                         pytest suite; js_harness/ plays the real game.js in Node
+│   └── requirements.txt, pytest.ini, README.md
 └── frontend/
     ├── index.html                     all screens; loads js/main.js
     ├── css/                           base, game, rows, modal, features, ranked, rooms, pvp, misaki
@@ -208,19 +208,18 @@ sextax-deutsch/
 | Document | Purpose |
 | --- | --- |
 | [docs/README.md](docs/README.md) | Index of all documents and a glossary |
-| [docs/deutsch-plan.md](docs/deutsch-plan.md) | The plan for the German version and its status |
 | [docs/architecture.md](docs/architecture.md) | Components, state ownership, diagrams, trust boundaries |
 | [docs/state-machines.md](docs/state-machines.md) | State machine owners, transitions, and verification |
-| [docs/validator-and-safety.md](docs/validator-and-safety.md) | The grammar checker, error groups, Misaki's safety rules, quotas, threat model |
+| [docs/validator-and-safety.md](docs/validator-and-safety.md) | The grammar checker, error groups, A1/A2 coverage baseline, Misaki's safety rules, quotas, threat model |
 | [docs/puzzle-bank.md](docs/puzzle-bank.md) | Templates, generator pipeline, selection, adding content |
 | [docs/pvp.md](docs/pvp.md) | Real-time 1v1 rules and protocol, Misaki as opponent and coach |
 | [docs/ranked-and-race.md](docs/ranked-and-race.md) | Ranked runs, races, leaderboards, server replay |
 | [docs/syntax-rows.md](docs/syntax-rows.md) | Satz Rows scenes, assembly, breakdown, stars, adding a scene (file keeps its old name) |
-| [docs/ai-tutor.md](docs/ai-tutor.md) | The optional AI tutor, privacy, cost, n8n setup |
-| [docs/misaki-chat.md](docs/misaki-chat.md) | Chat actions, checked reviews, German voice, Live2D |
-| [docs/frontend.md](docs/frontend.md) | Frontend modules, state machines, drag, design system, motion, accessibility |
+| [docs/ai-tutor.md](docs/ai-tutor.md) | Optional Gemini / Vertex / n8n tutor runtime, failover, privacy, cost |
+| [docs/misaki-chat.md](docs/misaki-chat.md) | Misaki agent, SSE streaming, activities, voice, Live2D, 4-level reinforcement, teaching library |
+| [docs/frontend.md](docs/frontend.md) | Frontend modules, state machines, drag, design system, motion, accessibility, sync |
 | [docs/operations.md](docs/operations.md) | Setup, environment variables, tests, deployment, troubleshooting |
-| [docs/api-contract.md](docs/api-contract.md) | HTTP API contract, including the removed endpoints |
-| [docs/design-brief.md](docs/design-brief.md) | Visual design brief (Keycap) and the pointer to the redesign spec |
-| [docs/satz-redesign-spec.md](docs/satz-redesign-spec.md) | The "Bauhaus blocks" redesign (in progress) |
+| [docs/api-contract.md](docs/api-contract.md) | HTTP API contract, SSE streaming, and removed legacy endpoints |
+| [docs/satz-redesign-spec.md](docs/satz-redesign-spec.md) | Bauhaus blocks visual design spec |
+| [docs/open-questions.md](docs/open-questions.md) | Consolidated open questions and follow-ups |
 | [backend/README.md](backend/README.md) | Backend quick reference |

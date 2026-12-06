@@ -426,4 +426,4 @@ tested; the generator relies on `random.Random(str)` seeding with `shuffle` and 
 
 Resolved: `kasus_fill` block 1 uses `count: 4`; variant counts come from authored blocks; the last 500 seen bank
 IDs persist in localStorage and sync and are sent as `exclude_ids`. These are no longer open questions.
-See the [current inventory](open-questions.md) and [decision history](open-questions-triage.md).
+See [open-questions.md](open-questions.md) for the consolidated backlog.

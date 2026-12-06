@@ -31,7 +31,7 @@ SQLite files for classroom rooms, ranked runs, races, 1v1 ratings, shared custom
 a disk cache of listening audio.
 
 The game was a Python-learning game (Syntax Stack) until step 5 of the German plan
-([deutsch-plan.md](deutsch-plan.md)). All Python content, the Python runner and the sandbox are gone.
+Satz Stack started as a Python-learning fork (Syntax Stack) and was fully migrated to German. All Python content, the Python runner, and the sandbox are gone.
 
 ## 2. Components and responsibilities
 
@@ -293,7 +293,7 @@ re-runs it, and builds the tutor context from the fresh diagnosis (`main.py: row
 
 ## 7b. Sequence: Misaki Chat Agent & Live2D
 
-On direct Gemini, `POST /api/misaki/chat` runs a bounded 3-step agent loop (`misaki_agent.py`) that invokes local
+On direct Gemini, `POST /api/misaki/chat` and `POST /api/misaki/chat/stream` (SSE) run a bounded 3-step agent loop (`misaki_agent.py`) that invokes local
 deterministic tools on demand before calling `respond`, attaches verified Word Cards / Check Cards / Inline Puzzles,
 and streams audio + semantic Live2D stage directions to the browser. See [misaki-chat.md](misaki-chat.md#1-multi-step-agent-architecture)
 for the complete tool table and Live2D director diagram.
@@ -305,22 +305,23 @@ sequenceDiagram
   participant FE as misaki-chat.js + misaki-stage.js
   participant API as misaki.py + misaki_agent.py
   participant Local as Local Tools (checker / lexicon / bank / RAG)
-  participant G as Gemini 3.8 Flash
+  participant G as Gemini 3.8 Flash (+ Failover)
 
   L->>FE: send message (or Sentence Clinic / Custom Roleplay)
-  FE->>API: POST /api/misaki/chat
+  FE->>API: POST /api/misaki/chat/stream (SSE)
   API->>API: crisis check + redaction (+ clinic batch check)
-  loop 1..3 steps (18 s budget, 1 quota unit)
+  loop 1..3 steps (28 s budget, 1 quota unit)
     API->>G: native contents + AGENT_TOOLS + respond
     alt internal tool calls
       G-->>API: functionCall[] (with thoughtSignature)
+      API-->>FE: SSE event: status (tool name)
       API->>Local: execute_tool() -> deterministic JSON + UI cards
       Local-->>API: functionResponse[]
     else respond(...)
       G-->>API: text, mood, semantic animation, optional action
     end
   end
-  API-->>FE: reply + word_cards + sentence_checks + inline_puzzle + voice ticket
+  API-->>FE: SSE event: done (reply + cards + voice ticket)
   FE-->>L: render cards, stream 120 ms PCM audio, drive Live2D pose/gesture
 ```
 
@@ -464,4 +465,4 @@ sextax-deutsch/
   and relative clauses, infinitives, coordination, questions, imperatives, selected past forms and polite requests.
   It is a lexicon-bounded tile checker, not unrestricted German. The exact limits are in
   [validator-and-safety.md](validator-and-safety.md#1-the-checker); custom-set generation preserves a narrower
-  range of clause shapes ([checker-coverage.md](checker-coverage.md#vocabulary-review)).
+  range of clause shapes ([validator-and-safety.md](validator-and-safety.md#vocabulary-review-and-release-check)).

@@ -205,7 +205,7 @@ daily limit is above zero:
 The transcript is the authored `target` sentence of that row, never what the client sent. Failed rows
 never get a ticket. The web client shows a "Nghe" button; it calls `POST /api/misaki/voice` with the
 ticket. Issuing a ticket costs nothing; playing it uses the shared tutor quota. Details:
-[misaki-chat.md](misaki-chat.md#listening-to-a-reply).
+[misaki-chat.md](misaki-chat.md#streaming-speech-playback-and-stage-lifecycle).
 
 ## 4. Sentence breakdown (trace)
 
@@ -283,8 +283,7 @@ Computed in the browser (`rows-game.js`) and saved in `localStorage`; the server
    scene, update the id list in `tests/test_satz.py` and the practice mapping in `frontend/js/main.js`
    (`PRACTICE_LEVEL`).
 
-Authored German must be checked by a German-speaking reviewer before it goes to learners. That review
-is planned for later (see [deutsch-plan.md](deutsch-plan.md)).
+Authored German must be checked by a German-speaking reviewer before it goes to learners (Q1 in [open-questions.md](open-questions.md)).
 
 ## 9. Removed features
 
@@ -307,4 +306,4 @@ Passing sentences or corrected phrases are replaced with authored hints (`canned
 removed at the provider boundary. The browser still receives full row goals, an accepted classroom fair-play
 limit ([validator threat model](validator-and-safety.md#7-threat-model)), not an unresolved tutor decision.
 
-See the [current inventory](open-questions.md) and [decision history](open-questions-triage.md).
+See [open-questions.md](open-questions.md) for the consolidated backlog.

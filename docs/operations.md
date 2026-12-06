@@ -120,7 +120,7 @@ Set host, port, and workers with uvicorn command-line options. The app reads its
 Compose can populate it from the host environment or the local `.env` file.
 
 The n8n tutor needs **both** `SYNTAX_STACK_TUTOR_URL` and `SYNTAX_STACK_TUTOR_TOKEN`. Details and the fallback
-rules: [ai-tutor.md](ai-tutor.md#4-environment-variables-and-runtime-limits).
+rules: [ai-tutor.md](ai-tutor.md#3-environment-variables-pooling-and-runtime-limits).
 
 **Local Gemini without n8n.** To try the tutor and Chat with Misaki on your own machine without running n8n, set
 only `SYNTAX_STACK_GEMINI_API_KEY` (and optionally `SYNTAX_STACK_GEMINI_MODEL`) before starting uvicorn. With the
@@ -134,7 +134,7 @@ providers are configured, n8n handles text requests. `GET /api/health` reports t
 **Misaki speech.** Set the Gemini key in the app's server environment to stream audio directly, including when
 chat uses n8n. An n8n-only installation serves buffered WAV audio through its tutor workflow. Import the
 repository workflow in n8n alongside app releases that change the chat tools or prompts. See
-[Chat with Misaki](misaki-chat.md#listening-to-a-reply). Real German pronunciation has not been listened to yet
+[Chat with Misaki](misaki-chat.md#streaming-speech-playback-and-stage-lifecycle). Real German pronunciation has not been listened to yet
 (no AI key was available locally); do this once after the first deploy.
 
 ## 4. Regenerating the puzzle bank
@@ -174,8 +174,8 @@ Coverage OK.
 Before releasing a checker change, run the independent everyday-German cases and the bank checks
 from `backend/`. The independent cases report failures separately for valid sentences, learner
 mistakes, and unsupported custom input. When extending the set, add reviewed positive and
-negative examples from outside the generated bank. See the [A1/A2 coverage baseline](checker-coverage.md)
-for the tested areas and vocabulary review.
+negative examples from outside the generated bank. See the [A1/A2 coverage baseline](validator-and-safety.md#9-a1a2-checker-coverage-and-goethe-vocabulary-baseline)
+for the tested areas and vocabulary review. You can also run `python -m scripts.eval_misaki` (`--mode offline` or `--mode live`) from `backend/` to verify Misaki safety, checker attribution, RAG recall, and live reply quality.
 
 ```bash
 .venv/bin/python -m pytest -n 4 -q tests/test_everyday_german.py tests/test_bank_fresh.py tests/test_bank_de.py::test_every_stored_answer_and_distractor
@@ -355,7 +355,7 @@ and is served by the same app, no CORS setup is needed.
   storage). The server uses it, hashed, so that per-client limits count each device and a class
   behind one IP does not share them. The header is optional: without it (or if it is longer than 64 characters)
   the limits count the IP alone. A reverse proxy must pass it through.
-- **Timeouts.** The server waits 20 s for the tutor provider. The browser waits 25 s for tutor calls, 45 s for the
+- **Timeouts.** The server waits 20 s for standard tutor calls and 28 s total for the multi-step Misaki agent (25 s read timeout for streaming voice). The browser waits 30 s for tutor calls (`TUTOR_TIMEOUT_MS`), 45 s for the
   Misaki puzzle call and 15 s for other calls. A reverse proxy in front of the app must allow at least 45 s for a
   response (for nginx, `proxy_read_timeout`). The 1v1 WebSocket needs the read
   timeout above 60 s noted above.
@@ -386,7 +386,7 @@ and is served by the same app, no CORS setup is needed.
 - **Cloudflare** (the live site at `satz.screepai.moe` sits behind it, as the older site does). Set *Caching > Configuration > Browser Cache TTL* to **Respect Existing Headers**; otherwise Cloudflare
   replaces the headers above with its own 4-hour TTL. Versioned URLs make deploys safe either way. No minification.
 - **Live2D model.** The model files are not in git. Copy them once into the stack directory's `frontend/live2d/`
-  (see [misaki-chat.md](misaki-chat.md#6-the-live2d-model)); without them the chat shows the keycap avatar.
+  (see [misaki-chat.md](misaki-chat.md#9-offline-fallbacks-safety-and-live2d-model-setup)); without them the chat shows the keycap avatar.
 
 ### Offline listening audio
 
@@ -468,7 +468,7 @@ re-run. Override `SYNTAX_STACK_REPO`, `SYNTAX_STACK_BRANCH` or `SYNTAX_STACK_DIR
    `python -c "import secrets; print(secrets.token_urlsafe(32))"`), `SYNTAX_STACK_TUTOR_TOKEN` (and
    `SYNTAX_STACK_GEMINI_API_KEY` and `SYNTAX_STACK_REDIS_URL` if used).
 2. Import `deploy/n8n-tutor.json` as a new n8n workflow, set its credentials and publish it
-   ([ai-tutor.md](ai-tutor.md#9-setting-up-the-n8n-side)).
+   ([ai-tutor.md](ai-tutor.md#6-setting-up-the-reference-n8n-workflow)).
 3. Copy the Live2D model into `/opt/stacks/satz-stack/frontend/live2d/`. The files must be readable by the
    container user (uid 10001): `chmod -R a+rX /opt/stacks/satz-stack/frontend/live2d`.
    `deploy/update.sh` does this on every deploy.
@@ -533,7 +533,7 @@ order:
    *running* process? They are read per call, but a process only sees variables that existed when it
    started, so restart after changing them.
 2. Does the URL answer from the game server? Use the `curl` command in
-   [ai-tutor.md](ai-tutor.md#9-setting-up-the-n8n-side). It must return JSON with a non-empty `text`
+   [ai-tutor.md](ai-tutor.md#6-setting-up-the-reference-n8n-workflow). It must return JSON with a non-empty `text`
    of at most 750 characters, within 20 seconds, with HTTP 2xx.
 3. Is the n8n workflow **published** and is the URL the *production* one
    (`/webhook/...`, not `/webhook-test/...`)?

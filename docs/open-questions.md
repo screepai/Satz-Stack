@@ -1,32 +1,26 @@
 # Open questions and follow-ups
 
-Consolidated on **2026-12-04** from all 22 Markdown documents in `docs/`, plus the local finals deck's
-slide text and speaker notes. Reconciled against targeted source reads and the committed bank/content on
-2026-12-04. Duplicate mentions are tracked once. Production settings, provider terms, teacher review and
-full live AI/audio/visual acceptance were not independently checked; no application test suite was rerun.
+Consolidated from all active Markdown documents in `docs/` (updated **2026-12-06** after doc consolidation). Duplicate mentions are tracked once. Production settings, provider terms, teacher review and full live AI/audio/visual acceptance are not independently checked by this checkout.
 
 **Open** means the documents still ask for a decision, review or external information. **Follow-up** means
 the documents record remaining work, evidence or a proposed improvement. **Verify** means the documents disagree or
 do not establish completion. Source links identify the evidence; suggested next steps below are not new decisions.
 
-The original F1–F13, E1–E6 and D1–D11 identifiers and decisions remain in
-[open-questions-triage.md](open-questions-triage.md). Its old tables are historical, not the current backlog.
-
 ## Reviews, external information and follow-ups
 
 | ID | Status | Question or remaining work | Source and recorded position |
 | --- | --- | --- | --- |
-| Q1 | Open | Who will review and sign off on the German content, and when? Confirm alignment with the learners' syllabus. | [Validator §9](validator-and-safety.md#9-open-questions), [bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions), [plan §8](deutsch-plan.md#8-open-questions), triage E1. Review covers the lexicon, 24 templates, scenes d1–d19, cards, hints and notes. The sheet was refreshed on 2026-12-02; review does not block implementation. |
-| Q2 | Open | Complete a systematic live AI review and listen to real speech output. Is the output accurate, understandable and appropriate for learners? | [Tutor §10](ai-tutor.md#10-open-questions), [validator §9](validator-and-safety.md#9-open-questions), triage E2 and D4. Owner spot-checks of replies on 2026-12-01 looked good; systematic review and speech checks remain. Reconsider an app word filter after that review if needed. |
-| Q3 | Open | What does the model provider retain? | [Validator: What is not protected](validator-and-safety.md#what-is-not-protected), triage E4. Provider-side retention is not established by the repository; disabling n8n execution storage does not answer it. |
-| Q4 | Open | What is the German version's deadline? | [Plan §8](deutsch-plan.md#8-open-questions), triage E5. No date is recorded. Tournament timing also depends on the finals/demo schedule (T4). |
-| Q5 | Follow-up | Measure tutor latency after a week of traffic and calibrate timeouts. | [Frontend §15](frontend.md#15-open-questions), triage D11. Decision: provider 20 s, frontend 25 s; later use about 1.5 times observed p95. No measurement or recalibration is recorded. |
-| Q6 | Follow-up | Review the remaining Goethe vocabulary entries and sentence-level coverage. | [Coverage: Vocabulary review](checker-coverage.md#vocabulary-review). Includes `ein paar`, `recht haben`, greetings, abbreviations and extraction artifacts such as `FahrRad`. Recognition totals are not proof of coverage for inflected sentences or thematic sections. |
-| Q7 | Follow-up | Preserve the additional clause shapes supported by the tile checker when generating custom-set exercise goals. | [Coverage: Vocabulary review](checker-coverage.md#vocabulary-review). The documented generator supports a main clause with an optional trailing `weil`, `dass`, `wenn` or `ob` clause; broader preservation remains. |
-| Q8 | Follow-up | Should successful uses of a skill reduce the amount of help again? | [Taxonomy: Findings, item 4](error-taxonomy-gaps.md#findings-from-the-three-downloaded-papers). Proposed longer-term improvement; the current habit rule counts repeated groups among the last 40 mistakes. No policy for reducing help is chosen. |
-| Q9 | Follow-up | Close the research evidence gaps if using them to guide further feedback changes. | [Taxonomy: Reading limits](error-taxonomy-gaps.md#reading-limits), [coverage table](error-taxonomy-gaps.md#coverage-table), [sources](error-taxonomy-gaps.md#sources). The SFU thesis is unreviewed, Falko was not read directly, the Vietnamese A1/A2 connector study was not found in full, and the adjective-error study was abstract-only. These are evidence limits, not release blockers. |
-| Q10 | Follow-up | Implement the agreed removal of unused legacy response fields. | [Bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions), [API contract](api-contract.md#post-apipuzzlenext), triage D8. Verified: `bank.py` still emits `expected_output`/`actual_output`; `rows.py` also retains `twist_output`, `predictions`, `indent_cols` and related fields. Removal is agreed but unfinished. Keep `code`, `solution_code`, topic keys and type keys. |
-| Q11 | Open | Align the recorded tier-1 debug policy with current selection. | [Bank §4.3](puzzle-bank.md#43-debug), triage D7. Source verification shows debug selection samples a template across tiers; the committed debug-only forms include tiers 1, 2 and 3. Choose whether to enforce the recorded tier-1 preference or revise it. This documentation update preserves existing gameplay. |
+| Q1 | Open | Who will review and sign off on the German content, and when? Confirm alignment with the learners' syllabus. | [Validator §10](validator-and-safety.md#10-open-questions), [bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions). Review covers the lexicon, 24 templates, scenes d1–d19, 26 cards, hints and notes; does not block implementation. |
+| Q2 | Open | Complete a systematic live AI review and listen to real speech output. Is the output accurate, understandable and appropriate for learners? | [Tutor §7](ai-tutor.md#7-open-follow-ups), [validator §10](validator-and-safety.md#10-open-questions). `backend/scripts/eval_misaki.py --mode live` supports repeatable live reply checks; systematic human listening review of German/VI/EN/JA TTS remains open. |
+| Q3 | Open | What does the model provider retain? | [Validator: What is not protected](validator-and-safety.md#what-is-not-protected). Provider-side retention is external to the repository. |
+| Q4 | Open | What is the German version's deadline? | No date is recorded. Tournament timing also depends on the finals/demo schedule (T4). |
+| Q5 | Follow-up | Measure tutor latency after a week of traffic and calibrate timeouts. | [Frontend §15](frontend.md#15-open-questions). Current timeouts: `20 s` standard / `28 s` multi-step agent, `30 s` frontend (`TUTOR_TIMEOUT_MS`); later calibrate to ~1.5× observed p95. |
+| Q6 | Follow-up | Review the remaining Goethe vocabulary entries and sentence-level coverage. | [Validator §9](validator-and-safety.md#vocabulary-review-and-release-check). Includes `ein paar`, `recht haben`, greetings, abbreviations and extraction artifacts such as `FahrRad`. |
+| Q7 | Follow-up | Preserve the additional clause shapes supported by the tile checker when generating custom-set exercise goals. | [Validator §9](validator-and-safety.md#vocabulary-review-and-release-check). Generator currently preserves a main clause + optional trailing `weil`/`dass`/`wenn`/`ob` clause. |
+| Q8 | Follow-up | Should successful uses of a skill reduce the amount of help again? | [Taxonomy: Findings, item 4](error-taxonomy-gaps.md#findings-from-the-three-downloaded-papers). Level 2 transfer tracks mastery/regression in Misaki chat; main game habit rule still counts repeated groups among the last 40 mistakes. |
+| Q9 | Follow-up | Close the research evidence gaps if using them to guide further feedback changes. | [Taxonomy: Reading limits](error-taxonomy-gaps.md#reading-limits), [coverage table](error-taxonomy-gaps.md#coverage-table), [sources](error-taxonomy-gaps.md#sources). Evidence limits, not release blockers. |
+| Q10 | Follow-up | Implement the agreed removal of unused legacy response fields. | [Bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions), [API contract](api-contract.md#post-apipuzzlenext). `bank.py` still emits `expected_output`/`actual_output`; `rows.py` retains `twist_output`, `predictions`, `indent_cols`. Keep `code`, `solution_code`, topic keys and type keys. |
+| Q11 | Open | Align the recorded tier-1 debug policy with current selection. | [Bank §4.3](puzzle-bank.md#43-debug). Debug selection currently samples a template across tiers 1–3; decide whether to enforce tier-1 preference or revise policy. |
 
 ## Tournament decisions
 
@@ -57,8 +51,7 @@ listed separately below rather than kept open because an older document called i
 - **V4, content/frontend handoffs:** verified in source and committed content: 74 Transform and 50 Reply
   puzzles, 26 cards, scenes d1–d19, and at least 25 playable puzzles for each new H–J/L grammar point.
   Frontend panels, listening opt-out, encountered grammar, local tips, imperative punctuation and example audio
-  are implemented. [The handoff](frontend-k-hij.md) and [backend acceptance notes](validator-and-safety.md#k-hj-backend-acceptance)
-  now distinguish their historical slice from current status. Teacher and live acceptance checks remain Q1/Q2/V3.
+  are implemented ([validator-and-safety.md](validator-and-safety.md#11-transform-listen-reply-and-hj-checker-invariants)). Teacher and live acceptance checks remain Q1/Q2/V3.
 - **V5, stale bank/Rows questions:** source sections now reflect persisted seen IDs, `count: 4`, actual variant
   counts and historical teach-back removal. Confirmed remaining implementation work is tracked as Q10/Q11.
 - **V6, architecture/plan/count summaries:** Redis and checker capability summaries now match source;
@@ -85,8 +78,8 @@ Keep these out of the open-decision count; they explain unresolved-looking lines
   ([§10](tournament.md#10-limits-of-the-trust-model)). No new decision is requested for these here.
 - **Deferred scope:** B1 work (passive, future with `werden`, causative `lassen`), full conditional clauses,
   Plusquamperfekt, `lass uns`/`wir` imperatives, dialogue scenes, Sort/Match/Odd-one-out types and other excluded
-  grammar are future ideas, not committed open tasks. See [coverage release check](checker-coverage.md#release-check),
-  [validator scope](validator-and-safety.md#1-the-checker) and triage D10.
+  grammar are future ideas, not committed open tasks. See [validator coverage](validator-and-safety.md#9-a1a2-checker-coverage-and-goethe-vocabulary-baseline) and
+  [validator scope](validator-and-safety.md#1-the-checker).
 - **Historical finals deck:** `Syntax-Stack-finals.pptx.pptx` describes the Python game. Slide 14 and its notes
   propose a student pilot to measure learning and later Python levels/languages/topics; slide 16's questions
   already have prepared answers. No decision to carry that roadmap into the German game is recorded. Retain
