@@ -18,6 +18,7 @@ import { grammarLink } from './grammar-card.js';
 import { noteGrammarMiss } from './reviews.js';
 import { changed as syncChanged } from './sync-ui.js';
 import { markDailyStep } from './daily-path.js';
+import { getDeviceId } from './identity-store.js';
 
 const $ = (id) => document.getElementById(id);
 let nav = { show: () => {}, home: () => {} };
@@ -185,7 +186,9 @@ function edit(fn) {
 const isCustom = (id) => String(id).startsWith('c-'); // a custom puzzle-set scene: not in the level list, nothing recorded
 
 /** `onPass` (optional): called once when the scene is passed (used by the custom puzzle set to mark its card solved). */
-export async function openLevel(id, { startingRows = [], returnTo = null, onPass = null } = {}) {
+/** `run` (optional): a verified run (docs/rows-verified.md), `{ id, token, moves, index, count, scene, localScore }`.
+ *  The scene then comes from the run, and every move, check and hint is part of it. */
+export async function openLevel(id, { startingRows = [], returnTo = null, onPass = null, run = null } = {}) {
   ensureBoard();
   if (!levels) {
     try {
@@ -195,9 +198,9 @@ export async function openLevel(id, { startingRows = [], returnTo = null, onPass
       return openSelect();
     }
   }
-  let level;
+  let level = run?.scene || null;
   try {
-    level = await api.rowsLevel(id);
+    level = level || (await api.rowsLevel(id));
   } catch (e) {
     toast('Không tải được màn chơi: ' + e.message);
     return;
@@ -206,7 +209,7 @@ export async function openLevel(id, { startingRows = [], returnTo = null, onPass
   const at = levels.findIndex((l) => l.id === id);
   const meta = levels[at] || { concept: level.concept || 'variables', order: level.order };
   G = {
-    state: R.newState(level), concept: meta.concept, busy: false, view: 'idle', resp: null, custom, onPass,
+    state: R.newState(level, { log: run ? run.moves : null }), concept: meta.concept, busy: false, view: 'idle', resp: null, custom, onPass, run,
     parts: {}, returnTo, next: at >= 0 ? levels[at + 1] || null : null,
   };
   for (const row of startingRows) {
@@ -398,8 +401,8 @@ async function showHint() {
   renderActions();
   const step = game.parts.trace.open ? game.traceIndex + 1 : null;
   const current = R.payload(s);
-  const attempt = step ? { ...game.lastAttempt, trace_step: step - 1 }
-    : { ...current, preview: JSON.stringify(current.rows) !== JSON.stringify(game.lastAttempt?.rows) };
+  const attempt = { ...(step ? { ...game.lastAttempt, trace_step: step - 1 }
+    : { ...current, preview: JSON.stringify(current.rows) !== JSON.stringify(game.lastAttempt?.rows) }), ...runFields(game) };
   try {
     const h = await api.rowsHint(s.level.id, n, s.lastGroup, attempt);
     // the hint names the error group of the last failed run: that run's grammar card goes with it
@@ -440,7 +443,7 @@ function showValidator(resp) {
 }
 
 /** The answer step is solo only: never in ranked, races, duels or a classroom (the server refuses there as well). */
-const canReveal = (resp) => !!resp.feedback?.show_answer && resp.row != null;
+const canReveal = (resp) => !G?.run && !!resp.feedback?.show_answer && resp.row != null;
 
 /** The revealed sentence, written out under the board (the tiles go into the row as well). */
 function revealedBlock(ans) {
@@ -531,6 +534,7 @@ async function onPass(resp) {
   const stars = R.starsFor(s.runs, s.revealed ? 3 : s.hintsMax); // a shown answer counts like the last hint: one star
   const score = R.scoreFor(stars, resp.unused_distractors || 0);
   if (!game.returnTo && !game.custom) progress = store.recordRowsResult(s.level.id, stars, score);
+  if (game.run) game.run.localScore += score; // only sent as client_score: the server scores the run itself
   markDailyStep('grammar');
   s.passed = true;
   s.errorRow = null;
@@ -575,6 +579,7 @@ function reviewButton(game) {
 function showResult() {
   const game = G;
   const { state: s } = game;
+  if (game.run) return showRunResult(game);
   if (game.returnTo) {
     G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
       el('h2', { text: game.custom ? 'Bạn đã ghép đúng!' : 'Hoàn thành bài luyện!' }),
@@ -630,7 +635,7 @@ async function run() {
   const counts = R.mistakeCountsPayload(s, habits);
   let resp;
   try {
-    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits });
+    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits, ...runFields(game) });
   } catch (e) {
     if (game !== G) return;
     G.busy = false;
@@ -656,6 +661,67 @@ async function run() {
   game.busy = false;
   if (game !== G) return;
   renderActions();
+}
+
+// ---- verified runs (docs/rows-verified.md) ---------------------------------------------------------------------------------
+// No UI entry point yet: a later caller (the tournament) starts one with openRowsRun and may end it with finishRowsRun.
+const runFields = (game) => (game.run ? { run_id: game.run.id, run_token: game.run.token } : {});
+
+/** Start a verified run over `scenes` (authored ids, played in this order). Resolves to the open game, or null. */
+export async function openRowsRun(scenes, { returnTo = null, onFinish = null } = {}) {
+  let r;
+  try {
+    r = await api.rowsRunCreate({ device_id: getDeviceId(), scenes });
+  } catch (e) {
+    toast('Không bắt đầu được ván: ' + e.message);
+    return null;
+  }
+  const run = { id: r.run_id, token: r.run_token, moves: [], index: r.index, count: r.count, scene: r.scene,
+    localScore: 0, onFinish, returnTo, finished: null };
+  return openLevel(r.scene.id, { run, returnTo });
+}
+
+async function nextRunScene(game) {
+  const run = game.run;
+  let r;
+  try {
+    r = await api.rowsRunNext(run.id, run.token);
+  } catch (e) {
+    toast('Không tải được cảnh tiếp theo: ' + e.message);
+    return;
+  }
+  run.moves.push({ t: 'next' }); // the fresh board starts from this served scene
+  Object.assign(run, { index: r.index, scene: r.scene });
+  await openLevel(r.scene.id, { run, returnTo: run.returnTo });
+}
+
+/** Send the move log and let the server score the run. Resolves to the server's verdict (also given to `onFinish`). */
+export async function finishRowsRun(game = G) {
+  const run = game?.run;
+  if (!run || run.finished) return run?.finished || null;
+  const verdict = await api.rowsRunFinish(run.id, { run_token: run.token, moves: run.moves, client_score: run.localScore });
+  run.finished = verdict;
+  try { run.onFinish?.(verdict); } catch { /* a caller hook must not break the result */ }
+  return verdict;
+}
+
+function showRunResult(game) {
+  const { state: s, run } = game;
+  const r = s.result;
+  const last = run.index + 1 >= run.count;
+  const send = async () => {
+    try {
+      const v = await finishRowsRun(game);
+      toast(v.status === 'verified' ? `Đã xác nhận: ${v.score} điểm` : 'Kết quả không được xác nhận.', 3200);
+    } catch (e) {
+      toast('Không gửi được kết quả: ' + e.message);
+    }
+  };
+  G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
+    el('div', { class: 'rg-stars', role: 'img', 'aria-label': `${r.stars} trên 3 sao` }, starIcons(r.stars, 34)),
+    el('h2', { text: `Cảnh ${run.index + 1}/${run.count}` }),
+    el('div', { class: 'res-actions' }, el('div', { class: 'res-keys' },
+      last ? enterKey('Gửi kết quả', send, { id: 'rows-next' }) : enterKey('Cảnh tiếp theo', () => nextRunScene(game), { id: 'rows-next' })))));
 }
 
 // ---- demo hooks ---------------------------------------------------------------------------------------------------------------

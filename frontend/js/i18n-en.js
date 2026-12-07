@@ -1126,6 +1126,9 @@ export const EN = new Map([
   ["Từ gây nhiễu chưa dùng", "Unused decoy words"],
   ["Điểm màn", "Level score"],
   ["Màn tiếp theo", "Next level"],
+  ["Cảnh tiếp theo", "Next scene"],
+  ["Gửi kết quả", "Send result"],
+  ["Kết quả không được xác nhận.", "The result was not verified."],
   ["Chơi lại màn", "Replay level"],
 
   // ---- pvp-match.js ----
@@ -1557,6 +1560,9 @@ const FAIL = [
   ['Không tải được danh sách màn', "Couldn't load the level list"],
   ['Không tải được màn chơi', "Couldn't load the level"],
   ['Không tải được bài luyện', "Couldn't load the practice"],
+  ['Không bắt đầu được ván', "Couldn't start the game"],
+  ['Không tải được cảnh tiếp theo', "Couldn't load the next scene"],
+  ['Không gửi được kết quả', "Couldn't send the result"],
   ['Không mở được phòng', "Couldn't open the room"],
   ['Không đóng được phòng', "Couldn't close the room"],
   ['Không xoá được phòng', "Couldn't delete the room"],
@@ -1595,6 +1601,8 @@ const NAME_COLORS = 'Xanh|Đỏ|Vàng|Tím|Hồng|Nâu|Bạc|Cam';
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export const EN_PATTERNS = [
+  [/^Cảnh (\d+)\/(\d+)$/, (m) => `Scene ${m[1]} of ${m[2]}`],
+  [/^Đã xác nhận: (\d+) điểm$/, (m) => `Verified: ${m[1]} points`],
   [/^Câu hỏi (\d+)$/, (m) => `Question ${m[1]}`],
   [/^Đang phát câu (\d+)\/(\d+)$/, (m) => `Playing line ${m[1]} of ${m[2]}`],
   [/^Đã nghe (\d+)\/(\d+) câu$/, (m) => `Heard ${m[1]} of ${m[2]} lines`],

@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from . import bank, custom, drill, hints, i18n, lexicon_api, misaki, misaki_learning, misaki_live, misaki_speech, misaki_vision, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, stories, tutor
+from . import bank, custom, drill, hints, i18n, lexicon_api, misaki, misaki_learning, misaki_live, misaki_speech, misaki_vision, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, rows_engine, rows_runs, stories, tutor
 from .i18n import tr
 from .difficulty import Level, STANDARD
 from . import dashboard_updates, play_links, room_copilot, room_exports, sync, tournament
@@ -61,9 +61,9 @@ app.add_middleware(
 # /next with every puzzle seen this game); without a limit a single 100 MB body would be parsed
 # into memory before validation even starts.
 MAX_BODY_BYTES = 64 * 1024
-# A ranked run's move list (up to 3000 moves, ~35 bytes each) is the one legitimately big body.
+# A ranked or verified Satz Rows run's move list (up to 3000 moves, ~35 bytes each) is the one legitimately big body.
 MAX_FINISH_BODY_BYTES = 192 * 1024
-_FINISH_PATH = re.compile(r"^/api/runs/[0-9a-f]{16}/finish$")
+_FINISH_PATH = re.compile(r"^/api/(rows/)?runs/[0-9a-f]{16}/finish$")
 
 
 class _BodyLimit:
@@ -435,6 +435,8 @@ class RunRequest(BaseModel):
     rows: list[RowPlacement] = Field(default_factory=list, max_length=30)
     trace: bool = False
     prediction: Optional[str] = Field(default=None, max_length=240)
+    run_id: Optional[str] = Field(default=None, max_length=32)  # a verified run (docs/rows-verified.md): recorded
+    run_token: Optional[str] = Field(default=None, max_length=64)
 
 
 class RowsHintRequest(RunRequest):
@@ -474,6 +476,21 @@ class RunFinishRequest(BaseModel):
     moves: list[dict[str, Any]] = Field(max_length=rescue_engine.MAX_MOVES)
     client_score: Optional[int] = Field(default=None, ge=0, le=10_000_000)  # logged only, never trusted
     left: Optional[int] = Field(default=None, ge=0, le=100_000)  # tournament fair play (see AnswerRequest.left)
+
+
+class RowsRunCreateRequest(BaseModel):
+    device_id: str = Field(max_length=64)
+    scenes: list[str] = Field(min_length=1, max_length=40)  # authored scene ids, checked in rows_runs
+
+
+class RowsRunTokenRequest(BaseModel):
+    run_token: str = Field(max_length=64)
+
+
+class RowsRunFinishRequest(BaseModel):
+    run_token: str = Field(max_length=64)
+    moves: list[dict[str, Any]] = Field(max_length=rows_engine.MAX_MOVES)  # checked by the replay
+    client_score: Optional[int] = Field(default=None, ge=0, le=10_000_000)  # logged only, never trusted
 
 
 class RaceCreateRequest(BaseModel):
@@ -1316,9 +1333,12 @@ def rows_level(level_id: str):
 @app.post("/api/rows/levels/{level_id}/run")
 def rows_run(level_id: str, req: RunRequest):
     lv = _rows_level(level_id)
+    if req.reveal_row is not None and rows_runs.in_run(req.run_id, req.run_token, level_id):
+        raise HTTPException(422, tr("Không xem đáp án trong ván tính điểm.", "Answers are not shown in a scored game."))
     revealed = rows.row_answer(lv, req.reveal_row) if req.reveal_row is not None else None
     result = rows.run_level(lv, [r.model_dump() for r in req.rows], include_trace=req.trace,
                             prediction=req.prediction, habit_groups=req.habit_groups)
+    rows_runs.record_check(req.run_id, req.run_token, level_id, [r.model_dump() for r in req.rows], result)
     result["feedback"] = None
     if not result["passed"]:
         row = result["row"]
@@ -1334,6 +1354,21 @@ def rows_run(level_id: str, req: RunRequest):
     return result
 
 
+@app.post("/api/rows/runs")
+def rows_runs_create(req: RowsRunCreateRequest, request: Request):
+    return rows_runs.create_run(req.device_id, req.scenes, _client_ip(request))
+
+
+@app.post("/api/rows/runs/{run_id}/next")
+def rows_runs_next(run_id: str, req: RowsRunTokenRequest):
+    return rows_runs.next_scene(run_id, req.run_token)
+
+
+@app.post("/api/rows/runs/{run_id}/finish")
+def rows_runs_finish(run_id: str, req: RowsRunFinishRequest):
+    return rows_runs.finish_run(run_id, req.run_token, req.moves, req.client_score)
+
+
 @app.get("/api/rows/levels/{level_id}/practice")
 def rows_practice(level_id: str):
     return {"rows": rows.practice_rows(_rows_level(level_id))}
@@ -1341,8 +1376,11 @@ def rows_practice(level_id: str):
 
 @app.get("/api/rows/levels/{level_id}/hint")
 def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
-              error_group: Optional[Literal[CHECKER_GROUPS]] = None):
+              error_group: Optional[Literal[CHECKER_GROUPS]] = None,
+              run_id: Optional[str] = Query(default=None, max_length=32),
+              run_token: Optional[str] = Query(default=None, max_length=64)):
     config = _rows_level(level_id)
+    rows_runs.record_hint(run_id, run_token, level_id, level)
     sentences = config.get("sentences") or []
     question = bool(sentences) and all(s.get("check", {}).get("question") for s in sentences)
     return hints.rows_hint(config, level, error_group, question=question)
@@ -1352,6 +1390,7 @@ def rows_hint(level_id: str, level: int = Query(..., ge=1, le=3),
 def rows_coach(level_id: str, req: RowsHintRequest, request: Request,
                level: int = Query(..., ge=1, le=3)):
     config = _rows_level(level_id)
+    rows_runs.record_hint(req.run_id, req.run_token, level_id, level)
     if level_id.startswith("c-"):
         if req.review:
             raise HTTPException(422, tr("Misaki không nhận xét bộ câu đố tự tạo.",

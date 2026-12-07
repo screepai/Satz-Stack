@@ -24,6 +24,7 @@ and `validator-and-safety.md` (the checker, A1/A2 coverage baseline, and safety 
 | [api-contract.md](api-contract.md) | HTTP endpoints, request and response formats, SSE streaming, sync codes, classroom CSV exports, and removed legacy endpoints. |
 | [pvp.md](pvp.md) | Real-time 1v1 ("Đối kháng"): rules, protocol, Misaki as opponent and training coach, rating. |
 | [ranked-and-race.md](ranked-and-race.md) | Ranked runs, races, leaderboards and the server replay that verifies scores. |
+| [rows-verified.md](rows-verified.md) | Verified Satz Rows runs: served scenes, recorded checks and hints, move-log replay, server-side stars and score. |
 | [satz-redesign-spec.md](satz-redesign-spec.md) | Bauhaus blocks visual design spec (tokens, light/dark themes, gender marks, typography). |
 | [open-questions.md](open-questions.md) | Consolidated open questions, follow-ups, and external completion checks. |
 | [tournament.md](tournament.md) | Approved spec (not built): classroom tournament with timed, server-verified Wort Rescue rounds, retries, rank points, teacher-side fair-play flags and projector results. |
