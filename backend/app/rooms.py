@@ -250,7 +250,11 @@ CREATE INDEX IF NOT EXISTS idx_tournament_runs_run ON tournament_runs (run_id);
 """
 
 # Columns added after the first release (additive, idempotent, nullable: old rows keep NULL, a previous build ignores them).
-_NEW_COLUMNS = (("players", "device_hash", "TEXT"),)
+_NEW_COLUMNS = (("players", "device_hash", "TEXT"),
+                ("players", "team", "INTEGER"),             # tournament team 1-4 (docs/tournament.md 16.3), NULL = none
+                ("tournaments", "teams", "INTEGER"),        # 0/NULL = no teams, else 2-4
+                ("tournaments", "team_pick", "TEXT"),       # random | teacher
+                ("tournament_runs", "team", "INTEGER"))     # the player's team when the attempt started
 
 
 def _connect() -> sqlite3.Connection:

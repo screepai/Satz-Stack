@@ -180,3 +180,44 @@
   .tn-sum-row { flex-direction: column; align-items: flex-start; }
   .tn-sum-row .tn-tiles { align-self: stretch; }
 }
+
+/* ---------------- teams (docs/tournament.md 16.3) ---------------- */
+.tn-who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+.tn-head .tn-who { flex: 1 1 auto; }
+.tn-team {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 10px 6px 6px;
+  border: var(--bw) solid var(--ink); border-radius: var(--r-key); background: var(--case); color: var(--text);
+  font: 800 14px/1.15 var(--f-ui); overflow-wrap: anywhere;
+}
+.tn-team-mark { flex: none; display: grid; place-items: center; }
+.tn-team-mark svg { display: block; }
+.tn-col-wide { grid-column: 1 / -1; }
+.tn-t-pickers { display: flex; flex-wrap: wrap; gap: 16px 28px; }
+.tn-seg-fit .keyrow .key { flex: 1 0 auto; }
+.tn-teampanel { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.tn-t-note { font: 600 15px/1.45 var(--f-ui); color: var(--muted); }
+.tn-t-note.is-warn { color: var(--text); font-weight: 800; }
+.tn-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; width: 100%; }
+.tn-teamcol {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px;
+  border: var(--bw) solid var(--ink); border-radius: var(--r-key); background: var(--case-hi);
+}
+.tn-teamcol.is-none { border-style: dashed; background: transparent; }
+.tn-teamcol-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tn-teamcol-n { font: 800 18px/1 var(--f-ui); font-variant-numeric: tabular-nums; }
+.tn-mems { display: flex; flex-wrap: wrap; gap: 6px; }
+.tn-mems .tp-none { color: var(--muted); font-size: 14px; }
+.tn-mem {
+  min-height: 36px; max-width: 100%; padding: 6px 10px; border: 2px solid var(--ink); border-radius: var(--r-key);
+  background: var(--case); color: var(--text); font: 700 14px/1.15 var(--f-ui); overflow-wrap: anywhere; cursor: pointer;
+}
+.tn-mem[aria-pressed='true'] { background: var(--yellow); color: var(--on-yellow); box-shadow: 0 3px 0 var(--ink); }
+.tn-move-here { align-self: flex-start; }
+.tn-teamrank { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.tn-teamrank-i {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px;
+  border: var(--bw) solid var(--ink); border-radius: var(--r-key); background: var(--case-hi); box-shadow: 0 3px 0 var(--ink);
+}
+.tn-teamrank-i .tn-team { flex: 1 1 auto; border: 0; padding: 0; background: none; font-size: clamp(16px, 1.4vw, 24px); }
+.tn-teamrank-i.is-first { background: var(--case); }
+:fullscreen .tn-teammove { display: none !important; }

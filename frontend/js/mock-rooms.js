@@ -269,4 +269,6 @@ export async function roomCopilotFollowup(code, key) {
 const meta = (code) => { const r = ensure(code); return { names: r.names, level: r.level }; };
 export const tournamentCreate = (code, key, body) => TN.tournamentCreate(code, key, body, meta(code));
 export const tournamentRound = (code, key, body) => TN.tournamentRound(code, key, body, meta(code));
+export const tournamentTeams = (code, key, body) => TN.tournamentTeams(code, key, body);
+export const tournamentTeam = (code, key, body) => TN.tournamentTeam(code, key, body);
 export const { tournamentEndRound, tournamentVoid, tournamentDone, tournamentWatch, tournamentPlay, tournamentFinish, noteAnswer, isTournamentRun } = TN;

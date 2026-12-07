@@ -1004,7 +1004,7 @@ def test_an_old_rooms_database_migrates_additively_and_idempotently(client, tmp_
     monkeypatch.setattr(rooms, "_ready", set())
     rooms._connect().close()
     assert NEW_TABLES <= tables()
-    assert player_columns()[:len(before_cols)] == before_cols and player_columns()[-1] == "device_hash"
+    assert player_columns()[:len(before_cols)] == before_cols and player_columns()[len(before_cols):] == ["device_hash", "team"]
     with closing(sqlite3.connect(path)) as con:
         assert "idx_players_device" in {r[1] for r in con.execute("PRAGMA index_list(players)")}
         assert con.execute("SELECT nickname, device_hash FROM players").fetchall() == [("Mèo Xanh 42", None)]

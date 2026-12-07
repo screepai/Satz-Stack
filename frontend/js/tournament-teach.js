@@ -6,7 +6,7 @@ import { el, toast, confirmDialog, anim, EASE, reducedMotion } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import * as L from './tournament-logic.js';
-import { AWARDS, awardShape, paintTimer, placeBlock, segmented, timerBlock } from './tournament-ui.js';
+import { AWARDS, awardShape, paintTimer, placeBlock, segmented, teamChip, teamName, teamPoints, timerBlock } from './tournament-ui.js';
 import { LEVEL_NAME, LEVELS } from './rank-ui.js';
 import { TOPIC_NAMES } from './pieces.js';
 
@@ -20,7 +20,7 @@ const levelOptions = () => LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }
 /** ctx: { code, key, names, refresh } - refresh() asks the dashboard watcher for a new snapshot. */
 export function mountTeach(ctx) {
   unmountTeach();
-  T = { ...ctx, tn: null, stageKey: '', refs: null, offset: 0, setup: null, level: null, fairOpen: false, fairSig: '', roomLevel: 'easy' };
+  T = { ...ctx, tn: null, stageKey: '', refs: null, offset: 0, setup: null, level: null, fairOpen: false, fairSig: '', roomLevel: 'easy', picked: null };
   T.ticker = setInterval(tick, 250);
   $('tp-tn-body').replaceChildren();
   $('tp-tn-fair').replaceChildren();
@@ -122,7 +122,7 @@ function build() {
 
 function noneView() {
   const free = T.names === 'free' || !!T.setId;
-  const start = block('Bắt đầu giải đấu', () => { T.setup = { rounds: 3, minutes: 5 }; build(); T.refs.first?.focus(); }, { enter: true, disabled: free });
+  const start = block('Bắt đầu giải đấu', () => { T.setup = { rounds: 3, minutes: 5, teams: 0, pick: 'random' }; build(); T.refs.first?.focus(); }, { enter: true, disabled: free });
   if (free) start.setAttribute('aria-describedby', 'tn-t-reason');
   return el('div', { class: 'tn-t-none' },
     el('p', { class: 'tn-t-lead', text: 'Nhiều vòng Wort Rescue có giờ: cả lớp chơi cùng lúc, có bảng xếp hạng sau mỗi vòng và bục vinh danh ở cuối.' }),
@@ -134,11 +134,24 @@ function setupSheet() {
   const s = T.setup;
   const rounds = segmented({ label: 'Số vòng', options: [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) })), value: s.rounds, onChange: (v) => { s.rounds = Number(v); } });
   const mins = segmented({ label: 'Thời lượng mỗi vòng', options: [3, 5, 7].map((n) => ({ value: n, label: `${n} phút` })), value: s.minutes, onChange: (v) => { s.minutes = Number(v); } });
-  const create = block('Tạo giải đấu', () => act(create, () => api.tournamentCreate(T.code, T.key, { rounds: s.rounds, round_s: s.minutes * 60 }).then(() => { T.setup = null; }), 'Không tạo được giải đấu'), { enter: true });
+  const [teams, pick] = teamPickers(s, () => {});
+  const create = block('Tạo giải đấu', () => act(create, () => api.tournamentCreate(T.code, T.key, { rounds: s.rounds, round_s: s.minutes * 60, teams: s.teams, team_pick: s.pick }).then(() => { T.setup = null; }), 'Không tạo được giải đấu'), { enter: true });
   const cancel = el('button', { class: 'btn', type: 'button', text: 'Huỷ', onclick: () => { T.setup = null; build(); } });
   T.refs.first = rounds.querySelector('input:checked');
   return el('div', { class: 'tn-sheet', role: 'group', 'aria-label': 'Thiết lập giải đấu' },
-    el('h3', { class: 'tn-t-h', text: 'Thiết lập giải đấu' }), rounds, mins, el('div', { class: 'tn-t-actions' }, create, cancel));
+    el('h3', { class: 'tn-t-h', text: 'Thiết lập giải đấu' }), rounds, mins, teams, pick, el('div', { class: 'tn-t-actions' }, create, cancel));
+}
+
+/** "Chia đội" (none, 2, 3, 4) and "Cách chia đội" (random or the teacher picks); the second shows only with teams.
+ *  s = { teams, pick } is updated in place, then changed() runs. */
+function teamPickers(s, changed) {
+  const pick = segmented({ label: 'Cách chia đội', options: [{ value: 'random', label: 'Ngẫu nhiên' }, { value: 'teacher', label: 'Giáo viên chọn' }], value: s.pick, onChange: (v) => { s.pick = v; changed(); } });
+  const teams = segmented({ label: 'Chia đội', options: [0, 2, 3, 4].map((n) => ({ value: n, label: n ? `${n} đội` : 'Không chia' })), value: s.teams,
+    onChange: (v) => { s.teams = Number(v); pick.hidden = !s.teams; changed(); } });
+  pick.hidden = !s.teams;
+  teams.classList.add('tn-seg-fit');   // "Không chia" is longer than "2 đội": size keys to their text
+  pick.classList.add('tn-seg-fit');
+  return [teams, pick];
 }
 
 /** Level control before a round: defaults to the room's level, remembers the choice. */
@@ -167,9 +180,22 @@ function lobbyView(tn) {
   const start = block(`Bắt đầu vòng 1`, () => act(start, () => api.tournamentRound(T.code, T.key, { level: T.level || T.roomLevel }), 'Không bắt đầu được vòng'), { enter: true });
   const end = endTournament();
   T.refs.players = el('p', { class: 'tn-t-sub' });
+  // the team setup can still change here; a change starts everyone over without a team
+  const s = { teams: tn.teams?.count || 0, pick: tn.teams?.pick || 'random' };
+  const pickers = teamPickers(s, () => act(null, () => api.tournamentTeams(T.code, T.key, { teams: s.teams, team_pick: s.pick }), 'Không đổi được cách chia đội'));
   return el('div', { class: 'tn-t-lobby' },
-    el('p', { class: 'tn-t-big', text: 'Chưa bắt đầu' }), T.refs.players, levelPick(),
+    el('p', { class: 'tn-t-big', text: 'Chưa bắt đầu' }), T.refs.players,
+    el('div', { class: 'tn-t-pickers' }, ...pickers), teamPanel(), levelPick(),
     el('div', { class: 'tn-t-actions' }, start, end));
+}
+
+/** The team board with its hint line (filled by update()). Hidden while the tournament has no teams. */
+function teamPanel({ title = '' } = {}) {
+  T.refs.teamBoard = el('div', { class: 'tn-teams' });
+  T.refs.teamNote = el('p', { class: 'tn-t-note', role: 'status' });
+  T.refs.teamPanel = el('section', { class: 'tn-teampanel', 'aria-label': title || 'Các đội', hidden: true },
+    title ? el('h3', { class: 'tn-t-h', text: title }) : null, T.refs.teamNote, T.refs.teamBoard);
+  return T.refs.teamPanel;
 }
 
 function roundView(tn) {
@@ -203,17 +229,26 @@ function resultsView(tn) {
   const next = more ? block('Bắt đầu vòng tiếp theo', () => act(next, () => api.tournamentRound(T.code, T.key, { level: T.level || T.roomLevel }), 'Không bắt đầu được vòng'), { enter: true }) : null;
   const end = endTournament(!more);
   return el('div', { class: 'tn-t-results' },
+    tn.teams ? teamRankSection() : null,
     el('section', { class: 'tn-col', 'aria-labelledby': 'tn-r-h' }, el('h3', { id: 'tn-r-h', class: 'tn-t-h', text: `Top 10 vòng ${tn.round_no}` }), T.refs.roundList),
     el('section', { class: 'tn-col', 'aria-labelledby': 'tn-o-h' }, el('h3', { id: 'tn-o-h', class: 'tn-t-h', text: 'Xếp hạng chung' }), T.refs.overallList),
     el('div', { class: 'tn-col tn-col-side' },
       el('section', { 'aria-labelledby': 'tn-m-h' }, el('h3', { id: 'tn-m-h', class: 'tn-t-h', text: 'Lỗi phổ biến nhất của vòng' }), T.refs.mist),
-      el('div', { class: 'tn-t-next' }, more ? levelPick() : null, el('div', { class: 'tn-t-actions' }, next, end))));
+      el('div', { class: 'tn-t-next' }, more ? levelPick() : null, el('div', { class: 'tn-t-actions' }, next, end))),
+    tn.teams && more ? el('div', { class: 'tn-col tn-col-wide tn-teammove' }, teamPanel({ title: 'Chuyển người chơi giữa các đội' })) : null);
+}
+
+/** Team standings, above the individual lists (and on the projector). */
+function teamRankSection() {
+  T.refs.teamRank = el('ol', { class: 'tn-teamrank' });
+  return el('section', { class: 'tn-col tn-col-wide', 'aria-labelledby': 'tn-tr-h' }, el('h3', { id: 'tn-tr-h', class: 'tn-t-h', text: 'Xếp hạng đội' }), T.refs.teamRank);
 }
 
 function doneView(tn) {
   T.refs.podium = el('div', { class: 'tn-podium' });
   T.refs.awards = el('div', { class: 'tn-award-grid' });
   return el('div', { class: 'tn-t-done' },
+    tn.teams ? teamRankSection() : null,
     el('h3', { class: 'tn-t-h', text: 'Bục vinh danh' }), T.refs.podium,
     el('h3', { class: 'tn-t-h', text: 'Giải thưởng phụ' }), T.refs.awards);
 }
@@ -232,6 +267,11 @@ function update() {
   const r = T.refs;
   if (!tn) return;
   if (tn.state === 'lobby') r.players.textContent = `${tn.players} người chơi`;
+  if (r.teamPanel) {
+    r.teamPanel.hidden = !tn.teams;
+    if (tn.teams && sigOf('board', [tn.teams.members, tn.teams.count, tn.teams.pick, tn.round_no, T.picked])) fillTeams(tn);
+  }
+  if (r.teamRank && sigOf('teamRank', tn.teams?.standings)) fillTeamRank(r.teamRank, tn.teams?.standings || [], !r.revealed);
   if (tn.state === 'round') {
     r.counts.textContent = `Đang chơi ${tn.playing} · Xong ${tn.finished}`;
     if (sigOf('feedSig', T.recent.filter((x) => !x.correct).slice(0, 5))) {
@@ -273,6 +313,61 @@ function tick() {
   const over = n >= tn.ends_at;
   T.refs.closing.hidden = !over;
   T.refs.endBtn.disabled = over || T.refs.endBtn.dataset.busy === '1';
+}
+
+// ---- teams (docs/tournament.md 16.3) ---------------------------------------------------------------------------------------------
+/** Tap a student, then "Chuyển vào đây" on a team. Only between rounds; "Chưa có đội" exists while someone has no team. */
+function fillTeams(tn) {
+  const t = tn.teams;
+  const members = t.members || [];
+  if (T.picked && !members.some((m) => m.player_id === T.picked)) T.picked = null;
+  const placed = (m) => m.team >= 1 && m.team <= t.count;
+  const picked = members.find((m) => m.player_id === T.picked);
+  const problem = L.teamProblem(t, tn.round_no);
+  T.refs.teamNote.textContent = picked ? `Chọn đội cho ${picked.nickname}.` : problem || 'Chạm vào tên một học sinh rồi chọn đội để chuyển.';
+  T.refs.teamNote.classList.toggle('is-warn', !picked && !!problem);
+  const canUnplace = t.pick === 'teacher' && tn.round_no === 0;
+  const col = (team) => {
+    const list = members.filter((m) => (team ? m.team === team : !placed(m)));
+    const here = picked && (team ? picked.team !== team : placed(picked) && canUnplace)
+      ? el('button', { class: 'btn tn-move-here', type: 'button', text: team ? 'Chuyển vào đây' : 'Bỏ khỏi đội', 'aria-label': `Chuyển ${picked.nickname} vào ${teamName(team)}` })
+      : null;
+    here?.addEventListener('click', () => {
+      const pid = T.picked;
+      T.picked = null;
+      act(here, () => api.tournamentTeam(T.code, T.key, { player_id: pid, team: team || null }), 'Không chuyển được người chơi');
+    });
+    return el('section', { class: 'tn-teamcol' + (team ? '' : ' is-none'), 'aria-label': `${teamName(team)}: ${list.length} người` },
+      el('div', { class: 'tn-teamcol-h' }, teamChip(team), el('span', { class: 'tn-teamcol-n', text: String(list.length) })),
+      el('ul', { class: 'tn-mems' }, ...(list.length ? list.map((m) => el('li', {}, memberButton(m))) : [el('li', { class: 'tp-none', text: 'Chưa có ai' })])),
+      here);
+  };
+  const cols = [];
+  if (canUnplace || members.some((m) => !placed(m))) cols.push(col(0));
+  for (let n = 1; n <= t.count; n++) cols.push(col(n));
+  const had = document.activeElement?.dataset?.pid;
+  T.refs.teamBoard.replaceChildren(...cols);
+  if (had) T.refs.teamBoard.querySelector(`[data-pid="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+}
+
+function memberButton(m) {
+  const on = m.player_id === T.picked;
+  const b = el('button', { class: 'tn-mem', type: 'button', 'aria-pressed': on ? 'true' : 'false', 'data-pid': m.player_id, text: m.nickname });
+  b.addEventListener('click', () => {
+    T.picked = on ? null : m.player_id;
+    update();
+  });
+  return b;
+}
+
+function fillTeamRank(list, rows, animate) {
+  const items = rows.map((r) => el('li', { class: 'tn-teamrank-i' + (r.place === 1 ? ' is-first' : '') },
+    placeBlock(r.place), teamChip(r.team, { size: 26 }), el('b', { class: 'tn-pts', text: teamPoints(r.points) })));
+  list.replaceChildren(...items);
+  if (animate && !reducedMotion()) {
+    items.forEach((li, i) => anim(li, [{ transform: 'translateY(-20px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 320, delay: (items.length - 1 - i) * 80, easing: EASE.out, fill: 'backwards' }));
+  }
 }
 
 // ---- results lists and the podium ---------------------------------------------------------------------------------------------

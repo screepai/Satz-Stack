@@ -146,3 +146,30 @@ export const flaggedCount = (fair) => (fair || []).filter((p) => (p.rounds || []
 
 /** Server `most_improved.value` is a 0..1 percentile rise (e.g. 0.5, 1.0) -> integer percentage points (50, 100). */
 export const improvedPercent = (fraction) => Math.round((Number(fraction) || 0) * 100);
+
+// ---- teams (docs/tournament.md 16.3) -----------------------------------------------------------------------------------------
+export const MIN_TEAM = 2;
+
+/** Players per team, 1..count, from the teacher block's `teams` ({ count, members: [{ team }] }), plus those with no team. */
+export function teamSizes(teams) {
+  const sizes = {};
+  for (let n = 1; n <= (teams?.count || 0); n++) sizes[n] = 0;
+  let unplaced = 0;
+  for (const m of teams?.members || []) {
+    if (m.team in sizes) sizes[m.team]++;
+    else unplaced++;
+  }
+  return { sizes, unplaced };
+}
+
+/** Why the next round cannot start yet, as the server will say it (null when it can). roundNo = rounds played so far. */
+export function teamProblem(teams, roundNo) {
+  if (!teams?.count) return null;
+  const { sizes, unplaced } = teamSizes(teams);
+  if (roundNo === 0 && unplaced) return `Còn ${unplaced} học sinh chưa có đội: hãy xếp đội cho mọi người trước vòng 1.`;
+  if (Math.min(...Object.values(sizes)) < MIN_TEAM) {
+    return roundNo === 0 ? 'Mỗi đội cần ít nhất 2 người: hãy chuyển người chơi hoặc dùng ít đội hơn.'
+      : 'Mỗi đội cần ít nhất 2 người: hãy chuyển người chơi sang đội đang thiếu.';
+  }
+  return null;
+}

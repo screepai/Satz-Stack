@@ -610,7 +610,7 @@ import { grammarCards } from './mock-grammar.js';
 export { grammarCards };
 export { rowsLevels, rowsLevel, rowsRun, rowsHint, rowsPractice } from './mock-rows.js';
 export { createRoom, getRoom, joinRoom, roomSummary, roomExport, closeRoom, deleteRoom, kickPlayer,
-  tournamentCreate, tournamentRound, tournamentEndRound, tournamentVoid, tournamentDone, tournamentWatch, tournamentPlay } from './mock-rooms.js';
+  tournamentCreate, tournamentTeams, tournamentTeam, tournamentRound, tournamentEndRound, tournamentVoid, tournamentDone, tournamentWatch, tournamentPlay } from './mock-rooms.js';
 export { syncCreate, syncGet, syncPut, syncDelete } from './mock-sync.js';
 export { createRun, leaderboard, createRace, getRace, fetchNickname } from './mock-ranked.js';
 import { finishRun as finishRankedRun } from './mock-ranked.js';

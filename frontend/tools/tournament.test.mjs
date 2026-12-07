@@ -4,6 +4,7 @@ import {
   attemptGate, attemptLabel, fairRoundShown, clearAttemptMarker, clockOffset, countdownStep, createLeftCounter, cutoffAt, flaggedCount, fmtClock,
   improvedPercent, markAttemptOpen, moveLabel, podiumGroups, projectorRows, roundClock, secondsLeft, serverNow, takeLostMarker, timerTone,
 } from '../js/tournament-logic.js';
+import * as L from '../js/tournament-logic.js';
 
 const memoryStore = () => {
   const m = new Map();
@@ -199,4 +200,14 @@ test('the fair-play panel offers a void for every player of the round on the res
   // during a live round, in the lobby and after done only signals are listed
   assert.equal(fairRoundShown(plain, 'round', 2), false);
   assert.equal(fairRoundShown(plain, 'done', 2), false);
+});
+
+test('team checks match the server: placed before round 1, then at least two per team', () => {
+  const t = (count, ...teams) => ({ count, members: teams.map((team, i) => ({ player_id: 'p' + i, team })) });
+  assert.deepEqual(L.teamSizes(t(3, 1, 1, 2, null)), { sizes: { 1: 2, 2: 1, 3: 0 }, unplaced: 1 });
+  assert.equal(L.teamProblem(null, 0), null);
+  assert.match(L.teamProblem(t(2, 1, 1, 2, null), 0), /^Còn 1 học sinh chưa có đội/);
+  assert.match(L.teamProblem(t(2, 1, 1, 2), 0), /dùng ít đội hơn/);
+  assert.match(L.teamProblem(t(2, 1, 1, 1, 2), 1), /đội đang thiếu/);
+  assert.equal(L.teamProblem(t(2, 1, 1, 2, 2, 1), 0), null);                 // 3 and 2: odd numbers are fine
 });

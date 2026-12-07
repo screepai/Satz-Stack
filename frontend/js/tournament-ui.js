@@ -1,6 +1,7 @@
 // Small presentation pieces shared by the student and teacher tournament screens: place blocks, the round timer,
 // segmented choices and the award shapes. Pure DOM; no network.
 import { el } from './ui.js';
+import { lang } from './i18n.js';
 import { fmtClock, improvedPercent, secondsLeft, timerTone } from './tournament-logic.js';
 
 export const FAIR_LINE = 'Chơi đẹp: giáo viên thấy khi bạn rời khỏi trò chơi hoặc trả lời nhanh bất thường.';
@@ -49,9 +50,23 @@ const SHAPES = {
   circle: '<circle cx="14" cy="14" r="11"/>',
   square: '<rect x="3" y="3" width="22" height="22"/>',
   triangle: '<path d="M14 3 26 25H2z"/>',
+  bar: '<rect x="2" y="9" width="24" height="10"/>',
 };
+const svgShape = (shape, size) => `<svg viewBox="0 0 28 28" width="${size}" height="${size}" focusable="false">${SHAPES[shape]}</svg>`;
+
+// ---- teams (docs/tournament.md 16.3): named and marked by shape, never by colour alone ---------------------------------
+export const TEAMS = { 1: { name: 'Đội Tròn', shape: 'circle' }, 2: { name: 'Đội Vuông', shape: 'square' }, 3: { name: 'Đội Tam giác', shape: 'triangle' }, 4: { name: 'Đội Thanh', shape: 'bar' } };
+export const teamName = (n) => TEAMS[n]?.name || 'Chưa có đội';
+/** Team points are averages: one decimal, with the reader's decimal mark. */
+export const teamPoints = (p) => (Number.isInteger(p) ? String(p) : Number(p).toFixed(1).replace('.', lang() === 'en' ? '.' : ','));
+/** The team's shape and name. `n` null = no team yet. */
+export function teamChip(n, { size = 18, extra = '' } = {}) {
+  const mark = el('span', { class: 'tn-team-mark', 'aria-hidden': 'true' });
+  if (TEAMS[n]) mark.innerHTML = svgShape(TEAMS[n].shape, size);
+  return el('span', { class: 'tn-team' + (TEAMS[n] ? '' : ' is-none') + (extra ? ' ' + extra : ''), 'data-team': String(n ?? 0) }, mark, el('span', { class: 'tn-team-n', text: teamName(n) }));
+}
 export function awardShape(kind) {
   const wrap = el('span', { class: 'tn-shape', 'aria-hidden': 'true' });
-  wrap.innerHTML = `<svg viewBox="0 0 28 28" width="28" height="28" focusable="false">${SHAPES[AWARDS[kind]?.shape || 'circle']}</svg>`;
+  wrap.innerHTML = svgShape(AWARDS[kind]?.shape || 'circle', 28);
   return wrap;
 }

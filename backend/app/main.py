@@ -429,6 +429,18 @@ class RoomJoinRequest(BaseModel):
 class TournamentCreateRequest(BaseModel):
     rounds: int = Field(default=3, ge=1, le=tournament.MAX_ROUNDS)
     round_s: Literal[180, 300, 420] = 300
+    teams: Literal[0, 2, 3, 4] = 0
+    team_pick: Literal["random", "teacher"] = "random"
+
+
+class TournamentTeamsRequest(BaseModel):
+    teams: Literal[0, 2, 3, 4]
+    team_pick: Literal["random", "teacher"] = "random"
+
+
+class TournamentTeamRequest(BaseModel):
+    player_id: str = Field(max_length=32)
+    team: Optional[int] = Field(default=None, ge=1, le=4)  # None: back to "no team" (teacher picks, before round 1)
 
 
 class TournamentRoundRequest(BaseModel):
@@ -1157,7 +1169,17 @@ async def rooms_updates(code: str, request: Request, x_teacher_key: Optional[str
 
 @app.post("/api/rooms/{code}/tournament")
 def tournament_create(code: str, req: TournamentCreateRequest, x_teacher_key: Optional[str] = Header(default=None)):
-    return tournament.create(code, x_teacher_key, req.rounds, req.round_s)
+    return tournament.create(code, x_teacher_key, req.rounds, req.round_s, req.teams, req.team_pick)
+
+
+@app.post("/api/rooms/{code}/tournament/teams")
+def tournament_teams(code: str, req: TournamentTeamsRequest, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.set_teams(code, x_teacher_key, req.teams, req.team_pick)
+
+
+@app.post("/api/rooms/{code}/tournament/team")
+def tournament_team(code: str, req: TournamentTeamRequest, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.move_player(code, x_teacher_key, req.player_id, req.team)
 
 
 @app.post("/api/rooms/{code}/tournament/round")

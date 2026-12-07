@@ -5,7 +5,7 @@
 // QA switches (URL, read by whichever tab calls the mock):
 //   ?tround=60  every round lasts 60 s whatever the teacher picked (the cut-off stays 30 s before the end)
 //   ?tgrace=5   the server closes a round 5 s after ends_at instead of 30 s (the "finish window")
-import { MAX_ATTEMPTS, CUTOFF_S, COUNTDOWN_S } from './tournament-logic.js';
+import { MAX_ATTEMPTS, CUTOFF_S, COUNTDOWN_S, teamProblem } from './tournament-logic.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (status, detail) => Object.assign(new Error(detail), { status });
@@ -87,8 +87,32 @@ function load(code) {
   const tn = read(TN(code));
   if (!tn) return null;
   tick(tn);
+  if (placeNewcomers(tn)) save(tn);
   return tn;
 }
+
+// ---- teams (section 16.3): Random places everyone, Teacher picks only the late joiners after round 1 ------------------
+const everyone = (tn) => [...BOTS.map((b) => ({ pid: b.id, nickname: b.nickname })), ...students(tn.code)];
+function placeNewcomers(tn) {
+  if (!tn.teams || (tn.pick === 'teacher' && tn.round_no === 0)) return false;
+  const sizes = {};
+  for (let n = 1; n <= tn.teams; n++) sizes[n] = 0;
+  for (const t of Object.values(tn.members)) if (t in sizes) sizes[t]++;
+  const fresh = everyone(tn).filter((p) => !(tn.members[p.pid] in sizes))
+    .sort((a, b) => hash(tn.code + a.pid) - hash(tn.code + b.pid)); // a fixed "random" order
+  for (const p of fresh) {
+    let best = 1;
+    for (let n = 2; n <= tn.teams; n++) if (sizes[n] < sizes[best]) best = n;
+    tn.members[p.pid] = best;
+    sizes[best]++;
+  }
+  return fresh.length > 0;
+}
+const teamsBlockOf = (tn) => (tn.teams ? {
+  count: tn.teams, pick: tn.pick,
+  members: everyone(tn).map((p) => ({ player_id: p.pid, nickname: p.nickname, team: tn.members[p.pid] ?? null }))
+    .sort((a, b) => a.nickname.localeCompare(b.nickname)),
+} : null);
 function save(tn) {
   write(TN(tn.code), tn);
 }
@@ -156,6 +180,33 @@ function overall(tn, upTo, now) {
   return list;
 }
 
+/** A team's round score: the average round points of its members who played (the team they had when the round started). */
+function teamStandings(tn, upTo) {
+  if (!tn.teams) return null;
+  const rows = [];
+  for (let t = 1; t <= tn.teams; t++) rows.push({ team: t, total: 0, rounds: {} });
+  for (let n = 1; n <= upTo; n++) {
+    const { ranked, all } = rowsOfRound(tn, n, Infinity);
+    const pts = new Map(ranked.map((r) => [r.pid, r.points]));
+    const sums = {};
+    for (const r of all) {
+      const t = tn.rd[n].teams?.[r.pid] ?? tn.members[r.pid];
+      if (t) (sums[t] ||= []).push(pts.get(r.pid) || 0);
+    }
+    for (const [t, v] of Object.entries(sums)) {
+      const avg = v.reduce((a, b) => a + b, 0) / v.length;
+      rows[t - 1].total += avg;
+      rows[t - 1].rounds[n] = Math.round(avg * 10) / 10;
+    }
+  }
+  rows.sort((a, b) => b.total - a.total || a.team - b.team);
+  let place = 0;
+  return rows.map((r, i) => {
+    if (!i || Math.abs(rows[i - 1].total - r.total) > 1e-9) place = i + 1; // equal totals share a place
+    return { team: r.team, points: Math.round(r.total * 10) / 10, rounds: r.rounds, place };
+  });
+}
+
 function awards(tn, upTo, now) {
   const bugs = new Map();
   let clean = { v: 0, who: [] };
@@ -210,7 +261,9 @@ function studentView(tn, pid) {
       rank: me?.rank ?? null,
       overall_rank: finalRank,
       awards: aw ? Object.entries(aw).filter(([, a]) => a?.players.some((p) => p.player_id === pid)).map(([k]) => k) : [],
+      team: tn.teams ? tn.members[pid] ?? null : null,
     },
+    teams: tn.teams ? teamStandings(tn, upTo).map(({ team, points, place }) => ({ team, points, place })) : null,
   };
 }
 
@@ -255,6 +308,7 @@ export function teacherBlock(code, topMistakes = []) {
     state: tn.state, rev: tn.rev, rounds: tn.rounds, round_s: tn.round_s, round_no: tn.round_no, level: rd?.level ?? tn.level,
     starts_at: rd?.starts_at ?? null, ends_at: rd?.ends_at ?? null, server_now: now, playing, finished,
     round_results: roundResults, standings, ...(tn.state === 'done' ? { awards: awards(tn, upTo, now) } : {}), flags,
+    teams: tn.teams ? { ...teamsBlockOf(tn), standings: teamStandings(tn, upTo) } : null,
     top_mistakes: topMistakes.slice(0, 3),
   };
 }
@@ -350,7 +404,42 @@ export async function tournamentCreate(code, key, body, meta) {
   if (read(TN(code))) throw fail(409, 'Phòng này đã có giải đấu');
   const rounds = Math.min(5, Math.max(1, Number(body.rounds) || 3));
   const round_s = Number(qs().get('tround')) || Number(body.round_s) || 300;
-  write(TN(code), { code, state: 'lobby', rounds, round_s, round_no: 0, rev: 1, level: meta.level, rd: {}, attempts: [], voids: {} });
+  const teams = [2, 3, 4].includes(Number(body.teams)) ? Number(body.teams) : 0;
+  write(TN(code), { code, state: 'lobby', rounds, round_s, round_no: 0, rev: 1, level: meta.level, rd: {}, attempts: [], voids: {},
+    teams, pick: body.team_pick === 'teacher' ? 'teacher' : 'random', members: {} });
+  return view(code);
+}
+
+export async function tournamentTeams(code, key, body) {
+  await sleep(150);
+  needKey(key);
+  const tn = load(code);
+  if (!tn) throw fail(404, 'Phòng này chưa có giải đấu');
+  if (tn.state !== 'lobby') throw fail(409, 'Chỉ đổi cách chia đội được trước vòng 1');
+  tn.teams = [2, 3, 4].includes(Number(body.teams)) ? Number(body.teams) : 0;
+  tn.pick = body.team_pick === 'teacher' ? 'teacher' : 'random';
+  tn.members = {};
+  placeNewcomers(tn);
+  bump(tn);
+  save(tn);
+  return view(code);
+}
+
+export async function tournamentTeam(code, key, body) {
+  await sleep(120);
+  needKey(key);
+  const tn = load(code);
+  if (!tn) throw fail(404, 'Phòng này chưa có giải đấu');
+  if (!tn.teams) throw fail(409, 'Giải đấu này không chia đội');
+  if (!['lobby', 'results'].includes(tn.state)) throw fail(409, 'Chỉ chuyển đội được giữa các vòng');
+  const team = body.team == null ? null : Number(body.team);
+  if (team == null && !(tn.pick === 'teacher' && tn.round_no === 0)) throw fail(422, 'Người chơi phải ở trong một đội');
+  if (team != null && !(team >= 1 && team <= tn.teams)) throw fail(422, 'Không có đội này');
+  if (!everyone(tn).some((p) => p.pid === body.player_id)) throw fail(404, 'Không tìm thấy người chơi này');
+  if (team == null) delete tn.members[body.player_id];
+  else tn.members[body.player_id] = team;
+  bump(tn);
+  save(tn);
   return view(code);
 }
 
@@ -360,10 +449,12 @@ export async function tournamentRound(code, key, body, meta) {
   const tn = load(code);
   if (!tn) throw fail(404, 'Phòng này chưa có giải đấu');
   if (!['lobby', 'results'].includes(tn.state) || tn.round_no >= tn.rounds) throw fail(409, 'Chưa thể bắt đầu vòng mới');
+  const problem = teamProblem(teamsBlockOf(tn), tn.round_no);
+  if (problem) throw fail(409, problem);
   const level = body.level || meta.level;
   const n = tn.round_no + 1;
   const starts_at = nowS() + COUNTDOWN_S;
-  tn.rd[n] = { level, starts_at, ends_at: starts_at + tn.round_s, bots: genBots(tn, n, starts_at, tn.round_s, level) };
+  tn.rd[n] = { level, starts_at, ends_at: starts_at + tn.round_s, bots: genBots(tn, n, starts_at, tn.round_s, level), teams: { ...tn.members } };
   tn.round_no = n;
   tn.state = 'round';
   bump(tn);

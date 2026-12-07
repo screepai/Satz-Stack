@@ -12,6 +12,7 @@ state change and on a void; students long-poll on it (``dashboard_updates`` scop
 """
 from __future__ import annotations
 
+import random
 from contextlib import closing
 from fractions import Fraction
 from typing import Optional
@@ -36,6 +37,11 @@ CUTOFF_S = 30               # no attempt starts in the last 30 s of a round
 LATE_JOIN_S = 15            # a first attempt this long after ``starts_at`` is marked "joined late"
 CLOSE_S = ranked.ROOM_FINISH_S   # a round closes this long after ``ends_at`` (the finish window)
 POINTS = (10, 8, 6, 5, 4, 3, 2, 1)   # places 1..8; every later place gets 1
+TEAM_COUNTS = (2, 3, 4)     # team mode (section 16.3); 0 = no teams
+TEAM_PICKS = ("random", "teacher")
+MIN_TEAM = 2                # a round cannot start while a team has fewer players
+
+_rng = random.SystemRandom()
 
 
 # --------------------------------------------------------------------------- scoring (pure)
@@ -126,6 +132,31 @@ def awards(best: dict, places: dict[int, list[dict]], upto: int) -> dict:
             "most_improved": improved}
 
 
+def team_standings(runs, places: dict[int, list[dict]], upto: int, teams: int) -> list[dict]:
+    """Team results after rounds ``1..upto`` (section 16.3), best first: ``{team, points, place, rounds}``.
+
+    A team's score in a round is the average round points of its members who played that round (any attempt, in the
+    team the attempt was started for), so odd numbers and unequal teams compare fairly and a member who sits a round
+    out does not pull the team down. A member who played without a counted attempt adds 0. Totals are exact sums,
+    shown to one decimal; equal totals share a place."""
+    played: dict[tuple[int, str], int] = {}
+    for r in runs:
+        if r["round_no"] <= upto and r.get("team"):
+            played.setdefault((r["round_no"], r["player_id"]), r["team"])   # runs come in attempt order: the first
+    points = {(n, row["player_id"]): row["points"] for n in range(1, upto + 1) for row in places.get(n, ())}
+    scores: dict[tuple[int, int], list[int]] = {}
+    for (n, pid), team in played.items():
+        if 1 <= team <= teams:
+            scores.setdefault((team, n), []).append(points.get((n, pid), 0))
+    per = {team: {} for team in range(1, teams + 1)}
+    for (team, n), vals in scores.items():
+        per[team][n] = Fraction(sum(vals), len(vals))
+    totals = {team: sum(rounds.values(), Fraction(0)) for team, rounds in per.items()}
+    return [{"team": team, "points": round(float(total), 1), "place": place,
+             "rounds": {str(n): round(float(v), 1) for n, v in sorted(per[team].items())}}
+            for place, (team, total) in shared_places(totals.items(), lambda kv: -kv[1])]
+
+
 # --------------------------------------------------------------------------- storage helpers
 
 
@@ -182,6 +213,9 @@ def _sync(con, code: str, round_no: int) -> None:
 def _refresh(con, code: str, now: float):
     """The tournament row, after the lazy close and with the live round's attempts synced; None without a tournament."""
     t = _load(con, code)
+    if t is not None and _place_newcomers(con, code, t):
+        con.commit()
+        dashboard_updates.publish("room", code)
     if t is None or t["state"] != "round":
         return t
     rd = _round_row(con, code, t["round_no"])
@@ -194,6 +228,36 @@ def _refresh(con, code: str, now: float):
         _publish(code)
         t = _load(con, code)
     return t
+
+
+def _team_sizes(con, code: str, teams: int) -> dict[int, int]:
+    sizes = {n: 0 for n in range(1, teams + 1)}
+    for r in con.execute("SELECT team, COUNT(*) AS n FROM players WHERE room = ? AND team IS NOT NULL GROUP BY team",
+                         (code,)):
+        if r["team"] in sizes:
+            sizes[r["team"]] = r["n"]
+    return sizes
+
+
+def _place_newcomers(con, code: str, t) -> bool:
+    """Put every player without a team into the smallest team (ties at random): all of them in Random mode, and in
+    Teacher-picks mode the late joiners once round 1 has started. Players are shuffled first, so a first batch is spread
+    at random with team sizes differing by at most one. True when something changed (the caller commits)."""
+    teams = t["teams"] or 0
+    if not teams or (t["team_pick"] == "teacher" and t["round_no"] == 0):
+        return False
+    new = [r["id"] for r in con.execute("SELECT id FROM players WHERE room = ? AND (team IS NULL OR team > ?)",
+                                        (code, teams))]
+    if not new:
+        return False
+    _rng.shuffle(new)
+    sizes = _team_sizes(con, code, teams)
+    for pid in new:
+        low = min(sizes.values())
+        team = _rng.choice([n for n, k in sizes.items() if k == low])
+        con.execute("UPDATE players SET team = ? WHERE id = ?", (team, pid))
+        sizes[team] += 1
+    return True
 
 
 def _closed(t) -> int:
@@ -233,9 +297,16 @@ def _teacher_state(con, code: str, key: Optional[str], now: float):
     return room, t
 
 
-def create(code: str, key: Optional[str], rounds: int, round_s: int) -> dict:
+def _check_teams(teams: int, team_pick: str) -> None:
+    if (teams and teams not in TEAM_COUNTS) or team_pick not in TEAM_PICKS:
+        raise RoomError(tr("Số đội hoặc cách chia đội không hợp lệ.", "That number of teams or way of picking them is not valid."), 422)
+
+
+def create(code: str, key: Optional[str], rounds: int, round_s: int, teams: int = 0,
+           team_pick: str = "random") -> dict:
     if not 1 <= rounds <= MAX_ROUNDS or round_s not in ROUND_LENGTHS:
         raise RoomError(tr("Số vòng hoặc thời lượng vòng không hợp lệ.", "That number of rounds or round length is not valid."), 422)
+    _check_teams(teams, team_pick)
     now = _now()
     with closing(rooms._connect()) as con, rooms._db_lock:
         room = _teacher(con, code, key)
@@ -249,8 +320,9 @@ def create(code: str, key: Optional[str], rounds: int, round_s: int) -> dict:
             raise RoomError(tr("Phòng học này đã đóng.", "This classroom is closed."), 410)
         if _load(con, room["code"]) is not None:
             raise _illegal("Phòng học này đã có giải đấu.", "This classroom already has a tournament.")
-        con.execute("INSERT INTO tournaments (room, state, rounds, round_s, round_no, rev, created_at) "
-                    "VALUES (?, 'lobby', ?, ?, 0, 1, ?)", (room["code"], rounds, round_s, now))
+        con.execute("INSERT INTO tournaments (room, state, rounds, round_s, round_no, rev, created_at, teams, team_pick) "
+                    "VALUES (?, 'lobby', ?, ?, 0, 1, ?, ?, ?)", (room["code"], rounds, round_s, now, teams, team_pick))
+        con.execute("UPDATE players SET team = NULL WHERE room = ?", (room["code"],))
         con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
         con.commit()
         _publish(room["code"])
@@ -263,6 +335,7 @@ def start_round(code: str, key: Optional[str], level: Optional[str]) -> dict:
         room, t = _teacher_state(con, code, key, now)
         if not TOURNAMENT_MACHINE.can(t["state"], "round") or t["round_no"] >= t["rounds"]:
             raise _illegal("Không thể bắt đầu vòng mới lúc này.", "A new round cannot start now.")
+        _check_team_sizes(con, room["code"], t)
         level = level or room["level"]
         if level not in ranked.LEVELS:
             raise RoomError(tr("Cấp độ không hợp lệ.", "That level is not valid."), 422)
@@ -275,6 +348,65 @@ def start_round(code: str, key: Optional[str], level: Optional[str]) -> dict:
         con.execute("INSERT INTO tournament_rounds (room, round_no, race_code, level, starts_at, ends_at) "
                     "VALUES (?,?,?,?,?,?)", (room["code"], round_no, race["race_code"], level, starts, ends))
         _transition(con, room["code"], t["state"], "round", now, round_no=round_no)
+        con.commit()
+        _publish(room["code"])
+        return _block(con, room["code"], _load(con, room["code"]), now)
+
+
+def _check_team_sizes(con, code: str, t) -> None:
+    """Team mode: round 1 waits until everyone is in a team, and no round starts while a team has fewer than 2."""
+    teams = t["teams"] or 0
+    if not teams:
+        return
+    first = t["round_no"] == 0
+    if first and con.execute("SELECT 1 FROM players WHERE room = ? AND team IS NULL", (code,)).fetchone():
+        raise _illegal("Còn học sinh chưa có đội: hãy xếp đội cho mọi người trước vòng 1.",
+                       "Some students have no team yet: put everyone in a team before round 1.")
+    if min(_team_sizes(con, code, teams).values()) < MIN_TEAM:
+        if first:
+            raise _illegal("Mỗi đội cần ít nhất 2 người: hãy chuyển người chơi hoặc dùng ít đội hơn.",
+                           "Every team needs at least 2 players: move a player or use fewer teams.")
+        raise _illegal("Mỗi đội cần ít nhất 2 người: hãy chuyển người chơi sang đội đang thiếu.",
+                       "Every team needs at least 2 players: move a player into the short team.")
+
+
+def set_teams(code: str, key: Optional[str], teams: int, team_pick: str) -> dict:
+    """Change the number of teams or how they are picked; only in the lobby. Everyone starts over without a team."""
+    _check_teams(teams, team_pick)
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room, t = _teacher_state(con, code, key, now)
+        if t["state"] != "lobby":
+            raise _illegal("Chỉ đổi cách chia đội được trước vòng 1.", "Teams can only be changed before round 1.")
+        con.execute("UPDATE tournaments SET teams = ?, team_pick = ?, rev = rev + 1 WHERE room = ?",
+                    (teams, team_pick, room["code"]))
+        con.execute("UPDATE players SET team = NULL WHERE room = ?", (room["code"],))
+        t = _load(con, room["code"])
+        _place_newcomers(con, room["code"], t)
+        con.commit()
+        _publish(room["code"])
+        return _block(con, room["code"], t, now)
+
+
+def move_player(code: str, key: Optional[str], player_id: str, team: Optional[int]) -> dict:
+    """Put a player in a team (or, in Teacher-picks mode before round 1, back to no team); never during a round."""
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room, t = _teacher_state(con, code, key, now)
+        teams = t["teams"] or 0
+        if not teams:
+            raise _illegal("Giải đấu này không chia đội.", "This tournament has no teams.")
+        if t["state"] not in ("lobby", "results"):
+            raise _illegal("Chỉ chuyển đội được giữa các vòng.", "Players can only change teams between rounds.")
+        if team is None and not (t["team_pick"] == "teacher" and t["round_no"] == 0):
+            raise RoomError(tr("Người chơi phải ở trong một đội.", "The player has to be in a team."), 422)
+        if team is not None and not 1 <= team <= teams:
+            raise RoomError(tr("Không có đội này.", "There is no such team."), 422)
+        n = con.execute("UPDATE players SET team = ? WHERE room = ? AND id = ?",
+                        (team, room["code"], player_id)).rowcount
+        if n == 0:
+            raise RoomError(tr("Không tìm thấy người chơi này.", "This player was not found."), 404)
+        con.execute("UPDATE tournaments SET rev = rev + 1 WHERE room = ?", (room["code"],))
         con.commit()
         _publish(room["code"])
         return _block(con, room["code"], _load(con, room["code"]), now)
@@ -378,6 +510,8 @@ def play(code: str, token: Optional[str]) -> dict:
             raise _illegal(f"Bạn đã dùng hết {MAX_ATTEMPTS} lượt trong vòng này.",
                            f"You have used all {MAX_ATTEMPTS} attempts in this round.")
         run = ranked.create_room_run(rd["race_code"], player["id"], player["nickname"])
+        team = (con.execute("SELECT team FROM players WHERE id = ?", (player["id"],)).fetchone()["team"]
+                if t["teams"] else None)  # read after _refresh: a late joiner has just been placed
         key = (room["code"], rd["round_no"], player["id"])
         if replace is not None:
             con.execute("DELETE FROM tournament_runs WHERE room = ? AND round_no = ? AND player_id = ? "
@@ -389,9 +523,9 @@ def play(code: str, token: Optional[str]) -> dict:
         attempt_no = replace["attempt_no"] if replace is not None else max((r["attempt_no"] for r in rows), default=0) + 1
         # The replacement keeps the first press time ("joined late" is about it); a void of the round carries over.
         created = replace["created_at"] if replace is not None else now
-        con.execute("INSERT INTO tournament_runs (room, round_no, player_id, attempt_no, run_id, created_at, voided) "
-                    "VALUES (?,?,?,?,?,?,?)",
-                    (*key, attempt_no, run["run_id"], created, int(any(r["voided"] for r in rows))))
+        con.execute("INSERT INTO tournament_runs (room, round_no, player_id, attempt_no, run_id, created_at, voided, "
+                    "team) VALUES (?,?,?,?,?,?,?,?)",
+                    (*key, attempt_no, run["run_id"], created, int(any(r["voided"] for r in rows)), team))
         con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
         con.commit()
         dashboard_updates.publish("room", room["code"])
@@ -411,7 +545,8 @@ def student_view(code: str, token: Optional[str]) -> dict:
             return {"rev": 0, "state": "none", "round_no": 0, "rounds": 0, "level": None, "starts_at": None,
                     "ends_at": None, "server_now": now,
                     "you": {"attempts_used": 0, "attempts_left": MAX_ATTEMPTS, "best_score": None, "round_points": 0,
-                            "total_points": 0, "rank": None, "overall_rank": None, "awards": []}}
+                            "total_points": 0, "rank": None, "overall_rank": None, "awards": [], "team": None},
+                    "teams": None}
         rd = _round_row(con, room["code"], t["round_no"]) if t["round_no"] else None
         runs = _runs(con, room["code"])
         best = best_attempts(runs)
@@ -425,6 +560,8 @@ def student_view(code: str, token: Optional[str]) -> dict:
             name for name, won in awards(best, places, closed).items()
             if won is not None and player["id"] in won["player_ids"]
         ] if t["state"] == "done" else []
+        teams = t["teams"] or 0
+        my_team = con.execute("SELECT team FROM players WHERE id = ?", (player["id"],)).fetchone()["team"] if teams else None
         return {"rev": t["rev"], "state": t["state"], "round_no": t["round_no"], "rounds": t["rounds"],
                 "level": rd["level"] if rd else None, "starts_at": rd["starts_at"] if rd else None,
                 "ends_at": rd["ends_at"] if rd else None, "server_now": now,
@@ -435,7 +572,9 @@ def student_view(code: str, token: Optional[str]) -> dict:
                         "total_points": total["points"] if total else 0,
                         "rank": in_round["place"] if in_round else None,
                         "overall_rank": total["place"] if total else None,
-                        "awards": mine_awards}}
+                        "awards": mine_awards, "team": my_team},
+                "teams": [{"team": s["team"], "points": s["points"], "place": s["place"]}
+                          for s in team_standings(runs, places, closed, teams)] if teams else None}
 
 
 def owns_run(room_code: Optional[str], player_token: Optional[str], run_id: Optional[str]) -> bool:
@@ -466,7 +605,8 @@ def teacher_block(code: str, now: Optional[float] = None) -> Optional[dict]:
 
 
 def _block(con, code: str, t, now: float) -> dict:
-    nicks = {r["id"]: r["nickname"] for r in con.execute("SELECT id, nickname FROM players WHERE room = ?", (code,))}
+    players = con.execute("SELECT id, nickname, team FROM players WHERE room = ?", (code,)).fetchall()
+    nicks = {r["id"]: r["nickname"] for r in players}
     rounds = {r["round_no"]: r for r in con.execute("SELECT * FROM tournament_rounds WHERE room = ?", (code,))}
     runs = [r for r in _runs(con, code) if r["player_id"] in nicks]
     best = best_attempts(runs)
@@ -519,7 +659,12 @@ def _block(con, code: str, t, now: float) -> dict:
         window = (cur["starts_at"] - START_DELAY_S, cur["ends_at"] + CLOSE_S)
         mistakes = rooms.top_mistakes(con.execute("SELECT * FROM answers WHERE room = ? AND ts >= ? AND ts <= ?",
                                                   (code, *window)).fetchall())
-    return {"state": t["state"], "rev": t["rev"], "rounds": t["rounds"], "round_s": t["round_s"],
+    teams = t["teams"] or 0
+    team_block = {"count": teams, "pick": t["team_pick"] or "random",
+                  "members": [{"player_id": r["id"], "nickname": r["nickname"], "team": r["team"]}
+                              for r in sorted(players, key=lambda r: r["nickname"])],
+                  "standings": team_standings(runs, places, closed, teams)} if teams else None
+    return {"state": t["state"], "rev": t["rev"], "rounds": t["rounds"], "round_s": t["round_s"], "teams": team_block,
             "round_no": round_no, "level": cur["level"] if cur else None,
             "starts_at": cur["starts_at"] if cur else None, "ends_at": cur["ends_at"] if cur else None,
             "server_now": now, "playing": playing, "finished": finished, "round_results": round_results,

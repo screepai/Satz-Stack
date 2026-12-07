@@ -462,11 +462,24 @@ export async function roomExport(code, key, which) {
 }
 
 // ---- Classroom tournament (docs/tournament.md section 10). Times are epoch seconds. ----
-/** Teacher: body { rounds: 1-5, round_s: 180|300|420 } -> the teacher block (same object as summary.tournament).
+/** Teacher: body { rounds: 1-5, round_s: 180|300|420, teams?: 0|2|3|4, team_pick?: 'random'|'teacher' } -> the teacher block
+ *  (same object as summary.tournament; `teams` is { count, pick, members: [{ player_id, nickname, team }], standings } or null).
  *  409: one exists already, the room is not in random naming, or it uses a custom puzzle set. */
 export async function tournamentCreate(code, key, body) {
   if (isMock) return (await mock()).tournamentCreate(code, key, body);
   return request('POST', room(code) + '/tournament', body, { headers: keyHeader(key) });
+}
+
+/** Teacher, lobby only: body { teams: 0|2|3|4, team_pick } changes the teams; everyone starts over without a team -> view. */
+export async function tournamentTeams(code, key, body) {
+  if (isMock) return (await mock()).tournamentTeams(code, key, body);
+  return request('POST', room(code) + '/tournament/teams', body, { headers: keyHeader(key) });
+}
+
+/** Teacher, between rounds: body { player_id, team: 1-4 | null } moves a player (null = no team: teacher picks, before round 1) -> view. */
+export async function tournamentTeam(code, key, body) {
+  if (isMock) return (await mock()).tournamentTeam(code, key, body);
+  return request('POST', room(code) + '/tournament/team', body, { headers: keyHeader(key) });
 }
 
 /** Teacher: starts the next round. body { level? } -> view. 409 unless the state is lobby or results and rounds remain. */
@@ -495,7 +508,8 @@ export async function tournamentDone(code, key) {
 
 /** Student long-poll: returns at once without `since` or when rev > since, else holds up to 20 s. Resolves null on 204 (poll again).
  *  -> { rev, state: 'lobby'|'round'|'results'|'done', round_no, rounds, level, starts_at, ends_at, server_now,
- *       you: { attempts_used, attempts_left, best_score, round_points, total_points, rank, overall_rank?, awards? } }
+ *       you: { attempts_used, attempts_left, best_score, round_points, total_points, rank, overall_rank?, awards?, team? },
+ *       teams?: [{ team, points, place }] | null }
  *  No tournament: { state: 'none', rev: 0, ... }. 403 bad token, 410 room closed. `awards` (a list of 'bug_hunter' | 'clean_run' | 'most_improved')
  *  is optional: the student's own side awards on the final screen. */
 export async function tournamentWatch(code, token, { since, signal } = {}) {

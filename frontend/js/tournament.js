@@ -10,7 +10,7 @@ import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import * as L from './tournament-logic.js';
 import * as RunSave from './runsave.js';
-import { AWARDS, awardShape, fairLine, paintTimer, placeBlock, timerBlock } from './tournament-ui.js';
+import { AWARDS, awardShape, fairLine, paintTimer, placeBlock, teamChip, teamPoints, timerBlock } from './tournament-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -227,6 +227,20 @@ async function confirmLeave() {
 }
 
 const nickChip = () => el('span', { class: 'tn-nick', text: S.nickname });
+/** The nickname, and the student's team in team mode. */
+const whoRow = () => {
+  const team = S.view?.teams ? S.view.you?.team : null;
+  return team ? el('div', { class: 'tn-who' }, nickChip(), teamChip(team)) : nickChip();
+};
+/** Team mode: where the student's team stands after the rounds played so far. */
+function teamLine(v) {
+  const mine = v.teams?.find((t) => t.team === v.you?.team);
+  if (!mine || !v.round_no) return null;
+  return el('div', { class: 'tn-sum' },
+    el('p', { class: 'tn-sum-h', text: 'Đội của bạn' }),
+    el('div', { class: 'tn-sum-row' }, placeBlock(mine.place, 'is-big'),
+      el('dl', { class: 'tn-tiles' }, tile('Điểm đội', teamPoints(mine.points)))));
+}
 function timerNode() {
   const t = timerBlock();
   S.timers.add({ node: t });
@@ -247,7 +261,7 @@ function render(force = false) {
   const v = S.view;
   if (!v && !S.gone) return;
   const gate = v?.state === 'round' ? L.attemptGate(v, nowS()) : null;
-  const sig = JSON.stringify([S.scene, S.gone, v?.state, v?.round_no, v?.rounds, v?.you, S.result && { ...S.result, retry: undefined }, gate?.reason, S.attempt?.no]);
+  const sig = JSON.stringify([S.scene, S.gone, v?.state, v?.round_no, v?.rounds, v?.you, v?.teams, S.result && { ...S.result, retry: undefined }, gate?.reason, S.attempt?.no]);
   if (!force && sig === S.sig && !$('screen-tournament').hidden) return;
   const first = S.sig === '' || JSON.parse(S.sig)[0] !== S.scene || JSON.parse(S.sig)[2] !== v?.state;
   S.sig = sig;
@@ -271,9 +285,10 @@ function waitCard() {
   const lobby = v.state === 'lobby' || !v.round_no;
   const more = v.round_no < v.rounds;
   return el('section', { class: 'tn-card', 'aria-labelledby': 'tn-h' },
-    nickChip(),
+    whoRow(),
     el('h1', { id: 'tn-h', class: 'tn-title', tabindex: '-1', text: lobby ? 'Chưa bắt đầu' : `Vòng ${v.round_no}/${v.rounds}` }),
     lobby ? null : roundSummary(v),
+    lobby ? null : teamLine(v),
     el('p', { class: 'tn-wait', role: 'status', text: lobby ? 'Đang chờ giáo viên…' : more ? 'Đang chờ giáo viên bắt đầu vòng tiếp theo…' : 'Đang chờ giáo viên kết thúc giải đấu…' }),
     fairLine());
 }
@@ -300,7 +315,7 @@ function attemptCard(gate) {
   const left = y.attempts_left;
   const title = S.attempt ? `Lượt ${S.attempt.no}/${S.attempt.total}` : `Vòng ${v.round_no}/${v.rounds}`;
   const kids = [
-    el('div', { class: 'tn-head' }, nickChip(), timerNode()),
+    el('div', { class: 'tn-head' }, whoRow(), timerNode()),
     el('h1', { id: 'tn-h', class: 'tn-title', tabindex: '-1', text: title }),
   ];
   if (S.attempt) kids.push(el('p', { class: 'tn-round', text: `Vòng ${v.round_no}/${v.rounds}` }));
@@ -331,8 +346,9 @@ function doneCard() {
   const placed = y.overall_rank != null && (y.total_points || 0) > 0;
   const mine = (y.awards || []).filter((k) => AWARDS[k]);
   return el('section', { class: 'tn-card', 'aria-labelledby': 'tn-h' },
-    nickChip(),
+    whoRow(),
     el('h1', { id: 'tn-h', class: 'tn-title', tabindex: '-1', text: 'Giải đấu đã kết thúc' }),
+    teamLine(S.view),
     placed
       ? el('div', { class: 'tn-sum' },
         el('p', { class: 'tn-sum-h', text: 'Hạng chung cuộc' }),

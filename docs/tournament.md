@@ -265,12 +265,14 @@ the existing room endpoints. Errors follow `RoomError` (Vietnamese or English by
 
 | Method and path | Who | Body / result |
 | --- | --- | --- |
-| `POST /api/rooms/{code}/tournament` | teacher | `{rounds, round_s}` → tournament view. 409 if one exists, the room is not in `random` naming, or it plays a custom set; 410 if the room is closed. |
+| `POST /api/rooms/{code}/tournament` | teacher | `{rounds, round_s, teams?, team_pick?}` → tournament view. `teams` is 0 (default), 2, 3 or 4; `team_pick` is `random` (default) or `teacher`. 409 if one exists, the room is not in `random` naming, or it plays a custom set; 410 if the room is closed. |
 | `POST /api/rooms/{code}/tournament/round` | teacher | `{level?}` → start the next round → view. 409 unless state is `lobby` or `results` and rounds remain. |
 | `POST /api/rooms/{code}/tournament/end-round` | teacher | end the current round early → view. 409 unless state is `round`. |
 | `POST /api/rooms/{code}/tournament/void` | teacher | `{player_id, round_no, undo?}` → view. 409 once the tournament is `done`. |
+| `POST /api/rooms/{code}/tournament/teams` | teacher | `{teams, team_pick?}` → view. Lobby only (409 otherwise); clears every assignment, then places everyone again in random mode. |
+| `POST /api/rooms/{code}/tournament/team` | teacher | `{player_id, team}` → view. `team` 1..count, or null in Teacher picks mode before round 1 (422 otherwise). 409 during a round, when the tournament is done or has no teams; 404 for an unknown player. |
 | `POST /api/rooms/{code}/tournament/done` | teacher | close the tournament and show the podium → view. 409 unless state is `lobby` or `results`. |
-| `GET /api/rooms/{code}/tournament?player_token=&since=` | student | Long-poll: returns at once without `since` or if `rev > since`, otherwise holds up to 20 s like `/updates` and then returns the current view; 204 if the client went away. → `{rev, state, round_no, rounds, level, starts_at, ends_at, server_now, you: {attempts_used, attempts_left, best_score, round_points, total_points, rank, overall_rank}}`; `rank` is the place in the current or last round. A room without a tournament answers `state: "none"`, `rev: 0`. 403 for a bad token, 410 for a closed room. |
+| `GET /api/rooms/{code}/tournament?player_token=&since=` | student | Long-poll: returns at once without `since` or if `rev > since`, otherwise holds up to 20 s like `/updates` and then returns the current view; 204 if the client went away. → `{rev, state, round_no, rounds, level, starts_at, ends_at, server_now, you: {attempts_used, attempts_left, best_score, round_points, total_points, rank, overall_rank, team}, teams}`; `rank` is the place in the current or last round. In team mode `you.team` is the student's team (null while unplaced) and `teams` is `[{team, points, place}]`; both are null without teams. A room without a tournament answers `state: "none"`, `rev: 0`. 403 for a bad token, 410 for a closed room. |
 | `POST /api/rooms/{code}/tournament/play` | student | `{player_token, left?}` → `{attempt_no, attempts_left, run_id, run_token, seed, level, starts_at, ends_at}`. 409 outside a round or when the cap is used; 410 after the cut-off (`ends_at − 30 s`). |
 
 Changes to existing endpoints:
@@ -287,7 +289,8 @@ Changes to existing endpoints:
   tournament. Every teacher tournament POST returns the same block:
   `{state, rev, rounds, round_s, round_no, level, starts_at, ends_at, server_now, playing, finished,
   round_results: [{round_no, level, placed, top: [{place, player_id, nickname, score, locks, mistakes, points,
-  joined_late}]}], standings: [{place, player_id, nickname, points, movement}], awards, flags, top_mistakes}`.
+  joined_late}]}], standings: [{place, player_id, nickname, points, movement}], awards, flags, top_mistakes, teams}`. `teams` is null without team mode, otherwise `{count, pick, members: [{player_id,
+  nickname, team}], standings: [{team, points, place, rounds: {"<round_no>": points}}]}`.
   `standings` and `movement` count finished rounds only; the live round shows in `round_results`. `awards`
   (only once `done`) is `{bug_hunter, clean_run, most_improved}`, each `{value, players: [{player_id,
   nickname}]}` or null. `flags` is `{player_id: {"<round_no>": {left, fast, voided}}}`. `top_mistakes` is
@@ -457,7 +460,7 @@ Built after v1 has passed its visual QA, in this order, each with its own build,
    or an answered puzzle was asked again after a reload, so it could not be verified."
    Limit: hints opened before a reload are on the server's record; if the player opens fewer after it, the
    verified score (from the record) is lower than the one the browser showed.
-3. **Team mode (T2).** The teacher picks 2–4 teams at setup and how they are formed:
+3. **Team mode (T2). Built 7 Dec 2026.** The teacher picks 2–4 teams at setup and how they are formed:
    - **Random:** students are spread at random with balanced counts (team sizes differ by at most one).
    - **Teacher picks:** everyone starts unassigned; the teacher taps a student, then a team. Round 1 cannot
      start until every student is in a team.
@@ -469,6 +472,14 @@ Built after v1 has passed its visual QA, in this order, each with its own build,
    while any team has fewer than 2 players; the teacher is told to move a player or use fewer teams. Teams
    are named and marked by shape, not colour: Đội Tròn ●, Đội Vuông ■, Đội Tam giác ▲, Đội Thanh ▬. The
    projector shows team standings above the individual top 10.
+
+   As built: `tournaments.teams` (0, 2, 3 or 4) and `team_pick` (`random` | `teacher`), `players.team`, and
+   `tournament_runs.team`, the team an attempt was played for, so a player moved between rounds keeps their
+   earlier rounds with the old team. Round scores are kept as exact fractions and shown to one decimal; equal
+   team scores share a place. Random placement uses `SystemRandom` and breaks size ties at random. The team
+   setup can change only in the lobby, and a change starts everyone over (random mode places them again at
+   once). "No team" is allowed only in Teacher picks mode before round 1. Students see their team on every
+   card and, after a round, their team's place and points.
 4. **The 1v1 final (T3).** After the last round the teacher can start a final between the top two overall
    (the teacher picks on a tie at the boundary). It uses the normal PvP rules on the two students' devices; a
    teacher endpoint issues two private match tickets and a spectator token, and the projector opens a
