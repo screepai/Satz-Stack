@@ -169,6 +169,8 @@
   }
   body.with-rail .ri-sub { display: none; }
   body.with-rail .rail-item { padding: 4px 9px; }
+  /* Shorter laptop windows drop the tagline so every rail item stays on screen */
+  @media (max-height: 830px) { body.with-rail .rail-brand .lead { display: none; } }
   body.with-rail .rail-foot {
     margin-top: auto;
     padding-top: 10px;

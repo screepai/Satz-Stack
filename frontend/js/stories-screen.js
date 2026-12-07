@@ -40,6 +40,8 @@ let checkResult = null;
 let evidenceLine = null;
 let playingLine = -1;
 let playingAll = false;
+let heardLines = new Set(); // lines played at least once in this story (Hören progress)
+let view = 'list'; // phone only: the story list or the open story
 let playGen = 0;
 let loadGen = 0;
 let checkingQuiz = false;
@@ -72,7 +74,7 @@ function stopAudio() {
 function syncAudioButtons() {
   if (!ui?.root) return;
   const muted = isMuted();
-  ui.root.querySelectorAll('.st-play-btn, .st-line-audio').forEach((btn) => {
+  ui.root.querySelectorAll('.st-play-btn, .st-line-audio, .st-dot').forEach((btn) => {
     btn.disabled = muted;
   });
 }
@@ -84,6 +86,13 @@ function paintPlaybackState() {
     row.classList.toggle('is-playing', idx === playingLine);
     row.classList.toggle('is-evidence', idx === evidenceLine);
   });
+  ui.reader.querySelectorAll('.st-dot').forEach((dot) => {
+    const idx = Number(dot.dataset.line);
+    dot.classList.toggle('is-playing', idx === playingLine);
+    dot.classList.toggle('is-heard', heardLines.has(idx));
+  });
+  const now = ui.reader.querySelector('.st-now');
+  if (now && activeStory) now.textContent = playerCaption();
   const playBtn = ui.reader.querySelector('.st-play-all');
   if (playBtn) {
     const lbl = playBtn.querySelector('.kb-label') || playBtn;
@@ -171,6 +180,7 @@ async function fetchLineAudio(storyId, idx) {
 async function playSingleLine(storyId, idx, text, gen) {
   if (isMuted() || gen !== playGen) return false;
   playingLine = idx;
+  heardLines.add(idx);
   paintPlaybackState();
   const rate = slowMode ? 0.8 : 1.0;
   try {
@@ -332,6 +342,28 @@ function syncVaultButtons() {
   });
 }
 
+/** Under the player: which line is playing, or how many of them you have heard so far. */
+function playerCaption() {
+  const total = activeStory?.lines?.length || 0;
+  return playingLine >= 0
+    ? t(`Đang phát câu ${playingLine + 1}/${total}`)
+    : t(`Đã nghe ${heardLines.size}/${total} câu`);
+}
+
+/** Phone layout shows the list or the open story, never both stacked (CSS ignores this on wide screens). */
+function setView(next) {
+  view = next;
+  if (!ui?.body) return;
+  ui.body.dataset.view = next;
+  if (!window.matchMedia('(max-width: 879px)').matches) return;
+  if (next === 'reader') {
+    ui.body.scrollIntoView({ block: 'start' });
+  } else {
+    stopAudio();
+    ui.list.querySelector('.st-card.is-selected')?.scrollIntoView({ block: 'center' });
+  }
+}
+
 // ---- Rendering ------------------------------------------------------------------------------------------------------
 
 function renderCatalog() {
@@ -349,21 +381,32 @@ function renderCatalog() {
   const cards = items.map((item) => {
     const p = progress[item.id];
     const done = Boolean(p?.passed);
+    const tried = Boolean(p) && !done;
     const btn = el('button', {
       type: 'button',
-      class: `st-card${activeStory?.id === item.id ? ' is-selected' : ''}${done ? ' is-done' : ''}`,
+      class: `st-card${activeStory?.id === item.id ? ' is-selected' : ''}${done ? ' is-done' : ''}${tried ? ' is-tried' : ''}`,
+      dataset: { story: item.id },
     },
       el('div', { class: 'st-card-top' },
         el('span', { class: `st-lvl is-${item.level.toLowerCase()}`, text: item.level }),
+        el('strong', { class: 'st-card-de', lang: 'de', translate: 'no', text: item.title_de }),
+        p ? el('span', {
+          class: `st-score${done ? ' is-pass' : ' is-retry'}`,
+          title: t(done ? 'Điểm cao nhất' : 'Chưa đạt, thử lại nhé'),
+          text: `${done ? '✓ ' : ''}${p.bestScore}/${p.total}`,
+        }) : null,
+      ),
+      el('span', { class: 'st-card-sub' },
+        el('span', { class: 'st-card-title', text: item.title }),
         el('span', { class: 'st-kind', text: t(KIND_LABELS[item.kind] || 'Truyện ngắn') }),
         el('span', { class: 'st-min', text: `~${item.estimated_min} ${t('phút')}` }),
-        done ? el('span', { class: 'st-done-badge', text: `✓ ${p.bestScore}/${p.total}` }) : null,
       ),
-      el('strong', { class: 'st-card-de', lang: 'de', translate: 'no', text: item.title_de }),
-      el('span', { class: 'st-card-title', text: item.title }),
       el('span', { class: 'st-card-sum', text: item.summary }),
     );
-    btn.addEventListener('click', () => void loadAndOpenStory(item.id));
+    btn.addEventListener('click', () => {
+      setView('reader');
+      if (activeStory?.id !== item.id) void loadAndOpenStory(item.id);
+    });
     return btn;
   });
 
@@ -428,6 +471,11 @@ function renderReader() {
     onclick: () => { studyMode = 'read'; showGerman = true; renderReader(); },
   });
 
+  const backBtn = el('button', {
+    type: 'button', class: 'btn st-back', text: '← Tất cả bài nghe & đọc',
+    onclick: () => setView('list'),
+  });
+
   const playAllBtn = keycap({
     tag: 'button', topic: 'neutral',
     legend: playingAll ? t('Dừng phát') : t('Nghe toàn bài'),
@@ -456,7 +504,27 @@ function renderReader() {
     return b;
   });
 
+  const dots = el('div', { class: 'st-dots', role: 'group', 'aria-label': t('Chọn câu để nghe') }, ...s.lines.map((line) => {
+    const dot = el('button', {
+      type: 'button',
+      class: `st-dot${line.index === playingLine ? ' is-playing' : ''}${heardLines.has(line.index) ? ' is-heard' : ''}`,
+      dataset: { line: String(line.index) },
+      'aria-label': `${t('Nghe câu')} ${line.index + 1}`,
+      disabled: isMuted(),
+    });
+    dot.addEventListener('click', () => void playOneLine(line.index));
+    return dot;
+  }));
+  const player = el('div', { class: 'st-player' },
+    playAllBtn,
+    el('div', { class: 'st-player-track' },
+      el('p', { class: 'st-now', 'aria-live': 'polite', text: playerCaption() }),
+      dots,
+    ),
+  );
+
   const header = el('div', { class: 'st-r-head' },
+    backBtn,
     el('div', { class: 'st-r-meta' },
       el('span', { class: `st-lvl is-${s.level.toLowerCase()}`, text: s.level }),
       el('span', { class: 'st-kind', text: t(KIND_LABELS[s.kind] || 'Truyện ngắn') }),
@@ -465,12 +533,14 @@ function renderReader() {
     el('h3', { class: 'st-r-de', lang: 'de', translate: 'no', text: s.title_de }),
     el('p', { class: 'st-r-sub', text: `${s.title} — ${s.summary}` }),
     el('div', { class: 'st-mode-bar', role: 'group', 'aria-label': t('Chế độ luyện nghe hoặc đọc') }, modeListen, modeRead),
-    el('div', { class: 'st-player-bar' }, playAllBtn, slowBtn, toggleDeBtn, toggleTrBtn),
+    player,
+    el('div', { class: 'st-player-bar' }, slowBtn, toggleDeBtn, toggleTrBtn),
   );
 
   const lookupBar = el('div', { class: 'st-lookup', hidden: true, role: 'status', 'aria-live': 'polite' });
 
-  const linesEl = el('div', { class: 'st-lines' }, ...s.lines.map((line) => {
+  // Blind Hören shows only the player; the per-line rows appear once German or the translation is on.
+  const linesEl = !showGerman && !showTranslation ? null : el('div', { class: 'st-lines' }, ...s.lines.map((line) => {
     const audioBtn = el('button', {
       type: 'button', class: 'btn st-line-audio', disabled: isMuted(),
       'aria-label': `${t('Nghe câu')} ${line.index + 1}`,
@@ -562,7 +632,7 @@ function renderReader() {
 
     return el('div', { class: 'st-q' },
       el('div', { class: 'st-q-head' },
-        el('span', { class: 'st-q-tag', text: `${t('Câu')} ${qi + 1} · ${t(SKILL_LABELS[q.skill] || 'Đọc hiểu')}` }),
+        el('span', { class: 'st-q-tag', text: `${t(`Câu hỏi ${qi + 1}`)} · ${t(SKILL_LABELS[q.skill] || 'Đọc hiểu')}` }),
         el('p', { class: 'st-q-prompt', text: q.prompt }),
       ),
       opts,
@@ -601,7 +671,7 @@ function renderReader() {
     const curIdx = list.findIndex((x) => x.id === s.id);
     const nextItem = curIdx >= 0 && curIdx + 1 < list.length ? list[curIdx + 1] : null;
     const nextBtn = nextItem
-      ? el('button', { type: 'button', class: 'btn', text: `${t('Bài tiếp theo')}: ${nextItem.title_de}`, onclick: () => void loadAndOpenStory(nextItem.id) })
+      ? el('button', { type: 'button', class: 'btn', text: `${t('Bài tiếp theo')}: ${nextItem.title_de}`, onclick: () => { setView('reader'); void loadAndOpenStory(nextItem.id); } })
       : null;
     quizActions.push(summary, el('div', { class: 'st-done-actions' }, discussBtn, nextBtn, retryBtn));
   }
@@ -612,7 +682,7 @@ function renderReader() {
     ...quizActions,
   );
 
-  ui.reader.replaceChildren(header, tapHint, lookupBar, linesEl, vocabSection, quizSection);
+  ui.reader.replaceChildren(...[header, tapHint, lookupBar, linesEl, vocabSection, quizSection].filter(Boolean));
 }
 
 async function loadAndOpenStory(storyId, { mode = null } = {}) {
@@ -622,6 +692,7 @@ async function loadAndOpenStory(storyId, { mode = null } = {}) {
   pickedAnswers = {};
   checkResult = null;
   evidenceLine = null;
+  heardLines = new Set();
   if (mode === 'read' || mode === 'listen') {
     studyMode = mode;
     showGerman = mode === 'read';
@@ -666,6 +737,7 @@ function build() {
 
   const body = $('st-body');
   body.replaceChildren(bar, split);
+  body.dataset.view = view;
 
   const root = $('screen-stories');
   if (root) {
@@ -678,7 +750,7 @@ function build() {
   });
   window.addEventListener(vault.VAULT_EVENT, syncVaultButtons);
 
-  return { root, count, list, reader };
+  return { root, body, count, list, reader };
 }
 
 async function ensureCatalog(curLang) {
@@ -720,6 +792,7 @@ export async function openStories({ storyId = null, mode = null } = {}) {
     }
   }
   renderCatalog();
+  setView(storyId ? 'reader' : 'list');
   const targetId = storyId || (activeStory && activeLang === curLang ? activeStory.id : catalog.items?.[0]?.id);
   if (targetId && (!activeStory || activeStory.id !== targetId || activeLang !== curLang || mode)) {
     await loadAndOpenStory(targetId, { mode });

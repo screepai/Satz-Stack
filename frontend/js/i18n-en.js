@@ -1499,6 +1499,10 @@ export const EN = new Map([
   ["Chế độ Nghe trước (Goethe Hören): nghe hết đoạn hội thoại rồi trả lời câu hỏi bên dưới.", "Listen-first mode (Goethe Hören): listen to the audio first, then answer the questions below."],
   ["Từ vựng trọng tâm trong bài", "Key vocabulary in this story"],
   ["Xem câu", "Show line"],
+  ["Chọn câu để nghe", "Pick a line to hear"],
+  ["← Tất cả bài nghe & đọc", "← All stories"],
+  ["Điểm cao nhất", "Best score"],
+  ["Chưa đạt, thử lại nhé", "Not passed yet, try again"],
   ["Kiểm tra đáp án", "Check answers"],
   ["Tuyệt vời! Bạn đã nắm nội dung bài này.", "Great job! You understood this story."],
   ["Hãy nghe lại và thử thêm một lần nhé!", "Listen again and give it another try!"],
@@ -1579,6 +1583,9 @@ const NAME_COLORS = 'Xanh|Đỏ|Vàng|Tím|Hồng|Nâu|Bạc|Cam';
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export const EN_PATTERNS = [
+  [/^Câu hỏi (\d+)$/, (m) => `Question ${m[1]}`],
+  [/^Đang phát câu (\d+)\/(\d+)$/, (m) => `Playing line ${m[1]} of ${m[2]}`],
+  [/^Đã nghe (\d+)\/(\d+) câu$/, (m) => `Heard ${m[1]} of ${m[2]} lines`],
   [/^Còn (\d+) thẻ đến hạn\.$/, (m) => `${m[1]} more ${pl(m[1], 'card', 'cards')} due.`],
   [/^Thẻ tiếp theo đến hạn sau (.+)$/, (m) => `Next card due in ${m[1]}`],
   [/^Chuỗi dài nhất: ×(\d+)$/, (m) => `Best streak: ×${m[1]}`],
