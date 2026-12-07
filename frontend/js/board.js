@@ -35,6 +35,7 @@ export class Board {
     this.pvKey = '';
     this.settled = false;
     this.settling = false;
+    this.dragGen = 0;
     this.build();
   }
 
@@ -525,16 +526,24 @@ export class Board {
     }
     if (!cancelled && d.ok) {
       this.clearPreview();
+      const dragState = this.h.getState();
+      const gen = ++this.dragGen;
       const place = () => {
         this.clearPreview();
+        if (gen !== this.dragGen || this.h.getState() !== dragState || dragState?.phase !== 'play') {
+          ghost.remove();
+          if (this.drag?.btn !== d.btn) d.btn.classList.remove('dragging');
+          this.settling = false;
+          return;
+        }
         this.settled = true;
-        sfx('drop', { cells: this.h.getState().tray[d.idx]?.cells.length || 1 });
+        sfx('drop', { cells: dragState.tray[d.idx]?.cells.length || 1 });
         try {
           this.h.onPlace(d.idx, d.target[0], d.target[1]);
         } finally {
           this.settled = false;
           ghost.remove();
-          d.btn.classList.remove('dragging');
+          if (this.drag?.btn !== d.btn) d.btn.classList.remove('dragging');
           this.settling = false;
         }
       };
@@ -550,7 +559,8 @@ export class Board {
     if (!cancelled && !overTray) sfx('nope');
     const done = () => {
       ghost.remove();
-      d.btn.classList.remove('dragging');
+      // a new drag of the same tray slot may already have started during the fly-back
+      if (this.drag?.btn !== d.btn) d.btn.classList.remove('dragging');
     };
     const k = d.btn.isConnected ? d.btn.firstElementChild : null;
     if (reducedMotion() || !k) return done();

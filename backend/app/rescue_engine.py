@@ -26,6 +26,13 @@ import math
 from typing import Any, Callable, Iterable, Optional
 
 from .difficulty import EASY, LEVELS
+from .state_machine import StateMachine
+
+RESCUE_PHASE_MACHINE = StateMachine.define("rescue_phase", {
+    "play": ("locked", "over"),
+    "locked": ("play", "over"),
+    "over": (),
+})
 
 SIZE = 8
 COMBO_PLACEMENTS = 3
@@ -238,6 +245,8 @@ class RescueGame:
         if all(p is None for p in self.tray):
             self.refill_tray()
         self.lock = self.find_lock()
+        if self.lock is not None:
+            self.phase = RESCUE_PHASE_MACHINE.require_transition(self.phase, "locked")
         if not self.pvp:
             return {"lock": self.lock}
         landed = 0
@@ -440,7 +449,8 @@ class RescueGame:
     def fail_last_commit(self, topic: str, template_id: str) -> None:
         self._log_wrong(topic, template_id, "last_commit")
         self.end_reason = "nofit"
-        self.phase = "over"
+        self.phase = RESCUE_PHASE_MACHINE.require_transition(self.phase, "over")
+        self.refresh_status()
 
     def fullest_rows(self, n: int = 3) -> list[int]:
         rows = []
@@ -488,7 +498,7 @@ class RescueGame:
         return True
 
     def can_undo(self) -> bool:
-        return self.items["undo"] > 0 and self.snapshot is not None
+        return self.phase == "locked" and self.items["undo"] > 0 and self.snapshot is not None
 
     def undo(self) -> bool:
         if not self.can_undo():
@@ -504,12 +514,13 @@ class RescueGame:
         self.items["undo"] -= 1
         self.lock = None
         self.snapshot = None
-        self.phase = "play"
+        self.phase = RESCUE_PHASE_MACHINE.require_transition(self.phase, "play")
         self.refresh_status()
         return True
 
     def end_game(self, reason: str) -> None:
-        self.phase = "over"
+        if self.phase != "over":
+            self.phase = RESCUE_PHASE_MACHINE.require_transition(self.phase, "over")
         self.end_reason = reason
         self.refresh_status()
 

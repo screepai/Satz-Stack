@@ -110,6 +110,9 @@ function say(kind, text = '') {
 
 function failed(e) {
   if (e.status === 404) {
+    clearTimeout(timer);
+    timer = 0;
+    dirty = false;
     setLink(null);
     synced = null;
     toast('Mã đồng bộ không còn tồn tại, đã ngắt trên máy này.', 4200);
@@ -208,7 +211,7 @@ function paintStatus() {
   const last = $('sy-last');
   if (last) last.replaceChildren('Đồng bộ lần cuối: ' + lastText());
   const now = $('sy-now');
-  if (now) now.disabled = busy;
+  if (now) now.disabled = busy || linkAction !== null;
 }
 
 async function copyCode() {
@@ -328,8 +331,10 @@ async function onCreate() {
     linkAction = null;
   }
   paint();
-  if (link) $('sy-code').focus({ preventScroll: true });
-  else $('sy-create')?.focus({ preventScroll: true });
+  if (!$('screen-sync')?.hidden) {
+    if (link) $('sy-code')?.focus({ preventScroll: true });
+    else $('sy-create')?.focus({ preventScroll: true });
+  }
 }
 
 async function onJoin(text) {
@@ -377,10 +382,14 @@ async function onJoin(text) {
     linkAction = null;
   }
   paint();
-  if (link) $('sy-code').focus({ preventScroll: true });
-  else {
-    $('sy-input').value = text;
-    $('sy-input').focus({ preventScroll: true });
+  if (link) {
+    if (!$('screen-sync')?.hidden) $('sy-code')?.focus({ preventScroll: true });
+  } else {
+    const input = $('sy-input');
+    if (input) {
+      input.value = text;
+      if (!$('screen-sync')?.hidden) input.focus({ preventScroll: true });
+    }
   }
 }
 

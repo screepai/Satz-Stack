@@ -132,6 +132,13 @@ function snapshot(s) {
   return sn;
 }
 
+export const GAME_PHASES = Object.freeze({
+  play: Object.freeze(['locked', 'over']),
+  locked: Object.freeze(['puzzle', 'play', 'over']),
+  puzzle: Object.freeze(['play', 'locked', 'over']),
+  over: Object.freeze([]),
+});
+
 // Place tray piece idx with its top-left cell at (r, c). Returns null if invalid.
 export function place(s, idx, r, c) {
   const piece = s.tray[idx];
@@ -149,6 +156,7 @@ export function place(s, idx, r, c) {
   if (!s.oneTray && s.tray.every((p) => !p)) refillTray(s);
   const lock = findLock(s);
   s.lock = lock;
+  if (lock) s.phase = 'locked';
   if (s.mode === 'pvp') {
     // docs/pvp.md rule 4/5: a placement that makes no lock lets the pending rows land (and may top you out)
     let landed = 0;
@@ -526,7 +534,7 @@ export function shuffle(s) {
 }
 
 export function canUndo(s) {
-  return s.items.undo > 0 && !!s.snapshot;
+  return s.phase === 'locked' && s.items.undo > 0 && !!s.snapshot;
 }
 
 export function undo(s) {

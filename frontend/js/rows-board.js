@@ -50,6 +50,7 @@ export class RowsBoard {
     this.ghost = null;
     this.settling = false;
     this.settled = false;
+    this.dragGen = 0;
     boardEl.addEventListener('click', (e) => this.onSockClick(e));
     boardEl.addEventListener('focus', () => { boardEl.classList.add('kbd'); this.paintKb(); });
     boardEl.addEventListener('blur', () => { boardEl.classList.remove('kbd'); this.paintKb(); });
@@ -112,6 +113,12 @@ export class RowsBoard {
   /** Build sockets, gutter and one keycap element per token for a fresh level. */
   setLevel(state) {
     this.cancelFx();
+    this.dragGen++;
+    this.drag = null;
+    this.ghost?.remove();
+    this.ghost = null;
+    this.settling = false;
+    document.documentElement.classList.remove('is-dragging');
     const { rows, cols, tokens } = state.level;
     this.selected = null;
     this.sig = {};
@@ -434,7 +441,14 @@ export class RowsBoard {
       if (!cancelled && d.target && !d.target.tray) {
         // Valid drop: settle onto the socket (90ms), then commit.
         const { row, col } = d.target;
+        const dragState = this.h.getState();
+        const gen = ++this.dragGen;
         const commit = () => {
+          if (gen !== this.dragGen || this.h.getState() !== dragState || dragState?.passed) {
+            this.settling = false;
+            finish();
+            return;
+          }
           this.settled = true;
           try {
             this.place(d.id, row, col);

@@ -1,45 +1,85 @@
-# State machines
+# Satz Stack State Machine Registry (UX · DX · AX)
 
-This inventory follows first-party game, screen, network, and persistence lifecycles. The states below are usually spread across a phase, flags, timers, a pending request, or stored fields. A named phase in an engine is included where a controller or server adds transitions around it.
+This document is the single-page map of every lifecycle state machine across Satz Stack's frontend (`frontend/js/`) and backend (`backend/app/`).
 
-The owner column gives you the place to change a transition. Prefer one transition per user or server event. Commit authoritative state before publishing it, carry the originating session through asynchronous work, and make cancellation settle outstanding work. Keep deadlines with the component that enforces them. A display timer may repaint an authoritative deadline. When changing a flow, exercise its normal action, late response, and retry or exit paths at its existing boundary.
+## Design Standard
 
-## Navigation and gameplay
+Satz Stack uses **zero-dependency, pure, introspectable finite-state machines** built on two tiny primitives:
 
-| Flow | Owner and transitions | Guardrail |
+- **Frontend:** `frontend/js/state-machine.js` (`createMachine({ name, initial, transitions, onTransition })`)
+  - Frozen `transitions` adjacency table (`state -> allowed next states`)
+  - Monotonic `generation` counter (`bump()` / `stale(token)`) for cancelling stale async continuations
+  - Strict `to()` (throws on illegal transition) and guarded `tryTo()` / `is()` / `can()` / `snapshot()`
+- **Backend:** `backend/app/state_machine.py` (`StateMachine.define(name, transitions)`)
+  - Frozen `transitions` mapping (`state -> frozenset[next_states]`)
+  - Works even under `python -O` (never relies on `assert`), raising `IllegalTransition` on invalid edges
+
+Use these primitives whenever a module has **3+ mutually exclusive modes** or **async transitions with cancellation/cleanup**. Keep simple 2-state flags or pure stateless modules free of ceremony.
+
+---
+
+## 1. Explicit State Machines (Code-Enforced)
+
+### Frontend
+
+| Machine | Module | States & Edges | Key Invariant |
+| --- | --- | --- | --- |
+| **Misaki Live Client** | `frontend/js/misaki-live.js` | `idle -> connecting -> live -> closing -> idle` (`connecting -> closing`) | Single `generation` invalidates `getUserMedia` / worklet setup races. |
+| **Misaki Composer Policy** | `frontend/js/misaki-composer.js` | Orthogonal sources `working`, `recording`, `live` → frozen `POLICY` intent table | Every input path queries `composer.allows(intent)` instead of combining flags. |
+| **Misaki Recorder** | `frontend/js/misaki-recorder.js` | `idle -> permission -> recording -> transcribing -> idle` (any → `idle` on cancel) | `cancel()` wraps `recorder.stop()` safely, bumps generation, and is a no-op when already `idle`. |
+| **Dashboard Watcher** | `frontend/js/dashboard-watch.js` | `idle <-> polling -> backoff -> polling`; any → `paused` / `stopped` | `onSnapshot()` runs outside the network `try/catch` so render bugs never trigger infinite offline retries. |
+| **Article Drill** | `frontend/js/drill.js` | `idle -> play\|error`; `play -> error\|result\|idle`; `error -> play\|idle`; `result -> play\|idle` | `resumeAfterError()` transitions `error -> play` and restarts the 60 s timer; `skipTimer` + `fb` cleared together. |
+| **PvP Transport (`PvpClient`)** | `frontend/js/pvp.js` | `connecting -> open\|reconnecting\|failed\|closed`; `open -> reconnecting\|failed\|closed`; `reconnecting -> open\|reconnecting\|failed\|closed`; `failed -> closed` | `markFinished()` clears `retryTimer` and bumps generation; overlapping `connect()` closes stale sockets. |
+| **Room Progress Reporter** | `frontend/js/room-progress.js` | `idle -> scheduled\|sending\|closed`; `scheduled -> sending\|idle\|closed`; `sending -> idle\|scheduled\|backoff\|closed`; `backoff -> sending\|idle\|closed`; `closed -> sending\|backoff\|closed` | `reset()` bumps `generation` and resets to `idle` so a hung `send()` can never wedge future reports. |
+| **Game Phase Contract** | `frontend/js/game.js` | `GAME_PHASES`: `play -> locked\|over`; `locked -> puzzle\|play\|over`; `puzzle -> play\|locked\|over`; `over -> ∅` | `place()` transitions `phase = 'locked'` directly; `canUndo()` requires `phase === 'locked'`. |
+| **Transfer Mastery Rules** | `frontend/js/misaki-reinforcement.js` | `fragile -> practicing -> transfer_due -> mastered <-> regressed` | Declarative frozen `STAGE_RULES` evaluated by pure `evaluateSkill()`. |
+
+### Backend
+
+| Machine | Module | Constant | States & Edges |
+| --- | --- | --- | --- |
+| **Classroom Tournament** | `backend/app/tournament.py` | `TOURNAMENT_MACHINE` | `lobby -> round\|done`; `round -> results`; `results -> round\|done`; `done -> ∅`. `end_round()` refuses re-ending once `ends_at <= now` (monotonic deadline). |
+| **PvP Match** | `backend/app/pvp.py` | `PVP_MATCH_MACHINE` | `lobby -> playing\|over`; `playing -> over`; `over -> playing` (private duel rematch). `queue_leave()` closes both sockets and transitions cleanly. |
+| **PvP Bot Brain** | `backend/app/pvp_bot.py` | `BOT_BRAIN_MACHINE` | `idle -> solving_lock\|fixing_bug`; `solving_lock -> idle`; `fixing_bug -> idle`. `reset()` replaces direct external `think_until` mutation; missing bug lines abort `fixing_bug` immediately. |
+| **Rescue Game Phase** | `backend/app/rescue_engine.py` | `RESCUE_PHASE_MACHINE` | `play -> locked\|over`; `locked -> play\|over`; `over -> ∅`. `place()` owns `play -> locked`; `can_undo()` enforces `locked`; `fail_last_commit()` calls `refresh_status()`. |
+| **Ranked Run** | `backend/app/ranked.py` | `RUN_MACHINE` | `open -> verified\|rejected`; `verified -> ∅`; `rejected -> ∅`. `finish_run()` snapshots under `_db_lock`; `record_hint`/`record_answer` target the unanswered/latest serve for recycled puzzles. |
+| **Misaki Live Session** | `backend/app/misaki_live.py` | `LIVE_SESSION_MACHINE` | `connecting -> live\|closing`; `live -> closing`; `closing -> ∅`. `audio`, `audio_end`, and `text` all require `phase == "live"`; `interrupted` clears `ai_buf`. |
+| **Misaki Agent Loop** | `backend/app/misaki_agent.py` | `AGENT_LOOP_MACHINE` | `working -> working\|repairing\|done`; `repairing -> done`; `done -> ∅`. One repair step max; `initial_checks` SSE card emitted at most once across model failover. |
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> lobby : create
+    lobby --> round : start_round
+    lobby --> done : finish
+    round --> results : lazy _refresh (now > ends_at + 30s)
+    results --> round : start_round (round_no < rounds)
+    results --> done : finish
+    done --> [*]
+```
+
+---
+
+## 2. Hardened Implicit Lifecycles (Key Invariants)
+
+These larger UI/orchestration modules retain lightweight local state for ergonomics, with explicit guards closing every known race:
+
+| Module | Effective Lifecycle | Hardened Invariants |
 | --- | --- | --- |
-| App navigation | [main.js](../frontend/js/main.js) owns the visible screen, top-bar actions, and initial link or demo route. Enter and leave events wire or dispose the affected feature. A late feature request still belongs to its original screen or session. | [Frontend navigation](frontend.md#2-screens-and-navigation) |
-| Wort Rescue | [game.js](../frontend/js/game.js) owns `play → locked → puzzle → play/over`. Placement, item, puzzle, and Last Chance results advance it. [main.js](../frontend/js/main.js) owns the game instance, in-flight puzzle work, modal, and terminal screen. Solo, daily, classroom, ranked, and race runs use the same rules with different session inputs. | [Replay parity](../backend/tests/test_rescue_engine.py), [practice behavior](../frontend/tools/rescue-practice.test.mjs), [daily boards](../frontend/tools/daily-clear.test.mjs) |
-| Wort Rescue scoring and items | [game.js](../frontend/js/game.js) and [rescue_engine.py](../backend/app/rescue_engine.py) hold the streak, combo placement budget, warning/crash, bug-row lifetime, inventory, undo snapshot, and Last Chance eligibility. These advance on engine actions and remain deterministic for replay. | [Replay parity](../backend/tests/test_rescue_engine.py) |
-| Board input | [board.js](../frontend/js/board.js), [rows-board.js](../frontend/js/rows-board.js), and the tile controls in [puzzle-modal.js](../frontend/js/puzzle-modal.js) own pointer capture, selection, drag, valid/invalid drop, focus, and cancellation. An input action commits to its board owner only after validation. | [Pointer behavior](frontend.md#6-pointer-drag-system) |
-| Puzzle modal | [puzzle-modal.js](../frontend/js/puzzle-modal.js) owns `answer → confirm/sending → answer/result → close`, with concurrent hint, audio, and replacement work. A failed submission restores the answer UI. The initiating puzzle and modal lifetime determine whether an asynchronous result applies. | [Puzzle UI](frontend.md#7-puzzle-modal-flow), [answer API](../backend/tests/test_rescue_api.py) |
-| Puzzle permissions | [api.js](../frontend/js/api.js) owns the browser’s scoped puzzle operations. [puzzle_sessions.py](../backend/app/puzzle_sessions.py) resolves the flat request credentials and delegates selection, scoring, and hints to the matching owner. IDs and tokens remain in the request contract. | [Ranked fallback](../backend/tests/test_ranked.py), [PvP](../backend/tests/test_pvp_match.py), [classroom](../backend/tests/test_rooms.py) |
-| Puzzle feedback | [step-feedback.js](../frontend/js/step-feedback.js) keeps counts per diagnostic. [hints.py](../backend/app/hints.py) derives hint, rule, or offer-answer from the count, habit, and scoring context. The checker supplies the verdict and diagnostics. Reveal permission remains a separate request decision. | [Stepped feedback](../backend/tests/test_stepped_feedback.py), [history tests](../frontend/tools/step-feedback.test.mjs) |
-| Listening and sentence playback | [api.js](../frontend/js/api.js) tracks the page’s decision to replace listening exercises. [speech.js](../frontend/js/speech.js) owns audio loading, playback, browser-voice fallback, cancellation, and clip release. [listen_tts.py](../backend/app/listen_tts.py) owns signed audio requests and cached clips. | [Listening API](../backend/tests/test_listen.py), [audio tests](../backend/tests/test_listen_tts.py) |
-| Satz Rows board and scene progress | [rows-screen.js](../frontend/js/rows-screen.js) owns scene loading, editing/checking, hint and reveal work, failed/pass results, and breakdown navigation. [rows-game.js](../frontend/js/rows-game.js) owns tile state, attempts, and milestones. Level access is derived from saved passes and content order. | [Rows tests](../backend/tests/test_rows.py), [scene contract](syntax-rows.md) |
-| Article drill | [drill.js](../frontend/js/drill.js) owns loading/intro, active round, answered or skipped question, refill/retry, timeout, and results. A round ID discards old prefetched data after restart. | [Drill endpoints](../backend/tests/test_drill_mistakes_rooms.py) |
-| Practice sequences and skill map | [puzzle-run.js](../frontend/js/puzzle-run.js) advances load, answer, next step, finish, or close. [skills.js](../frontend/js/skills.js) owns this visit’s catalogue loading and practice selection. [storage.js](../frontend/js/storage.js) projects attempts into the learner’s skill progress. | [Learning features](../backend/tests/test_learning_features.py) |
-| Spaced review | [reviews.js](../frontend/js/reviews.js) owns due date, step, daily cap, and retirement. A correct first try advances the interval, an incorrect first try reschedules it, and an unavailable item can retire. [review-session.js](../frontend/js/review-session.js) owns the active run. Misaki’s immediate post-miss practice can request another variant with its own completion policy. | [Review behavior](../frontend/tools/misaki-review.test.mjs), [sync merge](../frontend/tools/sync-merge.test.mjs) |
-| Custom sets | [custom.js](../frontend/js/custom.js) owns editor, creating/loading, result, playing, and completed cards. [custom.py](../backend/app/custom.py) owns the valid/expired shared set. A classroom snapshots its set so a later source expiry does not end that room’s lesson. | [Custom set tests](../backend/tests/test_custom_puzzles.py) |
+| `frontend/js/main.js` | `home -> play -> locked -> puzzle -> resolving -> over` | `onPlace`, `onBomb`, and `runLock` wrap `busy` in `try/finally`; `runLock` restores `phase = 'locked'` if aborted before resolution; `tournamentTimeUp()` aborts `ui.abort` and settles `ui.timeUpSignal` for all modals & `confirmDialog`s. |
+| `frontend/js/puzzle-modal.js` | `answer -> confirm -> sending -> result -> closing` | `submit()` rejects re-entry while `sending`/`result`/`swapping`/`revealing`/`closing`; `busy` includes `st.revealing`; `explainControl` & `predictionCheck` guard on `st.closing`. |
+| `frontend/js/rows-screen.js` | `select -> editing -> checking\|hinting\|revealing -> passed` | `loadGen` prevents stale level loads; `revealBusy` blocks `edit()`, `run()`, and `showHint()`; `run()` uses `try/finally`; verified runs (worktree) additionally deduplicate `nextRunScene`/`finishRowsRun` and lock edits once `run.finished`. |
+| `frontend/js/stories-screen.js` | Catalog + Story Load (`loadGen`) + Audio (`playGen`) + Quiz (`quizGen`) | `stopAudio()` settles `playHtmlAudioUrl` cleanly; `quizGen` isolates `checkingQuiz` across story switches; quiz options lock while `checkingQuiz` is true; `openStories()` checks `!ui.root.hidden`. |
+| `frontend/js/sync-ui.js` | `unlinked (idle\|creating\|joining) <-> linked (idle\|syncing\|deleting)` | `paintStatus()` disables `#sy-now` during any `linkAction`; 404 auto-unlink clears `timer` and `dirty`; focus updates check `!$('screen-sync')?.hidden`. |
+| `frontend/js/misaki-stage.js` | `avatar -> loading -> model (active\|paused) -> portrait` + Arm `idle -> holding -> returning -> idle` | `api.pause/resume/refit` use optional chaining (`live?.`); `webglcontextlost` disconnects `ResizeObserver`, removes listeners, cancels timers/rAF, and destroys PIXI app; failed return motion calls `stopGesture()`. |
+| `frontend/js/misaki-chat.js` | Composer (`misaki-composer.js`) + Turn + Voice + Stage | `send()` and `makePuzzle()` clear busy/typing indicators in `finally`; voice startup timeout clears on `onStart` (never aborts healthy streaming speech); `setMood(..., { expectSpeech })` runs before `playVoice()`. |
+| `frontend/js/pvp-match.js` & `pvp-screen.js` | Menu/Queue → Match (`wait -> countdown -> play -> ended`) | `bugTap()` holds `busy` across `confirmDialog`; `onEnd()` bails if `tornDown`; `onConnection('open')` preserves lobby overlay before `started`; `pvp-screen.js` cancels orphaned quick-match tickets and scopes `creating = false` to `mine === flow`. |
+| `frontend/js/tournament.js` & `tournament-teach.js` | Student `wait\|count\|starting\|play\|result`; Teacher `none\|setup\|lobby\|round\|results\|done` | Student `loop()` tears down active game/countdown on `403`/`410`, `sendFinish()` checks `roundNo` + `gone`; Teacher `tick()` respects `endBtn.dataset.busy`, and confirm actions capture `code`/`key`. |
+| `frontend/js/board.js` & `rows-board.js` | Drag/settle `idle -> pointerDown -> dragging -> settling \| flyBack` | `dragGen` + active-state check aborts stale 90 ms settle commits on level/game switch; `setLevel()` resets drag state; `board.js` fly-back preserves `.dragging` on a freshly started drag of the same slot. |
+| `frontend/js/custom.js`, `rooms.js`, `ranked.js`, `race.js`, `identity.js` | Form submit, confirm dialogs, queue playback | `custom.js` locks `playRows`/`playAll` and bumps `st.token` on retry; `rooms.js` captures `code`/`key` across confirms, clears `teachView` on unmount, guards nav-away in `openRoomNew`, and restores `openJoin` label; `ranked.js` locks `submit()`; `race.js` guards nav-away in `openRaceNew`; `identity.js` makes `close()` idempotent and clears `app.inert` immediately. |
 
-## Live, async, and persisted state
+---
 
-| Flow | Owner and transitions | Guardrail |
-| --- | --- | --- |
-| Classroom membership | [rooms.py](../backend/app/rooms.py) owns open, closed, deleted, and expired rooms, join eligibility, player tokens, and kicks. Crossing a server boundary rechecks the relevant key or token. [rooms.js](../frontend/js/rooms.js) owns the local student or teacher screen. | [Classroom API](../backend/tests/test_rooms.py) |
-| Classroom progress | [room-progress.js](../frontend/js/room-progress.js) owns local pending, sending, acknowledged, and retrying snapshots. New state supersedes older queued state. The server caps progress using verified answers. | [Reporter regressions](../frontend/tools/room-progress.test.mjs), [server scoring limits](../backend/tests/test_rooms_ceiling.py) |
-| Dashboard updates | [dashboard-watch.js](../frontend/js/dashboard-watch.js) owns active read, pause, reconnect, and terminal access errors. [dashboard_updates.py](../backend/app/dashboard_updates.py) wakes waiters after a commit. The snapshot is authoritative, and reconnect starts a fresh read. | [Committed update tests](../backend/tests/test_dashboard_updates.py) |
-| Ranked submission and race | [runlog.js](../frontend/js/runlog.js) owns the local move log. [ranked.js](../frontend/js/ranked.js) owns start, play, submission, retry, and result. [ranked.py](../backend/app/ranked.py) owns open, verified, rejected, and expired runs, plus the first-run rule and race expiry. [race.js](../frontend/js/race.js) owns invite, lobby, and the current results view. | [Ranked and race API](../backend/tests/test_ranked.py) |
-| Leaderboard | [leaderboard.js](../frontend/js/leaderboard.js) owns level/period selection and the pending/ready/error view. A request token keeps a late response from replacing a newer selection. | [Ranking rules](../backend/tests/test_ranked.py) |
-| PvP matchmaking and connection | [pvp-screen.js](../frontend/js/pvp-screen.js) owns menu, search or invite, queue cancellation, and handoff. [pvp.js](../frontend/js/pvp.js) owns socket open, silence detection, reconnect, and terminal close. Tickets and flow IDs scope late responses. | [Reconnect](../backend/tests/test_pvp_disconnect.py), [matchmaking](../frontend/tools/matchmaking.test.mjs) |
-| PvP match | [pvp.py](../backend/app/pvp.py) owns lobby, countdown, playing, ended, and private rematch. It also owns disconnect budgets, hold/resume, lock timeout, and incoming-row deadlines. [pvp-match.js](../frontend/js/pvp-match.js) owns the displayed replica and reconciles predicted actions against server revisions. | [Match protocol](../backend/tests/test_pvp_match.py), [timers](../backend/tests/test_pvp_timers.py), [rule parity](../backend/tests/test_pvp_rules.py) |
-| PvP practice, coach, and replay | [pvp_coach.py](../backend/app/pvp_coach.py) owns when a coaching event can speak and what it is about. [pvp-replay.js](../frontend/js/pvp-replay.js) owns the replay view and practice attempt. [mock-pvp.js](../frontend/js/mock-pvp.js) exercises the socket lifecycle in standalone demos. | [Misaki match and coach](../backend/tests/test_misaki.py) |
-| Misaki chat | [misaki-chat.js](../frontend/js/misaki-chat.js) owns conversation, a pending reply, recent gameplay context, action execution, and new-chat or screen transitions. [misaki.py](../backend/app/misaki.py) checks context and action eligibility before returning display data. | [Misaki chat](../backend/tests/test_misaki_chat.py) |
-| Misaki voice and stage | [misaki-voice.js](../frontend/js/misaki-voice.js) owns fetching, buffering, playback, interruption, and completion. [misaki-stage.js](../frontend/js/misaki-stage.js) owns loading, visibility, avatar fallback, and animation sampling. [misaki-follow-along.js](../frontend/js/misaki-follow-along.js) derives highlight position from playback. | [Voice contract](misaki.md#5-live2d-semantic-stage-director-and-voice), [voice endpoint coverage](../backend/tests/test_misaki_chat.py) |
-| Device sync | [sync-ui.js](../frontend/js/sync-ui.js) owns unlink/link, create/join/delete, debounced changes, one background operation, conflicts, and visible status. Each operation can apply only to the link generation that started it. [sync.py](../backend/app/sync.py) owns version checks and expiry, while [sync.js](../frontend/js/sync.js) owns merges. | [Merge rules](../frontend/tools/sync-merge.test.mjs), [sync API](../backend/tests/test_sync.py) |
-| Device and presentation preferences | [identity-store.js](../frontend/js/identity-store.js) owns persistent device ID and nickname. [identity.js](../frontend/js/identity.js) owns nickname prompt and generation. The home view, [theme](../frontend/js/theme.js), [sound](../frontend/js/sound.js), and [language](../frontend/js/i18n.js) project preferences into the UI. User input, system preference, and sync are change sources. | [Preference merge](../frontend/tools/sync-merge.test.mjs), [i18n](../backend/tests/test_i18n.py) |
-| Grammar cards and dialogs | [grammar-card.js](../frontend/js/grammar-card.js) owns catalogue loading and the active card. [ui.js](../frontend/js/ui.js) owns confirmation, dismissal, and focus restoration. Card requests and shared overlays have different lifetimes from the screen that opened them. | [Grammar-card API](../backend/tests/test_grammar_cards.py) |
-| Tutor service and cache | [tutor.py](../backend/app/tutor.py) owns cache lookup, quota/slot admission, provider request, fallback, and slot release. [store.py](../backend/app/store.py) owns Redis availability and the in-memory fallback. | [Tutor tests](../backend/tests/test_tutor.py), [Redis tests](../backend/tests/test_store_redis.py) |
-| Release and rollback | [deploy/update.sh](../deploy/update.sh) owns candidate detection, checks, deployment, health, and rollback. The checks stage provides the same behavioral gate in CI. | [Operations](operations.md#production-server-satz-stack-beside-the-live-syntax-stack) |
+## 3. Follow-Up Note (Cross-Branch)
 
-The deterministic checker and custom puzzle generator are staged computations. Their outputs can drive a screen transition, while their internal candidate analysis belongs in the algorithm. Keeping that boundary lets new content and diagnostics change without adding state to the UI or replay engines.
+All secondary state machines audited in the main worktree have been promoted to explicit `StateMachine`/`createMachine` tables or hardened with generation/epoch invariants. When the separate `rows-verified-runs` worktree merges into `main`, `rows_runs.py` can reuse `ranked.RUN_MACHINE` directly.

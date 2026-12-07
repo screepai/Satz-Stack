@@ -887,11 +887,17 @@ export class PvpMatch {
     if (!this.canAct()) return;
     const bl = this.view.bugLines.find((b) => b.id === bugId);
     if (!bl) return;
-    const ch = await confirmDialog({
-      title: 'Sửa hàng lỗi?',
-      text: bl.grammar ? 'Giải một câu mới cùng điểm ngữ pháp để xóa hàng lỗi.' : 'Giải câu đố Sửa lỗi để xóa hàng lỗi này. Trả lời sai thì hàng vẫn còn, bạn không bị loại.',
-      buttons: [{ label: 'Sửa lỗi', value: 'go', variant: 'primary' }, { label: 'Để sau', value: 'no', variant: 'ghost' }],
-    });
+    this.busy = true;
+    let ch;
+    try {
+      ch = await confirmDialog({
+        title: 'Sửa hàng lỗi?',
+        text: bl.grammar ? 'Giải một câu mới cùng điểm ngữ pháp để xóa hàng lỗi.' : 'Giải câu đố Sửa lỗi để xóa hàng lỗi này. Trả lời sai thì hàng vẫn còn, bạn không bị loại.',
+        buttons: [{ label: 'Sửa lỗi', value: 'go', variant: 'primary' }, { label: 'Để sau', value: 'no', variant: 'ghost' }],
+      });
+    } finally {
+      this.busy = false;
+    }
     if (ch !== 'go' || this.ended || !this.canAct()) return;
     this.busy = true;
     this.frozen = true;
@@ -1286,8 +1292,11 @@ export class PvpMatch {
       this.paint();
     } else if (status === 'open' && this.conn !== 'open') {
       this.conn = 'open';
-      this.ovl.hidden = true;
-      this.ovl.dataset.kind = '';
+      if (this.ovl.dataset.kind === 'reconnect') {
+        this.ovl.hidden = this.started;
+        this.ovl.dataset.kind = this.started ? '' : 'wait';
+        if (!this.started) this.showOverlay('wait');
+      }
       if (info.reconnected) toast('Đã kết nối lại.', 1800);
       this.paint();
     } else if (status === 'failed') {
@@ -1411,11 +1420,13 @@ export class PvpMatch {
     if (msg.rating && msg.rating.after != null) setRating(msg.rating.after);
     if (outcome === 'lose' && (msg.reason === 'nofit' || msg.reason === 'topped_out')) await this.board.animateCrash();
     else await wait(outcome === 'unknown' ? 0 : 650);
+    if (this.tornDown) return;
     sfx(outcome === 'win' ? 'win' : outcome === 'lose' ? 'lose' : 'chime');
     this.showEnd(msg, outcome);
   }
 
   teardown() {
+    this.tornDown = true;
     for (const t of this.timers) { clearInterval(t); clearTimeout(t); }
     this.timers = [];
     window.removeEventListener('beforeunload', this.onUnload);

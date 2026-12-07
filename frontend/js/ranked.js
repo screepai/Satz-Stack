@@ -146,16 +146,21 @@ function paintError(e, retry) {
 
 async function submit() {
   const mine = fin;
+  if (!mine || mine.submitting || mine.done) return;
+  mine.submitting = true;
   const { run } = mine;
   paintPending();
   let res;
   try {
     res = await api.finishRun(run.id, { run_token: run.token, moves: mine.moves, client_score: mine.clientScore });
   } catch (e) {
+    mine.submitting = false;
     if (fin !== mine || $('screen-end').hidden) return;
     paintError(e, submit);
     return;
   }
+  mine.submitting = false;
+  mine.done = true;
   if (fin !== mine || $('screen-end').hidden) return;
   RunLog.clear(); // delivered: the log is no longer needed
   if (res.status === 'verified') paintVerified(res, mine);

@@ -31,6 +31,13 @@ from . import bank, dashboard_updates, play_links, player_identity, rescue_engin
 from .difficulty import LEVELS
 from .difficulty_upgrade import migrate_difficulties
 from .i18n import tr
+from .state_machine import StateMachine
+
+RUN_MACHINE = StateMachine.define("run", {
+    "open": ("verified", "rejected"),
+    "verified": (),
+    "rejected": (),
+})
 
 DB_PATH = Path(os.environ.get("SYNTAX_STACK_RANKED_DB", Path(os.environ.get("SYNTAX_STACK_CUSTOM_DB", Path(__file__).resolve().parents[1] / "data" / "custom.sqlite")).parent / "ranked.sqlite"))
 
@@ -473,9 +480,10 @@ def record_hint(run_id: Any, token: Any, puzzle_id: str, level: int) -> None:
             if run is None:
                 return
             con.execute(
-                "UPDATE served SET hint = MAX(hint, ?) WHERE run_id = ? AND seq = "
-                "(SELECT MIN(seq) FROM served WHERE run_id = ? AND puzzle_id = ?)",
-                (level, run["id"], run["id"], puzzle_id))
+                "UPDATE served SET hint = MAX(hint, ?) WHERE run_id = ? AND seq = COALESCE("
+                "(SELECT MIN(seq) FROM served WHERE run_id = ? AND puzzle_id = ? AND correct IS NULL), "
+                "(SELECT MAX(seq) FROM served WHERE run_id = ? AND puzzle_id = ?))",
+                (level, run["id"], run["id"], puzzle_id, run["id"], puzzle_id))
             con.commit()
     except Exception:  # noqa: BLE001
         return
@@ -498,7 +506,7 @@ def record_answer(run_id: Any, token: Any, puzzle_id: str, correct: bool, left: 
                 _check_round_open(room, now)
             con.execute(
                 "UPDATE served SET correct = ?, answered_at = ? WHERE run_id = ? AND correct IS NULL AND seq = "
-                "(SELECT MIN(seq) FROM served WHERE run_id = ? AND puzzle_id = ?)",
+                "(SELECT MIN(seq) FROM served WHERE run_id = ? AND puzzle_id = ? AND correct IS NULL)",
                 (1 if correct else 0, now, run["id"], run["id"], puzzle_id))
             if room is not None:
                 _keep_left(con, run["id"], left)
@@ -523,7 +531,7 @@ def _records(con: sqlite3.Connection, run_id: str) -> list[dict]:
 
 
 def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int], left: Any = None) -> dict:
-    with closing(_connect()) as con:
+    with closing(_connect()) as con, _db_lock:
         run = con.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone() \
             if _RUN_RE.match(run_id or "") else None
         if run is None:
@@ -550,7 +558,7 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
             summary = rescue_engine.replay(run["seed"], run["level"], moves, records)
         except rescue_engine.Rejected as e:
             reason = e.reason
-    status = "verified" if summary else "rejected"
+    status = RUN_MACHINE.require_transition(run["status"], "verified" if summary else "rejected")
 
     finished = _now()
     duration = round(max(0.0, finished - run["created_at"]), 1)

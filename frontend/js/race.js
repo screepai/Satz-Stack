@@ -175,17 +175,19 @@ export function openRaceNew() {
       try {
         const cardOpts = { title: 'Tên của bạn trong trận', confirmLabel: 'Dùng tên này' };
         let nickname = await ensureNickname(cardOpts);
-        if (!nickname) return;
+        if (!nickname || $('screen-race-new').hidden) return;
         const level = document.querySelector('input[name=race-level]:checked')?.value || 'easy';
         let res;
         try {
           res = await api.createRace({ level, nickname, device_id: getDeviceId() });
         } catch (e2) {
           if (e2.status !== 422) throw e2;
+          if ($('screen-race-new').hidden) return;
           nickname = await renewNickname(cardOpts); // an old free-text name was stored: new name card, retry once
-          if (!nickname) return;
+          if (!nickname || $('screen-race-new').hidden) return;
           res = await api.createRace({ level, nickname, device_id: getDeviceId() });
         }
+        if ($('screen-race-new').hidden) return;
         replaceActivityUrl({ race: res.code });
         openRace(res.code, { created: true });
       } catch (err) {

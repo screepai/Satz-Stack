@@ -305,8 +305,13 @@ function voiceKey({ voice, text, mood, animation }, screen = ui.root) {
   button.addEventListener('click', () => {
     playbackScreen = screen;
     let timer;
+    // Timeout guards startup latency only; once audio begins (`onStart`), clear it so long replies finish cleanly.
+    const onStarted = (buffer, elapsed) => {
+      clearTimeout(timer);
+      start(buffer, elapsed);
+    };
     void Promise.race([
-      voicePlayer.toggle(voice, setState, start, follow.align),
+      voicePlayer.toggle(voice, setState, onStarted, follow.align),
       new Promise((_, reject) => {
         timer = setTimeout(() => { voicePlayer.stop(); reject(new Error('timeout')); }, VOICE_START_TIMEOUT_MS);
       }),
@@ -721,44 +726,49 @@ async function send(raw, puzzleRequest, checked = gameplayAttempt) {
       grow();
     }
   }
-  if (reply?.source !== 'safety' && !reply?.local) {
-    memory.remember(text);
-    markDailyStep('misaki');
-    const activityCtx = learning?.context();
-    const rawMode = activityCtx?.mode || 'chat';
-    // Clinic, Roleplay, Speaking, and Exam count as productive transfer modes; passive chat/lesson/teach_back stay separate.
-    const reinforceMode = (rawMode === 'clinic' || rawMode === 'exam') ? 'clinic'
-      : rawMode === 'roleplay' ? 'roleplay'
-      : rawMode === 'speaking' ? 'speaking'
-      : 'puzzle';
-    const activeGrammar = activityCtx?.grammar || reply?.focus_grammar || null;
-    recordCheckedOutcomes(reply?.sentence_checks, {
-      reinforceMode, diaryMode: rawMode, grammar: activeGrammar, diaryWithoutChecks: !!activeGrammar,
-    });
-    reinforcement.noteTeachingMove({
-      strategy: reply?.strategy || null,
-      focusGrammar: reply?.focus_grammar || activityCtx?.grammar || null,
-      mode: reinforceMode,
-    });
+  try {
+    if (reply?.source !== 'safety' && !reply?.local) {
+      memory.remember(text);
+      markDailyStep('misaki');
+      const activityCtx = learning?.context();
+      const rawMode = activityCtx?.mode || 'chat';
+      // Clinic, Roleplay, Speaking, and Exam count as productive transfer modes; passive chat/lesson/teach_back stay separate.
+      const reinforceMode = (rawMode === 'clinic' || rawMode === 'exam') ? 'clinic'
+        : rawMode === 'roleplay' ? 'roleplay'
+        : rawMode === 'speaking' ? 'speaking'
+        : 'puzzle';
+      const activeGrammar = activityCtx?.grammar || reply?.focus_grammar || null;
+      recordCheckedOutcomes(reply?.sentence_checks, {
+        reinforceMode, diaryMode: rawMode, grammar: activeGrammar, diaryWithoutChecks: !!activeGrammar,
+      });
+      reinforcement.noteTeachingMove({
+        strategy: reply?.strategy || null,
+        focusGrammar: reply?.focus_grammar || activityCtx?.grammar || null,
+        mode: reinforceMode,
+      });
+    }
+    const text2 = typeof reply?.text === 'string' && reply.text.trim() ? reply.text.trim().slice(0, MAX_BUBBLE_CHARS) : offline;
+    const hasPassingCheck = Array.isArray(reply?.sentence_checks) && reply.sentence_checks.some((c) => c?.checked && c?.ok);
+    const message = { role: 'misaki', text: text2, mood: reply?.mood, action: cleanAction(reply?.action),
+      word_cards: Array.isArray(reply?.word_cards) ? reply.word_cards.slice(0, LIMITS.word_cards) : null,
+      sentence_checks: Array.isArray(reply?.sentence_checks) ? reply.sentence_checks.slice(0, LIMITS.sentence_checks) : null,
+      ...(revisedFrom && hasPassingCheck ? { revised_from: revisedFrom } : {}),
+      voice: reply?.voice, animation: reply?.animation ? cleanPerformance(reply.animation) : null,
+      ...(reply?.retryText ? { retryText: reply.retryText } : {}),
+      language, local: !!reply?.local || !!sendError || text2 === offline };
+    const voice = voiceKey(message);
+    const willPlayVoice = !!(voice && voiceAutoplay && canPlayVoice(ui.root));
+    stage?.setAttention('idle');
+    // Set expectSpeech before playVoice so a 0ms cache hit or immediate failure never races the performance driver.
+    setMood(reply?.mood, message.animation, { expectSpeech: willPlayVoice });
+    if (willPlayVoice) void playVoice(voice); // start streaming audio immediately, overlapping with DOM render
+    wait.remove();
+    append(message, rowFor(message, voice));
+    learning?.onReply(reply);
+  } finally {
+    wait.remove();
+    setBusy(false);
   }
-  const text2 = typeof reply?.text === 'string' && reply.text.trim() ? reply.text.trim().slice(0, MAX_BUBBLE_CHARS) : offline;
-  const hasPassingCheck = Array.isArray(reply?.sentence_checks) && reply.sentence_checks.some((c) => c?.checked && c?.ok);
-  const message = { role: 'misaki', text: text2, mood: reply?.mood, action: cleanAction(reply?.action),
-    word_cards: Array.isArray(reply?.word_cards) ? reply.word_cards.slice(0, LIMITS.word_cards) : null,
-    sentence_checks: Array.isArray(reply?.sentence_checks) ? reply.sentence_checks.slice(0, LIMITS.sentence_checks) : null,
-    ...(revisedFrom && hasPassingCheck ? { revised_from: revisedFrom } : {}),
-    voice: reply?.voice, animation: reply?.animation ? cleanPerformance(reply.animation) : null,
-    ...(reply?.retryText ? { retryText: reply.retryText } : {}),
-    language, local: !!reply?.local || !!sendError || text2 === offline };
-  const voice = voiceKey(message);
-  const willPlayVoice = !!(voice && voiceAutoplay && canPlayVoice(ui.root));
-  if (willPlayVoice) void playVoice(voice); // start streaming audio immediately, overlapping with DOM render
-  wait.remove();
-  append(message, rowFor(message, voice));
-  learning?.onReply(reply);
-  stage?.setAttention('idle');
-  setMood(reply?.mood, message.animation, { expectSpeech: willPlayVoice });
-  setBusy(false);
 }
 
 async function runAction(a, key) {
@@ -861,43 +871,47 @@ async function makePuzzle(a, key) {
   // "practise my mistakes": the (up to 5) bank puzzles the learner recently got wrong, never custom "c-" ids
   const fromPuzzles = a.from_mistakes ? store.recentMistakePuzzleIds(5) : null;
   try {
-    if (a.from_mistakes && !fromPuzzles.length) throw Object.assign(new Error('no mistakes'), { status: -1 });
-    res = await api.misakiPuzzle({ topic: a.topic, idea: a.idea || '', level: nav.level(),
-      ...(fromPuzzles ? { from_puzzles: fromPuzzles } : {}),
-      voice: liveVoice, voice_language: liveVoice ? voiceLanguage : undefined, defer_voice_translation: liveVoice });
-    if (!Array.isArray(res?.set?.puzzles) || !res.set.puzzles.length) res = null;
-  } catch (e) {
-    status = e.status || 0;
-  }
-  wait.remove();
-  key.disabled = false;
-  if (!res) {
-    // her own words; the same button stays under the apology so the learner can try again
-    const none = status === -1; // nothing to build from: no retry button, just her explanation
-    append({ role: 'misaki', text: none ? lines.noMistakes : status === 429 ? lines.puzzleFast : lines.puzzleFail,
-      mood: none ? 'neutral' : status === 429 ? 'shy' : 'sad', action: none ? null : a, local: true, language });
-    setMood(none ? 'neutral' : status === 429 ? 'shy' : 'sad');
+    try {
+      if (a.from_mistakes && !fromPuzzles.length) throw Object.assign(new Error('no mistakes'), { status: -1 });
+      res = await api.misakiPuzzle({ topic: a.topic, idea: a.idea || '', level: nav.level(),
+        ...(fromPuzzles ? { from_puzzles: fromPuzzles } : {}),
+        voice: liveVoice, voice_language: liveVoice ? voiceLanguage : undefined, defer_voice_translation: liveVoice });
+      if (!Array.isArray(res?.set?.puzzles) || !res.set.puzzles.length) res = null;
+    } catch (e) {
+      status = e.status || 0;
+    }
+    wait.remove();
+    key.disabled = false;
+    if (!res) {
+      // her own words; the same button stays under the apology so the learner can try again
+      const none = status === -1; // nothing to build from: no retry button, just her explanation
+      append({ role: 'misaki', text: none ? lines.noMistakes : status === 429 ? lines.puzzleFast : lines.puzzleFail,
+        mood: none ? 'neutral' : status === 429 ? 'shy' : 'sad', action: none ? null : a, local: true, language });
+      setMood(none ? 'neutral' : status === 429 ? 'shy' : 'sad');
+      return;
+    }
+    const note = typeof res.note === 'string' && res.note.trim() ? res.note.trim().slice(0, LIMITS.puzzle_note_chars) : lines.puzzleNote;
+    const message = { role: 'misaki', text: note, mood: 'happy', local: true, language, voice: res.voice };
+    append(message);
+    setMood('happy');
+    if (ui.root.hidden) return; // the learner left while she was writing: the note waits in the chat
+    saveReview({ set_id: res.set.id, attempts: [] });
+    const voice = voiceKey(message, $('screen-custom'));
+    const noteContent = voice && el('span', { class: 'cu-voiced-note' },
+      el('span', { lang: language, translate: 'no' }, voice.spans), voice.button);
+    openCustom({ preset: {
+      set: res.set, note, noteContent, back: openMisakiChat, backLabel: 'Về cuộc trò chuyện',
+      onAttempt: (id, answer, result) => recordAttempt(res.set.id, id, answer, result),
+      onReview: () => {
+        openMisakiChat();
+        send(t(REVIEW_QUESTION), 'review');
+      },
+    } });
+  } finally {
+    wait.remove();
+    key.disabled = false;
     setBusy(false);
-    return;
   }
-  const note = typeof res.note === 'string' && res.note.trim() ? res.note.trim().slice(0, LIMITS.puzzle_note_chars) : lines.puzzleNote;
-  const message = { role: 'misaki', text: note, mood: 'happy', local: true, language, voice: res.voice };
-  append(message);
-  setMood('happy');
-  setBusy(false);
-  if (ui.root.hidden) return; // the learner left while she was writing: the note waits in the chat
-  saveReview({ set_id: res.set.id, attempts: [] });
-  const voice = voiceKey(message, $('screen-custom'));
-  const noteContent = voice && el('span', { class: 'cu-voiced-note' },
-    el('span', { lang: language, translate: 'no' }, voice.spans), voice.button);
-  openCustom({ preset: {
-    set: res.set, note, noteContent, back: openMisakiChat, backLabel: 'Về cuộc trò chuyện',
-    onAttempt: (id, answer, result) => recordAttempt(res.set.id, id, answer, result),
-    onReview: () => {
-      openMisakiChat();
-      send(t(REVIEW_QUESTION), 'review');
-    },
-  } });
   if (voice && canPlayVoice($('screen-custom'))) void playVoice(voice);
 }
 
@@ -1002,7 +1016,7 @@ function build() {
     if (composer.allows('typingCue')) {
       stage?.setAttention(input.value.trim() ? 'typing' : 'idle');
       clearTimeout(typingIdleTimer);
-      if (input.value.trim()) typingIdleTimer = setTimeout(() => stage?.setAttention('idle'), 1800);
+      if (input.value.trim()) typingIdleTimer = setTimeout(() => { if (composer.allows('typingCue')) stage?.setAttention('idle'); }, 1800);
     }
   });
   input.addEventListener('keydown', (e) => {

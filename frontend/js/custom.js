@@ -277,6 +277,7 @@ async function openOne(p, closeLabel) {
 async function playRows() {
   const set = st.set;
   if (!set?.rows_level || st.playing) return;
+  st.playing = true;
   const back = () => {
     if (st.set !== set) return openCustom();
     if (st.view === 'preset') frame(true, st.preset);
@@ -285,29 +286,41 @@ async function playRows() {
     refreshCard(ROWS_ID);
     document.querySelector(`#cu-result .cu-card[data-id="${ROWS_ID}"] .cu-play`)?.focus({ preventScroll: true });
   };
-  return openLevel(set.rows_level, {
-    returnTo: back,
-    onPass: () => { if (st.set === set) st.done.add(ROWS_ID); },
-  });
+  try {
+    return await openLevel(set.rows_level, {
+      returnTo: back,
+      onPass: () => { if (st.set === set) st.done.add(ROWS_ID); },
+    });
+  } finally {
+    st.playing = false;
+  }
 }
 
+let queueRunning = false;
+
 async function playAll() {
+  if (queueRunning || st.playing) return;
   const set = st.set;
   const items = itemsOf(set);
   if (!items.length) return;
-  let queue = items.filter((p) => !st.done.has(p.id));
-  if (!queue.length) queue = items.slice();
-  for (let i = 0; i < queue.length; i++) {
-    if ($('screen-custom').hidden || st.set !== set) return;
-    if (queue[i].type === 'rows') { // always last: it takes over the screen and returns to the set when done
-      await playRows();
-      return;
+  queueRunning = true;
+  try {
+    let queue = items.filter((p) => !st.done.has(p.id));
+    if (!queue.length) queue = items.slice();
+    for (let i = 0; i < queue.length; i++) {
+      if ($('screen-custom').hidden || st.set !== set) return;
+      if (queue[i].type === 'rows') { // always last: it takes over the screen and returns to the set when done
+        await playRows();
+        return;
+      }
+      const res = await openOne(queue[i], `Dừng (${i + 1}/${queue.length})`);
+      if (!res.response) break; // closed before answering: stop the run
+      await wait(220); // let the closing panel finish before the next one mounts
     }
-    const res = await openOne(queue[i], `Dừng (${i + 1}/${queue.length})`);
-    if (!res.response) break; // closed before answering: stop the run
-    await wait(220); // let the closing panel finish before the next one mounts
+    if (!$('screen-custom').hidden) $('cu-all')?.focus({ preventScroll: true });
+  } finally {
+    queueRunning = false;
   }
-  $('cu-all')?.focus({ preventScroll: true });
 }
 
 // ---- screen entry ------------------------------------------------------------------------------------
@@ -362,7 +375,7 @@ export function openCustom({ shared = null, preset = null } = {}) {
 }
 
 async function loadShared(id) {
-  const mine = st.token;
+  const mine = ++st.token;
   const result = $('cu-result');
   st.set = null;
   st.done = new Set();

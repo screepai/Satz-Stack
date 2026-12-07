@@ -266,7 +266,10 @@ async function begin(kind, { code = null, misaki = null, training = false } = {}
       if (kind === 'bot') return api.pvpBot({ level, nickname, device_id, misaki: misaki || 1, training: !!training });
       return api.pvpJoinPrivate(code, { nickname, device_id });
     });
-    if (!got || mine !== flow) return;
+    if (!got || mine !== flow) {
+      if (got?.res?.ticket && kind === 'quick') void api.pvpLeaveQueue(got.res.ticket).catch(() => {});
+      return;
+    }
     const { nickname, res } = got;
     if (!res?.ticket) throw new Error('Máy chủ không trả về vé vào trận.');
     stopSession();
@@ -290,7 +293,7 @@ async function begin(kind, { code = null, misaki = null, training = false } = {}
     pane('menu');
     if (e.status === 403) loadLadder();
   } finally {
-    creating = false;
+    if (mine === flow) creating = false;
   }
 }
 

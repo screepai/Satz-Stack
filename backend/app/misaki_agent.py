@@ -13,6 +13,13 @@ from . import bank, checker, custom_gen, grammar_cards, i18n, lexicon, misaki_an
 from .difficulty import LEVELS, STANDARD
 from .grammar import KEYS
 from .misaki_limits import LIMITS
+from .state_machine import StateMachine
+
+AGENT_LOOP_MACHINE = StateMachine.define("misaki_agent_loop", {
+    "working": ("working", "repairing", "done"),
+    "repairing": ("done",),
+    "done": (),
+})
 
 logger = logging.getLogger(__name__)
 
@@ -1021,7 +1028,10 @@ def run_chat_agent(
     }
     base_contents = build_contents(messages, context_envelope)
 
+    initial_cards_emitted = False
+
     def _run_with_model(backend: str, model: str, deadline: float, t_start: float, *, has_fallback: bool) -> dict:
+        nonlocal initial_cards_emitted
         contents = [
             {"role": turn["role"], "parts": [dict(part) for part in turn["parts"]]}
             for turn in base_contents
@@ -1029,7 +1039,8 @@ def run_chat_agent(
         artifacts: dict[str, Any] = {}
         if initial_checks:
             artifacts["sentence_checks"] = [_public_check_card(c) for c in initial_checks]
-            if on_event is not None and not unrevealed:
+            if on_event is not None and not unrevealed and not initial_cards_emitted:
+                initial_cards_emitted = True
                 try:
                     on_event({"type": "cards", "sentence_checks": list(artifacts["sentence_checks"])})
                 except Exception:
@@ -1039,15 +1050,14 @@ def run_chat_agent(
         step_cap = PRIMARY_STEP_TIMEOUT if has_fallback else STEP_TIMEOUT
         tools_used = 0
         steps_used = 0
-        repaired = False
-        repair_pending = False
+        phase = "working"
+        used_repair = False
         step = 0
-        while step < MAX_STEPS or repair_pending:
+        while phase == "repairing" or (phase == "working" and step < MAX_STEPS):
             remaining = deadline - time.monotonic()
             if remaining < 1.5:
                 raise ValueError("Misaki agent deadline exceeded")
-            final_step = repair_pending or (step == MAX_STEPS - 1)
-            repair_pending = False
+            final_step = phase == "repairing" or (step == MAX_STEPS - 1)
             decls = [respond_decl] if final_step else [*AGENT_TOOLS, respond_decl]
             fc_config: dict[str, Any] = {"mode": "ANY"}
             if final_step:
@@ -1122,9 +1132,9 @@ def run_chat_agent(
                 try:
                     reply = validate({"function_calls": [terminal]})
                 except ValueError as val_exc:
-                    if not repaired and terminal.get("name") == "respond" and (deadline - time.monotonic()) >= 3.0:
-                        repaired = True
-                        repair_pending = True
+                    if not used_repair and phase == "working" and terminal.get("name") == "respond" and (deadline - time.monotonic()) >= 3.0:
+                        used_repair = True
+                        phase = AGENT_LOOP_MACHINE.require_transition(phase, "repairing")
                         logger.info("misaki_agent validation repair triggered (%s)", val_exc)
                         contents.append({"role": "model", "parts": raw_parts})
                         repair_parts: list[dict] = []
@@ -1148,6 +1158,7 @@ def run_chat_agent(
                         step += 1
                         continue
                     raise
+                phase = AGENT_LOOP_MACHINE.require_transition(phase, "done")
                 steps_used = step + 1
                 logger.info("misaki_agent steps=%d tools=%d backend=%s model=%s", steps_used, tools_used, backend, model)
                 if artifacts.get("word_cards"):

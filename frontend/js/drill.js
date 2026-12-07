@@ -8,6 +8,14 @@ import { showStrip, setMode, setStreak } from './strip.js';
 import { lang } from './i18n.js';
 import { vaultToggleButton } from './misaki-cards.js';
 import { markDailyStep } from './daily-path.js';
+import { createMachine } from './state-machine.js';
+
+const DRILL_TRANSITIONS = Object.freeze({
+  idle: ['play', 'error'],
+  play: ['error', 'result', 'idle'],
+  error: ['play', 'idle'],
+  result: ['play', 'idle'],
+});
 
 const $ = (id) => document.getElementById(id);
 const ROUND_S = 60;
@@ -26,9 +34,11 @@ let st = freshRound();
 let roundId = 0; // bumped on every open / restart: late async work of an old round is dropped
 
 function freshRound(queue = []) {
-  return { phase: 'idle', queue, seen: new Set(queue.map((n) => n.lemma)), fill: null, fillErr: null, cur: null, answered: false, skippable: false,
-    score: 0, streak: 0, best: 0, correct: 0, total: 0, missed: [], deadline: 0, pausedAt: 0, timer: 0, fb: 0 };
+  return { fsm: createMachine({ name: 'drill', initial: 'idle', transitions: DRILL_TRANSITIONS }),
+    queue, seen: new Set(queue.map((n) => n.lemma)), fill: null, fillErr: null, cur: null, answered: false, skippable: false,
+    score: 0, streak: 0, best: 0, correct: 0, total: 0, missed: [], deadline: 0, pausedAt: 0, timer: 0, fb: 0, skipTimer: 0 };
 }
+const clearRoundTimers = () => { clearTimeout(st.fb); clearTimeout(st.skipTimer); st.fb = 0; st.skipTimer = 0; };
 
 export function initDrill(n) {
   nav = { ...nav, ...n };
@@ -78,7 +88,7 @@ function frame() {
 
 export async function openDrill() {
   stopTimer();
-  clearTimeout(st.fb);
+  clearRoundTimers();
   const mine = ++roundId;
   st = freshRound();
   frame();
@@ -86,7 +96,7 @@ export async function openDrill() {
   viewIntro(true);
   await refill();
   if (mine !== roundId) return;
-  if (!st.queue.length) viewError();
+  if (!st.queue.length) viewError(false);
   else viewIntro(false);
 }
 
@@ -94,12 +104,15 @@ function head(sub) {
   $('dr-sub').textContent = sub;
 }
 
-function viewError() {
+function viewError(midRound = false) {
+  stopTimer();
+  clearRoundTimers();
+  st.fsm.tryTo('error');
   rd = null;
   head('');
   $('dr-body').replaceChildren(el('div', { class: 'dr-state' },
     el('p', { class: 'msg-err', role: 'alert' }, icon('x', { size: 14 }), 'Không tải được danh từ: ' + (st.fillErr?.message || 'thử lại sau') + '.'),
-    el('div', { class: 'dr-actions' }, enterKey('Thử lại', () => (st.phase === 'play' ? resumeAfterError() : openDrill()), 'dr-retry'),
+    el('div', { class: 'dr-actions' }, enterKey('Thử lại', () => (midRound ? resumeAfterError() : openDrill()), 'dr-retry'),
       el('button', { class: 'btn', type: 'button', text: 'Về màn hình chính', onclick: () => nav.home() }))));
   $('dr-retry').focus({ preventScroll: true });
 }
@@ -159,12 +172,12 @@ function buildPlay() {
 }
 
 function start() {
-  if (st.phase === 'play') return;
+  if (st.fsm.is('play')) return;
   const leftover = st.queue;
-  clearTimeout(st.fb);
+  clearRoundTimers();
   const mine = ++roundId;
   st = freshRound(leftover);
-  st.phase = 'play';
+  st.fsm.to('play');
   head('');
   $('dr-title').textContent = 'Luyện der/die/das';
   buildPlay();
@@ -190,10 +203,10 @@ const resume = () => {
 };
 
 function tick() {
-  if (st.phase !== 'play' || !rd) return stopTimer();
+  if (!st.fsm.is('play') || !rd) return stopTimer();
   if ($('screen-drill').hidden) { // left through the back button: drop the round
-    st.phase = 'idle';
-    clearTimeout(st.fb);
+    st.fsm.tryTo('idle');
+    clearRoundTimers();
     return stopTimer();
   }
   if (st.pausedAt) return;
@@ -206,15 +219,15 @@ function tick() {
 }
 
 async function next(mine) {
-  if (mine !== roundId || st.phase !== 'play') return;
+  if (mine !== roundId || !st.fsm.is('play')) return;
   if (st.queue.length <= REFILL_AT) refill();
   while (!st.queue.length) { // out of nouns: wait for the batch (the clock waits too)
     pause();
     rd.noun.textContent = '';
     rd.gloss.textContent = 'Đang tải danh từ…';
     await (st.fill || refill());
-    if (mine !== roundId || st.phase !== 'play') return;
-    if (!st.queue.length) return viewError();
+    if (mine !== roundId || !st.fsm.is('play')) return;
+    if (!st.queue.length) return viewError(true);
   }
   resume();
   st.cur = st.queue.shift();
@@ -223,11 +236,14 @@ async function next(mine) {
   paintNoun();
 }
 
-/** The round stopped on a failed batch: keep the score, try the same fetch again. */
+/** The round stopped on a failed batch: keep the score, restart the clock, and try the fetch again. */
 async function resumeAfterError() {
+  if (!st.fsm.is('error')) return;
   const mine = roundId;
+  st.fsm.to('play');
   buildPlay();
   paintHud();
+  startTimer();
   next(mine);
 }
 
@@ -260,7 +276,7 @@ function mark(key, name) {
 }
 
 function answer(g) {
-  if (st.phase !== 'play' || !st.cur || st.answered || st.pausedAt) return;
+  if (!st.fsm.is('play') || !st.cur || st.answered || st.pausedAt) return;
   const n = st.cur;
   const ok = g === n.gender;
   st.answered = true;
@@ -297,18 +313,19 @@ function answer(g) {
     el('p', { class: 'dr-fb-pl' }, plural ? [el('span', { text: 'Số nhiều: ' }), el('b', { lang: 'de', translate: 'no', text: plural })] : 'Không dùng số nhiều.'),
     ...(ok ? [] : [el('button', { class: 'btn dr-skip', type: 'button', onclick: () => advance(), text: 'Tiếp' })]));
   const mine = roundId;
-  setTimeout(() => { if (mine === roundId && st.answered) st.skippable = true; }, SKIP_GUARD_MS);
+  clearRoundTimers();
+  st.skipTimer = setTimeout(() => { if (mine === roundId && st.answered) st.skippable = true; }, SKIP_GUARD_MS);
   st.fb = setTimeout(() => advance(mine), ok ? RIGHT_MS : WRONG_MS);
 }
 
 function advance(mine = roundId) {
-  if (mine !== roundId || st.phase !== 'play' || !st.answered) return;
-  clearTimeout(st.fb);
+  if (mine !== roundId || !st.fsm.is('play') || !st.answered) return;
+  clearRoundTimers();
   next(mine);
 }
 
 function onKey(e) {
-  if (st.phase !== 'play' || !rd || $('screen-drill').hidden || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  if (!st.fsm.is('play') || !rd || $('screen-drill').hidden || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
   if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const g = HOTKEY[e.key.toLowerCase()];
   if (g) {
@@ -322,11 +339,11 @@ function onKey(e) {
 
 // ---- result ----------------------------------------------------------------------------------------------------------
 function endRound() {
-  if (st.phase !== 'play') return;
-  st.phase = 'result';
+  if (!st.fsm.is('play')) return;
+  st.fsm.to('result');
   if (st.total > 0) markDailyStep('vocab');
   stopTimer();
-  clearTimeout(st.fb);
+  clearRoundTimers();
   rd = null;
   head('');
   $('dr-title').textContent = 'Hết giờ!';

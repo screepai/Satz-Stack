@@ -207,9 +207,9 @@ export function mountStage(host, { isPhone = () => innerWidth < 900, bodySwitch 
     live.setAttention(attention);
     live.perform(performancePlan, performanceOptions);
     Object.assign(api, {
-      pause: () => live.pause(),
-      resume: () => live.resume(),
-      refit: () => live.fit(),
+      pause: () => live?.pause(),
+      resume: () => live?.resume(),
+      refit: () => live?.fit(),
     });
     return 'model';
   })();
@@ -243,8 +243,10 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice,
   }
   host.append(canvas);
   app.stage.addChild(model);
+  let cleanup = null;
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
+    cleanup?.();
     PIXI.Ticker.shared.stop();
     canvas.remove();
     onContextLost?.();
@@ -460,8 +462,9 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice,
       im.focusController.focus(dx, -dy);
     });
   };
+  const onLeave = () => im.focusController.focus(0, 0);
   window.addEventListener('pointermove', onMove, { passive: true });
-  document.documentElement.addEventListener('mouseleave', () => im.focusController.focus(0, 0));
+  document.documentElement.addEventListener('mouseleave', onLeave);
 
   const stopGesture = () => {
     if (gesture) motionManager.stopAllMotions();
@@ -478,7 +481,20 @@ async function buildModel(PIXI, host, isPhone, getMood, bodySwitch, sampleVoice,
       stopGesture();
       return;
     }
-    model.motion(`${gesture}Back`, 0, MotionPriority.FORCE).catch(() => {});
+    returning = true;
+    model.motion(`${gesture}Back`, 0, MotionPriority.FORCE).catch(() => stopGesture());
+  };
+  cleanup = () => {
+    clearTimeout(holdTimer);
+    holdTimer = 0;
+    if (pending) cancelAnimationFrame(pending);
+    pending = 0;
+    ro.disconnect();
+    window.removeEventListener('pointermove', onMove);
+    document.documentElement.removeEventListener('mouseleave', onLeave);
+    if (bodySwitch) bodySwitch.hidden = true;
+    stopGesture();
+    try { app.destroy(false); } catch { /* already destroyed */ }
   };
 
   const apply = (name) => {

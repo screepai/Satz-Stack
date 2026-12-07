@@ -58,11 +58,19 @@ onMuteChange((muted) => {
   syncAudioButtons();
 });
 
+let activeHtmlAudioCancel = null;
+let quizGen = 0;
+
 function stopAudio() {
   playGen++;
   playingAll = false;
   playingLine = -1;
   voicePlayer.stop();
+  if (activeHtmlAudioCancel) {
+    const cancel = activeHtmlAudioCancel;
+    activeHtmlAudioCancel = null;
+    cancel();
+  }
   if (activeHtmlAudio) {
     try { activeHtmlAudio.pause(); } catch {}
     activeHtmlAudio = null;
@@ -156,10 +164,19 @@ function playHtmlAudioUrl(url, rate, gen) {
     const audio = new Audio(url);
     audio.playbackRate = rate;
     activeHtmlAudio = audio;
+    let done = false;
     const finish = (ok) => {
+      if (done) return;
+      done = true;
       if (activeHtmlAudio === audio) activeHtmlAudio = null;
+      if (activeHtmlAudioCancel === cancel) activeHtmlAudioCancel = null;
       resolve(ok && gen === playGen);
     };
+    const cancel = () => {
+      try { audio.pause(); } catch {}
+      finish(false);
+    };
+    activeHtmlAudioCancel = cancel;
     audio.onended = () => finish(true);
     audio.onerror = () => finish(false);
     audio.play().catch(() => finish(false));
@@ -421,11 +438,13 @@ async function submitQuiz(btn) {
     toast(t('Hãy chọn đáp án cho tất cả câu hỏi trước khi kiểm tra nhé.'));
     return;
   }
+  const myQuiz = ++quizGen;
   checkingQuiz = true;
   if (btn) btn.disabled = true;
+  renderReader();
   try {
     const res = await api.checkStory(storyId, pickedAnswers);
-    if (activeStory?.id !== storyId) return;
+    if (myQuiz !== quizGen || activeStory?.id !== storyId) return;
     checkResult = res;
     recordStoryResult(storyId, { score: res.score, total: res.total, passed: res.passed });
     markDailyStep('story');
@@ -439,13 +458,16 @@ async function submitQuiz(btn) {
     syncChanged();
     // Reveal transcript automatically after checking so learners can inspect the highlighted evidence lines.
     showGerman = true;
+    checkingQuiz = false;
     renderCatalog();
     renderReader();
   } catch (err) {
-    if (btn && btn.isConnected) btn.disabled = false;
+    if (myQuiz !== quizGen) return;
+    checkingQuiz = false;
+    renderReader();
     toast(err?.message || t('Không kiểm tra được đáp án lúc này.'));
   } finally {
-    checkingQuiz = false;
+    if (myQuiz === quizGen) checkingQuiz = false;
   }
 }
 
@@ -605,10 +627,11 @@ function renderReader() {
         type: 'button',
         class: cls.join(' '),
         'aria-pressed': String(picked),
-        disabled: Boolean(checkResult),
+        disabled: Boolean(checkResult || checkingQuiz),
         text: `${opt.id.toUpperCase()}. ${opt.text}`,
       });
       btn.addEventListener('click', () => {
+        if (checkResult || checkingQuiz) return;
         pickedAnswers[q.id] = opt.id;
         renderReader();
       });
@@ -687,6 +710,7 @@ function renderReader() {
 
 async function loadAndOpenStory(storyId, { mode = null } = {}) {
   const mine = ++loadGen;
+  quizGen++;
   stopAudio();
   checkingQuiz = false;
   pickedAnswers = {};
@@ -787,9 +811,11 @@ export async function openStories({ storyId = null, mode = null } = {}) {
     try {
       await ensureCatalog(curLang);
     } catch (err) {
+      if (ui.root.hidden) return;
       ui.list.replaceChildren(el('p', { class: 'msg-err', role: 'alert', text: err?.message || t('Không tải được danh sách truyện lúc này.') }));
       return;
     }
+    if (ui.root.hidden) return;
   }
   renderCatalog();
   setView(storyId ? 'reader' : 'list');

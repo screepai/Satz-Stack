@@ -91,7 +91,10 @@ export async function lockedLevelReferral(id) {
 }
 
 // ---- level select -----------------------------------------------------------------------------------------
+let loadGen = 0;
+
 export async function openSelect() {
+  const mine = ++loadGen;
   G = null;
   nav.show('screen-rows-select');
   showStrip(true, { back: nav.home, backLabel: 'Về màn hình chính' });
@@ -104,12 +107,14 @@ export async function openSelect() {
   try {
     await loadLevels();
   } catch (e) {
+    if (mine !== loadGen || $('screen-rows-select').hidden) return;
     list.textContent = '';
     err.hidden = false;
     err.textContent = '';
     err.append(icon('x', { size: 16 }), 'Không tải được danh sách màn: ' + e.message, el('button', { class: 'btn', type: 'button', text: 'Thử lại', onclick: openSelect }));
     return;
   }
+  if (mine !== loadGen || $('screen-rows-select').hidden) return;
   const t = R.totals(levels, progress);
   setScore(t.score, { roll: false });
   $('rs-progress').replaceChildren(
@@ -166,7 +171,7 @@ function ensureBoard() {
 
 /** Any board edit: apply, clear the red marks (the message stays until the next run), refresh. */
 function edit(fn) {
-  if (!G || G.busy || G.hintBusy || G.state.passed) return;
+  if (!G || G.busy || G.hintBusy || G.revealBusy || G.state.passed) return;
   fn();
   const traceWasOpen = G.parts.trace.open;
   setTrace(null);
@@ -186,22 +191,27 @@ const isCustom = (id) => String(id).startsWith('c-'); // a custom puzzle-set sce
 
 /** `onPass` (optional): called once when the scene is passed (used by the custom puzzle set to mark its card solved). */
 export async function openLevel(id, { startingRows = [], returnTo = null, onPass = null } = {}) {
+  const mine = ++loadGen;
   ensureBoard();
   if (!levels) {
     try {
       await loadLevels();
     } catch (e) {
+      if (mine !== loadGen) return;
       toast('Không tải được màn chơi: ' + e.message);
       return openSelect();
     }
   }
+  if (mine !== loadGen) return;
   let level;
   try {
     level = await api.rowsLevel(id);
   } catch (e) {
+    if (mine !== loadGen) return;
     toast('Không tải được màn chơi: ' + e.message);
     return;
   }
+  if (mine !== loadGen) return;
   const custom = isCustom(id);
   const at = levels.findIndex((l) => l.id === id);
   const meta = levels[at] || { concept: level.concept || 'variables', order: level.order };
@@ -392,7 +402,7 @@ async function showHint() {
   const game = G;
   const s = game.state;
   const n = s.hintsShown.length + 1;
-  if (n > 3 || game.busy || game.hintBusy) return;
+  if (n > 3 || game.busy || game.hintBusy || game.revealBusy) return;
   game.hintBusy = true;
   game.note = '';
   renderActions();
@@ -402,12 +412,14 @@ async function showHint() {
     : { ...current, preview: JSON.stringify(current.rows) !== JSON.stringify(game.lastAttempt?.rows) };
   try {
     const h = await api.rowsHint(s.level.id, n, s.lastGroup, attempt);
+    if (game !== G) return;
     // the hint names the error group of the last failed run: that run's grammar card goes with it
     R.addHint(s, { ...h, step, grammar: h.grammar || (s.lastGroup ? game.resp?.grammar : null) || null });
   } catch (e) {
-    game.note = 'Không tải được gợi ý: ' + e.message;
+    if (game === G) game.note = 'Không tải được gợi ý: ' + e.message;
+  } finally {
+    game.hintBusy = false;
   }
-  game.hintBusy = false;
   if (game !== G) return;
   renderPane();
   renderActions();
@@ -469,7 +481,7 @@ async function revealRow(row) {
     return;
   }
   game.revealBusy = false;
-  if (game !== G) return;
+  if (game !== G || game.state.passed) return;
   const ans = resp.revealed_answer;
   if (!ans || !Array.isArray(ans.tokens)) {
     if (button) button.disabled = false;
@@ -617,7 +629,7 @@ function starSfx(i, total) {
 }
 
 async function run() {
-  if (!G || G.busy || G.hintBusy || G.state.passed) return;
+  if (!G || G.busy || G.hintBusy || G.revealBusy || G.state.passed) return;
   const game = G;
   const s = game.state;
   sfx('enter');
@@ -628,34 +640,34 @@ async function run() {
   const attempt = R.payload(s);
   const habits = habitGroups(store.practiceHistory());
   const counts = R.mistakeCountsPayload(s, habits);
-  let resp;
   try {
-    resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits });
-  } catch (e) {
+    let resp;
+    try {
+      resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits });
+    } catch (e) {
+      if (game !== G) return;
+      setStatus(null);
+      G.note = 'Không kiểm tra được: ' + e.message + '. Hãy thử lại.';
+      renderPane();
+      return;
+    }
     if (game !== G) return;
-    G.busy = false;
-    setStatus(null);
-    G.note = 'Không kiểm tra được: ' + e.message + '. Hãy thử lại.';
-    renderPane();
-    renderActions();
-    return;
+    game.lastAttempt = attempt;
+    game.sentCounts = counts;
+    if (!resp.passed) game.previousFailed = attempt;
+    recordVerifiedOutcome({
+      grammar: resp.review_focus?.grammar || s.level.grammar || null,
+      errorGroup: resp.passed ? null : (resp.error_group || null),
+      mode: 'rows',
+      passed: !!resp.passed,
+    });
+    R.recordRun(s);
+    if (resp.passed) await onPass(resp);
+    else onFail(resp);
+  } finally {
+    game.busy = false;
+    if (game === G) renderActions();
   }
-  if (game !== G) return;
-  game.lastAttempt = attempt;
-  game.sentCounts = counts;
-  if (!resp.passed) game.previousFailed = attempt;
-  recordVerifiedOutcome({
-    grammar: resp.review_focus?.grammar || s.level.grammar || null,
-    errorGroup: resp.passed ? null : (resp.error_group || null),
-    mode: 'rows',
-    passed: !!resp.passed,
-  });
-  R.recordRun(s);
-  if (resp.passed) await onPass(resp);
-  else onFail(resp);
-  game.busy = false;
-  if (game !== G) return;
-  renderActions();
 }
 
 // ---- demo hooks ---------------------------------------------------------------------------------------------------------------

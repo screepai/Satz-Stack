@@ -28,6 +28,13 @@ from typing import NamedTuple, Optional
 from . import i18n
 from . import rescue_engine as E
 from .difficulty import EASY, STANDARD
+from .state_machine import StateMachine
+
+BOT_BRAIN_MACHINE = StateMachine.define("pvp_bot_brain", {
+    "idle": ("solving_lock", "fixing_bug"),
+    "solving_lock": ("idle",),
+    "fixing_bug": ("idle",),
+})
 
 SIZE = E.SIZE
 _FULL = (1 << 64) - 1
@@ -457,10 +464,18 @@ class BotBrain:
         self.delay = tuple(x * (TRAINING_DELAY_SCALE if training else 1.0) for x in spec["think"])
         self.rng = random.Random(f"{seed}:{stream}")
         self.next_at = 0.0                # match clock time of the next decision
+        self.mode = "idle"                # idle | solving_lock | fixing_bug (BOT_BRAIN_MACHINE)
         self.think_until: Optional[float] = None
         self.task: Optional[int] = None   # the bug line she is thinking about fixing
         self.decisions = 0                # statistics: searches made
         self.search_s = 0.0               # ... and the time they took
+
+    def reset(self) -> None:
+        """Abort any pending lock/bug thought (e.g. on lock_timeout or when a target bug line disappears)."""
+        if self.mode != "idle":
+            self.mode = BOT_BRAIN_MACHINE.require_transition(self.mode, "idle")
+        self.think_until = None
+        self.task = None
 
     # ---- timing and dice ----
     def think_time(self, tier: int, parts: int = 1) -> float:
@@ -507,23 +522,29 @@ class BotBrain:
         if g.phase == "locked":
             lk = g.lock
             need = 2 if lk["boss"] else 1
-            if self.think_until is None:
+            if self.mode == "fixing_bug":
+                self.reset()
+            if self.mode == "idle":
+                self.mode = BOT_BRAIN_MACHINE.require_transition(self.mode, "solving_lock")
                 self.think_until = t + self.think_time(3 if lk["boss"] else lk["tier"], need)
                 return None
-            if t < self.think_until:
-                return None
-            self.think_until = None
-            self.next_at = t + self.place_delay()
-            return ("solve", self.answers(need))
-        if self.task is not None:                            # thinking about a Debug puzzle
             if t < (self.think_until or 0.0):
                 return None
-            bug = self.task
-            self.task = self.think_until = None
+            self.reset()
             self.next_at = t + self.place_delay()
-            if any(b["id"] == bug for b in g.bug_lines):
+            return ("solve", self.answers(need))
+        if self.mode == "solving_lock":
+            self.reset()
+        if self.mode == "fixing_bug":                        # thinking about a Debug puzzle
+            bug = self.task
+            if not any(b["id"] == bug for b in g.bug_lines):
+                self.reset()                                 # bug disappeared (e.g. pushed off): replan now
+            else:
+                if t < (self.think_until or 0.0):
+                    return None
+                self.reset()
+                self.next_at = t + self.place_delay()
                 return ("fix", bug, self.answers_right())
-            return None
         occ, normal = board_bits(g.grid)
         pend = len(g.pending)
         t0 = _clock()
@@ -547,6 +568,7 @@ class BotBrain:
             self.next_at = t + self.place_delay()
             return ("shuffle",)
         if g.bug_lines and self.wants_bug_fix(g, plan.topped):
+            self.mode = BOT_BRAIN_MACHINE.require_transition(self.mode, "fixing_bug")
             self.task = self.pick_bug(g)
             self.think_until = t + self.think_time(1)
             return None

@@ -30,6 +30,13 @@ from . import bank, client_limits, i18n, nicknames, play_links, player_identity,
 from .i18n import tr
 from .difficulty import LEVELS
 from . import rescue_engine as E
+from .state_machine import StateMachine
+
+PVP_MATCH_MACHINE = StateMachine.define("pvp_match", {
+    "lobby": ("playing", "over"),
+    "playing": ("over",),
+    "over": ("playing",),  # private duel rematch starts a new round on the same sockets
+})
 
 log = logging.getLogger("syntax_stack.pvp")
 # Uvicorn configures this logger's parent at INFO, so diagnostics reach the server console by default.
@@ -438,7 +445,7 @@ class Match:
             p.send({"t": "error", "code": code, "message": tr(message, message_en or message, p.lang)})
             if p.conn is not None:
                 p.conn.close(4000)
-        self.phase = "over"
+        self.phase = PVP_MATCH_MACHINE.require_transition(self.phase, "over")
         self.reason = code
         self.ended_at = now() - KEEP_OVER_S               # nothing to reconnect to: sweep at the next tick
         if code == "expired" and self.code and len(_expired_codes) < 5000:
@@ -511,6 +518,7 @@ class Match:
         _matches.pop(self.id, None)
         self.id = secrets.token_hex(8)
         _matches[self.id] = self
+        self.phase = "over"  # ensures rematch transition over -> playing even when tests invoke new_round() directly
         self.seed = secrets.randbits(32)
         self.winner = self.reason = None
         self.rematch, self.rematch_until = [False, False], None
@@ -519,9 +527,12 @@ class Match:
             p.token = secrets.token_hex(16)
             p.final, p.dropped_at, p.rev = None, None, 0
             p.away_used = 0.0                                   # (start() resets it too)
+            p.grace = float(GRACE_S)
             p.served, p.history, p.counts, p.open_debug = {}, [], {}, None
             p.reset_lock()
             p.land_at = p.lock_at = None
+            p.land_total_s = 0.0
+            p.last_suggest = p.last_look = -1e9
             p.opp_pushed = -1e9
         self.start()
 
@@ -554,7 +565,7 @@ class Match:
                 "overtime_every_s": OVERTIME_EVERY_S, "suggest_every_s": SUGGEST_EVERY_S})
 
     def start(self) -> None:
-        self.phase = "playing"
+        self.phase = PVP_MATCH_MACHINE.require_transition(self.phase, "playing")
         self.started_at = now()
         self.start_wall = time.time()
         self.countdown_at = None
@@ -856,7 +867,7 @@ class Match:
         self.trace("lock_timeout", side=p.index, topic=lk["topic"], boss=lk["boss"], count=lk["count"],
                    opened=p.lock_opened, streak=g.streak)
         if p.brain is not None:
-            p.brain.think_until = None
+            p.brain.reset()
         p.send({"t": "lock_timeout"})
         self.resolve_lock(p, parts)
 
@@ -932,7 +943,7 @@ class Match:
     def finish(self, winner: Optional[int], reason: str) -> None:
         if self.phase == "over":
             return
-        self.phase = "over"
+        self.phase = PVP_MATCH_MACHINE.require_transition(self.phase, "over")
         self.winner, self.reason, self.ended_at = winner, reason, now()
         if self.kind == "private" and reason != "server_restart":
             self.rematch_until = self.ended_at + REMATCH_S
@@ -1336,7 +1347,10 @@ def queue_leave(ticket: str) -> None:
                     "message": tr("Đối thủ đã rời hàng chờ.", "Your opponent left the queue.", o.lang)})
             if o.conn is not None:
                 o.conn.close(4000)
-        m.phase = "over"
+        if p.conn is not None:
+            p.conn.close(4000)
+        m.phase = PVP_MATCH_MACHINE.require_transition(m.phase, "over")
+        m.reason = "opponent_left"
         m.ended_at = now() - KEEP_OVER_S
         m.drop()
 
@@ -1528,6 +1542,13 @@ async def serve_socket(ws: Any, ticket: str, lang: Optional[str] = None) -> None
     cut = False
     try:
         with _lock:
+            if _tickets.get(ticket) is not p:                   # ticket was swept or left queue while pump started
+                conn.send({"t": "error", "code": "bad_ticket",
+                           "message": tr("Vé không hợp lệ hoặc trận đấu đã kết thúc.",
+                                         "The ticket is not valid or the match is already over.", lang)})
+                conn.close(4404)
+                cut = True
+                return
             if lang_given:
                 p.lang = lang                                   # no ``lang`` on the URL: keep the ticket's (X-Lang)
             m = p.match

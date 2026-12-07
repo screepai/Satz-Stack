@@ -2,12 +2,21 @@
 // Transport only: connect, JSON in/out, keep-alive ping, automatic reconnect with backoff, dispatch.
 // The server is authoritative. Nothing here knows about rules, boards or screens.
 import * as api from './api.js';
+import { createMachine } from './state-machine.js';
 
 const BACKOFF_MS = [500, 1000, 2000, 4000]; // then 4 s again until MAX_TRIES
 const MAX_TRIES = 8;                          // ~ 27 s of trying: longer than the server's 20 s grace
 const PING_MS = 8000;
 const SILENCE_MS = 22000;                     // no frame at all for this long: the link is dead, reconnect
 const FATAL_CODES = new Set([1008, 4400, 4401, 4403, 4404, 4409, 4410]); // refused / unknown ticket / ended: never retry
+
+export const PVP_CLIENT_TRANSITIONS = Object.freeze({
+  connecting: ['open', 'reconnecting', 'failed', 'closed'],
+  open: ['reconnecting', 'failed', 'closed'],
+  reconnecting: ['open', 'reconnecting', 'failed', 'closed'],
+  failed: ['closed'],
+  closed: [],
+});
 
 /**
  * opts: {
@@ -34,27 +43,43 @@ export class PvpClient {
     this.lastFrame = 0;
     this.latency = null;
     this.pingSent = new Map();
-    this.status = 'connecting';
+    this.fsm = createMachine({
+      name: 'pvp-client',
+      initial: 'connecting',
+      transitions: PVP_CLIENT_TRANSITIONS,
+    });
+  }
+
+  get status() {
+    return this.fsm.state;
   }
 
   setStatus(status, info = {}) {
-    this.status = status;
+    if (!this.fsm.tryTo(status)) return;
     this.onStatus(status, info);
   }
 
   async connect() {
-    if (this.closedByUs) return;
+    if (this.closedByUs || this.finished || this.fsm.is('closed', 'failed')) return;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    const gen = this.fsm.bump();
     let ws;
     try {
       ws = await api.openPvpSocket(this.ticket);
     } catch {
-      return this.scheduleRetry();
+      if (!this.fsm.stale(gen)) this.scheduleRetry();
+      return;
     }
-    if (this.closedByUs) {
+    if (this.closedByUs || this.finished || this.fsm.stale(gen)) {
       try { ws.close(); } catch { /* already closed */ }
       return;
     }
+    const prev = this.ws;
     this.ws = ws;
+    if (prev && prev !== ws) {
+      try { prev.close(1000); } catch { /* already closed */ }
+    }
     let opened = false;
     ws.onopen = () => {
       if (this.ws !== ws) return;
@@ -106,14 +131,15 @@ export class PvpClient {
   }
 
   scheduleRetry() {
-    if (this.closedByUs || this.finished) return;
+    if (this.closedByUs || this.finished || this.fsm.is('closed', 'failed')) return;
     if (this.tries >= MAX_TRIES) {
       this.setStatus('failed', { exhausted: true });
       return;
     }
     const wait = BACKOFF_MS[Math.min(this.tries, BACKOFF_MS.length - 1)];
     this.tries++;
-    this.setStatus('reconnecting', { attempt: this.tries, in: wait });
+    this.fsm.tryTo('reconnecting');
+    this.onStatus('reconnecting', { attempt: this.tries, in: wait });
     clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(() => this.connect(), wait);
   }
@@ -156,9 +182,12 @@ export class PvpClient {
     }
   }
 
-  /** The match is over: the socket may close without a reconnect. */
+  /** The match is over: cancel any pending reconnect and let the socket close cleanly. */
   markFinished() {
     this.finished = true;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.fsm.bump();
   }
 
   /** A rematch started on this same socket: reconnects are wanted again. */
@@ -168,14 +197,16 @@ export class PvpClient {
 
   close() {
     this.closedByUs = true;
+    this.fsm.bump();
     this.stopTimers();
     clearTimeout(this.retryTimer);
+    this.retryTimer = null;
     const ws = this.ws;
     this.ws = null;
     if (ws) {
       try { ws.close(1000); } catch { /* ignore */ }
     }
-    if (this.status !== 'closed') this.setStatus('closed');
+    if (!this.fsm.is('closed')) this.setStatus('closed');
   }
 }
 

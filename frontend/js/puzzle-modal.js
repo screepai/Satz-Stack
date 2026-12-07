@@ -638,6 +638,7 @@ export function openPuzzle(opts) {
     const canReveal = (fb) => !!fb?.show_answer && !puzzleApi.inCompetition;
 
     async function submit() {
+      if (st.phase === 'sending' || st.phase === 'result' || st.swapping || st.revealing || st.closing) return;
       st.attempts++;
       st.errorGrammar = null;
       st.feedback = null;
@@ -836,15 +837,15 @@ export function openPuzzle(opts) {
 
     function footer() {
       const next = st.hints.length + 1;
-      const busy = st.phase === 'sending' || st.swapping;
+      const busy = st.phase === 'sending' || st.swapping || st.revealing;
 
       if (st.phase === 'confirm') {
-        st.primary = submit;
+        st.primary = busy ? null : submit;
         return el('div', { class: 'confirm', role: 'group', 'aria-label': 'Xác nhận' },
           el('p', { class: 'confirm-q', text: 'Chốt câu trả lời này? Chỉ có 1 lần.' }),
           el('div', { class: 'foot-row' },
-            enterKey('Chốt', submit),
-            el('button', { class: 'btn', type: 'button', text: 'Xem lại', onclick: () => { st.phase = 'answer'; render(); } })));
+            enterKey('Chốt', submit, { disabled: busy }),
+            el('button', { class: 'btn', type: 'button', text: 'Xem lại', disabled: busy, onclick: () => { st.phase = 'answer'; render(); } })));
       }
 
       const hintBtn = !allowHints ? null : next <= hintLevels()
@@ -878,15 +879,18 @@ export function openPuzzle(opts) {
       const note = el('div', { 'aria-live': 'polite' });
       const button = el('button', { class: 'btn', type: 'button', text: coachLevel ? 'Hỏi Misaki' : 'Vì sao mình sai?' });
       button.addEventListener('click', async () => {
+        if (st.closing) return;
         button.disabled = true;
         note.replaceChildren(tutorNote({ loading: true, named: !!coachLevel }));
         try {
           const previous = coachLevel && st.correct ? st.wrongAnswer : undefined;
           const result = await puzzleApi.explainChoice(puzzle.id, { ...answer, previous }, { coach: !!coachLevel, level: coachLevel });
+          if (st.closing) return;
           note.replaceChildren(tutorNote({ text: result.text, source: result.source, cls: 'explain', named: !!coachLevel }),
             ...(result.follow_up ? [predictionCheck(result.follow_up)] : []));
           button.hidden = true;
         } catch (e) {
+          if (st.closing) return;
           note.textContent = 'Không tải được giải thích: ' + e.message;
           button.disabled = false;
         }
@@ -899,11 +903,14 @@ export function openPuzzle(opts) {
       const opts = el('div', { class: 'opts opts-block' });
       for (const option of followup.options) {
         opts.append(el('button', { class: 'btn', type: 'button', onclick: async () => {
+          if (st.closing) return;
           for (const key of opts.children) key.disabled = true;
           try {
             const checked = await api.submitAnswer(followup.id, { option_id: option.id, reveal: true });
+            if (st.closing) return;
             status.textContent = checked.message;
           } catch (e) {
+            if (st.closing) return;
             status.textContent = e.message;
             for (const key of opts.children) key.disabled = false;
           }

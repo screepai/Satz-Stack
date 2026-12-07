@@ -20,6 +20,13 @@ import websockets
 
 from . import i18n, misaki, misaki_agent, misaki_learning, tutor
 from .misaki_limits import LIMITS
+from .state_machine import StateMachine
+
+LIVE_SESSION_MACHINE = StateMachine.define("misaki_live", {
+    "connecting": ("live", "closing"),
+    "live": ("closing",),
+    "closing": (),
+})
 
 logger = logging.getLogger(__name__)
 
@@ -127,17 +134,18 @@ class LiveSession:
         return self.phase != "closing"
 
     def go_live(self) -> bool:
-        if self.phase != "connecting":
+        if not LIVE_SESSION_MACHINE.can(self.phase, "live"):
             return False
-        self.phase = "live"
+        self.phase = LIVE_SESSION_MACHINE.require_transition(self.phase, "live")
         self.reached_live = True
         return True
 
     def close(self, reason: str) -> None:
         if self.phase == "closing":
             return  # the first reason wins
-        assert reason in self.REASONS, reason
-        self.phase = "closing"
+        if reason not in self.REASONS:
+            raise ValueError(f"misaki_live: unknown close reason {reason!r}")
+        self.phase = LIVE_SESSION_MACHINE.require_transition(self.phase, "closing")
         self.reason = reason
         self._closed.set()
 
@@ -215,8 +223,12 @@ async def run_live_session(
                                     }
                                 }))
                             elif mtype == "audio_end":
+                                if session.phase != "live":
+                                    continue
                                 await upstream.send(json.dumps({"realtimeInput": {"audioStreamEnd": True}}))
                             elif mtype == "text" and isinstance(msg.get("text"), str):
+                                if session.phase != "live":
+                                    continue
                                 text = msg["text"].strip()[:300]
                                 if not text:
                                     continue
@@ -250,6 +262,7 @@ async def run_live_session(
                             if not isinstance(sc, dict):
                                 continue
                             if sc.get("interrupted"):
+                                ai_buf.clear()
                                 await ws.send_json({"type": "interrupted"})
                             in_tr = sc.get("inputTranscription")
                             if isinstance(in_tr, dict) and isinstance(in_tr.get("text"), str) and in_tr["text"]:

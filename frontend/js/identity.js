@@ -70,15 +70,19 @@ export function askNickname({ title = 'Tên của bạn', text = 'Tên được 
           el('div', { class: 'dialog-actions name-actions' }, dice, later, save))));
     const wrap = el('div', { class: 'dialog-backdrop' }, card);
 
+    let closed = false;
     function close(v) {
+      if (closed) return;
+      closed = true;
+      wrap.dataset.closing = '1';
+      if (!root.querySelector('.dialog-backdrop:not([data-closing])')) app.inert = false;
       anim(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: EASE.out }).finished.then(() => {
         wrap.remove();
-        app.inert = false;
         resolve(v);
       });
     }
     save.addEventListener('click', () => {
-      if (busy || !name) return;
+      if (busy || !name || closed) return;
       setNickname(name);
       close(name);
     });
@@ -96,7 +100,7 @@ export function askNickname({ title = 'Tên của bạn', text = 'Tên được 
     if (name) save.focus();
     else {
       nameKey.classList.add('is-empty');
-      roll().then(() => (name ? save : dice).focus());
+      roll().then(() => { if (!closed) (name ? save : dice).focus(); });
     }
   });
 }
