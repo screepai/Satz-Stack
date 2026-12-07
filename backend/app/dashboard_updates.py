@@ -30,6 +30,12 @@ def publish(scope: str, code: str) -> None:
                 raise
 
 
+def current(scope: str, code: str) -> str:
+    """The revision ``wait`` compares against. Read it BEFORE the state it guards, so a publish in between is not missed."""
+    with _lock:
+        return _revisions.get((scope, code), _epoch)
+
+
 async def wait(scope: str, code: str, since: str | None) -> str:
     """Return the revision to use for the next snapshot, registering without a race with publish."""
     key = scope, code

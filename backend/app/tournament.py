@@ -1,0 +1,508 @@
+"""Classroom tournament: timed rounds of Wort Rescue that a whole room plays at once (docs/tournament.md).
+
+One tournament per room, kept in ``rooms.sqlite`` next to the room (it goes when the room goes). Each round is a room
+race in ``ranked.sqlite`` (``ranked.create_room_race``) and each attempt a run in it (``ranked.create_room_run``), so
+every score is replayed by the server. This module owns the state machine, the attempts, the copy of the ranked
+verdicts into ``tournament_runs``, the scoring (pure functions, top of the file) and the teacher and student views.
+
+State: ``lobby`` -> ``round`` -> ``results`` -> (``round`` -> ``results`` ...) -> ``done``. ``rev`` is bumped on every
+state change and on a void; students long-poll on it (``dashboard_updates`` scope ``tournament``) and the teacher's
+``/updates`` wakes through scope ``room``. A round closes lazily: the first read after ``ends_at + 30 s`` moves it to
+``results`` and scores its attempts that never finished as ``late``.
+"""
+from __future__ import annotations
+
+from contextlib import closing
+from fractions import Fraction
+from typing import Optional
+
+from . import dashboard_updates, play_links, player_identity, ranked, rooms
+from .i18n import tr
+from .rooms import RoomError
+
+MAX_ROUNDS = 5
+ROUND_LENGTHS = (180, 300, 420)
+MAX_ATTEMPTS = 5            # per player per round
+START_DELAY_S = 3           # a round starts this long after the teacher presses the button
+CUTOFF_S = 30               # no attempt starts in the last 30 s of a round
+LATE_JOIN_S = 15            # a first attempt this long after ``starts_at`` is marked "joined late"
+CLOSE_S = ranked.ROOM_FINISH_S   # a round closes this long after ``ends_at`` (the finish window)
+POINTS = (10, 8, 6, 5, 4, 3, 2, 1)   # places 1..8; every later place gets 1
+
+
+# --------------------------------------------------------------------------- scoring (pure)
+#
+# An attempt is a dict with ``round_no, player_id, status, voided, score, locks, mistakes, bugs_fixed, finished_at``.
+
+
+def _rank_key(attempt: dict) -> tuple:
+    return (-attempt["score"], attempt["mistakes"], attempt["finished_at"])
+
+
+def best_attempts(attempts) -> dict[tuple[int, str], dict]:
+    """``{(round_no, player_id): attempt}``: the best verified attempt that is not voided (score desc, mistakes asc,
+    earlier finish). Attempts that were rejected, abandoned, late, open or voided never count."""
+    best: dict[tuple[int, str], dict] = {}
+    for a in attempts:
+        if a["status"] != "verified" or a["voided"]:
+            continue
+        key = a["round_no"], a["player_id"]
+        if key not in best or _rank_key(a) < _rank_key(best[key]):
+            best[key] = a
+    return best
+
+
+def points_for(place: int) -> int:
+    return POINTS[place - 1] if place <= len(POINTS) else 1
+
+
+def shared_places(items, key) -> list[tuple[int, object]]:
+    """``(place, item)`` for ``items`` sorted by ``key``; equal keys share a place (1, 2, 2, 4)."""
+    out, previous, place = [], None, 0
+    for i, item in enumerate(sorted(items, key=key), 1):
+        if i == 1 or key(item) != previous:
+            place, previous = i, key(item)
+        out.append((place, item))
+    return out
+
+
+def round_places(best: dict, round_no: int) -> list[dict]:
+    """The placed players of one round, best first: ``{player_id, place, points, attempt}``."""
+    items = [a for (r, _), a in best.items() if r == round_no]
+    return [{"player_id": a["player_id"], "place": place, "points": points_for(place), "attempt": a}
+            for place, a in shared_places(items, _rank_key)]
+
+
+def overall_standings(places: dict[int, list[dict]], upto: int) -> list[dict]:
+    """Overall after rounds ``1..upto``: the sum of round points, tied totals sharing a place."""
+    totals: dict[str, int] = {}
+    for r in range(1, upto + 1):
+        for row in places.get(r, ()):
+            totals[row["player_id"]] = totals.get(row["player_id"], 0) + row["points"]
+    return [{"player_id": pid, "points": pts, "place": place}
+            for place, (pid, pts) in shared_places(totals.items(), lambda kv: -kv[1])]
+
+
+def _winners(values: dict[str, object]) -> Optional[dict]:
+    top = max(values.values(), default=None)
+    if top is None:
+        return None
+    return {"value": top, "player_ids": sorted(p for p, v in values.items() if v == top)}
+
+
+def awards(best: dict, places: dict[int, list[dict]], upto: int) -> dict:
+    """Side awards over rounds ``1..upto``, from best attempts only; tied players share an award. Each is
+    ``{"value", "player_ids"}`` or None. Bug hunter: bugs fixed summed over a player's best attempts. Clean run: most
+    locks in a zero-mistake best attempt (at least one lock). Most improved: biggest rise in round percentile
+    ``(n - place) / (n - 1)`` from the first to the last round with a placed result (rounds with fewer than two placed
+    players have no percentile); needs two such rounds and a rise above 0."""
+    bugs: dict[str, int] = {}
+    clean: dict[str, int] = {}
+    for (r, pid), a in best.items():
+        if r > upto:
+            continue
+        bugs[pid] = bugs.get(pid, 0) + a["bugs_fixed"]
+        if a["mistakes"] == 0 and a["locks"] >= 1:
+            clean[pid] = max(clean.get(pid, 0), a["locks"])
+    percentile: dict[str, list[Fraction]] = {}
+    for r in range(1, upto + 1):
+        n = len(places.get(r, ()))
+        if n >= 2:
+            for row in places[r]:
+                percentile.setdefault(row["player_id"], []).append(Fraction(n - row["place"], n - 1))
+    rise = {pid: v[-1] - v[0] for pid, v in percentile.items() if len(v) >= 2 and v[-1] > v[0]}
+    improved = _winners(rise)
+    if improved:
+        improved["value"] = round(float(improved["value"]), 3)
+    return {"bug_hunter": _winners({p: v for p, v in bugs.items() if v > 0}), "clean_run": _winners(clean),
+            "most_improved": improved}
+
+
+# --------------------------------------------------------------------------- storage helpers
+
+
+def _now() -> float:
+    return rooms._now()
+
+
+def _publish(code: str) -> None:
+    dashboard_updates.publish("room", code)         # the teacher's /updates
+    dashboard_updates.publish("tournament", code)   # the students' long-poll
+
+
+def _load(con, code: str):
+    return con.execute("SELECT * FROM tournaments WHERE room = ?", (code,)).fetchone()
+
+
+def _round_row(con, code: str, round_no: int):
+    return con.execute("SELECT * FROM tournament_rounds WHERE room = ? AND round_no = ?", (code, round_no)).fetchone()
+
+
+def _runs(con, code: str) -> list[dict]:
+    return [dict(r) for r in con.execute(
+        "SELECT * FROM tournament_runs WHERE room = ? ORDER BY round_no, player_id, attempt_no", (code,))]
+
+
+def _sync(con, code: str, round_no: int) -> None:
+    """Copy the ranked verdicts of the round's open attempts into ``tournament_runs``; keep the live counts current."""
+    rows = con.execute("SELECT run_id, left_count, fast_count FROM tournament_runs "
+                       "WHERE room = ? AND round_no = ? AND status = 'open'", (code, round_no)).fetchall()
+    if not rows:
+        return
+    live = ranked.room_runs_status([r["run_id"] for r in rows])
+    changed = False
+    for r in rows:
+        v = live.get(r["run_id"])
+        if v is None:
+            continue
+        if v["verdict"] == "open":
+            if (v["left"], v["fast"]) != (r["left_count"], r["fast_count"]):
+                con.execute("UPDATE tournament_runs SET left_count = ?, fast_count = ? WHERE run_id = ?",
+                            (v["left"], v["fast"], r["run_id"]))
+                changed = True
+            continue
+        status = "verified" if v["verdict"] == "verified" else ("late" if v["reason"] == "late" else "rejected")
+        con.execute("UPDATE tournament_runs SET status = ?, score = ?, locks = ?, mistakes = ?, bugs_fixed = ?, "
+                    "left_count = ?, fast_count = ?, finished_at = ? WHERE run_id = ?",
+                    (status, v["score"], v["locks"], v["mistakes"], v["bugs_fixed"], v["left"], v["fast"],
+                     v["finished_at"], r["run_id"]))
+        changed = True
+    if changed:
+        con.commit()
+
+
+def _refresh(con, code: str, now: float):
+    """The tournament row, after the lazy close and with the live round's attempts synced; None without a tournament."""
+    t = _load(con, code)
+    if t is None or t["state"] != "round":
+        return t
+    rd = _round_row(con, code, t["round_no"])
+    _sync(con, code, rd["round_no"])
+    if now > rd["ends_at"] + CLOSE_S:
+        con.execute("UPDATE tournament_runs SET status = 'late', score = 0, locks = 0, mistakes = 0, bugs_fixed = 0 "
+                    "WHERE room = ? AND round_no = ? AND status = 'open'", (code, rd["round_no"]))
+        con.execute("UPDATE tournaments SET state = 'results', rev = rev + 1 WHERE room = ?", (code,))
+        con.commit()
+        _publish(code)
+        t = _load(con, code)
+    return t
+
+
+def _closed(t) -> int:
+    """How many rounds count towards the overall standings: the finished ones."""
+    return t["round_no"] if t["state"] in ("results", "done") else max(0, t["round_no"] - 1)
+
+
+def _transition(con, code: str, state: str, now: float, *, round_no: Optional[int] = None) -> None:
+    con.execute("UPDATE tournaments SET state = ?, round_no = COALESCE(?, round_no), rev = rev + 1 WHERE room = ?",
+                (state, round_no, code))
+    con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, code))
+
+
+def _no_tournament() -> RoomError:
+    return RoomError(tr("Phòng học này chưa có giải đấu.", "This classroom has no tournament."), 404)
+
+
+def _illegal(vi: str, en: str) -> RoomError:
+    return RoomError(tr(vi, en), 409)
+
+
+# --------------------------------------------------------------------------- teacher actions
+
+
+def _teacher(con, code: str, key: Optional[str]):
+    room = rooms._load_room(con, code)
+    rooms._check_teacher(room, key)
+    return room
+
+
+def _teacher_state(con, code: str, key: Optional[str], now: float):
+    room = _teacher(con, code, key)
+    t = _refresh(con, room["code"], now)
+    if t is None:
+        raise _no_tournament()
+    return room, t
+
+
+def create(code: str, key: Optional[str], rounds: int, round_s: int) -> dict:
+    if not 1 <= rounds <= MAX_ROUNDS or round_s not in ROUND_LENGTHS:
+        raise RoomError(tr("Số vòng hoặc thời lượng vòng không hợp lệ.", "That number of rounds or round length is not valid."), 422)
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room = _teacher(con, code, key)
+        if room["names"] != "random":
+            raise _illegal("Giải đấu cần tên ngẫu nhiên: hãy tạo phòng mới.",
+                           "Tournaments need random names: create a new room.")
+        if room["set_id"]:
+            raise _illegal("Giải đấu không dùng được với bộ câu đố riêng của phòng.",
+                           "Tournaments cannot use a room's own puzzle set.")
+        if not room["open"]:
+            raise RoomError(tr("Phòng học này đã đóng.", "This classroom is closed."), 410)
+        if _load(con, room["code"]) is not None:
+            raise _illegal("Phòng học này đã có giải đấu.", "This classroom already has a tournament.")
+        con.execute("INSERT INTO tournaments (room, state, rounds, round_s, round_no, rev, created_at) "
+                    "VALUES (?, 'lobby', ?, ?, 0, 1, ?)", (room["code"], rounds, round_s, now))
+        con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
+        con.commit()
+        _publish(room["code"])
+        return _block(con, room["code"], _load(con, room["code"]), now)
+
+
+def start_round(code: str, key: Optional[str], level: Optional[str]) -> dict:
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room, t = _teacher_state(con, code, key, now)
+        if t["state"] not in ("lobby", "results") or t["round_no"] >= t["rounds"]:
+            raise _illegal("Không thể bắt đầu vòng mới lúc này.", "A new round cannot start now.")
+        level = level or room["level"]
+        if level not in ranked.LEVELS:
+            raise RoomError(tr("Cấp độ không hợp lệ.", "That level is not valid."), 422)
+        if not room["open"]:
+            raise RoomError(tr("Phòng học này đã đóng.", "This classroom is closed."), 410)
+        starts = now + START_DELAY_S
+        ends = starts + t["round_s"]
+        race = ranked.create_room_race(room["code"], level, starts, ends)
+        round_no = t["round_no"] + 1
+        con.execute("INSERT INTO tournament_rounds (room, round_no, race_code, level, starts_at, ends_at) "
+                    "VALUES (?,?,?,?,?,?)", (room["code"], round_no, race["race_code"], level, starts, ends))
+        _transition(con, room["code"], "round", now, round_no=round_no)
+        con.commit()
+        _publish(room["code"])
+        return _block(con, room["code"], _load(con, room["code"]), now)
+
+
+def end_round(code: str, key: Optional[str]) -> dict:
+    """End the live round now: ``ends_at`` becomes now, so the cut-off has passed and the grace and finish windows run."""
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room, t = _teacher_state(con, code, key, now)
+        if t["state"] != "round":
+            raise _illegal("Hiện không có vòng nào đang chơi.", "No round is being played.")
+        rd = _round_row(con, room["code"], t["round_no"])
+        starts = min(rd["starts_at"], now)
+        con.execute("UPDATE tournament_rounds SET starts_at = ?, ends_at = ? WHERE room = ? AND round_no = ?",
+                    (starts, now, room["code"], rd["round_no"]))
+        ranked.set_room_race_window(rd["race_code"], starts, now)
+        con.execute("UPDATE tournaments SET rev = rev + 1 WHERE room = ?", (room["code"],))
+        con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
+        con.commit()
+        _publish(room["code"])
+        return _block(con, room["code"], _load(con, room["code"]), now)
+
+
+def void_round(code: str, key: Optional[str], player_id: str, round_no: int, undo: bool = False) -> dict:
+    """Stop (or, with ``undo``, resume) counting one player's attempts in one round. Reversible until ``done``."""
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room, t = _teacher_state(con, code, key, now)
+        if t["state"] == "done":
+            raise _illegal("Giải đấu đã kết thúc.", "The tournament is over.")
+        if con.execute("SELECT 1 FROM players WHERE room = ? AND id = ?", (room["code"], player_id)).fetchone() is None:
+            raise RoomError(tr("Không tìm thấy người chơi này.", "This player was not found."), 404)
+        if _round_row(con, room["code"], round_no) is None:
+            raise RoomError(tr("Không tìm thấy vòng này.", "This round was not found."), 404)
+        n = con.execute("UPDATE tournament_runs SET voided = ? WHERE room = ? AND round_no = ? AND player_id = ?",
+                        (0 if undo else 1, room["code"], round_no, player_id)).rowcount
+        if n == 0:
+            raise RoomError(tr("Người chơi này chưa chơi lượt nào trong vòng đó.",
+                               "This player has no attempts in that round."), 404)
+        con.execute("UPDATE tournaments SET rev = rev + 1 WHERE room = ?", (room["code"],))
+        con.commit()
+        _publish(room["code"])
+        return _block(con, room["code"], _load(con, room["code"]), now)
+
+
+def finish(code: str, key: Optional[str]) -> dict:
+    """Close the tournament (route ``/tournament/done``): the podium."""
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room, t = _teacher_state(con, code, key, now)
+        if t["state"] not in ("lobby", "results"):
+            raise _illegal("Không thể kết thúc giải đấu lúc này.", "The tournament cannot end now.")
+        _transition(con, room["code"], "done", now)
+        con.commit()
+        _publish(room["code"])
+        return _block(con, room["code"], _load(con, room["code"]), now)
+
+
+def teacher_view(code: str, key: Optional[str]) -> dict:
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room, t = _teacher_state(con, code, key, now)
+        return _block(con, room["code"], t, now)
+
+
+# --------------------------------------------------------------------------- student side
+
+
+def check_player(code: str, token: Optional[str]) -> str:
+    """The canonical room code when ``token`` is a player of an open room (403 / 404 / 410 otherwise)."""
+    with closing(rooms._connect()) as con:
+        return rooms._player_room(con, code, token)["code"]
+
+
+def play(code: str, token: Optional[str]) -> dict:
+    """Start the next attempt of the player in the live round (docs/tournament.md section 5)."""
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room = rooms._player_room(con, code, token)
+        player = rooms._find_player(con, room["code"], token)
+        t = _refresh(con, room["code"], now)
+        if t is None or t["state"] != "round":
+            raise _illegal("Hiện không có vòng nào đang chơi.", "No round is being played.")
+        rd = _round_row(con, room["code"], t["round_no"])
+        if now < rd["starts_at"] - START_DELAY_S:
+            raise _illegal("Vòng này chưa bắt đầu.", "This round has not started yet.")
+        if now > rd["ends_at"] - CUTOFF_S:
+            raise RoomError(tr("Đã quá muộn để bắt đầu lượt mới trong vòng này.",
+                               "It is too late to start a new attempt in this round."), 410)
+        rows = con.execute("SELECT * FROM tournament_runs WHERE room = ? AND round_no = ? AND player_id = ? "
+                           "ORDER BY attempt_no", (room["code"], rd["round_no"], player["id"])).fetchall()
+        open_ = next((r for r in rows if r["status"] == "open"), None)
+        # An open attempt with no served puzzle is a lost response: replace it, and it does not use the cap.
+        replace = open_ if open_ is not None and not ranked.room_runs_status([open_["run_id"]]).get(
+            open_["run_id"], {}).get("served") else None
+        if len([r for r in rows if r is not replace]) >= MAX_ATTEMPTS:
+            raise _illegal(f"Bạn đã dùng hết {MAX_ATTEMPTS} lượt trong vòng này.",
+                           f"You have used all {MAX_ATTEMPTS} attempts in this round.")
+        run = ranked.create_room_run(rd["race_code"], player["id"], player["nickname"])
+        key = (room["code"], rd["round_no"], player["id"])
+        if replace is not None:
+            con.execute("DELETE FROM tournament_runs WHERE room = ? AND round_no = ? AND player_id = ? "
+                        "AND attempt_no = ?", (*key, replace["attempt_no"]))
+        elif open_ is not None:  # a reload: the move log is gone, so the old attempt is abandoned
+            con.execute("UPDATE tournament_runs SET status = 'abandoned', score = 0, locks = 0, mistakes = 0, "
+                        "bugs_fixed = 0 WHERE room = ? AND round_no = ? AND player_id = ? AND attempt_no = ?",
+                        (*key, open_["attempt_no"]))
+        attempt_no = replace["attempt_no"] if replace is not None else max((r["attempt_no"] for r in rows), default=0) + 1
+        # The replacement keeps the first press time ("joined late" is about it); a void of the round carries over.
+        created = replace["created_at"] if replace is not None else now
+        con.execute("INSERT INTO tournament_runs (room, round_no, player_id, attempt_no, run_id, created_at, voided) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (*key, attempt_no, run["run_id"], created, int(any(r["voided"] for r in rows))))
+        con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
+        con.commit()
+        dashboard_updates.publish("room", room["code"])
+        used = len([r for r in rows if r is not replace]) + 1
+        return {"attempt_no": attempt_no, "attempts_left": MAX_ATTEMPTS - used, "run_id": run["run_id"],
+                "run_token": run["run_token"], "seed": run["seed"], "level": run["level"],
+                "starts_at": rd["starts_at"], "ends_at": rd["ends_at"]}
+
+
+def student_view(code: str, token: Optional[str]) -> dict:
+    now = _now()
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        room = rooms._player_room(con, code, token)
+        player = rooms._find_player(con, room["code"], token)
+        t = _refresh(con, room["code"], now)
+        if t is None:
+            return {"rev": 0, "state": "none", "round_no": 0, "rounds": 0, "level": None, "starts_at": None,
+                    "ends_at": None, "server_now": now,
+                    "you": {"attempts_used": 0, "attempts_left": MAX_ATTEMPTS, "best_score": None, "round_points": 0,
+                            "total_points": 0, "rank": None, "overall_rank": None}}
+        rd = _round_row(con, room["code"], t["round_no"]) if t["round_no"] else None
+        runs = _runs(con, room["code"])
+        best = best_attempts(runs)
+        places = {r: round_places(best, r) for r in range(1, t["round_no"] + 1)}
+        mine = [r for r in runs if r["player_id"] == player["id"] and r["round_no"] == t["round_no"]]
+        mine_best = best.get((t["round_no"], player["id"]))
+        in_round = next((p for p in places.get(t["round_no"], ()) if p["player_id"] == player["id"]), None)
+        total = next((s for s in overall_standings(places, _closed(t)) if s["player_id"] == player["id"]), None)
+        return {"rev": t["rev"], "state": t["state"], "round_no": t["round_no"], "rounds": t["rounds"],
+                "level": rd["level"] if rd else None, "starts_at": rd["starts_at"] if rd else None,
+                "ends_at": rd["ends_at"] if rd else None, "server_now": now,
+                "you": {"attempts_used": len(mine),
+                        "attempts_left": max(0, MAX_ATTEMPTS - len(mine)) if t["state"] == "round" else 0,
+                        "best_score": mine_best["score"] if mine_best else None,
+                        "round_points": in_round["points"] if in_round else 0,
+                        "total_points": total["points"] if total else 0,
+                        "rank": in_round["place"] if in_round else None,
+                        "overall_rank": total["place"] if total else None}}
+
+
+def owns_run(room_code: Optional[str], player_token: Optional[str], run_id: Optional[str]) -> bool:
+    """True when ``run_id`` is an attempt that this player (by token) started in this room's tournament. The run's own
+    token is checked later by ``ranked``. Never raises."""
+    code = play_links.invite_code(room_code)
+    if not code or not player_token or len(player_token) > 64 or not run_id:
+        return False
+    try:
+        with closing(rooms._connect()) as con:
+            return con.execute(
+                "SELECT 1 FROM tournament_runs r JOIN players p ON p.id = r.player_id AND p.room = r.room "
+                "WHERE r.room = ? AND r.run_id = ? AND p.token_hash = ?",
+                (code, run_id, player_identity.secret_hash(player_token))).fetchone() is not None
+    except Exception:  # noqa: BLE001 - a lookup problem falls back to ordinary room play
+        return False
+
+
+# --------------------------------------------------------------------------- teacher block (summary)
+
+
+def teacher_block(code: str, now: Optional[float] = None) -> Optional[dict]:
+    """The ``tournament`` block of the teacher summary; None when the room has no tournament."""
+    now = _now() if now is None else now
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        t = _refresh(con, code, now)
+        return None if t is None else _block(con, code, t, now)
+
+
+def _block(con, code: str, t, now: float) -> dict:
+    nicks = {r["id"]: r["nickname"] for r in con.execute("SELECT id, nickname FROM players WHERE room = ?", (code,))}
+    rounds = {r["round_no"]: r for r in con.execute("SELECT * FROM tournament_rounds WHERE room = ?", (code,))}
+    runs = [r for r in _runs(con, code) if r["player_id"] in nicks]
+    best = best_attempts(runs)
+    round_no, closed = t["round_no"], _closed(t)
+    places = {r: round_places(best, r) for r in range(1, round_no + 1)}
+    cur = rounds.get(round_no)
+
+    first = {}                                            # (round, player) -> time of the first attempt press
+    for r in runs:
+        first[r["round_no"], r["player_id"]] = min(first.get((r["round_no"], r["player_id"]), r["created_at"]), r["created_at"])
+    round_results = [
+        {"round_no": r, "level": rounds[r]["level"], "placed": len(places[r]),
+         "top": [{"place": p["place"], "player_id": p["player_id"], "nickname": nicks[p["player_id"]],
+                  "score": p["attempt"]["score"], "locks": p["attempt"]["locks"], "mistakes": p["attempt"]["mistakes"],
+                  "points": p["points"],
+                  "joined_late": first[r, p["player_id"]] > rounds[r]["starts_at"] + LATE_JOIN_S}
+                 for p in places[r][:10]]}
+        for r in range(1, round_no + 1) if r in rounds]
+
+    now_standings = overall_standings(places, closed)
+    before = {s["player_id"]: s["place"] for s in overall_standings(places, closed - 1)} if closed >= 2 else {}
+    standings = [{"place": s["place"], "player_id": s["player_id"], "nickname": nicks[s["player_id"]],
+                  "points": s["points"],
+                  "movement": before[s["player_id"]] - s["place"] if s["player_id"] in before else None}
+                 for s in now_standings]
+    award_block = None
+    if t["state"] == "done":
+        award_block = {}
+        for name, won in awards(best, places, closed).items():
+            award_block[name] = None if won is None else {
+                "value": won["value"], "players": [{"player_id": p, "nickname": nicks[p]} for p in won["player_ids"]]}
+
+    flags: dict[str, dict[str, dict]] = {}
+    for r in runs:
+        f = flags.setdefault(r["player_id"], {}).setdefault(
+            str(r["round_no"]), {"left": 0, "fast": 0, "voided": False})
+        f["left"] += r["left_count"]
+        f["fast"] += r["fast_count"]
+        f["voided"] = f["voided"] or bool(r["voided"])
+
+    playing = finished = 0
+    if t["state"] == "round":
+        live = [r for r in runs if r["round_no"] == round_no]
+        open_by = {r["player_id"] for r in live if r["status"] == "open"}
+        playing = len(open_by)
+        finished = len({r["player_id"] for r in live} - open_by)
+
+    mistakes = []
+    if cur is not None:
+        window = (cur["starts_at"] - START_DELAY_S, cur["ends_at"] + CLOSE_S)
+        mistakes = rooms.top_mistakes(con.execute("SELECT * FROM answers WHERE room = ? AND ts >= ? AND ts <= ?",
+                                                  (code, *window)).fetchall())
+    return {"state": t["state"], "rev": t["rev"], "rounds": t["rounds"], "round_s": t["round_s"],
+            "round_no": round_no, "level": cur["level"] if cur else None,
+            "starts_at": cur["starts_at"] if cur else None, "ends_at": cur["ends_at"] if cur else None,
+            "server_now": now, "playing": playing, "finished": finished, "round_results": round_results,
+            "standings": standings, "awards": award_block, "flags": flags, "top_mistakes": mistakes}

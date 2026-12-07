@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from . import bank, custom, drill, hints, i18n, lexicon_api, misaki, misaki_learning, misaki_live, misaki_speech, misaki_vision, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, stories, tutor
 from .i18n import tr
 from .difficulty import Level, STANDARD
-from . import dashboard_updates, play_links, room_copilot, room_exports, sync
+from . import dashboard_updates, play_links, room_copilot, room_exports, sync, tournament
 from .misaki_limits import LIMITS as MISAKI_LIMITS
 from . import listen_tts
 from .misaki_profile import LearnerProfile
@@ -153,7 +153,10 @@ async def _cache_headers(request, call_next):
 
 @app.exception_handler(bank.BankError)
 async def _bank_error(_, exc: bank.BankError):
-    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+    body = {"detail": str(exc)}
+    if code := getattr(exc, "code", None):  # e.g. ``round_over`` from a room-race deadline
+        body["code"] = code
+    return JSONResponse(body, status_code=exc.status)
 
 
 @app.exception_handler(custom.CustomError)
@@ -375,6 +378,7 @@ class AnswerRequest(PuzzleSubmission, PlayCredentials):
     mistake_counts: MistakeCounts = Field(default_factory=dict)
     habit_groups: list[Literal[CHECKER_GROUPS]] = Field(default_factory=list, max_length=len(CHECKER_GROUPS))
     previous: Optional[PuzzleSubmission] = None
+    left: Optional[int] = Field(default=None, ge=0, le=100_000)  # tournament fair play: times the player left the page
 
 
 class RoomCreateRequest(BaseModel):
@@ -395,6 +399,26 @@ class RoomCreateRequest(BaseModel):
 class RoomJoinRequest(BaseModel):
     # Ignored in "random" rooms; in "free" rooms the real limit (20) is a 422 in rooms.py
     nickname: Optional[str] = Field(default=None, max_length=200)
+    device_id: Optional[str] = Field(default=None, max_length=64)  # re-attaches a returning device to its player
+
+
+class TournamentCreateRequest(BaseModel):
+    rounds: int = Field(default=3, ge=1, le=tournament.MAX_ROUNDS)
+    round_s: Literal[180, 300, 420] = 300
+
+
+class TournamentRoundRequest(BaseModel):
+    level: Optional[Level] = None  # default: the room's level
+
+
+class TournamentVoidRequest(BaseModel):
+    player_id: str = Field(max_length=32)
+    round_no: int = Field(ge=1, le=tournament.MAX_ROUNDS)
+    undo: bool = False
+
+
+class TournamentPlayRequest(BaseModel):
+    player_token: str = Field(max_length=64)
 
 
 class RoomProgressRequest(BaseModel):
@@ -449,6 +473,7 @@ class RunFinishRequest(BaseModel):
     # Entries are checked by the replay (a malformed move makes the run "rejected"); only the size is bounded here.
     moves: list[dict[str, Any]] = Field(max_length=rescue_engine.MAX_MOVES)
     client_score: Optional[int] = Field(default=None, ge=0, le=10_000_000)  # logged only, never trusted
+    left: Optional[int] = Field(default=None, ge=0, le=100_000)  # tournament fair play (see AnswerRequest.left)
 
 
 class RaceCreateRequest(BaseModel):
@@ -592,12 +617,14 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
     play = req.resolve()
     row, classroom = play.puzzle(puzzle_id)
     is_custom = custom.is_custom_id(puzzle_id)
+    if req.reveal and not play.scored and not is_custom:
+        ranked.guard_live_round(puzzle_id)  # scored answers never reveal, so only open ones need the block
     result = bank.check_answer(
         row, option_id=req.option_id,
         order=[o.model_dump() for o in req.order] if req.order is not None else None,
         line_id=req.line_id, reveal=req.reveal, mistake_counts=req.mistake_counts, scored=play.scored,
-        habit_groups=() if play.mode == "room" else req.habit_groups)
-    play.record_answer(row, req.option_id, result, classroom=classroom)
+        habit_groups=() if play.in_room else req.habit_groups)
+    play.record_answer(row, req.option_id, result, classroom=classroom, left=req.left)
     if result["solution_code"] and not is_custom:
         if voice := misaki_voice.issue(row["solution_code"], "de"):
             result["sentence_voice"] = voice
@@ -611,6 +638,8 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
                 credentials: PlayCredentials = Depends()):
     play = credentials.resolve()
     puzzle, _ = play.puzzle(puzzle_id)
+    if not custom.is_custom_id(puzzle_id):
+        ranked.guard_live_round(puzzle_id, credentials.run_id, credentials.run_token)
     if level == 4 and puzzle["type"] != "listen":
         raise HTTPException(422, "Only listening puzzles have four hints.")
     hint = hints.puzzle_hint(puzzle, level)
@@ -1055,7 +1084,7 @@ def rooms_get(code: str):
 
 @app.post("/api/rooms/{code}/join")
 def rooms_join(code: str, req: RoomJoinRequest):
-    return rooms.join_room(code, req.nickname)
+    return rooms.join_room(code, req.nickname, req.device_id)
 
 
 @app.post("/api/rooms/{code}/players/{player_id}/kick", status_code=204)
@@ -1094,6 +1123,50 @@ async def rooms_updates(code: str, request: Request, x_teacher_key: Optional[str
         return Response(status_code=204)
     snapshot = await run_in_threadpool(rooms.summary, code, x_teacher_key)
     return JSONResponse({"revision": revision, "snapshot": snapshot}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/rooms/{code}/tournament")
+def tournament_create(code: str, req: TournamentCreateRequest, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.create(code, x_teacher_key, req.rounds, req.round_s)
+
+
+@app.post("/api/rooms/{code}/tournament/round")
+def tournament_round(code: str, req: TournamentRoundRequest, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.start_round(code, x_teacher_key, req.level)
+
+
+@app.post("/api/rooms/{code}/tournament/end-round")
+def tournament_end_round(code: str, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.end_round(code, x_teacher_key)
+
+
+@app.post("/api/rooms/{code}/tournament/void")
+def tournament_void(code: str, req: TournamentVoidRequest, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.void_round(code, x_teacher_key, req.player_id, req.round_no, req.undo)
+
+
+@app.post("/api/rooms/{code}/tournament/done")
+def tournament_done(code: str, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.finish(code, x_teacher_key)
+
+
+@app.get("/api/rooms/{code}/tournament")
+async def tournament_poll(code: str, request: Request, player_token: str = Query(max_length=64),
+                          since: Optional[int] = Query(default=None, ge=0)):
+    """Student long-poll: at once when ``rev > since`` (or without ``since``), else after a change or WAIT_S."""
+    code = await run_in_threadpool(tournament.check_player, code, player_token)
+    mark = dashboard_updates.current("tournament", code)   # before the read: a change in between wakes the wait
+    view = await run_in_threadpool(tournament.student_view, code, player_token)
+    if since is not None and view["rev"] <= since:
+        if await dashboard_updates.wait_for_client(request.receive, "tournament", code, mark) is None:
+            return Response(status_code=204)
+        view = await run_in_threadpool(tournament.student_view, code, player_token)
+    return JSONResponse(view, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/rooms/{code}/tournament/play")
+def tournament_play(code: str, req: TournamentPlayRequest):
+    return tournament.play(code, req.player_token)
 
 
 @app.get("/api/rooms/{code}/export/students.csv")
@@ -1142,7 +1215,7 @@ def runs_create(req: RunCreateRequest, request: Request):
 
 @app.post("/api/runs/{run_id}/finish")
 def runs_finish(run_id: str, req: RunFinishRequest):
-    return ranked.finish_run(run_id, req.run_token, req.moves, req.client_score)
+    return ranked.finish_run(run_id, req.run_token, req.moves, req.client_score, req.left)
 
 
 @app.get("/api/leaderboard")

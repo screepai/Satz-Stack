@@ -35,7 +35,7 @@ from typing import Optional
 
 import yaml
 
-from . import bank, custom, dashboard_updates, nicknames, play_links, player_identity, rescue_engine
+from . import bank, custom, dashboard_updates, nicknames, play_links, player_identity, ranked, rescue_engine
 from . import i18n
 from .diagnostics import group_label
 from .difficulty_upgrade import migrate_difficulties
@@ -207,7 +207,32 @@ CREATE TABLE IF NOT EXISTS answers (
     puzzle_id TEXT NOT NULL, template_id TEXT NOT NULL, topic TEXT NOT NULL, type TEXT NOT NULL,
     correct INTEGER NOT NULL, mistake_key TEXT, ts REAL NOT NULL, tier INTEGER);
 CREATE INDEX IF NOT EXISTS idx_answers_room ON answers (room);
+CREATE TABLE IF NOT EXISTS tournaments (
+    room TEXT PRIMARY KEY,                -- one tournament per room (docs/tournament.md section 8)
+    state TEXT NOT NULL,                  -- lobby | round | results | done
+    rounds INTEGER NOT NULL, round_s INTEGER NOT NULL,
+    round_no INTEGER NOT NULL DEFAULT 0,  -- current or last round, 0 in the lobby
+    rev INTEGER NOT NULL DEFAULT 0,       -- bumped on every state change, for the long-poll
+    created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS tournament_rounds (
+    room TEXT NOT NULL, round_no INTEGER NOT NULL,
+    race_code TEXT NOT NULL, level TEXT NOT NULL,
+    starts_at REAL NOT NULL, ends_at REAL NOT NULL,
+    PRIMARY KEY (room, round_no));
+CREATE TABLE IF NOT EXISTS tournament_runs (
+    room TEXT NOT NULL, round_no INTEGER NOT NULL, player_id TEXT NOT NULL,
+    attempt_no INTEGER NOT NULL, run_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',  -- open | verified | rejected | abandoned | late
+    score INTEGER, locks INTEGER, mistakes INTEGER, bugs_fixed INTEGER,
+    left_count INTEGER NOT NULL DEFAULT 0, fast_count INTEGER NOT NULL DEFAULT 0,
+    voided INTEGER NOT NULL DEFAULT 0,    -- set by the teacher per (player, round); reversible
+    created_at REAL NOT NULL, finished_at REAL,
+    PRIMARY KEY (room, round_no, player_id, attempt_no));
+CREATE INDEX IF NOT EXISTS idx_tournament_runs_run ON tournament_runs (run_id);
 """
+
+# Columns added after the first release (additive, idempotent, nullable: old rows keep NULL, a previous build ignores them).
+_NEW_COLUMNS = (("players", "device_hash", "TEXT"),)
 
 
 def _connect() -> sqlite3.Connection:
@@ -228,10 +253,31 @@ def _connect() -> sqlite3.Connection:
                 con.execute("ALTER TABLE rooms ADD COLUMN set_puzzles TEXT")
             if "tier" not in [r["name"] for r in con.execute("PRAGMA table_info(answers)")]:
                 con.execute("ALTER TABLE answers ADD COLUMN tier INTEGER")  # older rows stay NULL = counted as tier 3
+            for table, column, kind in _NEW_COLUMNS:
+                if column not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
+                    try:
+                        con.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                    except sqlite3.OperationalError as e:  # another process added it between the check and the ALTER
+                        if "duplicate column" not in str(e).lower():
+                            raise
+            con.execute("CREATE INDEX IF NOT EXISTS idx_players_device ON players (room, device_hash)")
             with con:
                 migrate_difficulties(con, "rooms")
             _ready.add(key)
     return con
+
+
+def _drop_tournaments(con: sqlite3.Connection, where: str, args: tuple = ()) -> None:
+    """Delete the tournament rows of the rooms selected by ``where`` (a condition on ``room``) and, best effort, the
+    room races behind them in ranked.sqlite (which expire after 24 h anyway if this fails)."""
+    codes = [r[0] for r in con.execute(f"SELECT race_code FROM tournament_rounds WHERE {where}", args)]
+    for table in ("tournament_runs", "tournament_rounds", "tournaments"):
+        con.execute(f"DELETE FROM {table} WHERE {where}", args)
+    if codes:
+        try:
+            ranked.purge_room_races(codes)
+        except Exception:  # noqa: BLE001 - a ranked.sqlite problem must not block clearing the room
+            pass
 
 
 def _purge(con: sqlite3.Connection) -> None:
@@ -239,9 +285,11 @@ def _purge(con: sqlite3.Connection) -> None:
     con.execute("DELETE FROM rooms WHERE last_activity < ?", (cutoff,))
     con.execute("DELETE FROM players WHERE room NOT IN (SELECT code FROM rooms)")
     con.execute("DELETE FROM answers WHERE room NOT IN (SELECT code FROM rooms)")
+    _drop_tournaments(con, "room NOT IN (SELECT code FROM rooms)")
 
 
 def _wipe(con: sqlite3.Connection, code: str) -> None:
+    _drop_tournaments(con, "room = ?", (code,))
     for table, col in (("answers", "room"), ("players", "room"), ("rooms", "code")):
         con.execute(f"DELETE FROM {table} WHERE {col} = ?", (code,))
 
@@ -311,10 +359,28 @@ def room_info(code: str) -> dict:
             **({"set_id": row["set_id"]} if row["set_id"] else {})}
 
 
-def join_room(code: str, nickname: Optional[str]) -> dict:
+def join_room(code: str, nickname: Optional[str], device_id: Optional[str] = None) -> dict:
+    """Add a player. With a valid ``device_id`` (only its SHA-256 is stored), a device that is already in the room gets
+    its player back with a fresh token (the old one stops working) and its nickname, instead of a second player."""
+    device = player_identity.device_hash(device_id)
     with closing(_connect()) as con, _db_lock:
         _purge(con)
         room = _load_room(con, code)
+        if device is not None:
+            known = con.execute("SELECT id, nickname FROM players WHERE room = ? AND device_hash = ? "
+                                "ORDER BY joined_at, id LIMIT 1", (room["code"], device)).fetchone()
+            if known is not None:
+                if not room["open"]:
+                    raise RoomError(tr("Phòng học này đã đóng.", "This classroom is closed."), 410)
+                token, now = secrets.token_hex(16), _now()
+                con.execute("UPDATE players SET token_hash = ?, last_seen = ? WHERE id = ?",
+                            (player_identity.secret_hash(token), now, known["id"]))
+                con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
+                con.commit()
+                dashboard_updates.publish("room", room["code"])
+                return {"player_id": known["id"], "player_token": token, "nickname": known["nickname"],
+                        "level": room["level"], "rejoined": True,
+                        **({"set_id": room["set_id"]} if room["set_id"] else {})}
         random_mode = room["names"] == "random"
         if not random_mode:
             nickname = player_identity.clean_text(nickname or "", player_identity.MAX_NICKNAME, ("Biệt danh", "Nickname"), required=True)
@@ -344,8 +410,9 @@ def join_room(code: str, nickname: Optional[str]) -> dict:
         player_id = "p" + secrets.token_hex(4)
         token = secrets.token_hex(16)
         now = _now()
-        con.execute("INSERT INTO players (id, room, nickname, token_hash, joined_at, last_seen) "
-                    "VALUES (?,?,?,?,?,?)", (player_id, room["code"], final, player_identity.secret_hash(token), now, now))
+        con.execute("INSERT INTO players (id, room, nickname, token_hash, joined_at, last_seen, device_hash) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (player_id, room["code"], final, player_identity.secret_hash(token), now, now, device))
         con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
         con.commit()
         dashboard_updates.publish("room", room["code"])
@@ -354,7 +421,7 @@ def join_room(code: str, nickname: Optional[str]) -> dict:
 
 
 def kick_player(code: str, player_id: str, teacher_key: Optional[str]) -> None:
-    """Remove a player and all their answers. Their token stops working; they can only rejoin as a new player."""
+    """Remove a player and all their answers and tournament attempts. Their token stops working; they can only rejoin as a new player."""
     with closing(_connect()) as con, _db_lock:
         room = _load_room(con, code)
         _check_teacher(room, teacher_key)
@@ -363,6 +430,7 @@ def kick_player(code: str, player_id: str, teacher_key: Optional[str]) -> None:
         if row is None:
             raise RoomError(tr("Không tìm thấy người chơi này.", "This player was not found."), 404)
         con.execute("DELETE FROM answers WHERE room = ? AND player_id = ?", (room["code"], row["id"]))
+        con.execute("DELETE FROM tournament_runs WHERE room = ? AND player_id = ?", (room["code"], row["id"]))
         con.execute("DELETE FROM players WHERE id = ?", (row["id"],))
         con.commit()
         dashboard_updates.publish("room", room["code"])
@@ -601,14 +669,28 @@ def teacher_snapshot(code: str, teacher_key: Optional[str]) -> tuple:
     return room, players, answers
 
 
+def top_mistakes(answers) -> list[dict]:
+    """The five most common named mistakes in ``answers`` (logged answer rows), with the topic and players hit."""
+    mistakes: dict[str, dict] = {}
+    for a in answers:
+        if not a["correct"] and a["mistake_key"]:
+            m = mistakes.setdefault(a["mistake_key"], {"count": 0, "topics": {}, "players": set()})
+            m["count"] += 1
+            m["topics"][a["topic"]] = m["topics"].get(a["topic"], 0) + 1
+            m["players"].add(a["player_id"])
+    return [{"key": k, "label": mistake_label(k), "count": m["count"],
+             "topic": max(m["topics"], key=m["topics"].get), "players": len(m["players"])}
+            for k, m in sorted(mistakes.items(), key=lambda kv: (-kv[1]["count"], kv[0]))[:5]]
+
+
 def summary(code: str, teacher_key: Optional[str]) -> dict:
+    from . import tournament  # imports this module, so it is bound here
     now = _now()
     room, players, answers = teacher_snapshot(code, teacher_key)
 
     names = {p["id"]: p["nickname"] for p in players}
     per_player: dict[str, list[int]] = {p["id"]: [0, 0] for p in players}
     grid = {t: {ty: {"answers": 0, "correct": 0} for ty in TYPES} for t in TOPICS}
-    mistakes: dict[str, dict] = {}
     puzzles: dict[str, dict] = {}
     for a in answers:
         pc = per_player.setdefault(a["player_id"], [0, 0])
@@ -618,22 +700,12 @@ def summary(code: str, teacher_key: Optional[str]) -> dict:
         if cell is not None:
             cell["answers"] += 1
             cell["correct"] += a["correct"]
-        if not a["correct"] and a["mistake_key"]:
-            m = mistakes.setdefault(a["mistake_key"], {"count": 0, "topics": {}, "players": set()})
-            m["count"] += 1
-            m["topics"][a["topic"]] = m["topics"].get(a["topic"], 0) + 1
-            m["players"].add(a["player_id"])
         p = puzzles.setdefault(a["puzzle_id"], {"wrong": 0, "correct": 0, "topic": a["topic"], "players": set()})
         if a["correct"]:
             p["correct"] += 1
         else:
             p["wrong"] += 1
             p["players"].add(a["player_id"])
-
-    top_mistakes = [
-        {"key": k, "label": mistake_label(k), "count": m["count"],
-         "topic": max(m["topics"], key=m["topics"].get), "players": len(m["players"])}
-        for k, m in sorted(mistakes.items(), key=lambda kv: (-kv[1]["count"], kv[0]))[:5]]
 
     unsolved = []
     set_puzzles = {p["id"]: p for p in json.loads(room["set_puzzles"] or "[]")}
@@ -668,7 +740,8 @@ def summary(code: str, teacher_key: Optional[str]) -> dict:
         "created_at": int(room["created_at"]),
         "totals": {"players": len(players), "answers": len(answers),
                    "correct": sum(a["correct"] for a in answers)},
-        "players": board, "grid": grid, "top_mistakes": top_mistakes, "unsolved": unsolved, "recent": recent,
+        "players": board, "grid": grid, "top_mistakes": top_mistakes(answers), "unsolved": unsolved, "recent": recent,
+        **({"tournament": block} if (block := tournament.teacher_block(room["code"])) else {}),
     }
 
 

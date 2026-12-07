@@ -164,7 +164,8 @@ signals below apply to tournament runs only (v1).
    faked by the client.
 4. **Void round score.** On the results screen the teacher can void one player's score for one round.
    Their attempts in that round stop counting, the round's places and points are recalculated, and the
-   player stays in the tournament. Voiding can be undone until the tournament is `done`. Kick still
+   player stays in the tournament; an attempt they start later in that round is voided too. Voiding can be
+   undone until the tournament is `done`. Kick still
    exists and still removes the player and all their tournament rows.
 5. **Nothing on the projector.** Flags and voids never appear on the projector. A voided player simply
    drops out of that round's list, with no label.
@@ -215,7 +216,9 @@ stored.
 
 ### `ranked.sqlite`
 
-- `races` gets a nullable `room TEXT` column. A race with a room is a **room race**:
+- `races` gets nullable `room TEXT`, `starts_at REAL` and `ends_at REAL` columns (the round window is kept on
+  the race too, so `ranked.py` enforces its deadlines without reading `rooms.sqlite`). A race with a room is a
+  **room race**:
   - it is not listed to the public by `GET /api/races/{code}`, and it is never ranked (already true
     for all races);
   - `MAX_RACE_RUNS` (30) does not apply; the attempt cap and the room's 60 players do;
@@ -223,7 +226,11 @@ stored.
     is decided by the tournament tables;
   - it is deleted when its room is purged, with a 24 h backstop, instead of the 7-day expiry.
 - `served` gets `served_at REAL` and `answered_at REAL`, nullable and set by the server. They are
-  filled for **all** runs, not only room races.
+  filled for **all** runs, not only room races. An index on `served (puzzle_id)` serves the live-round block.
+- `runs` gets a nullable `left_count INTEGER` (room-race runs only). `tournament_runs.left_count` and
+  `fast_count` are copies, synced from `ranked` on tournament reads.
+- A late finish is stored as `rejected` with reason `late`; the tournament maps it to `late`. Abandoned and
+  replaced attempts leave their ranked run open until its TTL; the tournament row decides the outcome.
 
 ### Migration
 
@@ -237,7 +244,8 @@ which ignores the extra tables and columns.
 - **Naming.** Starting a tournament requires the room's naming mode to be `random`. In a `free` room
   the server answers 409, the "Start tournament" button is disabled with the reason "Tournaments need
   random names: create a new room", and the room-creation screen says "Pick random names if you want
-  to run a tournament". A live room cannot switch naming mode.
+  to run a tournament". A live room cannot switch naming mode. Rooms that play a custom puzzle set are
+  refused too (409): their puzzles do not go through the race path, so nothing could be verified.
 - **Run identity.** Tournament runs take the room player's nickname as is and store the hash of the
   room `player_id` as `device_hash`. No `device_id` is needed and no generated-nickname check runs.
 - **Rate limit.** Tournament runs are created only through `…/tournament/play`, authorised by the room
@@ -257,13 +265,13 @@ the existing room endpoints. Errors follow `RoomError` (Vietnamese or English by
 
 | Method and path | Who | Body / result |
 | --- | --- | --- |
-| `POST /api/rooms/{code}/tournament` | teacher | `{rounds, round_s}` → tournament view. 409 if one exists or the room is not in `random` naming. |
+| `POST /api/rooms/{code}/tournament` | teacher | `{rounds, round_s}` → tournament view. 409 if one exists, the room is not in `random` naming, or it plays a custom set; 410 if the room is closed. |
 | `POST /api/rooms/{code}/tournament/round` | teacher | `{level?}` → start the next round → view. 409 unless state is `lobby` or `results` and rounds remain. |
 | `POST /api/rooms/{code}/tournament/end-round` | teacher | end the current round early → view. 409 unless state is `round`. |
 | `POST /api/rooms/{code}/tournament/void` | teacher | `{player_id, round_no, undo?}` → view. 409 once the tournament is `done`. |
 | `POST /api/rooms/{code}/tournament/done` | teacher | close the tournament and show the podium → view. 409 unless state is `lobby` or `results`. |
-| `GET /api/rooms/{code}/tournament?player_token=&since=` | student | Long-poll: returns at once if `rev > since`, otherwise holds up to 20 s like `/updates`. → `{rev, state, round_no, rounds, level, starts_at, ends_at, server_now, you: {attempts_used, attempts_left, best_score, round_points, total_points, rank}}`. |
-| `POST /api/rooms/{code}/tournament/play` | student | `{player_token}` → `{attempt_no, attempts_left, run_id, run_token, seed, level, starts_at, ends_at}`. 409 outside a round or when the cap is used; 410 after the cut-off (`ends_at − 30 s`). |
+| `GET /api/rooms/{code}/tournament?player_token=&since=` | student | Long-poll: returns at once without `since` or if `rev > since`, otherwise holds up to 20 s like `/updates` and then returns the current view; 204 if the client went away. → `{rev, state, round_no, rounds, level, starts_at, ends_at, server_now, you: {attempts_used, attempts_left, best_score, round_points, total_points, rank, overall_rank}}`; `rank` is the place in the current or last round. A room without a tournament answers `state: "none"`, `rev: 0`. 403 for a bad token, 410 for a closed room. |
+| `POST /api/rooms/{code}/tournament/play` | student | `{player_token, left?}` → `{attempt_no, attempts_left, run_id, run_token, seed, level, starts_at, ends_at}`. 409 outside a round or when the cap is used; 410 after the cut-off (`ends_at − 30 s`). |
 
 Changes to existing endpoints:
 
@@ -272,11 +280,18 @@ Changes to existing endpoints:
   their result without waiting for the poll.
 - `POST /api/puzzle/{id}/answer` (`reveal: true`) and `GET /api/puzzle/{id}/hint` apply the live-round
   block (section 7).
-- Room join accepts `device_id` (section 9).
-- `GET /api/rooms/{code}/summary` (teacher) gains a `tournament` block: state, round, per-round top 10
-  with "joined late" markers, overall standings with movement since the last round, side awards, the
-  fair-play flags per player and round (`left`, `fast`, `voided`), and `top_mistakes` filtered to the
-  current or last round. The existing summary fields keep their meaning.
+- Room join accepts `device_id` (section 9); a re-attached player's response adds `rejoined: true`.
+- A puzzle request that carries the room fields **and** the run fields of an attempt this player started in
+  this room (`tournament.owns_run`) is served and recorded by `ranked` and still logged for the dashboard.
+- `GET /api/rooms/{code}/summary` (teacher) gains a `tournament` block, left out when the room has no
+  tournament. Every teacher tournament POST returns the same block:
+  `{state, rev, rounds, round_s, round_no, level, starts_at, ends_at, server_now, playing, finished,
+  round_results: [{round_no, level, placed, top: [{place, player_id, nickname, score, locks, mistakes, points,
+  joined_late}]}], standings: [{place, player_id, nickname, points, movement}], awards, flags, top_mistakes}`.
+  `standings` and `movement` count finished rounds only; the live round shows in `round_results`. `awards`
+  (only once `done`) is `{bug_hunter, clean_run, most_improved}`, each `{value, players: [{player_id,
+  nickname}]}` or null. `flags` is `{player_id: {"<round_no>": {left, fast, voided}}}`. `top_mistakes` is
+  filtered to the current or last round. The existing summary fields keep their meaning.
 - The long-poll handler must be async and must not hold a thread per waiting request: up to 60
   students and the teacher wait at once on the single worker.
 
@@ -330,6 +345,15 @@ Student:
   the cut-off. After the round: round points and rank, then back to waiting.
 - After a reload during an attempt: "Run lost on reload: new attempt started (N of 5 left)".
 
+Lock auto-open (tournament and PvP, decided 7 Dec 2026): when a lock forms and the player has no Undo
+available (no Undo item or no snapshot), the puzzle opens at once, with no lock banner and no "Giải đố" click.
+When Undo is available the banner stays, so Undo remains a deliberate choice, with "Giải đố" as the Enter
+default. The banner exists for that choice; without it the click only costs time against the round clock (and,
+in PvP, against the 40 s lock limit, which runs from the lock's creation). Plain practice keeps the banner
+in every case. This only changes when the browser calls `runLock()`; the move log, the server replay and the
+PvP golden tests see the same events. PvP gets the same change in `pvp-match.js`; `frontend.md` and
+`pvp.md` are updated when it ships.
+
 Motion: the countdown and the results reveal are the only new animations. Respect
 `prefers-reduced-motion` as the rest of the app does.
 
@@ -358,6 +382,7 @@ Settled in the design review of 7 Dec 2026. T1–T5 are the IDs in
 | — | Fair-play signals are flags for the teacher only, tournament runs only; void per round; nothing on the projector (section 7). |
 | — | `served_at` / `answered_at` added for all runs; device re-attach on join for all rooms (sections 8, 9). |
 | — | Satz Rows stays out until its scoring is verified on the server. |
+| — | Locks open their puzzle automatically in tournament and PvP play when no Undo is available (section 12). |
 
 ## 14. Tests
 

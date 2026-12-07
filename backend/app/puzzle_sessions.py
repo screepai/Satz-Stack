@@ -4,15 +4,22 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from . import bank, custom, pvp, ranked, rooms
+from . import bank, custom, pvp, ranked, rooms, tournament
 
 
 @dataclass(frozen=True)
 class PlayContext:
-    mode: Literal["practice", "room", "match", "ranked"]
+    mode: Literal["practice", "room", "match", "ranked", "tournament"]
     identifier: str | None = None
     token: str | None = None
     scored: bool = False  # Competitive credentials always retain scored answer restrictions.
+    run_id: str | None = None      # tournament only: the room race run (identifier/token stay the room and player)
+    run_token: str | None = None
+
+    @property
+    def in_room(self) -> bool:
+        """Classroom play: answers are logged for the teacher's dashboard (a tournament attempt is too)."""
+        return self.mode in ("room", "tournament")
 
     @property
     def complete(self) -> bool:
@@ -30,6 +37,9 @@ class PlayContext:
         if self.mode == "ranked":
             return ranked.serve_puzzle(self.identifier, self.token, kind=kind, topic=topic,
                                       tier=tier, template_id=template_id)
+        if self.mode == "tournament":
+            return ranked.serve_puzzle(self.run_id, self.run_token, kind=kind, topic=topic,
+                                      tier=tier, template_id=template_id)
         return None
 
     def puzzle(self, puzzle_id):
@@ -37,9 +47,11 @@ class PlayContext:
             room_row = (rooms.get_room_puzzle(self.identifier, self.token, puzzle_id)
                         if self.mode == "room" and self.complete else None)
             return (room_row, True) if room_row is not None else (custom.get_puzzle(puzzle_id), False)
-        return bank.get_puzzle(puzzle_id), self.mode == "room" and self.complete
+        return bank.get_puzzle(puzzle_id), self.in_room and self.complete
 
-    def record_answer(self, row, option_id, result, *, classroom):
+    def record_answer(self, row, option_id, result, *, classroom, left=None):
+        if self.mode == "tournament" and not custom.is_custom_id(row["id"]):  # recorded by ranked first: after the round's deadline the answer is refused
+            ranked.record_answer(self.run_id, self.run_token, row["id"], result["correct"], left)
         if classroom:
             rooms.log_answer(self.identifier, self.token, row, option_id, result)
             result.pop("review_focus", None)
@@ -47,7 +59,7 @@ class PlayContext:
             if self.mode == "match":
                 pvp.record_answer(self.identifier, self.token, row["id"], result["correct"])
             elif self.mode == "ranked":
-                ranked.record_answer(self.identifier, self.token, row["id"], result["correct"])
+                ranked.record_answer(self.identifier, self.token, row["id"], result["correct"], left)
 
     def record_hint(self, puzzle_id, level):
         if self.complete and not custom.is_custom_id(puzzle_id):
@@ -55,6 +67,8 @@ class PlayContext:
                 pvp.record_hint(self.identifier, self.token, puzzle_id, level)
             elif self.mode == "ranked":
                 ranked.record_hint(self.identifier, self.token, puzzle_id, level)
+            elif self.mode == "tournament":
+                ranked.record_hint(self.run_id, self.run_token, puzzle_id, level)
 
 
 class PlayCredentials(BaseModel):
@@ -69,6 +83,9 @@ class PlayCredentials(BaseModel):
     def resolve(self) -> PlayContext:
         scored = bool(self.match_id or self.match_token or self.run_id or self.run_token)
         if self.room or self.player_token:
+            if self.run_id and self.run_token and tournament.owns_run(self.room, self.player_token, self.run_id):
+                return PlayContext("tournament", self.room, self.player_token, scored=True,
+                                   run_id=self.run_id, run_token=self.run_token)
             return PlayContext("room", self.room, self.player_token, scored=scored)
         if self.match_id and self.match_token:
             return PlayContext("match", self.match_id, self.match_token, scored=True)

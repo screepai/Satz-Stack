@@ -48,6 +48,10 @@ PVP_ELO_K = 32
 MISAKI_LEVELS = 4                     # the Misaki ladder (docs/pvp.md section 5.2)
 MISAKI_KEEP_S = 365 * 24 * 3600       # a device's ladder progress is forgotten after a year without a match
 RACE_TTL_S = 7 * 24 * 3600
+ROOM_RACE_TTL_S = 24 * 3600  # backstop: a room race (tournament round) goes with its room, or after 24 h at the latest
+ROOM_GRACE_S = 5             # a room-race run may still serve / answer this long after the round's ends_at
+ROOM_FINISH_S = 30           # ... and may still finish this long after it; later it is scored 0 as "late"
+FAST_ANSWER_S = 1.5          # a correct answer faster than this (server clock) counts as "very fast" (docs/tournament.md 7)
 MAX_RACE_RUNS = 30           # official runs = devices in one race
 MAX_PRACTICE_RUNS = 5        # practice runs (every run after a device's first) per device per race
 LEADERBOARD_SIZE = 50
@@ -62,9 +66,10 @@ _RUN_RE = re.compile(r"^[0-9a-f]{16}$")
 class RankedError(bank.BankError):
     """An error with an explicit HTTP status; the message (Vietnamese or English, by the request) is shown to the user."""
 
-    def __init__(self, message: str, status: int):
+    def __init__(self, message: str, status: int, code: Optional[str] = None):
         super().__init__(message)
         self.status = status
+        self.code = code  # optional machine-readable code, sent next to ``detail`` (e.g. ``round_over``)
 
 
 def _now() -> float:
@@ -169,6 +174,7 @@ CREATE TABLE IF NOT EXISTS served (
     req_topic TEXT, req_tier INTEGER, req_template TEXT, topic TEXT NOT NULL, template_id TEXT NOT NULL,
     hint INTEGER NOT NULL DEFAULT 0, correct INTEGER, PRIMARY KEY (run_id, seq));
 CREATE INDEX IF NOT EXISTS idx_served_puzzle ON served (run_id, puzzle_id);
+CREATE INDEX IF NOT EXISTS idx_served_by_puzzle ON served (puzzle_id);
 CREATE TABLE IF NOT EXISTS pvp_ratings (
     device_hash TEXT PRIMARY KEY, rating INTEGER NOT NULL, games INTEGER NOT NULL DEFAULT 0,
     wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL);
@@ -176,6 +182,26 @@ CREATE TABLE IF NOT EXISTS misaki_progress (
     device_hash TEXT NOT NULL, level INTEGER NOT NULL, games INTEGER NOT NULL DEFAULT 0,
     wins INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL, PRIMARY KEY (device_hash, level));
 """
+
+
+# Columns added after the first release, applied with ALTER TABLE at startup (additive, idempotent, nullable:
+# old rows keep NULL and every reader accepts it; a previous build simply ignores them).
+_NEW_COLUMNS = (
+    ("races", "room", "TEXT"), ("races", "starts_at", "REAL"), ("races", "ends_at", "REAL"),
+    ("runs", "left_count", "INTEGER"),
+    ("served", "served_at", "REAL"), ("served", "answered_at", "REAL"),
+)
+
+
+def _add_columns(con: sqlite3.Connection) -> None:
+    for table, column, kind in _NEW_COLUMNS:
+        if column in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
+            continue
+        try:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        except sqlite3.OperationalError as e:  # another process added it between the check and the ALTER
+            if "duplicate column" not in str(e).lower():
+                raise
 
 
 def _connect() -> sqlite3.Connection:
@@ -188,6 +214,7 @@ def _connect() -> sqlite3.Connection:
             if key not in _ready:
                 con.execute("PRAGMA journal_mode=WAL")
                 con.executescript(_SCHEMA)
+                _add_columns(con)
                 with con:
                     migrate_difficulties(con, "races")
                     migrate_difficulties(con, "runs")
@@ -215,10 +242,11 @@ def _purge(con: sqlite3.Connection) -> None:
 
 
 def _load_race(con: sqlite3.Connection, code: str) -> sqlite3.Row:
+    """A public race. A room race (tournament round) is not public: it answers 404 like an unknown code."""
     code = play_links.invite_code(code)
     row = (con.execute("SELECT * FROM races WHERE code = ?", (code,)).fetchone()
            if code else None)
-    if row is None:
+    if row is None or row["room"] is not None:
         raise RankedError(tr("Không tìm thấy cuộc đua này.",
                       "This race was not found."), 404)
     if row["expires_at"] < _now():
@@ -237,7 +265,8 @@ def create_race(level: str, nickname: str, device_id: str, client: Optional[str]
         for _ in range(20):
             code = play_links.new_code()
             try:
-                con.execute("INSERT INTO races VALUES (?,?,?,?,?,?)",
+                con.execute("INSERT INTO races (code, seed, level, created_by, created_at, expires_at) "
+                            "VALUES (?,?,?,?,?,?)",
                             (code, seed, level, nickname, now, now + RACE_TTL_S))
                 break
             except sqlite3.IntegrityError:
@@ -367,6 +396,25 @@ def _open_run(con: sqlite3.Connection, run_id: Any, token: Any) -> Optional[sqli
     return row
 
 
+def _room_race(con: sqlite3.Connection, run: sqlite3.Row) -> Optional[sqlite3.Row]:
+    """The room race (tournament round) a run belongs to, or None for ranked runs and public races."""
+    if not run["race"]:
+        return None
+    row = con.execute("SELECT code, room, starts_at, ends_at FROM races WHERE code = ?", (run["race"],)).fetchone()
+    return row if row is not None and row["room"] is not None else None
+
+
+def _check_round_open(room: sqlite3.Row, now: float) -> None:
+    if room["ends_at"] is not None and now > room["ends_at"] + ROOM_GRACE_S:
+        raise RankedError(tr("Vòng thi này đã kết thúc.", "This round is over."), 410, "round_over")
+
+
+def _keep_left(con: sqlite3.Connection, run_id: str, left: Any) -> None:
+    """Keep the highest left-game count the browser reported for the run (a marker, never trusted for scoring)."""
+    if isinstance(left, int) and not isinstance(left, bool) and left >= 0:
+        con.execute("UPDATE runs SET left_count = MAX(COALESCE(left_count, 0), ?) WHERE id = ?", (left, run_id))
+
+
 def serve_puzzle(run_id: Any, token: Any, *, kind: str, topic: Optional[str], tier: Optional[int],
                  template_id: Optional[str]) -> Optional[tuple[dict, str]]:
     """The deterministic puzzle for a valid run (and the run's level), recorded as served.
@@ -383,6 +431,10 @@ def serve_puzzle(run_id: Any, token: Any, *, kind: str, topic: Optional[str], ti
             run = _open_run(con, run_id, token)
             if run is None:
                 return None
+            room = _room_race(con, run)
+            now = _now()
+            if room is not None:
+                _check_round_open(room, now)
             cnt = con.execute("SELECT COUNT(*) FROM served WHERE run_id = ?", (run["id"],)).fetchone()[0]
             if cnt >= MAX_SERVED_PER_RUN:
                 return None
@@ -391,18 +443,21 @@ def serve_puzzle(run_id: Any, token: Any, *, kind: str, topic: Optional[str], ti
                 "AND req_tier IS ? AND req_template IS ?", (run["id"], kind, topic, tier, template_id)).fetchone()[0]
             hist = con.execute("SELECT puzzle_id, template_id FROM served WHERE run_id = ? "
                                "ORDER BY seq DESC LIMIT ?", (run["id"], HISTORY_IDS)).fetchall()
-            rng = random.Random(f"{run['seed']}:{kind}:{topic}:{tier}:{template_id}:{n}")
+            # Ordinary runs and races keep the exact original key (golden tests). In a room race each player's
+            # own key joins it, so neighbours at the same lock see different puzzles while a retry repeats them.
+            player = f"{run['device_hash']}:" if room is not None else ""
+            rng = random.Random(f"{run['seed']}:{player}{kind}:{topic}:{tier}:{template_id}:{n}")
             row = bank.select_puzzle(
                 kind=kind, topic=topic, tier=tier, level=run["level"], template_id=template_id,
                 exclude_ids=[h["puzzle_id"] for h in hist],
                 exclude_templates=[h["template_id"] for h in hist[:HISTORY_TEMPLATES]], rng=rng, exclude_types=("listen",))
             con.execute("INSERT INTO served (run_id, seq, puzzle_id, kind, req_topic, req_tier, req_template, "
-                        "topic, template_id) VALUES (?,?,?,?,?,?,?,?,?)",
+                        "topic, template_id, served_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
                         (run["id"], cnt + 1, row["id"], kind, topic, tier, template_id,
-                         row["topic"], row["template_id"]))
+                         row["topic"], row["template_id"], now))
             con.commit()
             return row, run["level"]
-    except bank.BankError:
+    except bank.BankError:  # includes RankedError: ``round_over`` must reach the client
         raise
     except Exception:  # noqa: BLE001 - recording must never break serving puzzles
         return None
@@ -426,8 +481,10 @@ def record_hint(run_id: Any, token: Any, puzzle_id: str, level: int) -> None:
         return
 
 
-def record_answer(run_id: Any, token: Any, puzzle_id: str, correct: bool) -> None:
-    """Remember the server-checked result of the first answer to a puzzle served in this run. Never raises."""
+def record_answer(run_id: Any, token: Any, puzzle_id: str, correct: bool, left: Any = None) -> None:
+    """Remember the server-checked result of the first answer to a puzzle served in this run, and when it came.
+    In a room race the answer is refused (``round_over``, nothing recorded) after ``ends_at + 5 s`` and ``left`` (the
+    browser's left-game count) keeps its maximum. Never raises otherwise."""
     if not run_id or not token:
         return
     try:
@@ -435,11 +492,19 @@ def record_answer(run_id: Any, token: Any, puzzle_id: str, correct: bool) -> Non
             run = _open_run(con, run_id, token)
             if run is None:
                 return
+            room = _room_race(con, run)
+            now = _now()
+            if room is not None:
+                _check_round_open(room, now)
             con.execute(
-                "UPDATE served SET correct = ? WHERE run_id = ? AND correct IS NULL AND seq = "
+                "UPDATE served SET correct = ?, answered_at = ? WHERE run_id = ? AND correct IS NULL AND seq = "
                 "(SELECT MIN(seq) FROM served WHERE run_id = ? AND puzzle_id = ?)",
-                (1 if correct else 0, run["id"], run["id"], puzzle_id))
+                (1 if correct else 0, now, run["id"], run["id"], puzzle_id))
+            if room is not None:
+                _keep_left(con, run["id"], left)
             con.commit()
+    except bank.BankError:
+        raise
     except Exception:  # noqa: BLE001
         return
 
@@ -457,7 +522,7 @@ def _records(con: sqlite3.Connection, run_id: str) -> list[dict]:
     return out
 
 
-def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]) -> dict:
+def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int], left: Any = None) -> dict:
     with closing(_connect()) as con:
         run = con.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone() \
             if _RUN_RE.match(run_id or "") else None
@@ -474,13 +539,17 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
             raise RankedError(tr("Ván chơi này đã quá 3 giờ nên không thể gửi kết quả.",
                       "This game is more than 3 hours old, so its result can no longer be sent."), 410)
         records = _records(con, run_id)
+        room = _room_race(con, run)
 
     reason: Optional[str] = None
     summary: Optional[dict] = None
-    try:
-        summary = rescue_engine.replay(run["seed"], run["level"], moves, records)
-    except rescue_engine.Rejected as e:
-        reason = e.reason
+    if room is not None and room["ends_at"] is not None and _now() > room["ends_at"] + ROOM_FINISH_S:
+        reason = "late"  # too late to count: scored 0, stored as rejected
+    else:
+        try:
+            summary = rescue_engine.replay(run["seed"], run["level"], moves, records)
+        except rescue_engine.Rejected as e:
+            reason = e.reason
     status = "verified" if summary else "rejected"
 
     finished = _now()
@@ -495,8 +564,10 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
         if cur.rowcount == 0:
             raise RankedError(tr("Ván chơi này đã được gửi kết quả.",
                       "The result of this game has already been sent."), 409)
+        if room is not None:
+            _keep_left(con, run_id, left)
         con.commit()
-        if run["race"]:
+        if run["race"] and room is None:  # a room race has no public page to refresh
             dashboard_updates.publish("race", run["race"])
         if summary is None:
             return {"status": "rejected", "reason": reason}
@@ -507,6 +578,8 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
             if s["score"] > 0:
                 ranks = {p: _rank_of(con, run["level"], p, run["device_hash"]) for p in PERIODS}
                 out["rank"] = {p: (v["rank"] if v else None) for p, v in ranks.items()}
+        elif room is not None:
+            out["practice"] = False  # which attempt counts is decided by the tournament tables, not here
         else:
             race = con.execute("SELECT * FROM races WHERE code = ?", (run["race"],)).fetchone()
             practice = _is_practice(con, run)
@@ -514,6 +587,150 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
             if race is not None:
                 out["race"] = {**_race_view(con, race, run["device_hash"]), "practice": practice}
         return out
+
+
+# --------------------------------------------------------------------------- room races (docs/tournament.md)
+#
+# A room race is one tournament round. rooms.py creates it, starts a run per attempt and copies the result back. It
+# is never listed (``GET /api/races``), never ranked, and not limited by MAX_RACE_RUNS or the first-run-is-official
+# rule: which attempt counts is decided by the tournament tables.
+
+
+def create_room_race(room: str, level: str, starts_at: float, ends_at: float) -> dict:
+    """A new room race with its own seed, for one round. ``{"race_code", "seed"}``."""
+    if not room or level not in LEVELS:
+        raise ValueError("a room race needs a room code and a valid level")
+    seed = secrets.randbits(32)
+    now = _now()
+    with closing(_connect()) as con, _db_lock:
+        _purge(con)
+        for _ in range(20):
+            code = play_links.new_code()
+            try:
+                con.execute("INSERT INTO races (code, seed, level, created_by, created_at, expires_at, room, "
+                            "starts_at, ends_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                            (code, seed, level, "tournament", now, now + ROOM_RACE_TTL_S, room, starts_at, ends_at))
+                break
+            except sqlite3.IntegrityError:
+                continue
+        else:  # pragma: no cover
+            raise RankedError(tr("Không tạo được cuộc đua, hãy thử lại.",
+                      "Could not create the race, please try again."), 503)
+        con.commit()
+    return {"race_code": code, "seed": seed}
+
+
+def set_room_race_window(race_code: str, starts_at: float, ends_at: float) -> None:
+    """Move a round's window (the teacher ends it early: ``ends_at`` becomes now). Deadlines follow at once."""
+    with closing(_connect()) as con, _db_lock:
+        con.execute("UPDATE races SET starts_at = ?, ends_at = ? WHERE code = ? AND room IS NOT NULL",
+                    (starts_at, ends_at, race_code))
+        con.commit()
+
+
+def create_room_run(race_code: str, player_id: str, nickname: str) -> dict:
+    """Start one attempt of a room player. The player is the SHA-256 of the room ``player_id`` (stored as the run's
+    ``device_hash``, which also keys the puzzle draw); no device id, nickname check or ``/api/runs`` limit applies.
+    ``{"run_id", "run_token", "seed", "level"}``."""
+    run_id, token = secrets.token_hex(8), secrets.token_hex(16)
+    now = _now()
+    with closing(_connect()) as con, _db_lock:
+        race = con.execute("SELECT * FROM races WHERE code = ? AND room IS NOT NULL", (race_code,)).fetchone()
+        if race is None or race["expires_at"] < now:
+            raise RankedError(tr("Không tìm thấy vòng thi này.", "This round was not found."), 404)
+        _purge(con)
+        con.execute("INSERT INTO runs (id, token_hash, kind, race, level, seed, nickname, device_hash, created_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?)",
+                    (run_id, player_identity.secret_hash(token), "race", race["code"], race["level"], race["seed"],
+                     nickname, player_identity.secret_hash(player_id), now))
+        con.commit()
+    return {"run_id": run_id, "run_token": token, "seed": race["seed"], "level": race["level"]}
+
+
+def room_run_result(run_id: str) -> Optional[dict]:
+    """The state of a room-race run for the tournament tables: ``{verdict, reason, score, locks, mistakes,
+    bugs_fixed, left, fast, finished_at}``. ``verdict`` is ``open``, ``verified`` or ``rejected`` (``reason``
+    ``late`` for a finish after the window); while open every field but ``left`` and ``fast`` (live counts) is None.
+    None for an unknown run or one that is not in a room race."""
+    with closing(_connect()) as con:
+        run = con.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone() if _RUN_RE.match(run_id or "") else None
+        if run is None or _room_race(con, run) is None:
+            return None
+        fast = con.execute(
+            "SELECT COUNT(*) FROM served WHERE run_id = ? AND correct = 1 AND served_at IS NOT NULL "
+            "AND answered_at IS NOT NULL AND answered_at - served_at < ?", (run_id, FAST_ANSWER_S)).fetchone()[0]
+    done = run["status"] != "open"
+    return {"verdict": run["status"], "reason": run["reason"],
+            "score": run["score"] if done else None, "locks": run["locks"] if done else None,
+            "mistakes": run["mistakes"] if done else None, "bugs_fixed": run["bugs_fixed"] if done else None,
+            "left": run["left_count"] or 0, "fast": fast,
+            "finished_at": run["finished_at"] if done else None}
+
+
+def room_runs_status(run_ids) -> dict[str, dict]:
+    """``room_run_result`` for many runs in two or three queries, plus ``served`` (puzzles served to the run). The ids
+    come from the tournament tables, so they are not checked to be room runs; unknown ids are left out."""
+    ids = [i for i in dict.fromkeys(run_ids or ()) if isinstance(i, str) and _RUN_RE.match(i)]
+    out: dict[str, dict] = {}
+    with closing(_connect()) as con:
+        for at in range(0, len(ids), 400):
+            chunk = ids[at:at + 400]
+            marks = ",".join("?" * len(chunk))
+            for run in con.execute(f"SELECT * FROM runs WHERE id IN ({marks})", chunk):
+                done = run["status"] != "open"
+                out[run["id"]] = {
+                    "verdict": run["status"], "reason": run["reason"],
+                    "score": run["score"] if done else None, "locks": run["locks"] if done else None,
+                    "mistakes": run["mistakes"] if done else None, "bugs_fixed": run["bugs_fixed"] if done else None,
+                    "left": run["left_count"] or 0, "fast": 0, "served": 0,
+                    "finished_at": run["finished_at"] if done else None}
+            for r in con.execute(
+                    f"SELECT run_id, COUNT(*) AS n, SUM(correct = 1 AND served_at IS NOT NULL AND answered_at IS NOT NULL "
+                    f"AND answered_at - served_at < ?) AS fast FROM served WHERE run_id IN ({marks}) GROUP BY run_id",
+                    [FAST_ANSWER_S, *chunk]):
+                out[r["run_id"]]["served"], out[r["run_id"]]["fast"] = r["n"], r["fast"] or 0
+    return out
+
+
+def purge_room_races(race_codes) -> int:
+    """Delete room races with their runs and served rows (the room was purged). Returns the races deleted."""
+    codes = [c for c in race_codes or () if isinstance(c, str)]
+    if not codes:
+        return 0
+    marks = ",".join("?" * len(codes))
+    with closing(_connect()) as con, _db_lock:
+        con.execute(f"DELETE FROM served WHERE run_id IN (SELECT id FROM runs WHERE race IN "
+                    f"(SELECT code FROM races WHERE room IS NOT NULL AND code IN ({marks})))", codes)
+        con.execute(f"DELETE FROM runs WHERE race IN (SELECT code FROM races WHERE room IS NOT NULL "
+                    f"AND code IN ({marks}))", codes)
+        n = con.execute(f"DELETE FROM races WHERE room IS NOT NULL AND code IN ({marks})", codes).rowcount
+        con.commit()
+    return n
+
+
+def _same_puzzle_as_run(con: sqlite3.Connection, run_id: Any, token: Any, puzzle_id: str) -> bool:
+    run = _open_run(con, run_id, token)
+    return run is not None and con.execute("SELECT 1 FROM served WHERE run_id = ? AND puzzle_id = ?",
+                                           (run["id"], puzzle_id)).fetchone() is not None
+
+
+def guard_live_round(puzzle_id: str, run_id: Any = None, token: Any = None) -> None:
+    """409 when ``puzzle_id`` was served in a run of a room race whose window is live (``starts_at`` until
+    ``ends_at + 30 s``): the open reveal and hint endpoints must not give its answer away. A caller holding a valid
+    run that was served this very puzzle is the player in the round and is let through. Never raises otherwise."""
+    try:
+        now = _now()
+        with closing(_connect()) as con:
+            live = con.execute(
+                "SELECT 1 FROM served s JOIN runs r ON r.id = s.run_id JOIN races a ON a.code = r.race "
+                "WHERE s.puzzle_id = ? AND a.room IS NOT NULL AND a.starts_at <= ? AND ? <= a.ends_at + ? LIMIT 1",
+                (puzzle_id, now, now, ROOM_FINISH_S)).fetchone()
+            if live is None or (run_id and token and _same_puzzle_as_run(con, run_id, token, puzzle_id)):
+                return
+    except Exception:  # noqa: BLE001 - a lookup problem must never break the open endpoints
+        return
+    raise RankedError(tr("Câu đố này đang nằm trong một vòng giải đấu trực tiếp.",
+                         "This puzzle is in a live tournament round."), 409)
 
 
 # --------------------------------------------------------------------------- leaderboard
