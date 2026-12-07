@@ -241,6 +241,23 @@ def test_a_puzzle_can_only_be_used_once_and_in_serving_order():
     assert reject(7, "standard", swapped, records) in ("puzzle_order", "puzzle_mismatch")
 
 
+def test_an_answered_puzzle_cannot_be_skipped_for_a_fresh_one():
+    # a reload (or a second tab) that asks again for the same lock: the first answer counts, so skipping it rejects
+    _, moves, records = play(max_moves=300)
+    first = next(m for m in moves if m["t"] == "lock")["puzzles"][0]
+    rec = next(r for r in records if r["id"] == first)
+    assert E.replay(7, "standard", moves, records)
+
+    def extra(seq, correct):
+        return [*copy.deepcopy(records), {**rec, "id": "asked-before", "seq": seq, "correct": correct}]
+
+    assert reject(7, "standard", moves, extra(rec["seq"] - 0.5, False)) == "puzzle_skipped"
+    assert reject(7, "standard", moves, extra(rec["seq"] - 0.5, True)) == "puzzle_skipped"
+    assert E.replay(7, "standard", moves, extra(rec["seq"] - 0.5, None))  # served, never answered: a lost response
+    last = max(r["seq"] for r in records)
+    assert E.replay(7, "standard", moves, extra(last + 1, False))  # answered as the run ended (a quit mid-boss)
+
+
 def test_a_wrong_answer_cannot_be_flipped_and_a_hint_cannot_be_hidden():
     bot, moves, records = play(wrong=(0,))
     first_lock = next(m for m in moves if m["t"] == "lock")

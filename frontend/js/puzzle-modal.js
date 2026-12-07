@@ -686,7 +686,7 @@ export function openPuzzle(opts) {
         if (inlineHost && res.correct) return finish();
         render();
         flashEdge(res.correct);
-        if (onResult) onResult(res);
+        if (onResult) onResult(res, { maxHint: maxHint(), answer: st.wrongAnswer || null });
         body.querySelector('#pz-continue')?.focus({ preventScroll: true });
         body.querySelector('.res')?.scrollIntoView({ block: 'nearest' });
       } else {
@@ -729,7 +729,7 @@ export function openPuzzle(opts) {
       if (oldAudio && oldAudio !== audioUrl(res.speech_audio)) releaseAudio(oldAudio);
       if (wasOpen) {
         if (track) noteSkill(puzzle, topic, false);
-        if (onResult) onResult(res);
+        if (onResult) onResult(res, { maxHint: maxHint(), answer: st.wrongAnswer || null });
       }
       render();
       body.querySelector('#pz-continue')?.focus({ preventScroll: true });

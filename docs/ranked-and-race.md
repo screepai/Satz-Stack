@@ -83,7 +83,10 @@ counts); a move that references a puzzle not served in this run, served for a di
 kind/topic/tier/template than the replayed state requires (a Sửa lỗi puzzle is asked with the error row's
 `template_id` and tier 1, every other kind with no `template_id`), not answered, already used by an earlier
 move, or older than the previous one used (puzzles are consumed in serving order; served puzzles that are
-never used, e.g. a lost response, are fine) makes the run invalid. Any illegal move (piece does not fit,
+never used, e.g. a lost response, are fine as long as they were never answered) makes the run invalid. An
+answered puzzle that the log skips for a later one (`puzzle_skipped`: a second tab, or a reload that asked
+again) also makes it invalid, since the first answer counts. The last answered puzzle may stay unused (the run
+ended with that puzzle open). Any illegal move (piece does not fit,
 item not owned, lock pending when placing, no piece fits but something other than Last Chance / end,
 moves after the end) makes the run invalid. While no piece fits and Last Chance is unused, the only legal
 moves are `last_commit` and `end nofit`. Last Chance's topic is drawn from the game RNG, so the client asks

@@ -1588,6 +1588,8 @@ export const EN = new Map([
   ["ĐIỂM LƯỢT NÀY", "THIS ATTEMPT"],
   ["Đang xác minh lượt chơi trên máy chủ…", "Verifying your attempt on the server…"],
   ["Không xác minh được lượt này nên không tính điểm.", "This attempt could not be verified, so it scores nothing."],
+  ["Ván này đã được chơi ở hai tab, hoặc một câu đã trả lời bị hỏi lại sau khi tải trang, nên không xác minh được.", "This run was played in two tabs, or an answered puzzle was asked again after a reload, so it could not be verified."],
+  ["Đã khôi phục ván đang chơi.", "Your game was restored."],
   ["Điểm tốt nhất", "Best score"],
   ["Hạng", "Place"],
   ["Lượt còn lại", "Attempts left"],

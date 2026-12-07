@@ -665,7 +665,8 @@ class _Served:
 
     def __init__(self, records: Iterable[dict]):
         self.by_id: dict[str, dict] = {}
-        for rec in sorted(records, key=lambda x: x["seq"]):
+        self.records = sorted(records, key=lambda x: x["seq"])
+        for rec in self.records:
             self.by_id.setdefault(rec["id"], rec)  # a puzzle served twice counts once (the first serve)
         self.used: set[str] = set()
         self.last_seq = -1
@@ -688,6 +689,13 @@ class _Served:
         self.used.add(pid)
         self.last_seq = rec["seq"]
         return rec
+
+    def check_none_skipped(self) -> None:
+        """An answered puzzle that the log passes over for a later one means the browser asked again for the same
+        step: a second tab, or a reload that lost the answer. The first answer counts, so the run is not verified."""
+        for rec in self.records:
+            if rec["correct"] is not None and rec["id"] not in self.used and rec["seq"] < self.last_seq:
+                raise Rejected("puzzle_skipped")
 
 
 def _int(m: dict, key: str, lo: int, hi: int) -> int:
@@ -847,6 +855,7 @@ def replay(seed: int, level: str, moves: Any, records: Iterable[dict]) -> dict:
 
     if not ended and g.phase != "over":
         raise Rejected("incomplete")
+    served.check_none_skipped()
     return g.summary()
 
 

@@ -1,18 +1,20 @@
 // Classroom tournament, student side (docs/tournament.md sections 3, 5, 7, 12). Presentation and thin API glue only:
 // the server owns the clock, the scores and the places. Flow: join -> waiting -> 3-2-1 -> the normal Wort Rescue game
 // dealt from the server's seed -> result card (retry until the cut-off) -> round summary -> waiting -> final place.
-// main.js starts the game (hooks.startRun) and calls attemptEnded() when an attempt is over.
+// main.js starts the game (hooks.startRun) and calls attemptEnded() when an attempt is over. After a reload the open
+// attempt carries on from this tab's save (runsave.js, hooks.resumeRun); without one, play abandons it (section 5).
 import * as api from './api.js';
 import { el, toast, confirmDialog, anim, EASE, reducedMotion, wait } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import * as L from './tournament-logic.js';
+import * as RunSave from './runsave.js';
 import { AWARDS, awardShape, fairLine, paintTimer, placeBlock, timerBlock } from './tournament-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
-let hooks = { show() {}, home() {}, startRun() {}, timeUp() {}, dropFreeGame() {}, getStudent: () => null };
+let hooks = { show() {}, home() {}, startRun() {}, resumeRun() {}, timeUp() {}, dropFreeGame() {}, getStudent: () => null };
 export function initTournament(h) {
   hooks = { ...hooks, ...h };
 }
@@ -162,6 +164,7 @@ function route() {
     S.handled = v.round_no;
     S.result = null;
     S.attempt = null;
+    if (resumeSaved(S, v)) return;
     const used = v.you?.attempts_used || 0;
     if (used === 0 && L.attemptGate(v, nowS()).ok) {
       void startRound();
@@ -172,12 +175,32 @@ function route() {
     }
     S.scene = 'result'; // a reload mid-round (attempts used) or a late join: the card says what is possible
   } else if (v.state !== 'round') {
+    if (RunSave.load()?.run?.tournament) RunSave.clear(); // the round is over: the saved attempt cannot go on
     if (v.round_no && L.takeLostMarker(store(), { code: S.code, round_no: v.round_no })) {
       toast('Lượt chơi trước đã mất khi tải lại trang.', 5200);
     }
     S.scene = 'wait';
   }
   render();
+}
+
+/** This tab was reloaded in the middle of an attempt of this round: carry the same run on (docs/tournament.md 16.2). */
+function resumeSaved(mine, v) {
+  const saved = RunSave.load();
+  const t = saved?.run?.tournament;
+  if (!t || t.code !== mine.code) return false;
+  if (t.round_no !== v.round_no || !v.ends_at || nowS() >= v.ends_at) {
+    RunSave.clear();
+    return false;
+  }
+  mine.counter.reset();
+  mine.timeUpSent = false;
+  mine.attempt = t.attempt;
+  mine.result = null;
+  mine.scene = 'play';
+  paintBar();
+  hooks.resumeRun({ ...saved.run, extra: () => ({ left: mine.counter.count }) }, saved);
+  return true;
 }
 
 async function startRound() {
@@ -288,7 +311,7 @@ function attemptCard(gate) {
     if (r.pending) kids.push(el('p', { class: 'tn-note', role: 'status', text: 'Đang xác minh lượt chơi trên máy chủ…' }));
     else if (r.error) kids.push(el('p', { class: 'tn-note', role: 'alert' }, icon('alert', { size: 16 }), el('span', { text: r.error })),
       r.retry ? el('div', { class: 'tn-actions' }, el('button', { class: 'btn', type: 'button', text: 'Thử lại', onclick: r.retry })) : null);
-    else if (r.status !== 'verified') kids.push(el('p', { class: 'tn-note', role: 'status', text: 'Không xác minh được lượt này nên không tính điểm.' }));
+    else if (r.status !== 'verified') kids.push(el('p', { class: 'tn-note', role: 'status', text: r.reason === 'puzzle_skipped' ? 'Ván này đã được chơi ở hai tab, hoặc một câu đã trả lời bị hỏi lại sau khi tải trang, nên không xác minh được.' : 'Không xác minh được lượt này nên không tính điểm.' }));
   }
   kids.push(el('dl', { class: 'tn-tiles' },
     tile('Điểm tốt nhất', y.best_score != null ? String(y.best_score) : '–'),
@@ -417,7 +440,8 @@ function startFromRun(mine, { r, e }) {
   paintBar();
   hooks.startRun({
     id: r.run_id, token: r.run_token, seed: r.seed >>> 0, level: r.level || v.level || mine.level, kind: 'race', race: null,
-    nickname: mine.nickname, tournament: true, extra: () => ({ left: mine.counter.count }),
+    nickname: mine.nickname, tournament: { code: mine.code, round_no: v.round_no, attempt: mine.attempt },
+    extra: () => ({ left: mine.counter.count }),
   });
 }
 
@@ -469,7 +493,7 @@ async function sendFinish(mine, run, moves, score, roundNo) {
   try {
     const res = await api.finishRun(run.id, { run_token: run.token, moves, client_score: score, left: mine.counter.count });
     if (stale()) return;
-    mine.result = { score: res.score ?? score, status: res.status, locks: res.locks, mistakes: res.mistakes };
+    mine.result = { score: res.score ?? score, status: res.status, reason: res.reason, locks: res.locks, mistakes: res.mistakes };
   } catch (e) {
     if (stale()) return;
     const msg = { 403: 'Mã ván chơi không hợp lệ nên không gửi được kết quả.', 409: 'Lượt này đã được gửi trước đó.', 410: 'Lượt này đã quá hạn nên không được tính.' }[e.status];

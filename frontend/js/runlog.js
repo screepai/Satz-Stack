@@ -24,6 +24,13 @@ export function start(r) {
   ended = false;
 }
 
+/** A reloaded page carries the run on with the moves it had already made (runsave.js). */
+export function resume(r, moves) {
+  run = r;
+  log = moves.slice(0, MAX_MOVES - 1);
+  ended = false;
+}
+
 export function clear() {
   run = null;
   log = [];

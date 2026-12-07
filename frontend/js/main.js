@@ -7,7 +7,7 @@ import { isMock } from './api.js';
 import * as store from './storage.js';
 import { Board } from './board.js';
 import { openPuzzle } from './puzzle-modal.js';
-import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH } from './pieces.js';
+import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, reserveIds } from './pieces.js';
 import { el, toast, confirmDialog, wait } from './ui.js';
 import { tutorNote } from './editor.js';
 import { icon } from './icons.js';
@@ -28,6 +28,7 @@ import * as Rooms from './rooms.js';
 import * as Tournament from './tournament.js';
 import { mulberry } from './rng.js';
 import * as RunLog from './runlog.js';
+import * as RunSave from './runsave.js';
 import * as Ranked from './ranked.js';
 import { initLeaderboard, openLeaderboard } from './leaderboard.js';
 import { LEVEL_NAME, validLevel } from './rank-ui.js';
@@ -120,6 +121,7 @@ function goHome() {
   closeInlinePuzzle = null;
   G = null;
   busy = false;
+  RunSave.clear();
   Ranked.detach();
   Rooms.leaveAll();
   Pvp.leaveAll();
@@ -351,23 +353,36 @@ async function playRun(kind, level, race = null) {
   }
 }
 
+/** A ranked or race run that was open when this tab reloaded. */
+function resumeRun(saved) {
+  startGame({ mode: 'rescue', level: validLevel(saved.run.level) }, null, saved.run, saved);
+}
+
 /** run (optional) = ranked/race run from Ranked.beginRun: the game is dealt from mulberry(run.seed) and every move is logged. */
-function startGame({ crossClearDemo = false, day = null, ...opts }, setup, run = null) {
+function startGame({ crossClearDemo = false, day = null, ...opts }, setup, run = null, resume = null) {
   ui.abort?.abort();
   closeInlinePuzzle?.();
   closeInlinePuzzle = null;
   ensureBoard();
   Rooms.resetProgress();
   Ranked.attach(run);
-  const rng = run ? mulberry(run.seed) : params.get('demo') ? mulberry(7) : Math.random;
-  G = Game.newGame({ ...opts, rng });
-  G.seenIds = store.loadSeenPuzzles(); // puzzles from earlier games stay excluded
+  if (resume) {
+    // a reloaded page: the same run, its moves so far and the last settled game (runsave.js)
+    RunLog.resume(run, resume.moves);
+    G = { ...resume.game, rng: RunSave.countedRng(mulberry, run.seed, resume.rngCalls | 0) };
+    reserveIds([...G.tray, ...(G.snapshot?.tray || [])]);
+  } else {
+    RunSave.clear();
+    const rng = run ? RunSave.countedRng(mulberry, run.seed) : params.get('demo') ? mulberry(7) : Math.random;
+    G = Game.newGame({ ...opts, rng });
+    G.seenIds = store.loadSeenPuzzles(); // puzzles from earlier games stay excluded
+  }
   // a tournament run carries both the run and the room credentials; a plain ranked / race run carries only the run
   const room = run && !run.tournament ? null : Rooms.getStudent();
   const puzzleApi = api.createPuzzleSession({ run, room, extra: run?.extra, onRoundOver: run?.tournament ? () => tournamentTimeUp() : undefined });
   let timeUp = () => {};
   const timeUpSignal = run?.tournament ? new Promise((resolve) => { timeUp = resolve; }) : null; // settles when the round clock runs out: closes an open puzzle panel
-  ui = { selected: null, bomb: false, crossClearDemo, day, room, puzzleApi, abort: new AbortController(), tournament: !!run?.tournament, timeUp, timeUpSignal };
+  ui = { selected: null, bomb: false, crossClearDemo, day, room, puzzleApi, abort: new AbortController(), tournament: !!run?.tournament, timeUp, timeUpSignal, replay: null };
   $('screen-game').classList.toggle('cross-clear-demo', crossClearDemo);
   $('screen-game').classList.toggle('is-one-tray', !!G.oneTray);
   $('rescue-question').hidden = true;
@@ -376,10 +391,45 @@ function startGame({ crossClearDemo = false, day = null, ...opts }, setup, run =
   busy = false;
   if (setup) setup(G);
   showRescueBoard(run);
+  if (resume) return continueResumed(resume.pending);
   if (G.lock) {
     G.phase = 'locked';
     render();
   }
+  checkpoint();
+}
+
+/** Run games only: saves the settled game so a reload can carry the run on. `force` = a step in the middle of an action
+ *  whose game state is already consistent (the Last Commit offer). */
+function checkpoint(force = false) {
+  if (!G || (busy && !force) || G.finishing || !RunLog.active() || !G.rng?.calls) return;
+  if (G.phase !== 'play' && G.phase !== 'locked') return;
+  RunSave.checkpoint({ run: RunLog.current(), moves: RunLog.moves(), game: G, rngCalls: G.rng.calls() });
+}
+
+/** busy ends: the game is settled again. */
+function release(game) {
+  if (G !== game) return;
+  busy = false;
+  checkpoint();
+}
+
+/** After a reload: pick the interrupted step up again with the same puzzles (and answers already given). */
+function continueResumed(pending) {
+  const game = G;
+  const action = pending?.action || null;
+  ui.replay = pending?.puzzles?.length ? pending.puzzles.slice() : null;
+  toast('Đã khôi phục ván đang chơi.', 2600);
+  if (G.phase === 'locked') {
+    ui.lockAuto = action?.t === 'lock' || lockAutoOpens();
+    render();
+    if (ui.lockAuto) void runLock();
+    return;
+  }
+  if (action?.t === 'bugfix') return void onBugTap(action.bug, { resumed: true });
+  ui.resumeLastCommit = action?.t === 'last_commit';
+  busy = true;
+  void afterResolution().finally(() => release(game));
 }
 
 function showRescueBoard(run = null) {
@@ -501,6 +551,7 @@ async function onPlace(idx, r, c) {
       ui.lockAuto = lockAutoOpens();
       render();
       busy = false;
+      checkpoint();
       handedToLock = true;
       if (ui.lockAuto) {
         await runLock();
@@ -513,7 +564,7 @@ async function onPlace(idx, r, c) {
     }
     await afterResolution();
   } finally {
-    if (!handedToLock && G === game) busy = false;
+    if (!handedToLock) release(game);
   }
 }
 
@@ -531,7 +582,7 @@ function onItem(key) {
     render();
     toast('Đã xáo khay khối.');
     busy = true;
-    afterResolution().then(() => { if (G === game) busy = false; });
+    afterResolution().then(() => release(game));
   }
 }
 
@@ -556,7 +607,7 @@ async function onBomb(r, c) {
     render();
     await afterResolution();
   } finally {
-    if (G === game) busy = false;
+    release(game);
   }
 }
 
@@ -565,6 +616,7 @@ function doUndo() {
   RunLog.undo();
   ui.selected = null;
   render();
+  checkpoint();
   toast('Đã hoàn tác lần đặt khối.');
 }
 
@@ -575,6 +627,12 @@ const matchDemoPuzzle = demoPuzzleSelector(params.get('demo'), isMock);
 async function fetchPuzzle(p) {
   const { abort: { signal }, puzzleApi, room, crossClearDemo } = ui;
   const game = G;
+  const kept = ui.replay?.[0];
+  if (kept) { // a reloaded step: the puzzle the server already served for it
+    Game.noteSeen(game, kept.puzzle);
+    RunSave.servedPuzzle(kept.puzzle);
+    return kept.puzzle;
+  }
   while (!signal.aborted) {
     try {
       const puzzle = await puzzleApi.nextPuzzle({
@@ -589,6 +647,7 @@ async function fetchPuzzle(p) {
       }, { signal });
       if (signal.aborted) return null;
       Game.noteSeen(game, puzzle);
+      RunSave.servedPuzzle(puzzle);
       if (!crossClearDemo && !api.isPuzzleAlias(puzzle.id)) store.recordSeenPuzzle(puzzle.id); // a scored run's alias means nothing to later practice
       if (!matchDemoPuzzle(puzzle)) continue;
       return puzzle;
@@ -624,6 +683,23 @@ async function fetchPuzzle(p) {
 
 const attemptsFor = () => (G.mode === 'rescue' ? 1 : 3);
 
+/** openPuzzle, kept for a reload: a reloaded step that was already answered gets the same answer back without asking. */
+async function askPuzzle(opts) {
+  const kept = ui.replay?.shift();
+  if (!ui.replay?.length) ui.replay = null;
+  if (kept?.res) {
+    RunSave.answered(kept.res);
+    return kept.res;
+  }
+  // saved as soon as the answer is checked, not when the panel closes: a reload on the feedback keeps that answer
+  const res = await openPuzzle({ ...opts, onResult: (r, meta) => {
+    opts.onResult?.(r);
+    RunSave.answered({ correct: r.correct, maxHint: meta?.maxHint, response: r, answer: meta?.answer, puzzle: opts.puzzle });
+  } });
+  if (res && 'correct' in res && !res.timedOut) RunSave.answered(res);
+  return res;
+}
+
 /** Tournament play only: with no Undo to choose, the lock opens its puzzle at once (the banner exists for the Undo choice). */
 const lockAutoOpens = () => ui.tournament && !(G.items.undo > 0 && G.snapshot);
 
@@ -640,6 +716,7 @@ async function runLock(placement) {
   G.phase = 'puzzle';
   const L = G.lock;
   ui.lockAuto = false; // the puzzle is open now: the banner (if it ever showed) is done
+  RunSave.beginStep({ t: 'lock' });
   const inlineHost = (ui.crossClearDemo || G.oneTray) && !L.boss ? $('rescue-question') : null;
   let askedAttempt = null;
   let resolved = false;
@@ -673,7 +750,7 @@ async function runLock(placement) {
       const countText = L.boss ? 'Boss' : `${L.count} hàng`;
       const closeOn = inlineHost ? new Promise((resolve) => { closeInlinePuzzle = resolve; }) : ui.timeUpSignal;
       inlineHost?.replaceChildren();
-      const res = await openPuzzle({
+      const res = await askPuzzle({
         puzzle,
         puzzleApi: ui.puzzleApi,
         topic: L.topic,
@@ -749,7 +826,7 @@ async function runLock(placement) {
     if (G === game) {
       closeInlinePuzzle = null;
       if (!resolved && game.phase === 'puzzle') game.phase = 'locked';
-      busy = false;
+      release(game);
     }
   }
 }
@@ -801,7 +878,7 @@ async function fetchComebackPuzzle(row) {
   return null;
 }
 
-async function onBugTap(bugId) {
+async function onBugTap(bugId, { resumed = false } = {}) {
   if (busy || G.phase !== 'play') return;
   const game = G;
   const bl = G.bugLines.find((b) => b.id === bugId);
@@ -810,7 +887,7 @@ async function onBugTap(bugId) {
   const comeback = G.mode === 'practice' && bl.grammar;
   busy = true;
   try {
-    const ch = await confirmDialog({
+    const ch = resumed ? 'go' : await confirmDialog({
       title: 'Sửa lỗi?',
       text: comeback ? 'Giải một câu mới cùng điểm ngữ pháp để xóa hàng lỗi.'
         : rescue ? 'Trả lời sai là thua ván.' : 'Giải câu đố Sửa lỗi để xóa hàng lỗi này.',
@@ -821,6 +898,7 @@ async function onBugTap(bugId) {
       closeOn: ui.timeUpSignal,
     });
     if (ch !== 'go' || G !== game || game.phase === 'over') return;
+    RunSave.beginStep({ t: 'bugfix', bug: bugId });
     let puzzle;
     if (comeback) {
       try {
@@ -839,7 +917,7 @@ async function onBugTap(bugId) {
     }
     if (!puzzle || G !== game || game.phase === 'over') return;
     const topic = puzzle.topic || bl.topic;
-    const res = await openPuzzle({
+    const res = await askPuzzle({
       puzzle,
       puzzleApi: ui.puzzleApi,
       topic,
@@ -874,7 +952,7 @@ async function onBugTap(bugId) {
     }
     if (G === game && res.askMisaki) askAboutRescue(res.misakiAttempt);
   } finally {
-    if (G === game) busy = false;
+    release(game);
   }
 }
 
@@ -909,7 +987,10 @@ async function afterResolution() {
       await finish('nofit');
       return;
     }
-    const ch = await confirmDialog({
+    checkpoint(true); // the offer below waits on the player: a reload here comes back to it
+    const resumed = ui.resumeLastCommit;
+    ui.resumeLastCommit = false;
+    const ch = resumed ? 'go' : await confirmDialog({
       title: 'Hết chỗ đặt khối',
       text: 'Cơ hội cuối (1 lần mỗi ván): giải đúng một câu đố mức 3 để dọn 3 hàng đầy nhất và chơi tiếp. Sai hoặc bỏ qua là kết thúc ván.',
       buttons: [
@@ -923,11 +1004,12 @@ async function afterResolution() {
       await finish('nofit');
       return;
     }
+    RunSave.beginStep({ t: 'last_commit' });
     G.lastCommitUsed = true;
     const topic = Game.lastCommitTopic(G);
     const puzzle = await fetchPuzzle({ topic, tier: 3, kind: 'last_commit' });
     if (!puzzle || G !== game || game.phase === 'over') return;
-    const res = await openPuzzle({
+    const res = await askPuzzle({
       puzzle,
       puzzleApi: ui.puzzleApi,
       topic: puzzle.topic || topic,
@@ -966,6 +1048,7 @@ async function finish(reason, alreadyOver) {
   game.finishing = true;
   if (!alreadyOver) Game.endGame(game, reason);
   RunLog.end(reason);
+  RunSave.clear(); // over: nothing left to resume
   if (game.mode === 'rescue' && !Ranked.isRun()) store.setHighScore(game.score);
   render();
   if (reason === 'crash') await board.animateCrash();
@@ -1296,9 +1379,12 @@ async function boot() {
     dropFreeGame,
     timeUp: tournamentTimeUp,
     startRun: (run) => startGame({ mode: 'rescue', level: validLevel(run.level) }, null, run),
+    resumeRun: (run, saved) => startGame({ mode: 'rescue', level: validLevel(run.level) }, null, run, saved),
   });
   Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? validLevel(level) : prefs.level }) });
   if (Pvp.resumeIfAny()) return;
+  const saved = RunSave.load();
+  if (saved && !saved.run.tournament) return resumeRun(saved); // a tournament attempt resumes from its room (tournament.js)
   const duelCode = params.get('duel');
   if (duelCode) return Pvp.openDuel(duelCode);
   const teach = params.get('teach');
@@ -1333,6 +1419,7 @@ async function boot() {
     startGame({ mode, level: validLevel(params.get('level') || 'easy') }, (s) => demoEndSetup(s, isMock), begun?.run || null);
     Game.endGame(G, 'crash');
     RunLog.end('crash');
+    RunSave.clear();
     store.setHighScore(1500);
     return showEnd();
   }

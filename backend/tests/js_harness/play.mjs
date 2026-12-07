@@ -73,9 +73,11 @@ function playGame(seed, level, index) {
   const asPuzzle = (rec) => ({ id: rec.id, topic: rec.topic, template_id: rec.template_id, prompt: '' });
 
   function maybeOrphan(spec) {
-    // a response that never reached the client: served and recorded, never used by a move
+    // a response that never reached the client: served and recorded, never used by a move. The client never saw its id,
+    // so it was never answered (an answered puzzle skipped for a later one rejects the run: check_none_skipped).
     if (ch() < 0.03) {
-      serve(spec, { answered: ch() < 0.5 });
+      ch(); // kept so the golden games draw the same numbers as before
+      serve(spec, { answered: false });
       st.orphans++;
     }
   }

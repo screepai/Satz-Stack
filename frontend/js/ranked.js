@@ -164,12 +164,13 @@ async function submit() {
   if (fin !== mine || $('screen-end').hidden) return;
   RunLog.clear(); // delivered: the log is no longer needed
   if (res.status === 'verified') paintVerified(res, mine);
-  else paintRejected(mine);
+  else paintRejected(mine, res.reason);
 }
 
-function paintRejected(mine) {
+function paintRejected(mine, reason) {
   $('end-score-l').textContent = 'ĐIỂM';
-  paintStatus(el('p', { class: 'rk-status', role: 'status' }, icon('alert', { size: 16 }), 'Không xác minh được ván này nên không tính hạng.'));
+  const text = reason === 'puzzle_skipped' ? 'Ván này đã được chơi ở hai tab, hoặc một câu đã trả lời bị hỏi lại sau khi tải trang, nên không xác minh được.' : 'Không xác minh được ván này nên không tính hạng.';
+  paintStatus(el('p', { class: 'rk-status', role: 'status' }, icon('alert', { size: 16 }), text));
   if (mine.run.kind === 'race' && fin?.race) fin.race.repaint();
 }
 

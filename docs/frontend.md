@@ -49,7 +49,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `misaki-stage.js` | The stage: lazy-loads `vendor/` (PixiJS 6.5.10, `@pixi/unsafe-eval`, pixi-live2d-display 0.4.0) and Live2D Cubism Core, shows the model (mood to expression and motion, pointer follow, chibi/normal body via `Clothes2`), or a portrait, or the keycap avatar. | yes | model files, Cubism Core |
 | `misaki-voice.js`, `misaki-pcm.js`, `misaki-follow-along.js`, `misaki-visemes.js` | Unified `stopAllVoice()` bus across chat TTS and `sentence-voice.js` clips, 6-clip LRU cache, 120 ms first-chunk PCM streaming with underrun fade-ins, `dt`-smoothed lip-sync visemes, and an Options Sheet autoplay toggle (`syntaxstack.misaki.autoplay`). | yes | via `api.js` |
 | `pvp.js`, `pvp-screen.js`, `pvp-match.js` | 1v1 lobby, match UI and WebSocket client. See [pvp.md](pvp.md). | yes | via `api.js` |
-| `ranked.js`, `race.js`, `leaderboard.js`, `runlog.js`, `rank-ui.js` | Ranked play, races and the leaderboard. See [ranked-and-race.md](ranked-and-race.md). | yes | via `api.js` |
+| `ranked.js`, `race.js`, `leaderboard.js`, `runlog.js`, `runsave.js`, `rank-ui.js` | Ranked play, races and the leaderboard (`runsave.js`: resume an open run after a reload). See [ranked-and-race.md](ranked-and-race.md). | yes | via `api.js` |
 | `rooms.js` | Live classroom, teacher and student. | yes | via `api.js` |
 | `identity.js` | Generated nicknames and the device id. | yes | via `api.js` |
 | `strip.js` | The header strip: wordmark, mode label, streak, status lights, score. | yes | no |

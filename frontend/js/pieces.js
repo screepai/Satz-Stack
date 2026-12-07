@@ -64,6 +64,14 @@ export function makePiece(rng = Math.random, weights = null) {
   return { id: 'p' + uid++, shape: key, cells, w, h, topic: pickTopic(rng, weights) };
 }
 
+/** A game restored after a reload (runsave.js) holds pieces dealt before it: new ids start above theirs. */
+export function reserveIds(pieces) {
+  for (const p of pieces) {
+    const n = Number(String(p?.id ?? '').slice(1));
+    if (Number.isInteger(n) && n >= uid) uid = n + 1;
+  }
+}
+
 // The base puzzle types.
 export const PUZZLE_TYPES = ['fill_blank', 'predict_output', 'parsons', 'find_bug'];
 export const TYPE_NAMES = { fill_blank: 'Điền chỗ trống', predict_output: 'Chọn câu đúng', parsons: 'Sắp xếp câu', find_bug: 'Sửa lỗi',

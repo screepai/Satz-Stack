@@ -23,7 +23,7 @@ There is no deadline. The feature is part of polishing Satz Stack for a future c
 - No Satz Rows rounds. Satz Rows stars and score are computed in the browser (`rows-game.js`
   `starsFor`, `scoreFor`); `backend/app/rows.py` only checks sentences. Server-side Satz Rows scoring
   is the prerequisite.
-- No resume after a reload. A reload starts a new attempt (section 5).
+- v1 had no resume after a reload: a reload started a new attempt. v2 resumes from the tab's save (section 16.2).
 
 ## 2. Why the scoring must change
 
@@ -98,9 +98,9 @@ grace keeps this small; it is listed in section 11.
 
 - At most **5 attempts per player per round**. No attempt starts after `ends_at − 30 s`.
 - A player has at most **one open attempt** at a time. Calling `play` while an attempt is open closes
-  it as `abandoned` (score 0) and starts the next one. This covers a page reload: the move log lives
-  only in browser memory (`runlog.js`), so a reloaded attempt cannot continue. The student sees "Run lost
-  on reload: new attempt started (3 of 5 left)".
+  it as `abandoned` (score 0) and starts the next one. After a reload the tab's save carries the open
+  attempt on without calling `play` (section 16.2), so this covers only a reload with no save (another
+  device, cleared storage). The student then sees "Run lost on reload: new attempt started (3 of 5 left)".
 - **Lost response.** If the open attempt has no served puzzles yet, `play` replaces it and the
   replaced attempt does not count toward the cap. This makes a repeated `play` after a lost response
   safe without storing or deriving the run token.
@@ -343,7 +343,8 @@ Student:
   "attempt N of 5" in the header strip.
 - After an attempt: its score and the student's best and rank so far, with "Try again (N left)" until
   the cut-off. After the round: round points and rank, then back to waiting.
-- After a reload during an attempt: "Run lost on reload: new attempt started (N of 5 left)".
+- After a reload during an attempt: the game comes back where it was, with "Your game was restored."
+  Without a save in that tab: "Run lost on reload: new attempt started (N of 5 left)".
 
 Lock auto-open (tournament and PvP, decided 7 Dec 2026): when a lock forms and the player has no Undo
 available (no Undo item or no snapshot), the puzzle opens at once, with no lock banner and no "Giải đố" click.
@@ -372,7 +373,7 @@ Settled in the design review of 7 Dec 2026. T1–T5 are the IDs in
 | T3 | No 1v1 final and no Misaki opponent in v1; the final is v2 (section 16, item 4). |
 | T4 | Build now; there is no deadline. |
 | T5 | v1 ships the live-round reveal and hint block (section 7.6). Run-scoped puzzle aliases are v2 (section 16, item 1). |
-| — | Up to 5 attempts per round, best verified attempt counts; reload abandons the open attempt; no stored run token (section 5). |
+| — | Up to 5 attempts per round, best verified attempt counts; a reload resumes from the tab's save, and without one abandons the open attempt (sections 5, 16.2). |
 | — | Joining and new attempts allowed until `ends_at − 30 s`, with a "joined late" marker (section 3). |
 | — | Tournaments require `random` naming (section 9). |
 | — | Level chosen per round by the teacher (section 3). |
@@ -439,11 +440,23 @@ Built after v1 has passed its visual QA, in this order, each with its own build,
    Limit: `template_id` stays in the payload because debug lines, reviews and template variety need it, so a
    script could still match the content against the ~100 bank ids of one template on the open endpoints.
    That takes many requests and a content comparison, and in a live round the block above refuses them.
-2. **Resume after reload.** While a tournament, ranked or race run is open, the browser keeps the run token
-   and the move log in `sessionStorage` (per tab). After a reload it rebuilds the game from the seed and the
-   moves and carries on. The abandon rule of section 5 then applies only when no saved log exists (another
-   device, cleared storage). Playing one run in two tabs makes the logs diverge and the replay rejects it;
-   the player only loses that run, and the message says why.
+2. **Resume after reload.** Built 7 Dec 2026. While a tournament, ranked or race run is open, the browser
+   keeps the run token, the move log and the last settled game in `sessionStorage` (per tab, `runsave.js`).
+   "Settled" means no puzzle, animation or dialog is in progress; the game is saved with the number of
+   seed draws so far, so the pieces dealt after a reload are the ones the server replays. A puzzle served
+   after that point, and the answer given to it (saved when the server checks it, not when the panel
+   closes), is kept with the step it belongs to: after a reload in the middle of a lock, Sửa lỗi or Last
+   Chance the same puzzle opens again, or the answer already given is applied, with no new request.
+   A ranked or race run resumes when the page loads; a tournament attempt resumes when the student
+   rejoins the room and the round is still running, without calling `play`. The abandon rule of section 5
+   applies only when that tab has no save (another device, cleared storage).
+   The server counts only the first answer to a served puzzle, and the replay rejects a log that skips an
+   answered puzzle for a later one (`puzzle_skipped`, [ranked-and-race.md](ranked-and-race.md) section 3).
+   So a reload cannot be used to swap a wrong answer for a fresh puzzle, and playing one run in two tabs
+   (a duplicated tab copies the save) loses that run with the message "This run was played in two tabs,
+   or an answered puzzle was asked again after a reload, so it could not be verified."
+   Limit: hints opened before a reload are on the server's record; if the player opens fewer after it, the
+   verified score (from the record) is lower than the one the browser showed.
 3. **Team mode (T2).** The teacher picks 2–4 teams at setup and how they are formed:
    - **Random:** students are spread at random with balanced counts (team sizes differ by at most one).
    - **Teacher picks:** everyone starts unassigned; the teacher taps a student, then a team. Round 1 cannot
