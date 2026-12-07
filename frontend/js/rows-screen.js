@@ -18,6 +18,7 @@ import { grammarLink } from './grammar-card.js';
 import { noteGrammarMiss } from './reviews.js';
 import { changed as syncChanged } from './sync-ui.js';
 import { markDailyStep } from './daily-path.js';
+import { getDeviceId } from './identity-store.js';
 
 const $ = (id) => document.getElementById(id);
 let nav = { show: () => {}, home: () => {} };
@@ -171,7 +172,7 @@ function ensureBoard() {
 
 /** Any board edit: apply, clear the red marks (the message stays until the next run), refresh. */
 function edit(fn) {
-  if (!G || G.busy || G.hintBusy || G.revealBusy || G.state.passed) return;
+  if (!G || G.busy || G.hintBusy || G.revealBusy || G.state.passed || G.run?.finished || G.run?.finishing) return;
   fn();
   const traceWasOpen = G.parts.trace.open;
   setTrace(null);
@@ -189,11 +190,13 @@ function edit(fn) {
 
 const isCustom = (id) => String(id).startsWith('c-'); // a custom puzzle-set scene: not in the level list, nothing recorded
 
-/** `onPass` (optional): called once when the scene is passed (used by the custom puzzle set to mark its card solved). */
-export async function openLevel(id, { startingRows = [], returnTo = null, onPass = null } = {}) {
+/** `onPass` (optional): called once when the scene is passed (used by the custom puzzle set to mark its card solved).
+ *  `run` (optional): a verified run (docs/rows-verified.md), `{ id, token, moves, index, count, scene, localScore }`.
+ *  The scene then comes from the run, and every move, check and hint is part of it. */
+export async function openLevel(id, { startingRows = [], returnTo = null, onPass = null, run = null } = {}) {
   const mine = ++loadGen;
   ensureBoard();
-  if (!levels) {
+  if (!levels && !run) {
     try {
       await loadLevels();
     } catch (e) {
@@ -203,9 +206,9 @@ export async function openLevel(id, { startingRows = [], returnTo = null, onPass
     }
   }
   if (mine !== loadGen) return;
-  let level;
+  let level = run?.scene || null;
   try {
-    level = await api.rowsLevel(id);
+    level = level || (await api.rowsLevel(id));
   } catch (e) {
     if (mine !== loadGen) return;
     toast('Không tải được màn chơi: ' + e.message);
@@ -213,10 +216,10 @@ export async function openLevel(id, { startingRows = [], returnTo = null, onPass
   }
   if (mine !== loadGen) return;
   const custom = isCustom(id);
-  const at = levels.findIndex((l) => l.id === id);
-  const meta = levels[at] || { concept: level.concept || 'variables', order: level.order };
+  const at = levels ? levels.findIndex((l) => l.id === id) : -1;
+  const meta = (at >= 0 ? levels[at] : null) || { concept: level.concept || 'variables', order: level.order };
   G = {
-    state: R.newState(level), concept: meta.concept, busy: false, view: 'idle', resp: null, custom, onPass,
+    state: R.newState(level, { log: run ? run.moves : null }), concept: meta.concept, busy: false, view: 'idle', resp: null, custom, onPass, run,
     parts: {}, returnTo, next: at >= 0 ? levels[at + 1] || null : null,
   };
   for (const row of startingRows) {
@@ -228,7 +231,7 @@ export async function openLevel(id, { startingRows = [], returnTo = null, onPass
   setMode(custom ? 'SATZ ROWS · CÂU ĐỐ CỦA BẠN' : `SATZ ROWS · MÀN ${meta.order}`);
   setLedMode('rows');
   setStreak(null);
-  setScore(R.totals(levels, progress).score, { roll: false });
+  setScore(run ? run.localScore : R.totals(levels || [], progress).score, { roll: false });
   const chip = $('rg-num');
   chip.className = 'chip t-' + meta.concept;
   chip.textContent = custom ? 'TỰ TẠO' : `MÀN ${meta.order}`;
@@ -402,14 +405,14 @@ async function showHint() {
   const game = G;
   const s = game.state;
   const n = s.hintsShown.length + 1;
-  if (n > 3 || game.busy || game.hintBusy || game.revealBusy) return;
+  if (n > 3 || game.busy || game.hintBusy || game.revealBusy || game.run?.finished || game.run?.finishing) return;
   game.hintBusy = true;
   game.note = '';
   renderActions();
   const step = game.parts.trace.open ? game.traceIndex + 1 : null;
   const current = R.payload(s);
-  const attempt = step ? { ...game.lastAttempt, trace_step: step - 1 }
-    : { ...current, preview: JSON.stringify(current.rows) !== JSON.stringify(game.lastAttempt?.rows) };
+  const attempt = { ...(step ? { ...game.lastAttempt, trace_step: step - 1 }
+    : { ...current, preview: JSON.stringify(current.rows) !== JSON.stringify(game.lastAttempt?.rows) }), ...runFields(game) };
   try {
     const h = await api.rowsHint(s.level.id, n, s.lastGroup, attempt);
     if (game !== G) return;
@@ -452,7 +455,7 @@ function showValidator(resp) {
 }
 
 /** The answer step is solo only: never in ranked, races, duels or a classroom (the server refuses there as well). */
-const canReveal = (resp) => !!resp.feedback?.show_answer && resp.row != null;
+const canReveal = (resp) => !G?.run && !!resp.feedback?.show_answer && resp.row != null;
 
 /** The revealed sentence, written out under the board (the tiles go into the row as well). */
 function revealedBlock(ans) {
@@ -542,7 +545,8 @@ async function onPass(resp) {
   const s = game.state;
   const stars = R.starsFor(s.runs, s.revealed ? 3 : s.hintsMax); // a shown answer counts like the last hint: one star
   const score = R.scoreFor(stars, resp.unused_distractors || 0);
-  if (!game.returnTo && !game.custom) progress = store.recordRowsResult(s.level.id, stars, score);
+  if (!game.returnTo && !game.custom && !game.run) progress = store.recordRowsResult(s.level.id, stars, score);
+  if (game.run) game.run.localScore += score; // only sent as client_score: the server scores the run itself
   markDailyStep('grammar');
   s.passed = true;
   s.errorRow = null;
@@ -561,7 +565,7 @@ async function onPass(resp) {
   await board.animateCompile(R.lines(s));
   if (G !== game) return;
   showResult();
-  setScore(R.totals(levels, progress).score, { roll: true });
+  setScore(game.run ? game.run.localScore : R.totals(levels || [], progress).score, { roll: true });
 }
 
 function reviewButton(game) {
@@ -587,6 +591,7 @@ function reviewButton(game) {
 function showResult() {
   const game = G;
   const { state: s } = game;
+  if (game.run) return showRunResult(game);
   if (game.returnTo) {
     G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
       el('h2', { text: game.custom ? 'Bạn đã ghép đúng!' : 'Hoàn thành bài luyện!' }),
@@ -629,7 +634,7 @@ function starSfx(i, total) {
 }
 
 async function run() {
-  if (!G || G.busy || G.hintBusy || G.revealBusy || G.state.passed) return;
+  if (!G || G.busy || G.hintBusy || G.revealBusy || G.state.passed || G.run?.finished || G.run?.finishing) return;
   const game = G;
   const s = game.state;
   sfx('enter');
@@ -643,15 +648,15 @@ async function run() {
   try {
     let resp;
     try {
-      resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits });
+      resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits, ...runFields(game) });
     } catch (e) {
-      if (game !== G) return;
+      if (game !== G || game.run?.finished) return;
       setStatus(null);
       G.note = 'Không kiểm tra được: ' + e.message + '. Hãy thử lại.';
       renderPane();
       return;
     }
-    if (game !== G) return;
+    if (game !== G || game.run?.finished) return;
     game.lastAttempt = attempt;
     game.sentCounts = counts;
     if (!resp.passed) game.previousFailed = attempt;
@@ -668,6 +673,87 @@ async function run() {
     game.busy = false;
     if (game === G) renderActions();
   }
+}
+
+// ---- verified runs (docs/rows-verified.md) ---------------------------------------------------------------------------------
+// No UI entry point yet: a later caller (the tournament) starts one with openRowsRun and may end it with finishRowsRun.
+const runFields = (game) => (game.run ? { run_id: game.run.id, run_token: game.run.token } : {});
+
+/** Start a verified run over `scenes` (authored ids, played in this order). Resolves to the open game, or null. */
+export async function openRowsRun(scenes, { returnTo = null, onFinish = null } = {}) {
+  let r;
+  try {
+    r = await api.rowsRunCreate({ device_id: getDeviceId(), scenes });
+  } catch (e) {
+    toast('Không bắt đầu được ván: ' + e.message);
+    return null;
+  }
+  const run = { id: r.run_id, token: r.run_token, moves: [], index: r.index, count: r.count, scene: r.scene,
+    localScore: 0, onFinish, returnTo, finished: null, advancing: false, finishing: null };
+  return openLevel(r.scene.id, { run, returnTo });
+}
+
+async function nextRunScene(game) {
+  const run = game.run;
+  if (!run || run.advancing || run.finished) return;
+  run.advancing = true;
+  const btn = $('rows-next');
+  if (btn) btn.disabled = true;
+  let r;
+  try {
+    r = await api.rowsRunNext(run.id, run.token);
+  } catch (e) {
+    toast('Không tải được cảnh tiếp theo: ' + e.message);
+    if (btn?.isConnected) btn.disabled = false;
+    run.advancing = false;
+    return;
+  }
+  run.advancing = false;
+  if (G !== game || run.finished) return;
+  run.moves.push({ t: 'next' }); // the fresh board starts from this served scene
+  Object.assign(run, { index: r.index, scene: r.scene });
+  await openLevel(r.scene.id, { run, returnTo: run.returnTo });
+}
+
+/** Send the move log and let the server score the run. Resolves to the server's verdict (also given to `onFinish`). */
+export async function finishRowsRun(game = G) {
+  const run = game?.run;
+  if (!run) return null;
+  if (run.finished) return run.finished;
+  if (run.finishing) return run.finishing;
+  run.finishing = (async () => {
+    try {
+      const verdict = await api.rowsRunFinish(run.id, { run_token: run.token, moves: run.moves, client_score: run.localScore });
+      run.finished = verdict;
+      try { run.onFinish?.(verdict); } catch { /* a caller hook must not break the result */ }
+      return verdict;
+    } finally {
+      run.finishing = null;
+    }
+  })();
+  return run.finishing;
+}
+
+function showRunResult(game) {
+  const { state: s, run } = game;
+  const r = s.result;
+  const last = run.index + 1 >= run.count;
+  const send = async () => {
+    const btn = $('rows-next');
+    if (btn) btn.disabled = true;
+    try {
+      const v = await finishRowsRun(game);
+      toast(v.status === 'verified' ? `Đã xác nhận: ${v.score} điểm` : 'Kết quả không được xác nhận.', 3200);
+    } catch (e) {
+      toast('Không gửi được kết quả: ' + e.message);
+      if (btn?.isConnected && !run.finished) btn.disabled = false;
+    }
+  };
+  G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
+    el('div', { class: 'rg-stars', role: 'img', 'aria-label': `${r.stars} trên 3 sao` }, starIcons(r.stars, 34)),
+    el('h2', { text: `Cảnh ${run.index + 1}/${run.count}` }),
+    el('div', { class: 'res-actions' }, el('div', { class: 'res-keys' },
+      last ? enterKey('Gửi kết quả', send, { id: 'rows-next' }) : enterKey('Cảnh tiếp theo', () => nextRunScene(game), { id: 'rows-next' })))));
 }
 
 // ---- demo hooks ---------------------------------------------------------------------------------------------------------------

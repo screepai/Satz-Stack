@@ -257,7 +257,8 @@ Input limits: 30 rows, 30 tokens per row, token id 40 characters, `level` 1 to 3
 
 ## 7. Stars and score
 
-Computed in the browser (`rows-game.js`) and saved in `localStorage`; the server does not know them.
+Computed in the browser (`rows-game.js`) and saved in `localStorage`; the server does not know them. A verified run
+([rows-verified.md](rows-verified.md)) computes the same stars and score on the server instead.
 
 - Stars: 3 for a pass on the first check with no hint. 2 for a pass within 3 checks using at most hint 1.
   Otherwise 1. A pass is always at least 1 star.

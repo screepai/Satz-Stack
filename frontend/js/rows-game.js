@@ -5,9 +5,11 @@ export const STAR_BASE = 300;
 export const DISTRACTOR_BONUS = 50;
 export const isPinned = (s, id) => !!tokenOf(s, id)?.pinned;
 
-export function newState(level) {
+/** `log` (optional): the move list of a verified run (docs/rows-verified.md). Without it nothing is logged. */
+export function newState(level, { log = null } = {}) {
   const state = {
     level,
+    log, // verified run only: place / remove / check moves are appended here as they happen
     placed: {}, // tokenId -> { row, col }
     runs: 0,
     hintsMax: 0, // highest hint level ever opened (drives stars)
@@ -60,12 +62,14 @@ export function fitCol(s, id, row, col, maxDist = Infinity) {
 export function place(s, id, row, col) {
   if (!canPlace(s, id, row, col)) return false;
   s.placed[id] = { row, col };
+  s.log?.push({ t: 'place', id, r: row, c: col });
   return true;
 }
 
 export function remove(s, id) {
-  if (isPinned(s, id)) return; // a pinned verb never goes back to the tray
+  if (isPinned(s, id) || !s.placed[id]) return; // a pinned verb never goes back to the tray
   delete s.placed[id];
+  s.log?.push({ t: 'remove', id });
 }
 
 export const unplaced = (s) => s.level.tokens.filter((t) => !s.placed[t.id]);
@@ -144,6 +148,7 @@ export function scoreFor(stars, unusedDistractors) {
 
 export function recordRun(s) {
   s.runs++;
+  s.log?.push({ t: 'check' });
 }
 
 /** Hints belong to the error group of the latest run. A new group restarts the visible hint list. */

@@ -189,6 +189,23 @@ export async function debrief(body) {
   return request('POST', '/api/rescue/debrief', body, { timeout: TUTOR_TIMEOUT_MS });
 }
 
+// ---- Verified Satz Rows runs (docs/rows-verified.md): no mock, no UI entry point yet ----
+/** { device_id, scenes: ['d1', ...] } -> { run_id, run_token, index, count, scene } */
+export async function rowsRunCreate(body) {
+  if (isMock) throw new Error('Verified Satz Rows runs need the server.');
+  return request('POST', '/api/rows/runs', body);
+}
+
+/** -> { index, count, scene }: the next served scene (only after the current one passed). */
+export async function rowsRunNext(runId, runToken) {
+  return request('POST', '/api/rows/runs/' + encodeURIComponent(runId) + '/next', { run_token: runToken });
+}
+
+/** { run_token, moves, client_score } -> { status: 'verified', score, stars, passed, scenes, duration_s } | { status: 'rejected', reason } */
+export async function rowsRunFinish(runId, body) {
+  return request('POST', '/api/rows/runs/' + encodeURIComponent(runId) + '/finish', body);
+}
+
 export async function rowsHint(id, level, errorGroup, attempt) {
   if (isMock) return (await mock()).rowsHint(id, level, errorGroup);
   const path = '/api/rows/levels/' + encodeURIComponent(id) + '/hint?level=' + level;
