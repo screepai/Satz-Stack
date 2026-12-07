@@ -30,10 +30,10 @@ decision list is in [Tournament §13](tournament.md#13-decisions).
 | ID | Status | Question | Source and decision |
 | --- | --- | --- | --- |
 | T1 | Decided | Sum raw scores or award rank-based points each round? | [Tournament §6](tournament.md#6-scoring). Rank points per round (10/8/6/5/4/3/2/1, then 1 for any verified run); shared places on ties. |
-| T2 | Decided | Include teams of 2–4 with average team scores? | [Tournament §15](tournament.md#15-build-order). v2. |
-| T3 | Decided | Include a 1v1 final in v1? | [Tournament §15](tournament.md#15-build-order). No final and no Misaki opponent in v1; a final needs PvP spectating, which does not exist yet. |
+| T2 | Decided | Include teams of 2–4 with average team scores? | [Tournament §16](tournament.md#16-v2-approved-7-dec-2026). v2: random balanced teams marked by shape, average of members' round points. |
+| T3 | Decided | Include a 1v1 final in v1? | [Tournament §16](tournament.md#16-v2-approved-7-dec-2026). Not in v1; v2 adds a top-two PvP final with a projector spectator view. |
 | T4 | Decided | Build before the finals/demo or present it as the next step? | [Tournament §1](tournament.md#1-goal). Build now; there is no deadline (the BTEC finals are over). |
-| T5 | Follow-up | Revisit run-scoped puzzle aliases when building the tournament. | [Tournament §7](tournament.md#7-fair-play), [Validator: What is not protected](validator-and-safety.md#what-is-not-protected), triage D2. v1 ships a live-round block: reveal and open hints refuse ids served in a live room round. Run-scoped aliases stay a follow-up; solo lookup outside live rounds remains an accepted limitation. |
+| T5 | Follow-up | Revisit run-scoped puzzle aliases when building the tournament. | Approved for v2 ([Tournament §16](tournament.md#16-v2-approved-7-dec-2026)): aliases for every scored run kind. [Tournament §7](tournament.md#7-fair-play), [Validator: What is not protected](validator-and-safety.md#what-is-not-protected), triage D2. v1 ships a live-round block: reveal and open hints refuse ids served in a live room round. Run-scoped aliases stay a follow-up; solo lookup outside live rounds remains an accepted limitation. |
 
 ## Completion and documentation checks
 

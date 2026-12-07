@@ -368,10 +368,10 @@ Settled in the design review of 7 Dec 2026. T1–T5 are the IDs in
 | ID | Decision |
 | --- | --- |
 | T1 | Rank points per round (section 6), not summed raw scores. |
-| T2 | Team mode is v2. |
-| T3 | No 1v1 final and no Misaki opponent in v1. |
+| T2 | Team mode is v2 (section 16, item 3). |
+| T3 | No 1v1 final and no Misaki opponent in v1; the final is v2 (section 16, item 4). |
 | T4 | Build now; there is no deadline. |
-| T5 | v1 ships the live-round reveal and hint block (section 7.6). Run-scoped puzzle aliases stay a follow-up. |
+| T5 | v1 ships the live-round reveal and hint block (section 7.6). Run-scoped puzzle aliases are v2 (section 16, item 1). |
 | — | Up to 5 attempts per round, best verified attempt counts; reload abandons the open attempt; no stored run token (section 5). |
 | — | Joining and new attempts allowed until `ends_at − 30 s`, with a "joined late" marker (section 3). |
 | — | Tournaments require `random` naming (section 9). |
@@ -421,6 +421,37 @@ Settled in the design review of 7 Dec 2026. T1–T5 are the IDs in
    picker, results, flags and void, podium; mock mode; i18n.
 4. **Visual QA** on a projector-sized screen and a phone.
 
-Later versions: team mode (T2); the 1v1 final with PvP spectating, which `pvp.py` does not have yet
-(T3); Satz Rows rounds once their scoring is verified on the server; run-scoped puzzle aliases (T5);
-resuming an attempt after a reload; fair-play signals for public races.
+After v1: the approved v2 scope is in section 16.
+
+## 16. v2 (approved 7 Dec 2026)
+
+Built after v1 has passed its visual QA, in this order, each with its own build, review, tests and commit:
+
+1. **Run-scoped puzzle aliases (T5).** Scored runs of every kind (ranked, race, room race, PvP) receive an
+   alias per served puzzle, `r_<hmac(run, seq)>`, instead of the bank id. Answer and hint calls take the alias
+   with the run credentials. Reveal stays refused until the first answer is recorded. The v1 live-round block
+   (section 7.6) stays as a second line of defence.
+2. **Resume after reload.** While a tournament, ranked or race run is open, the browser keeps the run token
+   and the move log in `sessionStorage` (per tab). After a reload it rebuilds the game from the seed and the
+   moves and carries on. The abandon rule of section 5 then applies only when no saved log exists (another
+   device, cleared storage). Playing one run in two tabs makes the logs diverge and the replay rejects it;
+   the player only loses that run, and the message says why.
+3. **Team mode (T2).** The teacher picks 2–4 teams at setup. Students are spread across them at random with
+   balanced counts; late joiners go to the smallest team, and the teacher can move a player. Team score per
+   round is the average of the members' round points, over members who played. Teams are named and marked by
+   shape, not colour: Đội Tròn ●, Đội Vuông ■, Đội Tam giác ▲, Đội Thanh ▬. The projector shows team standings
+   above the individual top 10.
+4. **The 1v1 final (T3).** After the last round the teacher can start a final between the top two overall
+   (the teacher picks on a tie at the boundary). It uses the normal PvP rules on the two students' devices; a
+   teacher endpoint issues two private match tickets and a spectator token, and the projector opens a
+   read-only spectator view (a spectator WebSocket in `pvp.py` that receives the same state broadcasts). The
+   final decides 1st and 2nd only; 3rd comes from the standings. "Winner vs Misaki" is an exhibition that
+   does not change the podium. PvP rules and their golden tests do not change.
+5. **Satz Rows rounds.** Prerequisite: server-verified Satz Rows runs (served scenes, a move log, the
+   scoring and stars of `rows-game.js` replayed on the server), built as its own piece (`docs/rows-verified.md`,
+   branch `rows-verified-runs`). Then the teacher picks the game per round (Wort Rescue or Satz Rows), like
+   the level; rank points keep mixed rounds comparable.
+
+Dropped: fair-play signals for public races. A public race has no referee; public markers would shame false
+positives and private ones would go unread, and section 7 rules out automatic penalties. Server replay
+already protects races.
