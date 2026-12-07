@@ -65,7 +65,7 @@
 .tp-title { font: 800 12px/1.2 var(--f-mono); letter-spacing: 0.08em; color: var(--text); text-transform: uppercase; overflow-wrap: anywhere; }
 .tp-code { --tk: min(84px, calc((100cqw - 4 * 8px) / 5)); display: flex; justify-content: center; gap: 8px; outline: none; }
 .tp-code .key { width: var(--tk); height: calc(var(--tk) + 4px); --u: var(--tk); }
-.tp-code .legend { position: static; translate: none; margin: auto; font: 800 calc(var(--tk) * 0.5) / 1 var(--f-display); letter-spacing: -0.02em; }
+.tp-code .key .legend { position: static; translate: none; margin: auto; font: 800 calc(var(--tk) * 0.5) / 1 var(--f-display); letter-spacing: -0.02em; }
 .tp-qr { background: var(--plate); border-radius: var(--r-case); padding: 14px; border: var(--bw) solid var(--ink); }
 .tp-qr img { display: block; width: 100%; max-width: 400px; height: auto; aspect-ratio: 1; margin: 0 auto; padding: 10px; background: #fff; border-radius: var(--r-ctl); }
 .tp-scan { text-align: center; color: var(--muted); font-size: 14px; }
