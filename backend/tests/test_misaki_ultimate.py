@@ -698,3 +698,15 @@ def test_stories_order_vocab_and_daily_scene_ids_match_backend_truth():
     js_scenes = [f"d{i + 1}" for i in range(int(m.group(1)))]
     py_scenes = [lv["id"] for lv in rows.list_levels()]
     assert js_scenes == py_scenes
+
+
+def test_dockerfile_runtime_ships_all_content_files():
+    """Every top-level file in backend/content/ must be copied into the Docker runtime stage."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    runtime_stage = dockerfile.split("FROM base AS runtime", 1)[1]
+    content_files = sorted(p.name for p in (root / "backend/content").iterdir() if p.is_file())
+    missing = [name for name in content_files if f"backend/content/{name}" not in runtime_stage]
+    assert not missing, f"Dockerfile runtime stage is missing backend/content files: {missing}"

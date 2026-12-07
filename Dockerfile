@@ -52,8 +52,8 @@ COPY backend/content/mistake_labels.yaml backend/content/
 COPY backend/content/nickname_words.yaml backend/content/name_blocklist.yaml backend/content/
 # Misaki's coaching lines (PvP training mode): loaded at import time
 COPY backend/content/misaki_coach.yaml backend/content/
-COPY backend/content/misaki_library.json backend/content/
-COPY backend/content/misaki_playbook.yaml backend/content/verified_drills.yaml backend/content/
+COPY backend/content/misaki_library.json backend/content/misaki_notes.json backend/content/
+COPY backend/content/misaki_playbook.yaml backend/content/verified_drills.yaml backend/content/stories_de.yaml backend/content/
 COPY backend/scripts/generate_bank_de.py backend/scripts/
 COPY backend/scripts/index_misaki_library.py backend/scripts/
 COPY backend/scripts/reinforce_flywheel.py backend/scripts/reinforce_evolve.py backend/scripts/
