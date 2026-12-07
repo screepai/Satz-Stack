@@ -7,8 +7,7 @@ D to L; the rows that changed were tried with `check_sentence` (some examples sh
 
 ## Reading limits
 
-Remaining evidence gaps and the proposed reduction of help after successful skill use are tracked as
-Q9/Q8 in [open-questions.md](open-questions.md); the implemented feedback work below stays resolved.
+Remaining evidence gaps are tracked as Q9 in [open-questions.md](open-questions.md); the implemented feedback work below (including habit decay after successful passes, Q8) is resolved.
 
 The three downloaded papers were read on 2026-12-02, including the examples and tables in the Darmstadt paper.
 The SFU thesis remains unreviewed. The MERLIN tag list below comes from the annotation scheme PDF. I found no study
@@ -34,7 +33,9 @@ What we could adopt:
 
 1. **Stepped feedback** (built in phase L, per puzzle or scene row): the hint on the first miss of a group, the rule and
    card link on the second, a "Show answer" button on the third (`hints.stepped_feedback`). A learner's
-   repeated groups (3 of the last 40 mistakes, kept in the browser) skip straight to the rule.
+   repeated groups (3 of the last 40 mistakes, kept in the browser) skip straight to the rule, and return to normal
+   stepped feedback once the mapped grammar achieves 3 consecutive verified passes after the latest mistake
+   (`frontend/js/step-feedback.js`).
 2. **Pedagogic rank, not only structural rank.** Built: a goal may carry `focus`, a list of groups to report first. Perfekt,
    case, word-order and adjective blocks use it.
 3. **Suppression.** Built in a weaker form: `quiet` reports the listed groups last but never hides them. Blocks that do
@@ -59,8 +60,9 @@ What we could adopt:
    nominative subject. The unrevealed hint leaves the learner to choose the ending.
 4. **Give a specific first hint.** On the Berlin puzzle, *Wohnen du in Berlin?* now gets a short
    cue to check the verb ending for *du* in the learner's language. The second miss gives the agreement
-   rule and card. One longer-term improvement is to let successful uses of a skill reduce help again.
-   The existing habit rule counts three occurrences of a group in the last 40 recorded mistakes.
+   rule and card. Successful skill uses now clear habit acceleration again: once the mapped grammar point
+   reaches 3 consecutive verified passes after the latest mistake for that group (`step-feedback.js`),
+   stepped feedback resets from starting at the rule back to the gentle first hint.
 
 As a coverage check, the 1999 multi-error example (p. 59), adapted to fixed tiles with the correctly spelled
 *gespielt*, yields four issues: finite verb position, participle position, the form of *Kindern* as subject,

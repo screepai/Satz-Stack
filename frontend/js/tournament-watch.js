@@ -8,10 +8,13 @@ import { icon } from './icons.js';
 const SIZE = 8;
 const RETRY_MS = 2000;
 const MAX_RETRIES = 5;
+const FATAL_CLOSE = new Set([4400, 4401, 4403, 4404, 4409, 4410]);
 
 let W = null; // the open view
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const watchHost = () => (document.fullscreenElement && document.fullscreenElement !== document.documentElement
+  ? document.fullscreenElement : document.body);
 
 /** Opens the view over the page (or over the fullscreen projector stage). `title`: "Chung kết" or "Trận với Misaki". */
 export function openWatch({ token, title }) {
@@ -24,19 +27,29 @@ export function openWatch({ token, title }) {
     el('header', { class: 'tw-head' }, el('h2', { id: 'tw-h', class: 'tw-title', text: title }), clock, close),
     el('div', { class: 'tw-boards' }, sides[0].root, el('span', { class: 'tw-vs', 'aria-hidden': 'true', text: 'VS' }), sides[1].root),
     status);
-  const onKey = (e) => { if (e.key === 'Escape') closeWatch(); };
+  const onKey = (e) => {
+    if (e.key === 'Escape') closeWatch();
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      close.focus({ preventScroll: true });
+    }
+  };
   const onFs = () => {
     if (!W) return;
-    const host = document.fullscreenElement || document.body;
+    const host = watchHost();
     if (W.root.parentElement !== host) host.append(W.root);
   };
   const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const app = document.getElementById('app');
+  const setInert = !!(app && !app.inert);
+  if (setInert) app.inert = true;
+  document.body.classList.add('tw-open');
   close.addEventListener('click', () => closeWatch());
   document.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', onFs);
-  (document.fullscreenElement || document.body).append(root);
+  watchHost().append(root);
   close.focus({ preventScroll: true });
-  W = { token, root, sides, clock, status, onKey, onFs, prevFocus, ws: null, msg: null, at: 0, tries: 0, closed: false, timer: setInterval(paintClock, 250) };
+  W = { token, root, sides, clock, status, onKey, onFs, prevFocus, setInert, ws: null, msg: null, at: 0, tries: 0, closed: false, gone: false, failed: false, timer: setInterval(paintClock, 250) };
   connect(W);
 }
 
@@ -51,6 +64,11 @@ export function closeWatch() {
   document.removeEventListener('fullscreenchange', w.onFs);
   try { w.ws?.close(); } catch { /* already closed */ }
   w.root.remove();
+  document.body.classList.remove('tw-open');
+  if (w.setInert) {
+    const app = document.getElementById('app');
+    if (app) app.inert = false;
+  }
   if (w.prevFocus?.isConnected) w.prevFocus.focus({ preventScroll: true });
 }
 
@@ -71,6 +89,12 @@ function sideNodes() {
 }
 
 function connect(w) {
+  clearTimeout(w.retry);
+  w.retry = null;
+  if (w.ws) {
+    try { w.ws.close(); } catch { /* ignore */ }
+    w.ws = null;
+  }
   let ws;
   try {
     ws = api.openWatchSocket(w.token);
@@ -79,7 +103,7 @@ function connect(w) {
   }
   w.ws = ws;
   ws.onmessage = (ev) => {
-    if (W !== w) return;
+    if (W !== w || w.ws !== ws) return;
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     if (m.t === 'watch') {
@@ -89,17 +113,26 @@ function connect(w) {
       paint(w, m);
     } else if (m.t === 'error') {
       w.gone = true;
+      clearInterval(w.timer);
       w.status.textContent = m.message || 'Trận này không còn để xem.';
     }
   };
-  ws.onclose = () => {
-    if (W !== w || w.closed || w.gone || w.msg?.phase === 'over') return;
+  ws.onclose = (ev) => {
+    if (W !== w || w.ws !== ws || w.closed || w.gone || w.msg?.phase === 'over') return;
+    if (FATAL_CLOSE.has(ev?.code)) {
+      w.gone = true;
+      clearInterval(w.timer);
+      w.status.textContent = 'Trận này không còn để xem.';
+      return;
+    }
     retry(w);
   };
 }
 
 function retry(w) {
   if (++w.tries > MAX_RETRIES) {
+    w.failed = true;
+    clearInterval(w.timer);
     w.status.textContent = 'Mất kết nối với trận đấu.';
     return;
   }
@@ -152,7 +185,7 @@ function paint(w, m) {
 function paintClock() {
   const w = W;
   const m = w?.msg;
-  if (!m) return;
+  if (!m || w.gone || w.failed) return;
   const t = m.phase === 'playing' ? m.elapsed + (performance.now() - w.at) / 1000 : m.elapsed;
   w.clock.textContent = m.phase === 'lobby' ? (m.starts_in != null ? String(m.starts_in) : '–') : fmt(Math.max(0, t));
 }

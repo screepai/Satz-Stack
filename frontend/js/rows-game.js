@@ -5,7 +5,7 @@ export const STAR_BASE = 300;
 export const DISTRACTOR_BONUS = 50;
 export const isPinned = (s, id) => !!tokenOf(s, id)?.pinned;
 
-/** `log` (optional): the move list of a verified run (docs/rows-verified.md). Without it nothing is logged. */
+/** `log` (optional): the move list of a verified run (docs/syntax-rows.md#8-verified-satz-rows-runs). Without it nothing is logged. */
 export function newState(level, { log = null } = {}) {
   const state = {
     level,

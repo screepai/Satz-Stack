@@ -187,7 +187,10 @@ def test_custom_subordinate_set_and_rows(client, tmp_path, monkeypatch, sentence
 def test_custom_comma_elsewhere_keeps_punctuation_error(sentence):
     with pytest.raises(custom_gen.InvalidSource) as error:
         custom_gen.make_puzzles(sentence)
-    assert error.value.en == 'Enter a main clause, optionally followed by one weil, dass, wenn or ob clause after a comma.'
+    if ';' in sentence:
+        assert error.value.en == custom_gen._CLAUSE_ERROR[1]
+    else:
+        assert error.value.en == check(sentence).message('en')
 
 
 DASS_VERBS = ['wissen', 'sagen', 'glauben', 'denken', 'hoffen', 'meinen', 'finden']

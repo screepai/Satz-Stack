@@ -691,11 +691,22 @@ async function askPuzzle(opts) {
     RunSave.answered(kept.res);
     return kept.res;
   }
+  const initialHints = Array.isArray(kept?.hints) ? kept.hints : [];
+  const startHint = Math.max(opts.startHint || 0, kept?.hint || 0, initialHints.length);
+  if (startHint) {
+    if (initialHints.length) for (let i = 0; i < initialHints.length; i++) RunSave.hinted(i + 1, initialHints[i]);
+    else RunSave.hinted(startHint);
+  }
   // saved as soon as the answer is checked, not when the panel closes: a reload on the feedback keeps that answer
-  const res = await openPuzzle({ ...opts, onResult: (r, meta) => {
-    opts.onResult?.(r);
-    RunSave.answered({ correct: r.correct, maxHint: meta?.maxHint, response: r, answer: meta?.answer, puzzle: opts.puzzle });
-  } });
+  const res = await openPuzzle({ ...opts, startHint, initialHints,
+    onHint: (lv, h) => {
+      opts.onHint?.(lv, h);
+      RunSave.hinted(lv, h);
+    },
+    onResult: (r, meta) => {
+      opts.onResult?.(r);
+      RunSave.answered({ correct: r.correct, maxHint: meta?.maxHint, response: r, answer: meta?.answer, puzzle: opts.puzzle });
+    } });
   if (res && 'correct' in res && !res.timedOut) RunSave.answered(res);
   return res;
 }
@@ -1371,7 +1382,17 @@ async function boot() {
   Ranked.initRanked({ openBoard: (level) => openLeaderboard({ level }) });
   initLeaderboard({ show, home: goHome, level: () => prefs.level, playRun });
   initRace({ show, home: goHome, level: () => prefs.level, playRun, duel: () => Pvp.openPvp() });
-  Pvp.initPvp({ show, home: goHome, level: () => prefs.level, getBoard: () => { ensureBoard(); return board; } });
+  Pvp.initPvp({
+    show,
+    home: goHome,
+    level: () => prefs.level,
+    getBoard: () => { ensureBoard(); return board; },
+    returnToTournament: (code) => {
+      const c = code || new URLSearchParams(location.search).get('room') || Rooms.getStudent()?.code;
+      if (c) Rooms.openJoin(c);
+      else goHome();
+    },
+  });
   Tournament.initTournament({
     show,
     home: goHome,
@@ -1381,11 +1402,14 @@ async function boot() {
     startRun: (run) => startGame({ mode: 'rescue', level: validLevel(run.level) }, null, run),
     resumeRun: (run, saved) => startGame({ mode: 'rescue', level: validLevel(run.level) }, null, run, saved),
     playFinal: (opts) => Pvp.playTicket(opts),
+    leaveFinal: () => Pvp.leaveAll(),
   });
   Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? validLevel(level) : prefs.level }) });
   if (Pvp.resumeIfAny()) return;
   const saved = RunSave.load();
-  if (saved && !saved.run.tournament) return resumeRun(saved); // a tournament attempt resumes from its room (tournament.js)
+  const explicitNav = ['duel', 'teach', 'room', 'set', 'daily', 'demo'].some((k) => params.has(k))
+    || (params.has('race') && params.get('race') !== saved?.run?.race);
+  if (saved && !saved.run.tournament && !explicitNav) return resumeRun(saved); // a tournament attempt resumes from its room (tournament.js)
   const duelCode = params.get('duel');
   if (duelCode) return Pvp.openDuel(duelCode);
   const teach = params.get('teach');

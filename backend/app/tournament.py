@@ -175,8 +175,12 @@ def final_pool(standings: list[dict]) -> dict:
 
 
 def apply_final(standings: list[dict], first: Optional[str], second: Optional[str]) -> list[dict]:
-    """The final decides 1st and 2nd only: everyone else keeps their place, but no higher than 3rd."""
-    if not first:
+    """The final decides 1st and 2nd only: everyone else keeps their place, but no higher than 3rd.
+    If either finalist is no longer in standings, falls back unchanged so 1st/2nd are never missing."""
+    if not first or not second:
+        return standings
+    present = {s["player_id"] for s in standings}
+    if first not in present or second not in present:
         return standings
     out = [{**s, "place": 1 if s["player_id"] == first else 2 if s["player_id"] == second else max(s["place"], 3)}
            for s in standings]
@@ -346,6 +350,8 @@ def create(code: str, key: Optional[str], rounds: int, round_s: int, teams: int 
         con.execute("INSERT INTO tournaments (room, state, rounds, round_s, round_no, rev, created_at, teams, team_pick) "
                     "VALUES (?, 'lobby', ?, ?, 0, 1, ?, ?, ?)", (room["code"], rounds, round_s, now, teams, team_pick))
         con.execute("UPDATE players SET team = NULL WHERE room = ?", (room["code"],))
+        t = _load(con, room["code"])
+        _place_newcomers(con, room["code"], t)
         con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, room["code"]))
         con.commit()
         _publish(room["code"])
@@ -464,6 +470,10 @@ def void_round(code: str, key: Optional[str], player_id: str, round_no: int, und
         room, t = _teacher_state(con, code, key, now)
         if t["state"] == "done":
             raise _illegal("Giải đấu đã kết thúc.", "The tournament is over.")
+        fm = _final_data(t).get("final")
+        if fm and (fm["state"] == "live" or (fm["state"] == "over" and fm.get("winner"))):
+            raise _illegal("Không thể huỷ điểm sau khi đã bắt đầu chung kết.",
+                           "Scores cannot be voided once the final has started.")
         if con.execute("SELECT 1 FROM players WHERE room = ? AND id = ?", (room["code"], player_id)).fetchone() is None:
             raise RoomError(tr("Không tìm thấy người chơi này.", "This player was not found."), 404)
         if _round_row(con, room["code"], round_no) is None:
@@ -638,6 +648,9 @@ def final_action(code: str, key: Optional[str], action: str, player_ids: Optiona
                 if not (m and m["state"] == "over" and m.get("winner")):
                     raise _illegal("Trận với Misaki chỉ có sau khi chung kết có người thắng.",
                                    "The match against Misaki comes after the final has a winner.")
+                if m["winner"] not in nicks:
+                    raise _illegal("Người thắng chung kết không còn trong phòng.",
+                                   "The final winner is no longer in this room.")
                 pick = [m["winner"]]
         # between the two transactions: the pvp lock is free of the database lock (see above)
         if action == "cancel":
@@ -650,24 +663,35 @@ def final_action(code: str, key: Optional[str], action: str, player_ids: Optiona
         else:
             part = "final" if action == "start" else "show"
             misaki = pvp_bot.DEFAULT_BOT_LEVEL[level] if part == "show" else None
-            made = pvp.final_create(level, [nicks[p] for p in pick], misaki=misaki,
-                                    on_end=lambda mid, w, r, c=code, part=part: _final_ended(c, part, mid, w, r))
+            made = pvp.final_create(level, [nicks[p] for p in pick], misaki=misaki)
             entry = {"match_id": made["match_id"], "watch": made["watch"], "level": level, "state": "live",
                      "winner": None, "reason": None}
+            gone = False
             with closing(rooms._connect()) as con, rooms._db_lock:
-                data = _final_data(_load(con, code))
-                if part == "final":
-                    data["final"] = {**entry, "players": [{"player_id": p, "nickname": nicks[p], "ticket": tk}
-                                                          for p, tk in zip(pick, made["tickets"])]}
-                    data.pop("show", None)
+                cur_t = _load(con, code)
+                if cur_t is None:
+                    gone = True
                 else:
-                    data["show"] = {**entry, "player_id": pick[0], "nickname": nicks[pick[0]],
-                                    "ticket": made["tickets"][0], "misaki": misaki}
-                _save_final(con, code, data)
-                con.commit()
+                    data = _final_data(cur_t)
+                    if part == "final":
+                        data["final"] = {**entry, "players": [{"player_id": p, "nickname": nicks[p], "ticket": tk}
+                                                              for p, tk in zip(pick, made["tickets"])]}
+                        data.pop("show", None)
+                    else:
+                        data["show"] = {**entry, "player_id": pick[0], "nickname": nicks[pick[0]],
+                                        "ticket": made["tickets"][0], "misaki": misaki}
+                    _save_final(con, code, data)
+                    con.commit()
+            if gone:
+                pvp.final_cancel(made["match_id"])
+                raise RoomError(tr("Phòng hoặc giải đấu này không còn nữa.", "This room or tournament no longer exists."), 404)
+            pvp.final_attach_hook(made["match_id"], lambda mid, w, r, c=code, part=part: _final_ended(c, part, mid, w, r))
             _publish(code)
         with closing(rooms._connect()) as con, rooms._db_lock:
-            return _block(con, code, _refresh(con, code, _now()), _now())
+            cur_t = _refresh(con, code, _now())
+            if cur_t is None:
+                raise RoomError(tr("Phòng hoặc giải đấu này không còn nữa.", "This room or tournament no longer exists."), 404)
+            return _block(con, code, cur_t, _now())
 
 
 # --------------------------------------------------------------------------- student side

@@ -29,7 +29,7 @@ def test_every_puzzle_is_consistent(all_rows):
         assert len(r["hints"]) == 3 and all(r["hints"]), r["id"]
         assert r["prompt"] and r["explanation"]
         assert "{" not in r["prompt"] + r["explanation"] + "".join(r["hints"])
-        assert r["solution_code"] and bank.public_puzzle(r)["expected_output"] is None
+        assert r["solution_code"] and "expected_output" not in bank.public_puzzle(r)
         if "options" in d:
             opts = d["options"]
             assert [o["id"] for o in opts] == list("abcde"[:len(opts)])
@@ -56,7 +56,7 @@ def test_public_views_never_leak(all_rows):
             pub = bank.public_puzzle(r, level)
             assert not (banned & set(keys(pub))), r["id"]
             assert set(pub) == {"id", "template_id", "topic", "type", "tier", "prompt", "code",
-                                "expected_output", "lines", "options", "lang", "grammar"} | (
+                                "lines", "options", "lang", "grammar"} | (
                                     {"question"} if r["data"]["goal"].get("question") else set()) | (
                                     {"exclamation"} if r["data"]["goal"].get("exclamation") else set()) | (
                                     {"source", "instruction"} if r["type"] == "transform" else
@@ -64,7 +64,7 @@ def test_public_views_never_leak(all_rows):
                                     {"speech_audio"} if r["type"] == "listen" else set())
             assert pub["lang"] == "de"
             if r["type"] == "predict_output":
-                assert pub["expected_output"] is None
+                assert "expected_output" not in pub
             if r["type"] in bank.TILE_TYPES:
                 assert not pub["code"] and pub["options"] is None
                 assert all(set(l) == {"id", "text"} for l in pub["lines"])

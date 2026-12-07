@@ -15,6 +15,7 @@ const TITLES = {
   'screen-room-new': 'Lớp học trực tiếp — Satz Stack',
   'screen-room-teach': 'Bảng điều khiển lớp — Satz Stack',
   'screen-room-join': 'Vào phòng — Satz Stack',
+  'screen-tournament': 'Giải đấu — Satz Stack',
   'screen-end': 'Kết quả — Satz Stack',
   'screen-leaderboard': 'Bảng xếp hạng — Satz Stack',
   'screen-race-new': 'Đấu tốc độ — Satz Stack',

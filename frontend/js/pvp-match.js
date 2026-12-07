@@ -585,6 +585,15 @@ export class PvpMatch {
   }
 
   onError(msg) {
+    if (this.o.final && !this.ended && (msg.code === 'cancelled' || msg.code === 'lobby_timeout' || msg.code === 'server_restart')) {
+      this.ended = true;
+      this.client.markFinished();
+      clearTicket();
+      this.teardown();
+      toast(msg.message || 'Trận đã bị huỷ.', 4200);
+      this.o.onHome();
+      return;
+    }
     this.unacked = [];
     this.ui.bomb = false;
     this.ui.selected = null;
@@ -1104,7 +1113,7 @@ export class PvpMatch {
     const pend = nOf(o?.pending);
     this.poPend.textContent = String(pend);
     this.poPendWrap.classList.toggle('is-hot', pend > 0);
-    const away = o ? o.connected === false : op.connected === false;
+    const away = this.started && (o ? o.connected === false : op.connected === false);
     const solving = !!o?.lock && !away;
     this.poBoard.classList.toggle('is-solving', solving);
     this.poBoard.classList.toggle('is-away', away);
@@ -1123,7 +1132,9 @@ export class PvpMatch {
       color = 'var(--warn)';
       blink = true;
     } else if (!this.started) {
-      text = op.connected === false ? 'Chưa vào trận' : 'Đã sẵn sàng';
+      const joined = op.connected !== false;
+      text = joined ? 'Đã sẵn sàng' : 'Chưa vào trận';
+      color = joined ? 'var(--ok)' : 'var(--muted)';
     }
     this.poLed.style.setProperty('--c', color);
     this.poLed.classList.toggle('on', true);

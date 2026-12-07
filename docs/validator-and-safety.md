@@ -437,14 +437,14 @@ frontend, a live AI provider, or real pronunciation audio (no AI key was availab
 | A2 verb forms and complements | Perfekt, selected Präteritum (`war`, `hatte`, `kam`, `sagte`, past modals), `du`/`ihr`/`Sie` imperatives, polite requests, verb + fixed prepositions | `test_perfekt.py`, `test_past_modals.py`, `test_imperative.py`, `test_polite.py`, `test_everyday_german.py` |
 | A2 noun and adjective phrases | Indefinites, demonstratives, `beide`/`jeder`, attributive endings, comparisons, genitive (`Annas Rucksack`) | `test_taxonomy_gaps.py`, `test_adjectives.py`, `test_genitive.py`, `test_everyday_german.py` |
 | A2 connections and questions | `weil`, `dass`, `wenn`, `ob`, coordinated clauses, `deshalb`, `dann`, prepositional questions, `wie lange` | `test_weil.py`, `test_clauses.py`, `test_joining.py`, `test_everyday_german.py` |
-| Custom sets | Sentence splitting/punctuation, goal preservation (main clause + optional trailing `weil`/`dass`/`wenn`/`ob`), verified wrong options, playable Rows | `test_custom_puzzles.py`, `test_taxonomy_gaps.py`, `test_everyday_german.py` |
+| Custom sets | Sentence splitting/punctuation, goal preservation (main, fronted/trailing subordinate, indirect W-questions, `zu`/`um ... zu` infinitives, coordinated/adverb-joined clauses, trailing/embedded relative clauses, reply prefixes, coordinated lists), verified wrong options, playable Rows | `test_custom_puzzles.py`, `test_taxonomy_gaps.py`, `test_everyday_german.py` |
 
 ### Vocabulary review and release check
 
 Distinct headword spellings from the [Goethe A1 word list](https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf) and [Goethe A2 word list](https://www.goethe.de/pro/relaunch/prf/de/Goethe-Zertifikat_A2_Wortliste.pdf) recognized by the checker:
 - **A1:** 659 of 665 single-word spellings; 9 of 12 multiword entries with known tokens.
 - **A2:** 1,129 of 1,144 single-word spellings; 18 of 24 multiword entries with known tokens.
-- Remaining lexical items (`ein paar`, `recht haben`, standalone greetings, abbreviations, extraction artifacts such as `FahrRad`) and broader custom-generator clause preservation are tracked as Q6/Q7 in [open-questions.md](open-questions.md). B1 constructions (passive, future `werden`, causative `lassen`) remain deferred scope.
+- Remaining lexical items (`ein paar`, `recht haben`, standalone greetings, abbreviations, extraction artifacts such as `FahrRad`) are tracked as Q6 in [open-questions.md](open-questions.md). B1 constructions (passive, future `werden`, causative `lassen`) remain deferred scope.
 
 ## 10. Open questions
 

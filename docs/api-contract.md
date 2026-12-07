@@ -147,17 +147,13 @@ Response (`Puzzle`, never contains the answer):
   "tier": 1,
   "prompt": "Điền mạo từ xác định (der/die/das): Hund = con chó.",
   "code": "___ Hund ist hier.",
-  "expected_output": null,
   "lines": null,
   "options": [ { "id": "a", "text": "Der" }, { "id": "b", "text": "Den" }, { "id": "c", "text": "Die" } ],
   "lang": "de",
   "grammar": "genus"
 }
 ```
-`code` and `expected_output` are the old field names; `code` now holds the German sentence (or `""`), and `expected_output` is always `null`.
-D8 chose removal of unused legacy response fields, but that cleanup is not implemented: `bank.py` and
-`rows.py` still emit compatibility fields shown here. Keep this contract aligned with current responses;
-`code` and `solution_code` are intentionally retained. Track removal as Q10 in [open-questions.md](open-questions.md).
+`code` holds the German sentence (or `""`). Legacy Python-era response fields (`expected_output`, `actual_output`) have been removed; `code`, `solution_code`, topic keys and type keys are intentionally retained.
 
 `lang` is always `"de"`. `grammar` is the key of the puzzle's grammar point (`null` for custom `c-` puzzles).
 
@@ -183,7 +179,6 @@ Response:
   "correct": false,
   "error_group": "wrong_line",
   "message": "Từ này không phải từ sai. 'einkaufen' là động từ tách: 'ein' phải đứng cuối câu.",
-  "actual_output": null,
   "solution_code": "Er kauft heute ein.",
   "explanation": "Sai phần đầu của động từ tách. ... einkaufen tách thành kauft ... ein.",
   "gender_marks": [],
@@ -191,7 +186,7 @@ Response:
   "sentence_voice": { "ticket": "<signed string>", "expires": 1796000000, "transcript": "Er kauft heute ein.", "lang": "de" }
 }
 ```
-- `solution_code` is the correct German sentence and `actual_output` is always `null` (old field names kept).
+- `solution_code` is the correct German sentence (old field name intentionally retained).
 - `sentence` is the learner's answer rendered with correct capitals: first word capitalised; nouns keep their
   capitals; other words are lower-case elsewhere; polite *Sie/Ihnen* stay as typed; *zu Hause* / *nach Hause*
   keep *Hause* capitalised. It is the same sentence the checker saw, so the UI uses it for the diff against
@@ -358,13 +353,12 @@ Never contains the solution, the checker goal, the target sentences or which tok
   "id": "d1", "order": 1, "kind": "satz", "title": "Ở trạm xe buýt", "concept": "loops",
   "goal": "Ghép mỗi hàng thành một câu tiếng Đức. Động từ đã có sẵn; hãy thêm giới từ, mạo từ và danh từ.",
   "sentence_goals": ["Tôi đang đợi xe buýt.", "Anh ấy đang nghĩ về kỳ thi.", "Chúng tôi nói chuyện với cô giáo."],
-  "expected_output": null, "twist_output": null, "predictions": [],
-  "rows": 3, "cols": 10, "indent_cols": 10,
+  "rows": 3, "cols": 10,
   "tokens": [ { "id": "t1", "text": "Ich", "w": 1, "topic": "variables" },
               { "id": "t2", "text": "warte", "w": 2, "topic": "loops", "pinned": { "row": 0, "col": 0 } } ]
 }
 ```
-`pinned` marks the verb that is given: it starts at that position and can move only along its row. `expected_output`, `twist_output`, `predictions` and `indent_cols` are kept only for the old response shape.
+`pinned` marks the verb that is given: it starts at that position and can move only along its row.
 
 ## POST /api/rows/levels/{id}/run
 ```json
@@ -383,7 +377,7 @@ Response (shortened):
   "tile": "t16",
   "message": "'Prüfung' là giống cái (die): hãy xem lại 'dem'.",
   "code": "Ich warte auf den Bus.\nEr denkt an dem Prüfung.\n",
-  "actual_output": null, "expected_output": null, "unused_distractors": null,
+  "unused_distractors": null,
   "sentences": [
     { "row": 0, "sentence": "Ich warte auf den Bus.", "passed": true, "error_group": null,
       "message": "Chính xác! Câu đúng ngữ pháp và đúng ý.",
@@ -635,10 +629,18 @@ Full contract and rules: [`ranked-and-race.md`](ranked-and-race.md). Summary of 
 Extended existing endpoints (all fields optional; invalid values are ignored and never change the response):
 
 - `POST /api/puzzle/next` also accepts `run_id` + `run_token`. With a valid pair the puzzle is picked
-  deterministically from the run's seed (the run's level is used and `exclude_*` are ignored) and recorded.
-- `GET /api/puzzle/{id}/hint?level=n` also accepts `run_id` + `run_token` (query) and records the highest hint level.
-- `POST /api/puzzle/{id}/answer` also accepts `run_id` + `run_token` and records the checked result (first
-  answer counts). Room fields keep working alongside.
+  deterministically from the run's seed (the run's level is used and `exclude_*` are ignored), recorded, and returned with a run-scoped alias (`r_<hmac>`).
+- `GET /api/puzzle/{id}/hint?level=n` also accepts `run_id` + `run_token` (query), resolves the alias for that run, and records the highest hint level.
+- `POST /api/puzzle/{id}/answer` also accepts `run_id` + `run_token`, resolves the alias, records the checked result (first answer counts), and returns the real bank `puzzle_id`. Room fields keep working alongside.
+- `POST /api/puzzle/{id}/explain` refuses unanswered run/match aliases (`404`) and unanswered scored bank IDs (`409`), and enforces `guard_live_round` (`409`).
+
+## Classroom tournaments (`/api/rooms/{code}/tournament*`, full contract in [`tournament.md`](tournament.md#7-api-summary))
+
+Teacher endpoints require `X-Teacher-Key`; student endpoints require `player_token`. Includes tournament creation (`POST .../tournament`), lobby/between-round team management (`.../teams`, `.../team`), round lifecycle (`.../round`, `.../end-round`, `.../done`), teacher-only fair-play void/undo (`.../void`), 1v1 final & Misaki exhibition (`.../final`), student long-poll (`GET .../tournament`), and attempt start (`POST .../tournament/play`).
+
+## Verified Satz Rows runs (`/api/rows/runs*`, full contract in [`syntax-rows.md`](syntax-rows.md#8-verified-satz-rows-runs))
+
+Server-verified multi-scene Satz Rows runs (`POST /api/rows/runs`, `POST /api/rows/runs/{run_id}/next`, `POST /api/rows/runs/{run_id}/finish`), with check/hint recording via optional `run_id` + `run_token` on `/api/rows/levels/{id}/run` and `/hint` (`reveal_row` refused `422` during open runs).
 
 ---
 
@@ -663,8 +665,8 @@ per hour per `device_id` (600 per IP) across the four POST endpoints (429); 503 
   shuffle, undo, resign, ping, rematch, suggest` (`suggest`: training matches only, else `error not_training`);
   server → client `lobby, start, state, opponent, sent, incoming, landed, opponent_status, end, rematch_status,
   coach, suggestion, error, pong`. Against Misaki the lobby `opponent` also has `misaki, title, training, plays_as`
-  (`misaki`/`title` = the level the player chose) and `end` has `misaki: {level, unlocked_now}`. Same-origin only in the page's CSP (`connect-src` names
-  `wss://<host>` explicitly).
+  (`misaki`/`title` = the level the player chose) and `end` has `misaki: {level, unlocked_now}`. Origin-checked; same-origin only in the page's CSP (`connect-src` names `wss://<host>` explicitly).
+- `GET /api/pvp/watch?token=<token>` (WebSocket, Origin-checked). Read-only classroom projector feed for 1v1 tournament finals and Misaki exhibitions; sends throttled `watch` frames (up to 4 Hz) with both boards, scores, clock, and status.
 
 Puzzle endpoints inside a match (fields from the `start` message):
 

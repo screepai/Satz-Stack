@@ -51,6 +51,12 @@ test('a step in progress keeps its puzzle and the answer already given', () => {
   RunSave.checkpoint({ run, moves: [], game: { phase: 'locked' }, rngCalls: 3 });
   RunSave.beginStep({ t: 'lock' });
   RunSave.servedPuzzle({ id: 'r_abc', type: 'mc' });
+  RunSave.hinted(1, { level: 1, text: 'Hint one' });
+  RunSave.hinted(2, { level: 2, text: 'Hint two' });
+  RunSave.hinted(1); // never drops below the highest hint level opened
+  const p0 = RunSave.load().pending.puzzles[0];
+  assert.equal(p0.hint, 2);
+  assert.deepEqual(p0.hints.map((h) => h.text), ['Hint one', 'Hint two']);
   RunSave.answered({ correct: false, maxHint: 2, response: { correct: false }, answer: { option_id: 'b' } });
   const { pending } = RunSave.load();
   assert.deepEqual(pending.action, { t: 'lock' });

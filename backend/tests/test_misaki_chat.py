@@ -723,9 +723,9 @@ def test_chat_uses_checked_wrong_and_correct_attempts_from_misakis_puzzle(client
     first, second = ai.calls[-1]["context"]["puzzle_review"]
     assert first["puzzle_id"] == second["puzzle_id"] == puzzle["id"]
     assert first["correct"] is False and first["choice"] == wrong["text"]
-    assert first["expected_output"] is None and first["actual_output"] is None and first["solution"] is None
+    assert "expected_output" not in first and "actual_output" not in first and first["solution"] is None
     assert second["correct"] is True and second["choice"] == correct["text"]
-    assert second["expected_output"] is None and second["solution"]
+    assert "expected_output" not in second and second["solution"]
 
 
 def test_review_without_ai_uses_the_players_choice_and_verified_output(client):
@@ -929,7 +929,7 @@ def test_misaki_set_review_rechecks_and_ignores_forged_attempts(client, ai):
     assert first["choice"] == wrong["text"] and first["solution"] is None
     assert retry["solution"] == puzzle["solution_code"] and retry["reference"]
     assert "FORGED" not in json.dumps(ai.calls[-1])
-    assert first["expected_output"] is first["actual_output"] is None
+    assert "expected_output" not in first and "actual_output" not in first
 
 
 def test_misaki_set_review_without_ai_and_learner_set_rejection(client):

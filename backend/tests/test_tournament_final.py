@@ -211,3 +211,33 @@ def test_watchers_get_throttled_pushes_and_the_result():
     assert w.msgs[-1]["phase"] == "over" and w.msgs[-1]["winner"] == 0
     with pytest.raises(pvp.PvpError):
         pvp.final_create("easy", ["A"])
+
+
+def test_final_guards_kick_void_delete_and_sweep_timeout(client, clock):
+    room, (a, b, c) = finished_room(client, clock, [100, 80, 50])
+    f = tpost(client, room, "/final", {"action": "start"})["final"]
+    m = match_of(f)
+    # cannot void a round or kick an active finalist once the final is live
+    tpost(client, room, "/void", {"player_id": a["player_id"], "round_no": 1}, expect=409)
+    assert client.post(f"/api/rooms/{room['code']}/players/{a['player_id']}/kick",
+                       headers={"X-Teacher-Key": room["teacher_key"]}).status_code == 409
+    # sweeping after FINAL_LOBBY_S cancels the lobby and invokes ended_hook (updating DB)
+    pvp._sweep(m.created + pvp.FINAL_LOBBY_S + 1)
+    assert final(client, room)["match"]["state"] == "cancelled"
+    assert not pvp.match_known(m.id)
+    # start again, finish with a winning, verify kick & void remain blocked, and apply_final handles missing finalist
+    f2 = tpost(client, room, "/final", {"action": "start"})["final"]
+    m2 = match_of(f2)
+    m2.start()
+    m2.finish(0, "nofit")
+    tpost(client, room, "/void", {"player_id": a["player_id"], "round_no": 1}, expect=409)
+    assert client.post(f"/api/rooms/{room['code']}/players/{a['player_id']}/kick",
+                       headers={"X-Teacher-Key": room["teacher_key"]}).status_code == 409
+    # apply_final safely falls back if a finalist is absent from standings
+    rows = st(("b", 80, 1), ("c", 50, 2))
+    assert tournament.apply_final(rows, "a", "b") is rows
+    # deleting a room cancels any live exhibition/final match in pvp
+    f3 = tpost(client, room, "/final", {"action": "show"})["final"]
+    show_m = pvp._matches[next(x.id for x in pvp._matches.values() if x.watch_token == f3["show"]["watch"])]
+    assert client.delete(f"/api/rooms/{room['code']}", headers={"X-Teacher-Key": room["teacher_key"]}).status_code == 204
+    assert not pvp.match_known(show_m.id)

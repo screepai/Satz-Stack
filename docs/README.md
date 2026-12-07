@@ -17,17 +17,16 @@ and `validator-and-safety.md` (the checker, A1/A2 coverage baseline, and safety 
 | [validator-and-safety.md](validator-and-safety.md) | The deterministic German grammar checker, error groups and priority, A1/A2 coverage & Goethe vocabulary baseline, Misaki's safety rules, quotas, threat model, and test coverage. |
 | [error-taxonomy-gaps.md](error-taxonomy-gaps.md) | Literature comparison (Heift / MERLIN) of the checker's error taxonomy and feedback design. |
 | [puzzle-bank.md](puzzle-bank.md) | Wort Rescue content: the 24 German templates, the 26 grammar points, the offline generator, SQLite schema, selection rules (including the `grammar` filter), how to add content. |
-| [syntax-rows.md](syntax-rows.md) | Satz Rows: scene YAML schema, board assembly, per-sentence checking, sentence breakdown, practice, hints, stars and score, how to add a scene. |
+| [syntax-rows.md](syntax-rows.md) | Satz Rows: scene YAML schema, board assembly, per-sentence checking, sentence breakdown, practice, hints, stars and score, server-verified runs (§8), how to add a scene. |
 | [misaki.md](misaki.md) | **MISAKI** (*Meta-Inference System for Adaptive Knowledge Internalization*; off duty, *Multimodal Interactive Speaking And Knowledge Instructor*): Gemini / Vertex / n8n runtime, failover, multi-step agent, SSE streaming, guided activities, voice & Live2D director, 4-level reinforcement, teaching library, Teacher Co-Pilot, quotas, and setup. |
 | [frontend.md](frontend.md) | Module map, screens, game state machines, rendering, drag system, puzzle panel, design system, motion, accessibility, local storage and sync allowlist, mock mode and demo hooks. |
 | [operations.md](operations.md) | Setup, running, environment variables (including listening voice, Vertex failover, and sync), regenerating the bank, tests, deployment, troubleshooting. |
 | [api-contract.md](api-contract.md) | HTTP endpoints, request and response formats, SSE streaming, sync codes, classroom CSV exports, and removed legacy endpoints. |
 | [pvp.md](pvp.md) | Real-time 1v1 ("Đối kháng"): rules, protocol, Misaki as opponent and training coach, rating. |
-| [ranked-and-race.md](ranked-and-race.md) | Ranked runs, races, leaderboards and the server replay that verifies scores. |
-| [rows-verified.md](rows-verified.md) | Verified Satz Rows runs: served scenes, recorded checks and hints, move-log replay, server-side stars and score. |
+| [ranked-and-race.md](ranked-and-race.md) | Ranked runs, races, leaderboards, run-scoped puzzle aliases, reload resume, and server replay. |
+| [tournament.md](tournament.md) | Classroom tournaments: timed server-verified Wort Rescue rounds, team mode, fair-play flags and voids, podium, 1v1 final, Misaki exhibition, and live projector spectator watch. |
 | [satz-redesign-spec.md](satz-redesign-spec.md) | Bauhaus blocks visual design spec (tokens, light/dark themes, gender marks, typography). |
 | [open-questions.md](open-questions.md) | Consolidated open questions, follow-ups, and external completion checks. |
-| [tournament.md](tournament.md) | Approved spec (not built): classroom tournament with timed, server-verified Wort Rescue rounds, retries, rank points, teacher-side fair-play flags and projector results. |
 
 Outside `docs/`:
 
@@ -54,9 +53,9 @@ Outside `docs/`:
   code, the contract or the specs disagree, or something looks unfinished, it is listed under an
   "Open questions" heading at the end of the relevant document instead of being guessed.
   [open-questions.md](open-questions.md) consolidates the current status; the original triage preserves decisions.
-- Counts checked on 2026-12-06: 2,494 playable puzzles plus 512 debug-only forms in the committed bank,
+- Counts checked on 2026-12-08: 2,494 playable puzzles plus 512 debug-only forms in the committed bank,
   26 grammar points and cards, 24 authored templates (28 stored families including Listen), 19 Satz Rows scenes,
-  a lexicon of 655 nouns and 276 verbs, 5,045 passing backend tests, and 48 passing frontend tests. Current bank detail is in [puzzle-bank.md](puzzle-bank.md).
+  a lexicon of 655 nouns and 276 verbs, 96 passing frontend unit tests, and full VI → EN coverage (2,613 strings). Current bank detail is in [puzzle-bank.md](puzzle-bank.md).
 - The environment variables still start with `SYNTAX_STACK_`, and so do the browser storage keys
   (`syntaxstack.*`). They were kept on purpose so deploy files and saved progress keep working.
 - Some identifiers keep Python-era names (`variables`, `conditions`, `loops`, `functions` for the four topics;

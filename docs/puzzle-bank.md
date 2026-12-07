@@ -306,8 +306,10 @@ none, any tier of that point and topic is used. Weights and `exclude_*` work as 
 1. All rows of `template_id` (404 if none; a PvP bug family `<topic>_bug` falls back to that topic's
    `find_bug` rows), minus `exclude_ids`.
 2. Prefer `find_bug` rows (native ones and the debug-only forms); otherwise the template's playable rows.
-3. Pick uniformly at random. Topic, tier and type weights are ignored, so a debug puzzle can have a
-   different tier from the puzzle that was failed.
+3. Pick uniformly at random across tiers 1–3. Topic, tier and type weights are ignored intentionally, so a
+   debug puzzle can have a different tier from the puzzle that was failed and A2 grammar points that only appear
+   at tiers 2–3 (`possessiv`, `plural`, `konjunktionen`, `fragen`, `zu_infinitiv`, `verb_praeposition`,
+   `modalverben`, `trennbare_verben`) remain repairable.
 
 ### 4.4 Rematch
 
@@ -323,7 +325,7 @@ family is used up, so a long match never stalls ([pvp.md](pvp.md)).
 ## 5. The player view
 
 `bank.public_puzzle(row, level)` returns these common fields: `id, template_id, topic, type, tier, prompt, code,
-expected_output (null), lines, options, lang ("de"), grammar` (custom `c-` puzzles carry `grammar: null`).
+lines, options, lang ("de"), grammar` (custom `c-` puzzles carry `grammar: null`).
 `POST /api/puzzle/next` can add `speech` and `speech_audio` for a `parsons` puzzle when `listen` is true
 ([api-contract.md](api-contract.md#listening-audio)). It never contains `correct`, `solution_code`,
 `explanation`, `hints`, `name`, `note`, `bug_line`, `goal` or `distractors` (`test_public_views_never_leak`).
@@ -417,13 +419,9 @@ tested; the generator relies on `random.Random(str)` seeding with `shuffle` and 
 
 - **Content review (Q1).** A German teacher or mentor has not yet signed off on the lexicon, templates,
   sentences and notes. Review is planned and does not block implementation.
-- **Legacy response cleanup (Q10).** D8 chose removal of unused compatibility fields, but `expected_output`
-  and `actual_output` remain in `bank.py` responses. Keep documenting the current API until the implementation,
-  clients, mocks and tests change together. `code`, `solution_code`, topic keys and type keys stay intentionally.
-- **Debug-tier policy (Q11).** Selection ignores the requested tier and samples the chosen template across tiers.
-  D7's recorded tier-1 preference is not enforced. Decide whether to implement that preference or revise it;
-  the current behavior is described in section 4.3.
 
 Resolved: `kasus_fill` block 1 uses `count: 4`; variant counts come from authored blocks; the last 500 seen bank
-IDs persist in localStorage and sync and are sent as `exclude_ids`. These are no longer open questions.
+IDs persist in localStorage and sync and are sent as `exclude_ids`; unused `expected_output`/`actual_output` response
+fields were removed (`code`, `solution_code`, topic keys and type keys remain intentionally); and debug selection
+intentionally samples across tiers 1–3 (§4.3) so tier-2/3 A2 grammars stay repairable.
 See [open-questions.md](open-questions.md) for the consolidated backlog.

@@ -290,9 +290,34 @@ def _connect() -> sqlite3.Connection:
     return con
 
 
-def _drop_tournaments(con: sqlite3.Connection, where: str, args: tuple = ()) -> None:
+def _live_final_match_ids(con: sqlite3.Connection, where: str, args: tuple = ()) -> list[str]:
+    """Collect live 1v1 final / exhibition match_ids from tournaments about to be deleted (cancelled outside _db_lock)."""
+    mids: list[str] = []
+    for row in con.execute(f"SELECT final FROM tournaments WHERE final IS NOT NULL AND {where}", args):
+        try:
+            data = json.loads(row[0]) if row[0] else {}
+        except (TypeError, ValueError):
+            continue
+        for part in ("final", "show"):
+            m = data.get(part)
+            if m and m.get("state") == "live" and m.get("match_id"):
+                mids.append(m["match_id"])
+    return mids
+
+
+def _cancel_final_matches(match_ids: list[str]) -> None:
+    if not match_ids:
+        return
+    from . import pvp
+    for mid in match_ids:
+        pvp.final_cancel(mid)
+
+
+def _drop_tournaments(con: sqlite3.Connection, where: str, args: tuple = ()) -> list[str]:
     """Delete the tournament rows of the rooms selected by ``where`` (a condition on ``room``) and, best effort, the
-    room races behind them in ranked.sqlite (which expire after 24 h anyway if this fails)."""
+    room races behind them in ranked.sqlite (which expire after 24 h anyway if this fails).
+    Returns any live 1v1 final match_ids to cancel after ``_db_lock`` is released."""
+    mids = _live_final_match_ids(con, where, args)
     codes = [r[0] for r in con.execute(f"SELECT race_code FROM tournament_rounds WHERE {where}", args)]
     for table in ("tournament_runs", "tournament_rounds", "tournaments"):
         con.execute(f"DELETE FROM {table} WHERE {where}", args)
@@ -301,20 +326,22 @@ def _drop_tournaments(con: sqlite3.Connection, where: str, args: tuple = ()) -> 
             ranked.purge_room_races(codes)
         except Exception:  # noqa: BLE001 - a ranked.sqlite problem must not block clearing the room
             pass
+    return mids
 
 
-def _purge(con: sqlite3.Connection) -> None:
+def _purge(con: sqlite3.Connection) -> list[str]:
     cutoff = _now() - TTL_S
     con.execute("DELETE FROM rooms WHERE last_activity < ?", (cutoff,))
     con.execute("DELETE FROM players WHERE room NOT IN (SELECT code FROM rooms)")
     con.execute("DELETE FROM answers WHERE room NOT IN (SELECT code FROM rooms)")
-    _drop_tournaments(con, "room NOT IN (SELECT code FROM rooms)")
+    return _drop_tournaments(con, "room NOT IN (SELECT code FROM rooms)")
 
 
-def _wipe(con: sqlite3.Connection, code: str) -> None:
-    _drop_tournaments(con, "room = ?", (code,))
+def _wipe(con: sqlite3.Connection, code: str) -> list[str]:
+    mids = _drop_tournaments(con, "room = ?", (code,))
     for table, col in (("answers", "room"), ("players", "room"), ("rooms", "code")):
         con.execute(f"DELETE FROM {table} WHERE {col} = ?", (code,))
+    return mids
 
 
 def _load_room(con: sqlite3.Connection, code: str) -> sqlite3.Row:
@@ -324,8 +351,10 @@ def _load_room(con: sqlite3.Connection, code: str) -> sqlite3.Row:
     if row is None:
         raise RoomError(tr("Không tìm thấy phòng học này.", "This classroom was not found."), 404)
     if row["last_activity"] < _now() - TTL_S:
-        _wipe(con, code)
+        mids = _wipe(con, code)
         con.commit()
+        if mids:
+            threading.Thread(target=_cancel_final_matches, args=(mids,), daemon=True).start()
         raise RoomError(tr("Phòng học này đã hết hạn (12 giờ sau lần hoạt động cuối).",
                            "This classroom has expired (12 hours after its last activity)."), 404)
     return row
@@ -454,6 +483,22 @@ def kick_player(code: str, player_id: str, teacher_key: Optional[str]) -> None:
                           (room["code"], player_id or "")).fetchone()
         if row is None:
             raise RoomError(tr("Không tìm thấy người chơi này.", "This player was not found."), 404)
+        trow = con.execute("SELECT final FROM tournaments WHERE room = ?", (room["code"],)).fetchone()
+        if trow and trow["final"]:
+            try:
+                fdata = json.loads(trow["final"])
+            except (TypeError, ValueError):
+                fdata = {}
+            from . import pvp
+            fm, sh = fdata.get("final"), fdata.get("show")
+            in_final = bool(fm and any(p.get("player_id") == row["id"] for p in fm.get("players", ()))
+                            and ((fm.get("state") == "live" and pvp.match_known(fm.get("match_id")))
+                                 or (fm.get("state") == "over" and fm.get("winner"))))
+            in_show = bool(sh and sh.get("player_id") == row["id"] and sh.get("state") == "live"
+                           and pvp.match_known(sh.get("match_id")))
+            if in_final or in_show:
+                raise RoomError(tr("Không thể ẩn người đang đấu hoặc đã thắng chung kết.",
+                                   "Cannot hide a player who is in or won the final."), 409)
         con.execute("DELETE FROM answers WHERE room = ? AND player_id = ?", (room["code"], row["id"]))
         con.execute("DELETE FROM tournament_runs WHERE room = ? AND player_id = ?", (room["code"], row["id"]))
         con.execute("DELETE FROM players WHERE id = ?", (row["id"],))
@@ -672,10 +717,11 @@ def delete_room(code: str, teacher_key: Optional[str]) -> None:
     with closing(_connect()) as con, _db_lock:
         room = _load_room(con, code)
         _check_teacher(room, teacher_key)
-        _wipe(con, room["code"])
+        mids = _wipe(con, room["code"])
         con.commit()
         dashboard_updates.publish("room", room["code"])
         dashboard_updates.publish("tournament", room["code"])
+    _cancel_final_matches(mids)
 
 
 def check_teacher_access(code: str, teacher_key: Optional[str]) -> str:

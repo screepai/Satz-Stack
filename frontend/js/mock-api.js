@@ -7,7 +7,7 @@ import { rowsRun } from './mock-rows.js';
 import { LEVELS } from './rank-ui.js';
 
 // ---- German bank (?mock=1): one puzzle per type, public shape of the "lang": "de" contract ----
-const dePub = (o) => ({ lang: 'de', tier: 1, code: null, expected_output: null, lines: null, options: null, grammar: null, ...o });
+const dePub = (o) => ({ lang: 'de', tier: 1, code: null, lines: null, options: null, grammar: null, ...o });
 const DE_BANK = [
   { pub: dePub({ id: 'de_acc_fill__001', template_id: 'de_acc_fill', topic: 'variables', type: 'fill_blank', grammar: 'akkusativ',
       prompt: 'Điền mạo từ đúng vào chỗ trống. (Hund là danh từ giống đực, đứng sau suchen nên ở cách 4.)',
@@ -275,7 +275,7 @@ async function submitAnswerBase(id, body) {
     : {};
   const voice = entry.pub.lang === 'de' ? deVoice(entry.priv.solution) : null; // fake ticket: playback fails in the mock, the error text is expected
   if (r.ok) {
-    return { correct: true, error_group: null, feedback: null, message: 'Chính xác!', actual_output: null, solution_code: null, explanation: null,
+    return { correct: true, error_group: null, feedback: null, message: 'Chính xác!', solution_code: null, explanation: null,
       gender_marks: entry.priv.gender_marks, ...listen,
       ...(voice ? { sentence_voice: voice } : {}) };
   }
@@ -290,7 +290,6 @@ async function submitAnswerBase(id, body) {
     ...(entry.pub.grammar === 'dativ' ? { review_focus: { grammar: 'dativ', prep: 'mit' } } : {}),
 
     message: r.message,
-    actual_output: null,
     solution_code: reveal ? entry.priv.solution : null,
     explanation: reveal ? entry.priv.explain : null,
   };

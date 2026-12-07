@@ -189,7 +189,7 @@ export async function debrief(body) {
   return request('POST', '/api/rescue/debrief', body, { timeout: TUTOR_TIMEOUT_MS });
 }
 
-// ---- Verified Satz Rows runs (docs/rows-verified.md): no mock, no UI entry point yet ----
+// ---- Verified Satz Rows runs (docs/syntax-rows.md#8-verified-satz-rows-runs): no mock, no UI entry point yet ----
 /** { device_id, scenes: ['d1', ...] } -> { run_id, run_token, index, count, scene } */
 export async function rowsRunCreate(body) {
   if (isMock) throw new Error('Verified Satz Rows runs need the server.');

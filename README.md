@@ -20,9 +20,12 @@ Play it at **https://satz.screepai.moe**.
   sentence), and reads correct sentences aloud with a German voice (the "Nghe" button). She is advisory only.
   Her voice for explanations can be Vietnamese, English or Japanese, separate from the **VI | EN** text setting.
 - **Play together**: real-time 1v1 duels (against a friend or Misaki, who has four levels and a training mode),
-  a ranked leaderboard and friend races whose scores the server verifies by replaying the moves, and a **live
-  classroom** where a teacher opens a room (for a level, or for a custom set), students join by QR code, checked
-  answers update the class dashboard, and the teacher can download the class as CSV files.
+  a ranked leaderboard and friend races whose scores the server verifies by replaying the moves (with reload resume
+  and run-scoped puzzle aliases), and a **live classroom** where a teacher opens a room (for a level or a custom set),
+  students join by QR code, checked answers update the class dashboard, the teacher can export CSV files, and the class
+  can run a **Classroom Tournament** — timed, server-verified Wort Rescue rounds with optional shape-marked teams,
+  teacher-only fair-play flags and voids, a podium with side awards, and a live 1v1 Final + Misaki exhibition
+  streamed to the classroom projector.
 - **Make puzzles from a sentence**: paste one to five German sentences (the "Tạo câu đố từ câu" button in the
   teacher column, `Ctrl+Alt+2`). The checker verifies the sentences and every wrong option, and the game builds
   up to four puzzles per sentence plus a Satz Rows scene with one row per sentence. A `?set=` link shares the set
@@ -129,7 +132,7 @@ sextax-deutsch/
 │   │   ├── i18n.py                    X-Lang middleware and vi/en text helpers
 │   │   ├── checker.py, lexicon.py     the deterministic German grammar checker and its lexicon loader
 │   │   ├── bank.py                    Wort Rescue: select puzzles, build public view, check answers
-│   │   ├── rows.py                    Satz Rows: scenes, board assembly, per-sentence checking, practice
+│   │   ├── rows.py, rows_engine.py, rows_runs.py  Satz Rows scenes, checker judging, and server-verified run replay
 │   │   ├── custom.py, custom_gen.py   "make puzzles from a sentence": storage, rate limit, verified puzzle generation
 │   │   ├── grammar.py, drill.py       grammar point catalogue; der/die/das drill samples
 │   │   ├── listen_tts.py              listening audio: signed URLs, Piper voice, disk cache
@@ -137,10 +140,11 @@ sextax-deutsch/
 │   │   ├── room_exports.py            classroom CSV exports
 │   │   ├── hints.py                   authored (canned) hints
 │   │   ├── rescue_engine.py           Python port of game.js for server-side replay
-│   │   ├── ranked.py                  ranked runs, races and leaderboards (verified by replay)
-│   │   ├── pvp.py                     real-time 1v1 matches over WebSocket
+│   │   ├── ranked.py                  ranked runs, races, run-scoped puzzle aliases, and leaderboards
+│   │   ├── pvp.py                     real-time 1v1 matches and tournament final spectator WebSocket
 │   │   ├── pvp_bot.py, pvp_coach.py   Misaki as opponent (search) and as training coach
-│   │   ├── rooms.py                   live classroom rooms and the teacher dashboard data
+│   │   ├── rooms.py, tournament.py    live classroom rooms, dashboard data, and classroom tournaments
+│   │   ├── state_machine.py           explicit finite-state machine primitive
 │   │   ├── nicknames.py               generated friendly nicknames (vi and en)
 │   │   ├── misaki.py, misaki_voice.py chat safety, actions, puzzle sets, authored replies, signed speech tickets
 │   │   └── tutor.py, tutor_prompts.py n8n and Gemini client, German prompts, cache and quotas
@@ -163,7 +167,7 @@ sextax-deutsch/
 │   └── requirements.txt, pytest.ini, README.md
 └── frontend/
     ├── index.html                     all screens; loads js/main.js
-    ├── css/                           base, game, rows, modal, features, ranked, rooms, pvp, misaki
+    ├── css/                           base, game, rows, modal, features, ranked, rooms, tournament, pvp, misaki, drill, grammar, lexicon, stories
     ├── tools/i18n-coverage.mjs        checks every Vietnamese UI string has an English translation
     └── js/                            ES modules, no build step
         ├── main.js                    boot, screens, Wort Rescue controller, demo shortcuts
@@ -175,8 +179,10 @@ sextax-deutsch/
         ├── sentence-voice.js          the "Nghe" button for a German sentence
         ├── pvp.js, pvp-screen.js, pvp-match.js, misaki.js  1v1 lobby, match UI, Misaki
         ├── misaki-chat.js, misaki-stage.js, misaki-voice.js  Live2D tutor, chat and playback
-        ├── ranked.js, race.js, leaderboard.js, runlog.js, rank-ui.js  ranked play and races
-        ├── rooms.js                   live classroom (teacher and student)
+        ├── ranked.js, race.js, leaderboard.js, runlog.js, runsave.js, rank-ui.js  ranked play, races, and reload resume
+        ├── rooms.js, dashboard-watch.js, room-progress.js  live classroom (teacher and student)
+        ├── tournament.js, tournament-teach.js, tournament-watch.js, tournament-logic.js, tournament-ui.js  classroom tournaments & projector watch
+        ├── state-machine.js           explicit finite-state machine primitive
         ├── skills.js, puzzle-run.js   skill map with grammar points; shared runner for short puzzle sequences
         ├── drill.js                   der/die/das drill
         ├── reviews.js, review-session.js  spaced review "Ôn tập": schedule and session
@@ -212,9 +218,10 @@ sextax-deutsch/
 | [docs/state-machines.md](docs/state-machines.md) | State machine owners, transitions, and verification |
 | [docs/validator-and-safety.md](docs/validator-and-safety.md) | The grammar checker, error groups, A1/A2 coverage baseline, Misaki's safety rules, quotas, threat model |
 | [docs/puzzle-bank.md](docs/puzzle-bank.md) | Templates, generator pipeline, selection, adding content |
-| [docs/pvp.md](docs/pvp.md) | Real-time 1v1 rules and protocol, Misaki as opponent and coach |
-| [docs/ranked-and-race.md](docs/ranked-and-race.md) | Ranked runs, races, leaderboards, server replay |
-| [docs/syntax-rows.md](docs/syntax-rows.md) | Satz Rows scenes, assembly, breakdown, stars, adding a scene (file keeps its old name) |
+| [docs/pvp.md](docs/pvp.md) | Real-time 1v1 rules and protocol, Misaki as opponent and coach, tournament finals & watch WS |
+| [docs/ranked-and-race.md](docs/ranked-and-race.md) | Ranked runs, races, leaderboards, run-scoped aliases, reload resume, server replay |
+| [docs/tournament.md](docs/tournament.md) | Classroom tournaments: timed rounds, teams, fair play, podium, 1v1 final, Misaki exhibition, projector watch |
+| [docs/syntax-rows.md](docs/syntax-rows.md) | Satz Rows scenes, assembly, breakdown, stars, server-verified runs, adding a scene (file keeps its old name) |
 | [docs/misaki.md](docs/misaki.md) | **MISAKI** (*Meta-Inference System for Adaptive Knowledge Internalization*; off duty, *Multimodal Interactive Speaking And Knowledge Instructor*): runtime, failover, agent, SSE streaming, voice, Live2D, 4-level reinforcement, teaching library |
 | [docs/frontend.md](docs/frontend.md) | Frontend modules, state machines, drag, design system, motion, accessibility, sync |
 | [docs/operations.md](docs/operations.md) | Setup, environment variables, tests, deployment, troubleshooting |

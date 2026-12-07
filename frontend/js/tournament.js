@@ -14,7 +14,7 @@ import { AWARDS, awardShape, fairLine, paintTimer, placeBlock, teamChip, teamPoi
 
 const $ = (id) => document.getElementById(id);
 
-let hooks = { show() {}, home() {}, startRun() {}, resumeRun() {}, timeUp() {}, dropFreeGame() {}, getStudent: () => null };
+let hooks = { show() {}, home() {}, startRun() {}, resumeRun() {}, timeUp() {}, dropFreeGame() {}, playFinal() {}, leaveFinal() {}, getStudent: () => null };
 export function initTournament(h) {
   hooks = { ...hooks, ...h };
 }
@@ -127,6 +127,7 @@ async function loop(mine) {
             hooks.timeUp();
           }
         } else {
+          if (mine.scene === 'final') hooks.leaveFinal();
           mine.scene = 'wait';
           render(true);
         }
@@ -263,7 +264,8 @@ function render(force = false) {
   const gate = v?.state === 'round' ? L.attemptGate(v, nowS()) : null;
   const sig = JSON.stringify([S.scene, S.gone, v?.state, v?.round_no, v?.rounds, v?.you, v?.teams, v?.final, S.result && { ...S.result, retry: undefined }, gate?.reason, S.attempt?.no]);
   if (!force && sig === S.sig && !$('screen-tournament').hidden) return;
-  const first = S.sig === '' || JSON.parse(S.sig)[0] !== S.scene || JSON.parse(S.sig)[2] !== v?.state;
+  const prev = S.sig ? JSON.parse(S.sig) : null;
+  const first = !prev || prev[0] !== S.scene || prev[2] !== v?.state || !!prev[7]?.you !== !!v?.final?.you;
   S.sig = sig;
   S.timers.clear();
   const card = S.gone ? goneCard() : v.final?.you ? finalCard(v.final.you) : v.state === 'done' ? doneCard() : v.state === 'round' ? attemptCard(gate) : waitCard();
@@ -326,7 +328,7 @@ function enterFinal(you) {
   const mine = S;
   mine.scene = 'final';
   hooks.playFinal({
-    ticket: you.ticket, level: you.level, nickname: mine.nickname, misaki: you.kind === 'show' ? 1 : null,
+    ticket: you.ticket, level: you.level, nickname: mine.nickname, misaki: you.kind === 'show' ? 1 : null, room: mine.code,
     onExit: () => {
       if (S !== mine) return;
       mine.scene = 'wait';

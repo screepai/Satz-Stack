@@ -37,7 +37,7 @@ def test_canonical_and_prediction(client, lid):
     result = response.json()
     assert result["passed"] and result["rows_passed"] == [0, 1, 2]
     assert result["unused_distractors"] == 3
-    assert result["actual_output"] is result["expected_output"] is None
+    assert "actual_output" not in result and "expected_output" not in result
     assert result["prediction"] == {"correct": None}
     assert result["code"] == "\n".join(sentence_text([lv["_tokens"][t]["text"] for t in row["tokens"]],
                                                      lv["sentences"][i]["check"])
@@ -108,9 +108,8 @@ def test_public_level(client, lid, lang):
     assert public["goal"] == lv["goal" + suffix]
     assert public["sentence_goals"] == [s["goal" + suffix] for s in lv["sentences"]]
     assert len(public["sentence_goals"]) == public["rows"]
-    assert public["indent_cols"] == public["cols"]
-    assert public["expected_output"] is public["twist_output"] is None
-    assert public["predictions"] == []
+    for legacy in ("expected_output", "twist_output", "predictions", "indent_cols"):
+        assert legacy not in public
     pins = {s["verb"]: {"row": i, "col": sum(lv["_tokens"][tid]["w"] for tid in row["tokens"][:row["tokens"].index(s["verb"])])}
             for i, (s, row) in enumerate(zip(lv["sentences"], lv["solution"]))}
     for token in public["tokens"]:

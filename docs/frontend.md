@@ -34,7 +34,7 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `rows-board.js` | `RowsBoard` class: sockets, row numbers, one keycap per tile, tray, pointer and keyboard input, compile animation. | yes | no |
 | `rows-screen.js` | Satz Rows scene select and game screen; the side panel (built sentences, trace, hints, result, "Hỏi Misaki"); `?demo=rows-*` hooks. It also plays a custom set's scene (`c-` id): label "SATZ ROWS · CÂU ĐỐ CỦA BẠN", chip TỰ TẠO, static hints, no stars, no saved progress, no "Hỏi Misaki" review. | yes | `api.js`, `storage.js` |
 | `api.js` | The only module that calls `fetch`. Relative URLs; every request sends `X-Lang` and `X-Device-Id` (the device id from `identity.js`, so per-client limits count each device); a 15 s deadline, 30 s for tutor calls (`TUTOR_TIMEOUT_MS`), 45 s for the Misaki puzzle call (`MISAKI_PUZZLE_TIMEOUT_MS`); `?mock=1` routes to the mocks. | no | yes |
-| `mock-api.js`, `mock-rows.js`, `mock-pvp.js`, `mock-rooms.js`, `mock-ranked.js` | In-browser stand-ins for the API. Used only with `?mock=1`. | no | no |
+| `mock-api.js`, `mock-rows.js`, `mock-pvp.js`, `mock-rooms.js`, `mock-ranked.js`, `mock-tournament.js` | In-browser stand-ins for the API. Used only with `?mock=1`. | no | no |
 | `storage.js` | `localStorage` wrappers (all in try/catch). | no | no |
 | `skills.js` | The skill map: 4 topics x 7 puzzle types (below 720 px the types run down and the topics across), read from what `puzzle-modal.js` recorded; below it the **"Điểm ngữ pháp"** section: one row per grammar point (from `GET /api/grammar-points`, points with puzzles only) with the right answers of the last 10 and a "Luyện" button that runs 5 puzzles with the `grammar` filter. | yes | `api.js` |
 | `puzzle-run.js` | `runPuzzles()`: runs a short sequence of puzzles in the standalone puzzle panel without penalties and counts right answers. Shared by the review session and the grammar practice run. | yes | via `puzzle-modal.js` |
@@ -49,8 +49,10 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 | `misaki-stage.js` | The stage: lazy-loads `vendor/` (PixiJS 6.5.10, `@pixi/unsafe-eval`, pixi-live2d-display 0.4.0) and Live2D Cubism Core, shows the model (mood to expression and motion, pointer follow, chibi/normal body via `Clothes2`), or a portrait, or the keycap avatar. | yes | model files, Cubism Core |
 | `misaki-voice.js`, `misaki-pcm.js`, `misaki-follow-along.js`, `misaki-visemes.js` | Unified `stopAllVoice()` bus across chat TTS and `sentence-voice.js` clips, 6-clip LRU cache, 120 ms first-chunk PCM streaming with underrun fade-ins, `dt`-smoothed lip-sync visemes, and an Options Sheet autoplay toggle (`syntaxstack.misaki.autoplay`). | yes | via `api.js` |
 | `pvp.js`, `pvp-screen.js`, `pvp-match.js` | 1v1 lobby, match UI and WebSocket client. See [pvp.md](pvp.md). | yes | via `api.js` |
-| `ranked.js`, `race.js`, `leaderboard.js`, `runlog.js`, `runsave.js`, `rank-ui.js` | Ranked play, races and the leaderboard (`runsave.js`: resume an open run after a reload). See [ranked-and-race.md](ranked-and-race.md). | yes | via `api.js` |
-| `rooms.js` | Live classroom, teacher and student. | yes | via `api.js` |
+| `ranked.js`, `race.js`, `leaderboard.js`, `runlog.js`, `runsave.js`, `rank-ui.js` | Ranked play, races and the leaderboard (`runsave.js`: resume an open run after a reload, preserving puzzles and opened hints). See [ranked-and-race.md](ranked-and-race.md). | yes | via `api.js` |
+| `rooms.js`, `dashboard-watch.js`, `room-progress.js` | Live classroom (teacher and student), resilient long-poll watcher, and debounced progress reporter. | yes | via `api.js` |
+| `tournament.js`, `tournament-teach.js`, `tournament-watch.js`, `tournament-logic.js`, `tournament-ui.js` | Classroom tournaments: student waiting/countdown/attempts/final flow, teacher dashboard stage (teams, results, podium, tie picker, fair play), live 1v1 projector spectator overlay, and pure helpers. See [tournament.md](tournament.md). | yes (`tournament-logic.js`: no) | via `api.js` |
+| `state-machine.js` | Zero-dependency explicit finite-state machine primitive (`createMachine`) with monotonic async generation tokens. See [state-machines.md](state-machines.md). | no | no |
 | `identity.js` | Generated nicknames and the device id. | yes | via `api.js` |
 | `strip.js` | The header strip: wordmark, mode label, streak, status lights, score. | yes | no |
 | `start.js`, `title.js` | Keycap title (SATZ / STACK) and one-time press wave, the two mini previews on the start screen; page titles per screen. | yes | no |
@@ -63,8 +65,9 @@ All files are in `frontend/js/`. Imports form a tree with `main.js` at the top.
 
 CSS: `css/base.css` (tokens, reset, keycap, buttons, strip), `css/game.css` (start screen, Wort Rescue
 board, tray, items, end screen), `css/rows.css` (Satz Rows), `css/modal.css` (puzzle panel, sentence
-blocks, tutor note, dialogs), `css/features.css` (skills, practice), `css/rooms.css`, `css/ranked.css`,
-`css/pvp.css`, `css/misaki.css`.
+blocks, tutor note, dialogs), `css/features.css` (skills, practice), `css/rooms.css`, `css/tournament.css`
+(classroom tournament stage, teams, podium, 1v1 final & projector watch), `css/ranked.css`, `css/pvp.css`,
+`css/misaki.css`, `css/drill.css`, `css/grammar.css`, `css/lexicon.css`, `css/stories.css`.
 
 API calls made by `api.js` for the two games:
 

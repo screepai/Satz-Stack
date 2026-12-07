@@ -19,8 +19,10 @@ def test_concurrent_runs_are_correct_and_restore_the_recursion_limit():
     assert sys.getrecursionlimit() == before
 
 
-def test_level_without_indent_cols_uses_board_width():
+def test_public_level_omits_legacy_python_fields():
     lv = dict(R.get_level("d3"))
     lv.pop("indent_cols", None)
-    assert R.public_level(lv)["indent_cols"] == lv["cols"]
+    pub = R.public_level(lv)
+    for legacy in ("expected_output", "twist_output", "predictions", "indent_cols"):
+        assert legacy not in pub
     assert R.assemble(lv, R.canonical_rows(lv))

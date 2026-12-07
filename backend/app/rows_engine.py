@@ -1,4 +1,4 @@
-"""Server-side replay and scoring of a verified Satz Rows run. Contract: docs/rows-verified.md.
+"""Server-side replay and scoring of a verified Satz Rows run. Contract: docs/syntax-rows.md#8-verified-satz-rows-runs.
 
 A pure Python port of the board rules and the scoring in ``frontend/js/rows-game.js`` (``canPlace``, ``place``,
 ``remove``, ``payload``, ``starsFor``, ``scoreFor``). The browser logs its moves; the server replays them on the

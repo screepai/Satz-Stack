@@ -417,19 +417,36 @@ def is_alias(puzzle_id: Any) -> bool:
     return isinstance(puzzle_id, str) and puzzle_id.startswith(ALIAS_PREFIX)
 
 
-def resolve_alias(run_id: Any, token: Any, alias: str) -> Optional[str]:
-    """The bank id behind ``alias`` for a valid open run; None for anything else."""
+def resolve_alias(run_id: Any, token: Any, alias: str, *, answered_only: bool = False) -> Optional[str]:
+    """The bank id behind ``alias`` for a valid open run; None for anything else.
+    When ``answered_only`` is True, returns None until that serve has been answered (prevents pre-answer oracles)."""
     try:
         with closing(_connect()) as con:
             run = _open_run(con, run_id, token)
             if run is None:
                 return None
-            for r in con.execute("SELECT seq, puzzle_id FROM served WHERE run_id = ?", (run["id"],)):
+            for r in con.execute("SELECT seq, puzzle_id, correct FROM served WHERE run_id = ?", (run["id"],)):
                 if hmac.compare_digest(puzzle_alias(run["token_hash"], r["seq"]), alias):
+                    if answered_only and r["correct"] is None:
+                        return None
                     return r["puzzle_id"]
     except sqlite3.Error:
         return None
     return None
+
+
+def has_answered(run_id: Any, token: Any, puzzle_id: str) -> bool:
+    """Whether ``puzzle_id`` was served and already answered in this open run."""
+    try:
+        with closing(_connect()) as con:
+            run = _open_run(con, run_id, token)
+            if run is None:
+                return False
+            return con.execute(
+                "SELECT 1 FROM served WHERE run_id = ? AND puzzle_id = ? AND correct IS NOT NULL LIMIT 1",
+                (run["id"], puzzle_id)).fetchone() is not None
+    except sqlite3.Error:
+        return False
 
 
 def _unalias_moves(moves: Any, aliases: dict[str, str]) -> Any:

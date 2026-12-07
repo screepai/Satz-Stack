@@ -621,13 +621,20 @@ def test_a_scored_serve_hands_out_an_alias_that_only_its_run_can_use(client):
                       params={"level": 1, "run_id": other["run_id"], "run_token": other["run_token"]}).status_code == 404
     assert client.get(f"/api/puzzle/{alias}/hint", params={"level": 1, "run_id": run["run_id"],
                                                           "run_token": "x" * 32}).status_code == 404
+    # /explain cannot be used as a pre-answer oracle on an alias or on a bank id with scored credentials
+    assert client.post(f"/api/puzzle/{alias}/explain", json={**answer_body(row, True), **auth}).status_code == 404
+    assert client.post(f"/api/puzzle/{alias}/explain", json={**answer_body(row, False), **auth}).status_code == 404
+    assert client.post(f"/api/puzzle/{row['id']}/explain", json={**answer_body(row, False), **auth}).status_code == 409
     # its own run hints and answers it; once answered, the response names the bank puzzle for review and rematch
     assert client.get(f"/api/puzzle/{alias}/hint", params={"level": 1, **auth}).status_code == 200
-    res = client.post(f"/api/puzzle/{alias}/answer", json={**answer_body(row, True), **auth}).json()
-    assert res["correct"] and res["puzzle_id"] == row["id"]
+    res = client.post(f"/api/puzzle/{alias}/answer", json={**answer_body(row, False), **auth}).json()
+    assert not res["correct"] and res["puzzle_id"] == row["id"]
+    # after answering, /explain works on both the alias and the revealed bank id
+    assert client.post(f"/api/puzzle/{alias}/explain", json={**answer_body(row, False), **auth}).status_code == 200
+    assert client.post(f"/api/puzzle/{row['id']}/explain", json={**answer_body(row, False), **auth}).status_code == 200
     with closing(ranked._connect()) as con:
         rec = con.execute("SELECT hint, correct FROM served").fetchone()
-    assert (rec["hint"], rec["correct"]) == (1, 1)
+    assert (rec["hint"], rec["correct"]) == (1, 0)
     # an unscored answer by bank id names nothing extra
     assert "puzzle_id" not in client.post(f"/api/puzzle/{row['id']}/answer", json=answer_body(row, True)).json()
 

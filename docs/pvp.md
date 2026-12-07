@@ -379,13 +379,19 @@ with `at` in seconds since the match started and an actionable tip in the player
   otherwise `fit`. The UI outlines those cells on your board. Only in training mode; otherwise
   `error not_training`.
 
-## 6. Rating
+## 6. Rating, Tournament Finals & Spectator Watch
 
 Quick-match and private matches between humans update an Elo rating per device (start 1000, K = 32),
 stored in `ranked.sqlite` (table `pvp_ratings`, forgotten after a year without a match). Shown on the end
 screen (`rating.before/after`) and in the PvP lobby. No public PvP leaderboard in this version. No rating
-change for bot matches, `both_disconnected`, `server_restart`, or when both players share one device. Draws
-count as 0.5.
+change for bot matches, classroom tournament finals (`kind: "final"`), `both_disconnected`, `server_restart`,
+or when both players share one device. Draws count as 0.5.
+
+### Classroom tournament 1v1 finals & spectator WebSocket
+- Classroom tournaments create unrated `kind: "final"` matches (`FINAL_LOBBY_S = 300 s`, no rematch, no ladder unlock) via `POST /api/rooms/{code}/tournament/final` ([tournament.md](tournament.md#4-1v1-final-misaki-exhibition--projector-watch)).
+- Served puzzles use per-player aliases (`r_<hex>`) resolvable only with that match's credentials, and `/explain` is refused before answering.
+- When a lock forms and the player has no Undo available, the puzzle opens automatically without waiting for a `"Giải đố"` click.
+- `GET /api/pvp/watch?token=<watch_token>` (WebSocket, Origin-checked, up to 8 watchers per match, `MAX_MESSAGE_BYTES` enforced) streams read-only `watch` snapshots of both 8×8 boards, scores, clock, and status at up to 4 Hz to the classroom projector (`frontend/js/tournament-watch.js`).
 
 ## 7. Verification
 

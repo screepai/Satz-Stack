@@ -15,7 +15,7 @@ const SATZ = {
   id: 'd1', order: 1, kind: 'satz', title: 'Ở trạm xe buýt', concept: 'functions',
   goal: 'Ghép mỗi hàng thành một câu tiếng Đức. Động từ đã có sẵn; hãy thêm giới từ, mạo từ và danh từ.',
   sentence_goals: ['Tôi đang đợi xe buýt.', 'Anh ấy đang nghĩ về kỳ thi.', 'Chúng tôi nói chuyện với cô giáo.'],
-  expected_output: null, twist_output: null, predictions: [], rows: 3, cols: 10, indent_cols: 10,
+  rows: 3, cols: 10,
   tokens: SATZ_TOKENS.map(([text, w, topic, , verb], i) => ({ id: 't' + (i + 1), text, w, topic, ...(verb ? { pinned: { row: SATZ_SOLUTION.findIndex((r) => r.includes('t' + (i + 1))), col: 1 } } : {}) })),
 };
 // sentence breakdown per solution row (mock of `phrases`): the noun phrases carry gender and number
@@ -86,7 +86,7 @@ async function rowsRunBase(id, body) {
   const SOL = custom ? customSolution(customRows(id)) : SATZ_SOLUTION;
   const byRow = new Map((body.rows || []).map((r) => [r.row, [...r.tokens].sort((a, b) => a.col - b.col).map((t) => t.id)]));
   if (![...byRow.values()].some((ids) => ids.length)) {
-    return { passed: false, error_group: 'empty', row: null, tile: null, message: 'Chưa có từ nào trên bàn.', rows_passed: [], code: '', actual_output: null, expected_output: null, unused_distractors: null };
+    return { passed: false, error_group: 'empty', row: null, tile: null, message: 'Chưa có từ nào trên bàn.', rows_passed: [], code: '', unused_distractors: null };
   }
   const rowsPassed = [];
   let bad = null;
@@ -105,9 +105,9 @@ async function rowsRunBase(id, body) {
     const passed = rowsPassed.includes(r);
     return { row: r, sentence: text, passed, error_group: null, message: '', phrases: passed ? SATZ_PHRASES[r % 3] : [], goal: {}, verb_frame: [], ...(passed ? { sentence_voice: voice(text) } : {}) };
   });
-  if (!bad) return { passed: true, feedback: null, error_group: null, row: null, tile: null, message: (custom ? 'Câu đúng rồi.' : 'Cả ba câu đều đúng.'), rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
+  if (!bad) return { passed: true, feedback: null, error_group: null, row: null, tile: null, message: (custom ? 'Câu đúng rồi.' : 'Cả ba câu đều đúng.'), rows_passed: rowsPassed, code, sentences, unused_distractors: SATZ.tokens.filter((t) => ['t16', 't17', 't18'].includes(t.id) && !body.rows.some((r) => r.tokens.some((x) => x.id === t.id))).length, trace };
   const message = `Mock: hàng ${bad.row + 1} chưa đúng.`;
-  return { passed: false, error_group: 'wrong_case', grammar: 'wechselpraepositionen', row: bad.row, tile: bad.tile, message, feedback: stepped('wrong_case', bad.row, message, 'wechselpraepositionen', body.mistake_counts), rows_passed: rowsPassed, code, actual_output: null, expected_output: null, sentences, unused_distractors: null, trace };
+  return { passed: false, error_group: 'wrong_case', grammar: 'wechselpraepositionen', row: bad.row, tile: bad.tile, message, feedback: stepped('wrong_case', bad.row, message, 'wechselpraepositionen', body.mistake_counts), rows_passed: rowsPassed, code, sentences, unused_distractors: null, trace };
 }
 
 const SATZ_HINTS = [

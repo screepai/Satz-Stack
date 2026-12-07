@@ -43,21 +43,31 @@ class PlayContext:
                                       tier=tier, template_id=template_id)
         return None
 
-    def real_id(self, puzzle_id: str) -> str:
+    def real_id(self, puzzle_id: str, *, answered_only: bool = False) -> str:
         """The bank id for ``puzzle_id``: an alias a scored serve handed out resolves only with the credentials of
         that run or match; any other id passes unchanged. 404 for an alias these credentials did not receive."""
         if not ranked.is_alias(puzzle_id):
             return puzzle_id
         real = None
         if self.mode == "match":
-            real = pvp.resolve_alias(self.identifier, self.token, puzzle_id)
+            real = pvp.resolve_alias(self.identifier, self.token, puzzle_id, answered_only=answered_only)
         elif self.mode == "ranked":
-            real = ranked.resolve_alias(self.identifier, self.token, puzzle_id)
+            real = ranked.resolve_alias(self.identifier, self.token, puzzle_id, answered_only=answered_only)
         elif self.mode == "tournament":
-            real = ranked.resolve_alias(self.run_id, self.run_token, puzzle_id)
+            real = ranked.resolve_alias(self.run_id, self.run_token, puzzle_id, answered_only=answered_only)
         if real is None:
             raise bank.NotFound(tr("Không tìm thấy câu đố này.", "This puzzle was not found."))
         return real
+
+    def has_answered(self, puzzle_id: str) -> bool:
+        """Whether ``puzzle_id`` has already been answered in this scored run or match."""
+        if self.mode == "match":
+            return pvp.has_answered(self.identifier, self.token, puzzle_id)
+        if self.mode == "ranked":
+            return ranked.has_answered(self.identifier, self.token, puzzle_id)
+        if self.mode == "tournament":
+            return ranked.has_answered(self.run_id, self.run_token, puzzle_id)
+        return True
 
     def puzzle(self, puzzle_id):
         if custom.is_custom_id(puzzle_id):

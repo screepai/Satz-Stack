@@ -2,7 +2,7 @@
 // Desktop: docks over the side column so the board stays visible. Phone: bottom sheet with a grab handle.
 import * as api from './api.js';
 import { recordMistake, recordSkill, recordGrammar, recordMetGrammar, practiceHistory, loadTipsSeen, markTipSeen } from './storage.js';
-import { recordVerifiedOutcome } from './misaki-reinforcement.js';
+import { getReinforcementState, recordVerifiedOutcome } from './misaki-reinforcement.js';
 import { noteGrammarMiss, noteMistake, reviewable } from './reviews.js';
 import { HINT_PENALTY_PCT } from './game.js';
 import { el, anim, EASE, reducedMotion, toast } from './ui.js';
@@ -67,7 +67,7 @@ function enterKey(label, onclick, { id, disabled = false, cls = '' } = {}) {
  */
 export function openPuzzle(opts) {
   const { topic, title, boss = null, tag = null, maxAttempts = 1, free = 0, penalties = true,
-    awardText, startHint = 0, onResult = null, onAttempt = null, track = true, standalone = false, noReview = false, coachLevel = null,
+    awardText, startHint = 0, initialHints = [], onResult = null, onAttempt = null, onHint = null, track = true, standalone = false, noReview = false, coachLevel = null,
     intro = '', introSource = 'canned', closeLabel = 'Về báo cáo', clock = null, closeOn = null, listenToggle = false,
     inlineHost = null, allowHints = true, misakiReview = false, puzzleApi = api.plainPuzzles } = opts;
   let puzzle = opts.puzzle; // a Listen puzzle can be swapped for another one ("I can't listen now"); callers get the last one back as `puzzle`
@@ -84,7 +84,7 @@ export function openPuzzle(opts) {
       lineId: null,
       order: puzzle.type === 'parsons' ? puzzle.lines.map((l) => ({ id: l.id, indent: 0 })) : [],
       active: puzzle.type === 'parsons' ? puzzle.lines[0].id : null,
-      hints: [],
+      hints: [...initialHints],
       attempts: 0,
       phase: 'answer', // answer | confirm | sending | result
       error: '',
@@ -611,6 +611,7 @@ export function openPuzzle(opts) {
         const h = await puzzleApi.getHint(puzzle.id, level, { coach: !!coachLevel });
         if (puzzle !== mine) return;
         st.hints.push(h);
+        onHint?.(level, h);
       } catch (e) {
         if (puzzle !== mine) return;
         st.note = 'Không tải được gợi ý: ' + e.message;
@@ -648,7 +649,7 @@ export function openPuzzle(opts) {
       render();
       let res;
       const answer = payload(final && maxAttempts <= 1);
-      const habits = habitGroups(practiceHistory());
+      const habits = habitGroups(practiceHistory(), getReinforcementState().skills);
       const counts = withHabits(st.counts, habits);
       try {
         res = await puzzleApi.submitAnswer(puzzle.id, { ...answer, mistake_counts: counts, habit_groups: habits });

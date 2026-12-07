@@ -192,7 +192,10 @@ def test_punctuation_never_makes_a_known_word_unknown(client):
     assert response.json()["detail"] == "The game doesn't know these words yet: Quux."
     response = client.post("/api/custom/sets", json={"text": "Ich trinke Kaffee, Tee."}, headers=headers)
     assert response.status_code == 422
-    assert response.json()["detail"] == "Enter a main clause, optionally followed by one weil, dass, wenn or ob clause after a comma."
+    assert response.json()["detail"] == check_sentence(sentence_tokens("Ich trinke Kaffee, Tee.")).message("en")
+    semicolon = client.post("/api/custom/sets", json={"text": "Ich trinke Kaffee; Tee."}, headers=headers)
+    assert semicolon.status_code == 422
+    assert semicolon.json()["detail"] == custom_gen._CLAUSE_ERROR[1]
     assert client.post("/api/custom/sets", json={"text": "Ich schreibe eine E-Mail."},
                        headers=headers).status_code == 200
 
@@ -423,3 +426,42 @@ def test_sentence_splitting_limits_errors_and_duplicates(client):
     for invalid in ('Ich trinkst Kaffee.', 'Ich trinke Kaffee!', 'Ich trinke Kaffee?'):
         response = client.post('/api/custom/sets', json={'text': 'Ich trinke Kaffee.\n'+invalid}, headers={'X-Lang':'en'})
         assert response.status_code == 422 and response.json()['detail'].startswith('Sentence 2: ')
+
+
+@pytest.mark.parametrize("sentence,check_goal", [
+    ("Weil ich krank bin, bleibe ich zu Hause.", lambda g: g["subordinate"]["conjunction"] == "weil" and g["verb"] == "bleiben"),
+    ("Obwohl es regnet, gehe ich spazieren.", lambda g: g["subordinate"]["conjunction"] == "obwohl" and g["activity"] == "spazieren"),
+    ("Ich spreche langsam, damit er alles versteht.", lambda g: g["subordinate"]["conjunction"] == "damit"),
+    ("Ich gehe nach Hause, als es dunkel war.", lambda g: g["subordinate"]["conjunction"] == "als" and g["subordinate"]["tense"] == "past"),
+    ("Ich gehe nach Hause, bevor es dunkel wird.", lambda g: g["subordinate"]["conjunction"] == "bevor"),
+    ("Ich frage, wann der Bus kommt.", lambda g: g["subordinate"]["conjunction"] == "wann"),
+    ("Ich habe Zeit, ein Buch zu lesen.", lambda g: g["infinitive"]["verb"] == "lesen" and "introducer" not in g["infinitive"]),
+    ("Ich habe Zeit, einzukaufen.", lambda g: g["infinitive"]["verb"] == "einkaufen"),
+    ("Ich lerne Deutsch, um in Berlin zu arbeiten.", lambda g: g["infinitive"] == {"pps": [{"noun": "Berlin", "prep": "in", "det": "any"}], "verb": "arbeiten", "introducer": "um"}),
+    ("Um fit zu bleiben, mache ich Sport.", lambda g: g["infinitive"]["introducer"] == "um" and g["verb"] == "machen"),
+    ("Ich trinke Kaffee und du trinkst Tee.", lambda g: g["joining"]["conjunction"] == "und"),
+    ("Ich trinke Kaffee, aber du trinkst Tee.", lambda g: g["joining"]["conjunction"] == "aber"),
+    ("Ich trinke keinen Kaffee, sondern ich trinke Tee.", lambda g: g["joining"]["conjunction"] == "sondern" and g["negated"] is True),
+    ("Ich bleibe zu Hause, denn ich bin krank.", lambda g: g["joining"]["conjunction"] == "denn"),
+    ("Ich bin krank, deshalb bleibe ich zu Hause.", lambda g: g["joining"]["conjunction"] == "deshalb"),
+    ("Das ist der Mann, der mir hilft.", lambda g: g["obj"]["relative"]["verb"] == "helfen"),
+    ("Der Mann, der mir hilft, kommt aus Berlin.", lambda g: g["subj"]["relative"]["verb"] == "helfen" and g["verb"] == "kommen"),
+    ("Das ist die Stadt, in der ich wohne.", lambda g: g["obj"]["relative"]["verb"] == "wohnen"),
+    ("Doch, ich trinke Kaffee.", lambda g: g["reply"] == "doch" and g["verb"] == "trinken"),
+    ("Er kauft Brot, Käse und Milch.", lambda g: isinstance(g["obj"], list) and len(g["obj"]) == 3),
+])
+def test_additional_clause_shapes_preserved(sentence, check_goal):
+    puzzles, skipped, topic, normalized = custom_gen.make_puzzles(sentence)
+    assert normalized == sentence and skipped == [] and len(puzzles) == 4
+    goal = puzzles[0]["data"]["goal"]
+    assert check_goal(goal), goal
+    assert check_sentence(sentence_tokens(sentence), goal).ok
+    for row in puzzles:
+        assert bank.check_answer(row, **answer_body(row, True))["correct"]
+        if row["type"] == "parsons":
+            assert not bank.check_answer(row, **answer_body(row, False))["correct"]
+        else:
+            for option in row["data"]["options"]:
+                assert bank.check_answer(row, option_id=option["id"])["correct"] == option["correct"]
+    scene = custom_gen.make_set_rows([sentence], topic)
+    assert rows.run_level(scene, rows.canonical_rows(scene))["passed"]

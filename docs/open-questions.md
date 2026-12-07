@@ -1,6 +1,6 @@
 # Open questions and follow-ups
 
-Consolidated from all active Markdown documents in `docs/` (updated **2026-12-06** after doc consolidation). Duplicate mentions are tracked once. Production settings, provider terms, teacher review and full live AI/audio/visual acceptance are not independently checked by this checkout.
+Consolidated from all active Markdown documents in `docs/` (updated **2026-12-08**). Duplicate mentions are tracked once. Production settings, provider terms, teacher review and full live AI/audio/visual acceptance are not independently checked by this checkout.
 
 **Open** means the documents still ask for a decision, review or external information. **Follow-up** means
 the documents record remaining work, evidence or a proposed improvement. **Verify** means the documents disagree or
@@ -10,30 +10,30 @@ do not establish completion. Source links identify the evidence; suggested next 
 
 | ID | Status | Question or remaining work | Source and recorded position |
 | --- | --- | --- | --- |
-| Q1 | Open | Who will review and sign off on the German content, and when? Confirm alignment with the learners' syllabus. | [Validator §10](validator-and-safety.md#10-open-questions), [bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions). Review covers the lexicon, 24 templates, scenes d1–d19, 26 cards, hints and notes; does not block implementation. |
+| Q1 | Open | Who will review and sign off on the German content, and when? Confirm alignment with the learners' syllabus. | [Validator §10](validator-and-safety.md#10-open-questions), [bank §9](puzzle-bank.md#9-open-questions), [Rows §11](syntax-rows.md#11-open-questions). Review covers the lexicon, 24 templates, scenes d1–d19, 26 cards, hints and notes; does not block implementation. |
 | Q2 | Open | Complete a systematic live AI review and listen to real speech output. Is the output accurate, understandable and appropriate for learners? | [MISAKI §12](misaki.md#12-open-follow-ups), [validator §10](validator-and-safety.md#10-open-questions). `backend/scripts/eval_misaki.py --mode live` supports repeatable live reply checks; systematic human listening review of German/VI/EN/JA TTS remains open. |
 | Q3 | Open | What does the model provider retain? | [Validator: What is not protected](validator-and-safety.md#what-is-not-protected). Provider-side retention is external to the repository. |
 | Q4 | Open | What is the German version's deadline? | No date is recorded. The tournament no longer depends on it (T4 decided). |
 | Q5 | Follow-up | Measure tutor latency after a week of traffic and calibrate timeouts. | [Frontend §15](frontend.md#15-open-questions). Current timeouts: `20 s` standard / `28 s` multi-step agent, `30 s` frontend (`TUTOR_TIMEOUT_MS`); later calibrate to ~1.5× observed p95. |
 | Q6 | Follow-up | Review the remaining Goethe vocabulary entries and sentence-level coverage. | [Validator §9](validator-and-safety.md#vocabulary-review-and-release-check). Includes `ein paar`, `recht haben`, greetings, abbreviations and extraction artifacts such as `FahrRad`. |
-| Q7 | Follow-up | Preserve the additional clause shapes supported by the tile checker when generating custom-set exercise goals. | [Validator §9](validator-and-safety.md#vocabulary-review-and-release-check). Generator currently preserves a main clause + optional trailing `weil`/`dass`/`wenn`/`ob` clause. |
-| Q8 | Follow-up | Should successful uses of a skill reduce the amount of help again? | [Taxonomy: Findings, item 4](error-taxonomy-gaps.md#findings-from-the-three-downloaded-papers). Level 2 transfer tracks mastery/regression in Misaki chat; main game habit rule still counts repeated groups among the last 40 mistakes. |
 | Q9 | Follow-up | Close the research evidence gaps if using them to guide further feedback changes. | [Taxonomy: Reading limits](error-taxonomy-gaps.md#reading-limits), [coverage table](error-taxonomy-gaps.md#coverage-table), [sources](error-taxonomy-gaps.md#sources). Evidence limits, not release blockers. |
-| Q10 | Follow-up | Implement the agreed removal of unused legacy response fields. | [Bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions), [API contract](api-contract.md#post-apipuzzlenext). `bank.py` still emits `expected_output`/`actual_output`; `rows.py` retains `twist_output`, `predictions`, `indent_cols`. Keep `code`, `solution_code`, topic keys and type keys. |
-| Q11 | Open | Align the recorded tier-1 debug policy with current selection. | [Bank §4.3](puzzle-bank.md#43-debug). Debug selection currently samples a template across tiers 1–3; decide whether to enforce tier-1 preference or revise policy. |
+| Q12 | Follow-up | Wire verified Satz Rows runs into classroom tournament rounds (game picker per round). | [Rows §8](syntax-rows.md#8-verified-satz-rows-runs), [Tournament](tournament.md). Server-verified Satz Rows runs are built and merged; tournament UI currently runs Wort Rescue rounds only. |
 
-## Tournament decisions
+## Closed follow-ups (2026-12-08)
 
-The tournament spec was approved in a design review on **2026-12-07**; it is not built yet. The full
-decision list is in [Tournament §13](tournament.md#13-decisions).
+- **Q7 (Custom-set clause preservation):** `backend/app/custom_gen.py` now preserves all declarative clause shapes supported by `checker.py` — fronted and trailing subordinate clauses (`weil`, `dass`, `wenn`, `ob`, `obwohl`, `damit`, `als`, `bevor`), indirect W-questions, bare `zu` and `um`/`ohne`/`statt`/`anstatt` ... `zu` infinitive clauses, coordinating/adverb-joined clauses (`und`, `aber`, `oder`, `denn`, `sondern`, `deshalb`, `deswegen`, `darum`, `trotzdem`, `dann`), trailing and embedded relative clauses, reply prefixes (`Ja`/`Nein`/`Doch`), and coordinated noun lists — with full puzzle and Satz Rows generation (`test_custom_puzzles.py::test_additional_clause_shapes_preserved`).
+- **Q8 (Habit help decay on success):** `frontend/js/step-feedback.js` (`habitGroups`) now clears habit acceleration back to normal stepped feedback (Hint → Rule → Offer answer) once the group's mapped grammar achieves 3 consecutive verified passes after the latest mistake for that group (`storage.js` timestamps mistakes; `puzzle-modal.js` and `rows-screen.js` pass `getReinforcementState().skills`; covered in `frontend/tools/step-feedback.test.mjs`).
+- **Q10 (Legacy Python-era response field cleanup):** Removed unused `expected_output` and `actual_output` from `bank.py` (`public_puzzle`, `check_answer`, `attempt_context`) and `rows.py` (`public_level`, `run_level`), plus `twist_output`, `predictions`, and `indent_cols` from `rows.py`, along with frontend mocks (`mock-api.js`, `mock-rows.js`), API docs, and tests. Retained `code`, `solution_code`, topic keys, type keys, and existing SQLite schema columns.
+- **Q11 (Debug-tier selection policy):** Revised the old D7 tier-1 wording to match [Bank §4.3](puzzle-bank.md#43-debug) and `bank.select_puzzle`: `kind="debug"` intentionally samples across tiers 1–3 because several A2 grammar points (`possessiv`, `plural`, `konjunktionen`, `fragen`, `zu_infinitiv`, `verb_praeposition`, `modalverben`, `trennbare_verben`) only exist at tiers 2–3 (`test_rescue_api.py::test_debug_samples_across_tiers`).
 
-| ID | Status | Question | Source and decision |
-| --- | --- | --- | --- |
-| T1 | Decided | Sum raw scores or award rank-based points each round? | [Tournament §6](tournament.md#6-scoring). Rank points per round (10/8/6/5/4/3/2/1, then 1 for any verified run); shared places on ties. |
-| T2 | Decided | Include teams of 2–4 with average team scores? | [Tournament §16](tournament.md#16-v2-approved-7-dec-2026). v2: random balanced teams marked by shape, average of members' round points. |
-| T3 | Decided | Include a 1v1 final in v1? | [Tournament §16](tournament.md#16-v2-approved-7-dec-2026). Not in v1; v2 adds a top-two PvP final with a projector spectator view. |
-| T4 | Decided | Build before the finals/demo or present it as the next step? | [Tournament §1](tournament.md#1-goal). Build now; there is no deadline (the BTEC finals are over). |
-| T5 | Done | Revisit run-scoped puzzle aliases when building the tournament. | Built 7 Dec 2026 ([Tournament §16.1](tournament.md#16-v2-approved-7-dec-2026)): every scored run and 1v1 match serves an alias, resolvable only with its own credentials, until the puzzle is answered. The live-round block ([§7](tournament.md#7-fair-play)) stays as a second line. Remaining limit: matching content against the bank ids of the visible template. |
+## Shipped tournament & security work (closed 2026-12-07)
+
+All classroom tournament tracks (T1–T5) are built, hardened, and merged on `main`:
+
+- **T1 (Scoring):** Rank points per round (10/8/6/5/4/3/2/1, shared ties), side awards, teacher-only fair-play flags and per-round void/undo ([Tournament §3, §5](tournament.md)).
+- **T2 (Team mode):** 2–4 shape-marked teams (`random` or `teacher` pick), fractional round averages, min-2 team validation ([Tournament §3](tournament.md#team-mode)).
+- **T3 (1v1 final & Misaki exhibition):** Top-2 unrated PvP final with tie-boundary picker, champion vs Misaki exhibition, and live read-only projector spectator WebSocket ([Tournament §4](tournament.md#4-1v1-final-misaki-exhibition--projector-watch)).
+- **T5 (Run-scoped puzzle aliases + reload resume):** Per-serve `r_<hmac>` aliases on all scored runs/PvP matches, pre-answer `/explain` guard, live-round block, and `sessionStorage` reload resume preserving open puzzles and opened hints ([Tournament §2, §5](tournament.md), [Ranked & Race §3](ranked-and-race.md#3-run-lifecycle)).
 
 ## Completion and documentation checks
 
@@ -66,16 +66,15 @@ Keep these out of the open-decision count; they explain unresolved-looking lines
   the small Rows mock and easy default practice scenes; it is not a request to expand them.
 - **D1–D5:** answer leak guard, open solo reveal/hints, chat privacy notice and redaction, provider safety
   settings, and Redis/rate-limit direction were decided. External checks Q2/Q3/V2 and tournament follow-up T5 remain.
-- **D6–D11:** seen-ID persistence, field cleanup scope, twist removal, grammar phases and timeout policy were decided.
-  Remaining timeout/field work is Q5/Q10. D7's tier-1 wording conflicts with current selection and is Q11.
+- **D6–D11:** seen-ID persistence, field cleanup scope (Q10 closed), twist removal, grammar phases, debug-tier selection (Q11 closed) and timeout policy were decided. Remaining timeout calibration is Q5.
 - **Name/domain:** Satz Stack at `satz.screepai.moe`; the plan now records it as resolved. The historical Misaki report,
   n8n's use of the product name and backtick rendering were already closed in triage; the source sections now say so.
 - **Trust limits:** outside answer lookup, client-chosen device IDs, browser progress without sync, one worker
   for live matches, Redis outage fallback, and possible odd AI output remain documented limitations. The
   [scaling trigger](architecture.md#10-known-limits-of-this-architecture) is more than about three classrooms,
-  sustained CPU above 70% in a lesson, or a second instance for uptime. The tournament spec also explicitly
+  sustained CPU above 70% in a lesson, or a second instance for uptime. Tournament play also explicitly
   accepts placement points during its 5 s grace, teacher-key access on the projector, and fair-play signals
-  that only flag and never prove ([§11](tournament.md#11-limits-of-the-trust-model)). No new decision is requested for these here.
+  that only flag and never prove ([Tournament §5](tournament.md#5-fair-play--trust-model)). No new decision is requested for these here.
 - **Deferred scope:** B1 work (passive, future with `werden`, causative `lassen`), full conditional clauses,
   Plusquamperfekt, `lass uns`/`wir` imperatives, dialogue scenes, Sort/Match/Odd-one-out types and other excluded
   grammar are future ideas, not committed open tasks. See [validator coverage](validator-and-safety.md#9-a1a2-checker-coverage-and-goethe-vocabulary-baseline) and

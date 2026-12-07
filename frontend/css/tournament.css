@@ -190,7 +190,7 @@
   font: 800 14px/1.15 var(--f-ui); overflow-wrap: anywhere;
 }
 .tn-team-mark { flex: none; display: grid; place-items: center; }
-.tn-team-mark svg { display: block; }
+.tn-team-mark svg { display: block; fill: var(--text); }
 .tn-col-wide { grid-column: 1 / -1; }
 .tn-t-pickers { display: flex; flex-wrap: wrap; gap: 16px 28px; }
 .tn-seg-fit .keyrow .key { flex: 1 0 auto; }
@@ -231,13 +231,14 @@
 .tn-final-body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .tn-final-vs { font: 800 clamp(22px, 2.4vw, 38px) / 1.15 var(--f-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .tn-final-picks { display: flex; flex-wrap: wrap; gap: 8px; }
-.tn-mem.is-locked { cursor: default; }
+.tn-mem.is-locked { display: inline-flex; align-items: center; gap: 6px; border-style: dashed; cursor: default; }
 .tn-final-line {
   display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
   border: var(--bw) solid var(--ink); border-radius: var(--r-key); background: var(--case-hi);
 }
 
 /* projector spectator overlay */
+body.tw-open { overflow: hidden; }
 .tw {
   position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 16px;
   padding: clamp(16px, 3vw, 32px); background: var(--bg); color: var(--text); overflow-y: auto;

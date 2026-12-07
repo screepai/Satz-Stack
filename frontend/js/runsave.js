@@ -49,6 +49,17 @@ export function servedPuzzle(puzzle) {
   write();
 }
 
+/** Remember the highest hint level (and opened hint payload) for the last served puzzle before it is answered. */
+export function hinted(level, hintObj = null) {
+  const last = saved?.pending?.puzzles.at(-1);
+  if (!last) return;
+  last.hint = Math.max(last.hint || 0, level | 0);
+  if (hintObj) {
+    last.hints = Array.isArray(last.hints) ? [...last.hints, hintObj] : [hintObj];
+  }
+  write();
+}
+
 /** The answer to the last served puzzle, as openPuzzle returned it (only the fields the game needs). */
 export function answered(res) {
   const last = saved?.pending?.puzzles.at(-1);

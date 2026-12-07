@@ -476,7 +476,7 @@ class RunRequest(BaseModel):
     rows: list[RowPlacement] = Field(default_factory=list, max_length=30)
     trace: bool = False
     prediction: Optional[str] = Field(default=None, max_length=240)
-    run_id: Optional[str] = Field(default=None, max_length=32)  # a verified run (docs/rows-verified.md): recorded
+    run_id: Optional[str] = Field(default=None, max_length=32)  # a verified run (docs/syntax-rows.md#8-verified-satz-rows-runs): recorded
     run_token: Optional[str] = Field(default=None, max_length=64)
 
 
@@ -720,8 +720,13 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
 def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: bool = False,
                    level: Level = STANDARD):
     play = req.resolve()
-    puzzle_id = play.real_id(puzzle_id)
+    puzzle_id = play.real_id(puzzle_id, answered_only=True)
     puzzle, _ = play.puzzle(puzzle_id)
+    if not custom.is_custom_id(puzzle_id):
+        ranked.guard_live_round(puzzle_id, req.run_id, req.run_token)
+        if play.scored and not play.has_answered(puzzle_id):
+            raise HTTPException(409, tr("Hãy trả lời câu đố trước khi xem giải thích.",
+                                        "Answer the puzzle before asking for an explanation."))
     order = [item.model_dump() for item in req.order] if req.order is not None else None
     scored = play.scored
     result = bank.check_answer(puzzle, option_id=req.option_id, order=order,
@@ -1205,8 +1210,11 @@ def tournament_team(code: str, req: TournamentTeamRequest, x_teacher_key: Option
 
 
 @app.post("/api/rooms/{code}/tournament/final")
-def tournament_final(code: str, req: TournamentFinalRequest, x_teacher_key: Optional[str] = Header(default=None)):
-    return tournament.final_action(code, x_teacher_key, req.action, req.player_ids)
+async def tournament_final(code: str, req: TournamentFinalRequest, x_teacher_key: Optional[str] = Header(default=None)):
+    res = await asyncio.to_thread(tournament.final_action, code, x_teacher_key, req.action, req.player_ids)
+    if req.action in ("start", "show"):
+        pvp.ensure_runner(asyncio.get_running_loop())
+    return res
 
 
 @app.post("/api/rooms/{code}/tournament/round")

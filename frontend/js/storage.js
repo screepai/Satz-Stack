@@ -87,7 +87,8 @@ export function practiceHistory() {
 
 export function recordMistake(mistake) {
   try {
-    localStorage.setItem(PRACTICE_KEY, JSON.stringify([...practiceHistory(), mistake].slice(-40)));
+    const entry = mistake && typeof mistake === 'object' ? { ...mistake, ts: mistake.ts ?? Date.now() } : mistake;
+    localStorage.setItem(PRACTICE_KEY, JSON.stringify([...practiceHistory(), entry].slice(-40)));
   } catch {
     /* ignore */
   }

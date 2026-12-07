@@ -51,7 +51,7 @@ def test_next_reaches_all_four_types_and_never_leaks(client):
                     assert p["topic"] == topic and p["tier"] == tier
                     question = bank.get_puzzle(p["id"])["data"]["goal"].get("question")
                     assert set(p) == {"id", "template_id", "topic", "type", "tier", "prompt", "code",
-                                      "expected_output", "lines", "options", "lang", "grammar"} | (
+                                      "lines", "options", "lang", "grammar"} | (
                                           {"question"} if question else set()) | (
                                           {"exclamation"} if bank.get_puzzle(p["id"])["data"]["goal"].get("exclamation") else set())
                     assert p.get("question") == question
@@ -60,9 +60,9 @@ def test_next_reaches_all_four_types_and_never_leaks(client):
                     for word in ("solution", "correct", "explanation", "bug_line", "hints"):
                         assert word not in text, (word, text)
                     if p["type"] == "fill_blank":
-                        assert p["code"].count("___") == 1 and p["expected_output"] is None
+                        assert p["code"].count("___") == 1 and "expected_output" not in p
                     if p["type"] == "predict_output":
-                        assert p["expected_output"] is None and p["options"]
+                        assert "expected_output" not in p and p["options"]
                     if p["type"] == "parsons":
                         assert not p["code"] and p["options"] is None and p["lines"]
                         assert all("indent" not in l for l in p["lines"])
@@ -131,7 +131,8 @@ def test_answer_correct_and_incorrect(client, all_rows, typ):
         j = ok.json()
         assert j["correct"] is True and j["error_group"] is None
         assert j["solution_code"] == row["solution_code"] and j["explanation"]
-        assert {"correct", "error_group", "message", "actual_output", "solution_code", "explanation"} <= set(j)
+        assert {"correct", "error_group", "message", "solution_code", "explanation"} <= set(j)
+        assert "actual_output" not in j
 
         bad = client.post(f"/api/puzzle/{row['id']}/answer", json=wrong_body(row))
         assert bad.status_code == 200, bad.text
@@ -150,7 +151,7 @@ def test_reveal_false_hides_solution_when_wrong(client, all_rows, typ):
     assert j["correct"] is False
     assert j["solution_code"] is None and j["explanation"] is None
     if typ == "predict_output":
-        assert j["actual_output"] is None
+        assert "actual_output" not in j
         assert row["solution_code"] not in j["message"]
     # reveal defaults to false when omitted
     body = wrong_body(row)
@@ -165,7 +166,7 @@ def test_fill_blank_wrong_message_has_checked_sentence_rule(client,all_rows):
     row=next(r for r in all_rows if r["type"] == "fill_blank")
     wrong=next(o for o in row["data"]["options"] if not o["correct"])
     j=client.post(f"/api/puzzle/{row['id']}/answer",json={"option_id":wrong["id"],"reveal":True}).json()
-    assert not j["correct"] and j["error_group"] and j["actual_output"] is None
+    assert not j["correct"] and j["error_group"] and "actual_output" not in j
     assert j["message"] and j["solution_code"] == row["solution_code"]
 
 
@@ -276,6 +277,13 @@ def test_debug_puzzle_is_answerable(client, all_rows):
     j = nxt(client, kind="debug", template_id="satzbau_fill").json()
     row = bank.get_puzzle(j["id"])
     assert client.post(f"/api/puzzle/{j['id']}/answer", json=correct_body(row)).json()["correct"] is True
+
+
+def test_debug_samples_across_tiers(client):
+    # Policy (puzzle-bank.md §4.3): debug ignores tier so A2 grammars living at tiers 2–3 stay repairable.
+    tiers = {nxt(client, kind="debug", template_id="satzbau_fill", topic=None, tier=None).json()["tier"]
+             for _ in range(30)}
+    assert len(tiers) > 1 and tiers <= {1, 2, 3}
 
 
 def test_debug_errors(client, all_rows):

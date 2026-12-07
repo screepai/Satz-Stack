@@ -116,7 +116,7 @@ def test_code_rescue_coach_hides_solution_until_result_and_supplies_checked_foll
     answer = next(o for o in puzzle["data"]["options"] if o["correct"])
     review = root + "/explain?coach=true&level=easy"
     assert "follow_up" not in client.post(review, json={"option_id": wrong["id"]}).json()
-    assert sent[-1]["context"]["solution"] is None and sent[-1]["context"]["expected_output"] is None
+    assert sent[-1]["context"]["solution"] is None and "expected_output" not in sent[-1]["context"]
     result = client.post(review, json={"option_id": answer["id"], "previous": {"option_id": wrong["id"]}}).json()
     assert sent[-1]["context"]["correct"] is True
     assert sent[-1]["context"]["previous_attempt"]["choice"] == wrong["text"]

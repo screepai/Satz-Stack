@@ -28,7 +28,8 @@ def test_get_level_never_leaks(client,lid):
     for word in ("solution","is_distractor","required_constructs","group_hints","hints","canonical"):
         assert word not in response.text
     j=response.json()
-    assert j["expected_output"] is None and j["indent_cols"] == j["cols"]
+    for legacy in ("expected_output","twist_output","predictions","indent_cols"):
+        assert legacy not in j
     assert len({t["id"] for t in j["tokens"]}) == len(j["tokens"])
 
 def test_get_level_404(client):
@@ -51,7 +52,7 @@ def test_canonical_solution_passes(client,lid):
     j=r.json()
     assert j["passed"] and j["error_group"] is None and j["row"] is None
     assert j["unused_distractors"] == 3
-    assert j["actual_output"] is j["expected_output"] is None
+    assert "actual_output" not in j and "expected_output" not in j
 
 @pytest.mark.parametrize("lid",LEVELS)
 def test_distractor_swap_fails(client,lid):

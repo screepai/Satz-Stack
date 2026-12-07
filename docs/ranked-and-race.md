@@ -55,11 +55,14 @@ used its 5 practice runs in this race, 422 bad nickname/device id, 429 more than
 ### During the run
 The existing endpoints accept optional `run_id` + `run_token` (body for POST, query for GET). With a
 valid pair the server **records**, in order:
-- `POST /api/puzzle/next` → the served puzzle id, kind, topic, tier (deterministic pick, §2).
-- `GET /api/puzzle/{id}/hint?level=n` → max hint level opened for that puzzle in this run.
-- `POST /api/puzzle/{id}/answer` → the verified result (correct, wrong) of each attempt.
-Invalid run fields are ignored (the request still works, nothing is recorded). Room fields keep working
-alongside.
+- `POST /api/puzzle/next` → picks deterministically (§2), records the serve, and returns a run-scoped puzzle **alias** (`r_<hmac(token_hash, seq)>`) instead of the bank ID.
+- `GET /api/puzzle/{id}/hint?level=n` → resolves the alias only for this run (`404` otherwise) and records the highest hint level opened.
+- `POST /api/puzzle/{id}/answer` → resolves the alias, records the checked result (first answer counts), and reveals the real bank `puzzle_id` in the response for post-answer review/rematch.
+- `POST /api/puzzle/{id}/explain` → resolves aliases only **after** the puzzle has been answered (`answered_only=True`, `404`/`409` pre-answer) so `/explain` cannot be used as an answer oracle.
+Invalid run fields are ignored (the request still works, nothing is recorded). Room fields keep working alongside.
+
+### Reload resume (`frontend/js/runsave.js`)
+While a ranked, race, or tournament run is open, the tab checkpoints the run credentials, move log, counted RNG position, and any in-progress puzzle (including opened hint payloads and already-checked answer) in `sessionStorage`. Reloading the tab restores the exact board and open puzzle without starting a new run (skipped when the URL explicitly navigates to another activity such as `?room=`, `?teach=`, or `?duel=`). Duplicating a tab or skipping an answered puzzle fails replay with `puzzle_skipped`.
 
 ### `POST /api/runs/{run_id}/finish`
 Body `{run_token, moves: [...], client_score}` (`client_score` is only logged for diagnostics).
@@ -107,7 +110,7 @@ run, 410 run older than 3 hours, 413 body over 192 KB (the one endpoint with a b
 - `reason` codes (stable strings): `bad_level`, `too_many_moves`, `bad_move`, `moves_after_end`,
   `illegal_place`, `illegal_phase`, `no_lock`, `bad_lock`, `debugger_mismatch`, `item_not_owned`,
   `bomb_empty`, `bad_bug`, `stuck`, `not_stuck`, `bad_end`, `incomplete`, `puzzle_not_served`,
-  `puzzle_mismatch`, `puzzle_reused`, `puzzle_order`, `puzzle_not_answered`.
+  `puzzle_mismatch`, `puzzle_reused`, `puzzle_order`, `puzzle_not_answered`, `puzzle_skipped`.
 
 ## 4. Leaderboard
 

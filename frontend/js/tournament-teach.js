@@ -184,11 +184,44 @@ function lobbyView(tn) {
   T.refs.players = el('p', { class: 'tn-t-sub' });
   // the team setup can still change here; a change starts everyone over without a team
   const s = { teams: tn.teams?.count || 0, pick: tn.teams?.pick || 'random' };
-  const pickers = teamPickers(s, () => act(null, () => api.tournamentTeams(T.code, T.key, { teams: s.teams, team_pick: s.pick }), 'Không đổi được cách chia đội'));
+  const [teamsEl, pickEl] = teamPickers(s, async () => {
+    const tp = T?.refs?.teamPickers;
+    if (!T || tp?.busy) return;
+    setTeamPickersBusy(true);
+    try {
+      await api.tournamentTeams(T.code, T.key, { teams: s.teams, team_pick: s.pick });
+      T?.refresh();
+    } catch (e) {
+      toast(`Không đổi được cách chia đội: ${e.message}`, 4200);
+      syncTeamPickers(T?.tn);
+    } finally {
+      setTeamPickersBusy(false);
+    }
+  });
+  T.refs.teamPickers = { teamsEl, pickEl, state: s, busy: false };
   return el('div', { class: 'tn-t-lobby' },
     el('p', { class: 'tn-t-big', text: 'Chưa bắt đầu' }), T.refs.players,
-    el('div', { class: 'tn-t-pickers' }, ...pickers), teamPanel(), levelPick(),
+    el('div', { class: 'tn-t-pickers' }, teamsEl, pickEl), teamPanel(), levelPick(),
     el('div', { class: 'tn-t-actions' }, start, end));
+}
+
+function setTeamPickersBusy(busy) {
+  const tp = T?.refs?.teamPickers;
+  if (!tp) return;
+  tp.busy = busy;
+  for (const inp of [...tp.teamsEl.querySelectorAll('input'), ...tp.pickEl.querySelectorAll('input')]) inp.disabled = busy;
+}
+
+function syncTeamPickers(tn) {
+  const tp = T?.refs?.teamPickers;
+  if (!tp || tp.busy || !tn) return;
+  const count = tn.teams?.count || 0;
+  const pick = tn.teams?.pick || 'random';
+  tp.state.teams = count;
+  tp.state.pick = pick;
+  tp.pickEl.hidden = !count;
+  for (const inp of tp.teamsEl.querySelectorAll('input')) inp.checked = Number(inp.value) === count;
+  for (const inp of tp.pickEl.querySelectorAll('input')) inp.checked = inp.value === pick;
 }
 
 /** The team board with its hint line (filled by update()). Hidden while the tournament has no teams. */
@@ -279,7 +312,10 @@ function update() {
   const tn = T.tn;
   const r = T.refs;
   if (!tn) return;
-  if (tn.state === 'lobby') r.players.textContent = `${tn.players} người chơi`;
+  if (tn.state === 'lobby') {
+    r.players.textContent = `${tn.players} người chơi`;
+    syncTeamPickers(tn);
+  }
   if (r.teamPanel) {
     r.teamPanel.hidden = !tn.teams;
     if (tn.teams && sigOf('board', [tn.teams.members, tn.teams.count, tn.teams.pick, tn.round_no, T.picked])) fillTeams(tn);
@@ -427,7 +463,10 @@ function fillPodium(tn, animate) {
 function fillFinal(tn) {
   const f = tn.final;
   const panel = T.refs.finalPanel;
-  if (!f || (!f.possible && !f.match)) {
+  const m = f?.match;
+  const sh = f?.show;
+  const hasActiveOrWinner = m?.state === 'live' || sh?.state === 'live' || (m?.state === 'over' && !!m.winner);
+  if (!f || (!f.possible && !hasActiveOrWinner)) {
     panel.hidden = true;
     return;
   }
@@ -435,8 +474,6 @@ function fillFinal(tn) {
   T.finalPick = L.syncFinalPick(f.pool, f.must, T.finalPick);
   if (!sigOf('final', [f, T.finalPick])) return;
   const body = T.refs.finalBody;
-  const m = f.match;
-  const sh = f.show;
   const had = document.activeElement?.dataset?.fpid;
 
   if (m?.state === 'live') {
@@ -493,8 +530,7 @@ function fillFinal(tn) {
       const b = el('button', {
         class: 'tn-mem' + (isMust ? ' is-locked' : ''), type: 'button',
         'aria-pressed': on ? 'true' : 'false', 'data-fpid': p.player_id,
-        text: `#${p.place} ${p.nickname}`,
-      });
+      }, isMust ? icon('lock', { size: 13 }) : null, el('span', { text: `#${p.place} ${p.nickname}` }));
       if (isMust) b.setAttribute('aria-disabled', 'true');
       b.addEventListener('click', () => {
         if (isMust) return;

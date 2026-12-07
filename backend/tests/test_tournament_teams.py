@@ -152,3 +152,12 @@ def test_a_tournament_without_teams_is_unchanged(client):
     assert view["teams"] is None and view["you"]["team"] is None
     move(client, room, who, 1, expect=409)
     tpost(client, room, "", {"rounds": 1, "round_s": 180, "teams": 5}, expect=422)
+
+
+def test_random_teams_place_existing_students_in_create_response(client):
+    room = make_room(client)
+    players = [join(client, room) for _ in range(4)]
+    created = tpost(client, room, "", {"rounds": 1, "round_s": 180, "teams": 2, "team_pick": "random"})
+    members = created["teams"]["members"]
+    assert len(members) == len(players)
+    assert all(m["team"] in (1, 2) for m in members)

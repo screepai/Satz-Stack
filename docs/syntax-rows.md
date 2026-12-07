@@ -16,8 +16,8 @@ Scenes: `backend/content/levels/d1.yaml` to `d19.yaml`. Tests: `backend/tests/te
 Contents: [1 Scene YAML](#1-scene-yaml-schema) · [2 Board assembly](#2-board-assembly-rules) ·
 [3 Judging a board](#3-judging-a-board) · [4 Sentence breakdown](#4-sentence-breakdown-trace) ·
 [5 Practice boards](#5-practice-boards) · [6 Hints and Misaki](#6-hint-endpoints) ·
-[7 Stars and score](#7-stars-and-score) · [8 Adding a scene](#8-how-to-add-a-scene) ·
-[9 Removed features](#9-removed-features) · [10 Open questions](#10-open-questions)
+[7 Stars and score](#7-stars-and-score) · [8 Verified runs](#8-verified-satz-rows-runs) ·
+[9 Adding a scene](#9-how-to-add-a-scene) · [10 Removed features](#10-removed-features) · [11 Open questions](#11-open-questions)
 
 ## The scenes
 
@@ -119,8 +119,7 @@ request's `X-Lang`.
   "id": "d1", "order": 1, "kind": "satz", "title": "Ở trạm xe buýt", "concept": "loops",
   "goal": "Ghép mỗi hàng thành một câu tiếng Đức. ...",
   "sentence_goals": ["Tôi đang đợi xe buýt.", "Anh ấy đang nghĩ về kỳ thi.", "Chúng tôi nói chuyện với cô giáo."],
-  "expected_output": null, "twist_output": null, "predictions": [],
-  "rows": 3, "cols": 10, "indent_cols": 10,
+  "rows": 3, "cols": 10,
   "tokens": [
     {"id": "t1", "text": "Ich", "w": 1, "topic": "variables"},
     {"id": "t2", "text": "warte", "w": 2, "topic": "loops", "pinned": {"row": 0, "col": 0}}
@@ -128,9 +127,7 @@ request's `X-Lang`.
 }
 ```
 
-`expected_output`, `twist_output`, `predictions` and `indent_cols` are leftovers kept so old clients do
-not break (`null`, `null`, `[]`, and the number of columns). `pinned` marks the given verb with its
-start position; the position is where the verb stands in the authored solution row.
+`pinned` marks the given verb with its start position; the position is where the verb stands in the authored solution row.
 
 ## 2. Board assembly rules
 
@@ -169,7 +166,6 @@ For row `i`, `check_sentence(tiles of row i, sentences[i].check)` gives a verdic
   "tile": "t16",
   "message": "'Prüfung' là giống cái (die): hãy xem lại 'dem'.",
   "code": "Ich warte auf den Bus\nEr denkt an dem Prüfung\n",
-  "actual_output": null, "expected_output": null,
   "unused_distractors": null,
   "sentences": [ {"row": 0, "sentence": "Ich warte auf den Bus.", "passed": true, "...": "..."} ]
 }
@@ -185,7 +181,6 @@ For row `i`, `check_sentence(tiles of row i, sentences[i].check)` gives a verdic
 - On a pass, `error_group` and `row` are `null`, `message` is the "correct" line and
   `unused_distractors` is the number of distractor tiles left in the tray.
 - `code` is the sentences joined with newlines (the client uses it for display only).
-- `actual_output` and `expected_output` are always `null` (kept for the old response shape).
 - If the request carries `prediction`, the response adds `prediction: {"correct": null}`. The field is
   ignored; the web client no longer sends it.
 - `sentences` has one entry per row, in board order. Each entry has `row`, `sentence` (what the learner
@@ -257,8 +252,7 @@ Input limits: 30 rows, 30 tokens per row, token id 40 characters, `level` 1 to 3
 
 ## 7. Stars and score
 
-Computed in the browser (`rows-game.js`) and saved in `localStorage`; the server does not know them. A verified run
-([rows-verified.md](rows-verified.md)) computes the same stars and score on the server instead.
+Computed in the browser (`rows-game.js`) and saved in `localStorage` for solo play; verified runs (§8) compute the same stars and score on the server instead.
 
 - Stars: 3 for a pass on the first check with no hint. 2 for a pass within 3 checks using at most hint 1.
   Otherwise 1. A pass is always at least 1 star.
@@ -268,7 +262,37 @@ Computed in the browser (`rows-game.js`) and saved in `localStorage`; the server
 - Progress is stored as `{"d1": {"stars": 3, "score": 400}}` under `syntaxstack.rows.progress`. Practice
   boards write nothing.
 
-## 8. How to add a scene
+## 8. Verified Satz Rows runs
+
+Verified Satz Rows runs compute stars and score on the server with the same trust model as Wort Rescue ranked runs ([ranked-and-race.md](ranked-and-race.md)): the server serves scenes, records every check and hint, and replays the browser's move log with a Python port of `rows-game.js`. Currently exposed via the API and `openRowsRun()` / `finishRowsRun()` in `rows-screen.js` as the backend/frontend foundation for future Satz Rows tournament rounds.
+
+**Code:** `backend/app/rows_engine.py` (pure rules port, scoring, replay), `backend/app/rows_runs.py` (storage, rate limits, finish), routes in `backend/app/main.py`, `frontend/js/rows-game.js` (move log), `frontend/js/rows-screen.js`, `frontend/js/api.js`.
+**Tests:** `backend/tests/test_rows_runs.py` and golden Node harness `backend/tests/js_harness/rows_play.mjs`.
+
+### Data model (`ranked.sqlite`)
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `rows_runs` | `id` (16 hex), `token_hash`, `device_hash`, `scenes` (JSON list), `created_at`, `finished_at`, `status` (`open`/`verified`/`rejected`), `reason`, `score`, `stars`, `passed`, `duration_s`, `client_score` | One row per run; 3 h open TTL, 90 d finished retention. |
+| `rows_served` | `run_id`, `idx`, `scene_id`, `served_at`, `hint`, `passed_at` | One row per served scene, in order. |
+| `rows_checks` | `run_id`, `seq`, `idx`, `board` (normalised JSON), `passed`, `unused`, `checked_at` | Every board checked for the run's current scene (up to 2,000 per run). |
+
+### Endpoints
+
+- `POST /api/rows/runs` `{device_id, scenes: ["d1", ...]}` (1–19 distinct authored scene IDs; `c-` custom scenes refused) → `{run_id, run_token, index: 0, count, scene}`. Rate-limited to 30/hour per device (300/IP).
+- `POST /api/rows/runs/{run_id}/next` `{run_token}` → `{index, count, scene}` (`409` if current scene not yet passed or no scenes remain; `403`/`404`/`410`).
+- `POST /api/rows/levels/{id}/run` and `GET`/`POST /api/rows/levels/{id}/hint` accept optional `run_id` + `run_token`, recording checks and `max(hint, level)` for the active unpassed scene. `reveal_row` with a valid open run is refused (`422`), and the UI suppresses Misaki review and solo mistake/review storage during a verified run.
+- `POST /api/rows/runs/{run_id}/finish` `{run_token, moves, client_score?}` → `{status: "verified", score, stars, passed, scenes, duration_s}` or `{status: "rejected", reason}` (up to 3,000 moves, 192 KB body limit; replay runs outside `ranked._db_lock`).
+
+### Replay & rejection codes
+
+Moves logged in order: `{"t":"place","id","r","c"}`, `{"t":"remove","id"}`, `{"t":"check"}`, `{"t":"next"}`. Replay starts from each served scene's pinned verbs, validates every placement/removal, matches each `check` to a recorded check with the identical normalised board, and derives `stars` and `score` solely from server records.
+
+Rejection codes: `bad_move`, `too_many_moves`, `illegal_place`, `illegal_remove`, `scene_passed`, `check_not_recorded`, `next_not_passed`, `next_not_served`, `incomplete_moves`.
+
+**Trust limits:** Open practice endpoints remain public for authored scenes, so a verified run proves legal play and server-computed scoring rather than unseen content. A dropped response on a server-recorded check still counts toward the check total.
+
+## 9. How to add a scene
 
 1. Copy an existing scene file to `backend/content/levels/d6.yaml`. Keep `kind: satz`, 3 rows and
    `cols: 10` (the board layout is tuned for them).
@@ -286,7 +310,7 @@ Computed in the browser (`rows-game.js`) and saved in `localStorage`; the server
 
 Authored German must be checked by a German-speaking reviewer before it goes to learners (Q1 in [open-questions.md](open-questions.md)).
 
-## 9. Removed features
+## 10. Removed features
 
 The Python version had prediction of the output, "twist" (change one tile), teach-back, and
 explain-prediction. They were removed with the Python content. Their endpoints no longer exist: a `POST` to
@@ -294,14 +318,11 @@ explain-prediction. They were removed with the Python content. Their endpoints n
 file mount catches the path). The list of all removed endpoints is in
 [api-contract.md](api-contract.md#removed-endpoints).
 
-## 10. Open questions
+## 11. Open questions
 
 - **Content review (Q1).** Scene text and hints still need German teacher review.
-- **Legacy response cleanup (Q10).** D8 chose removal of unused Python-era fields, but `rows.py` still emits
-  fields such as `expected_output`, `actual_output`, `twist_output`, `predictions` and `indent_cols`.
-  The contract describes the current responses; removal requires coordinated API, client, mock and test changes.
 
-The step 4 Misaki report is explicitly historical; teach-back was removed in step 5. Before a reveal, coach
+Resolved: unused legacy Python-era fields (`expected_output`, `actual_output`, `twist_output`, `predictions`, `indent_cols`) were removed from `rows.py` public and run responses. The step 4 Misaki report is explicitly historical; teach-back was removed in step 5. Before a reveal, coach
 provider evidence is trimmed to roles and the server checks replies against every unsolved row's goal.
 Passing sentences or corrected phrases are replaced with authored hints (`canned:leak`); `_tutor_guard` is
 removed at the provider boundary. The browser still receives full row goals, an accepted classroom fair-play

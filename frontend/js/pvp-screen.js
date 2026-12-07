@@ -26,7 +26,7 @@ let ladder = { unlocked: 1, wins: {}, games: {} }; // GET /api/pvp/misaki for th
 let pickedMisaki = 1;
 
 function newSession(kind, level) {
-  return { kind, level, misaki: null, training: false, ticket: null, code: null, client: null, match: null, nickname: '', timer: null, t0: 0, phase: 'menu', exit: null };
+  return { kind, level, misaki: null, training: false, ticket: null, code: null, room: null, client: null, match: null, nickname: '', timer: null, t0: 0, phase: 'menu', exit: null };
 }
 
 export function initPvp(n) {
@@ -168,8 +168,8 @@ export function openPvp() {
   stopSession();
   nav.show('screen-pvp');
   S = newSession('menu', selectedLevel());
-  showStrip(true, { back: backFromPvp, backLabel: t.kind === 'final' ? 'Quay lại giải đấu' : 'Quay lại' });
-  setMode(t.kind === 'final' ? 'CHUNG KẾT' : 'ĐỐI KHÁNG');
+  showStrip(true, { back: backFromPvp, backLabel: 'Quay lại' });
+  setMode('ĐỐI KHÁNG');
   setStreak(null);
   const r = document.querySelector(`input[name=pv-level][value=${validLevel(nav.level())}]`);
   if (r) r.checked = true;
@@ -309,7 +309,7 @@ function paintWaiting() {
     $('pv-search-t').textContent = 'Đang vào lại trận của bạn…';
     $('pv-search-note').textContent = 'Đang thử kết nối lại với trận đấu.';
     $('pv-time').textContent = '';
-    $('pv-search-act').replaceChildren(el('button', { class: 'btn', type: 'button', text: 'Bỏ trận này', onclick: () => cancel() }));
+    $('pv-search-act').replaceChildren(el('button', { class: 'btn', type: 'button', text: s.kind === 'final' ? 'Quay lại giải đấu' : 'Bỏ trận này', onclick: () => cancel() }));
   } else if (s.kind === 'quick') {
     pane('search');
     $('pv-level').hidden = false;
@@ -462,7 +462,7 @@ function startMatch(lobby, { again = null } = {}) {
   s.matched = true;
   const you = again ? again.you : typeof lobby.you === 'string' ? { nickname: lobby.you } : lobby.you || {};
   const board = nav.getBoard();
-  storeTicket({ ticket: s.ticket, kind: s.kind, level: lobby.level || s.level || 'easy', nickname: s.nickname, misaki: s.misaki, training: s.training });
+  storeTicket({ ticket: s.ticket, kind: s.kind, level: lobby.level || s.level || 'easy', nickname: s.nickname, misaki: s.misaki, training: s.training, room: s.room });
   const resumed = !!s.resuming;
   s.resuming = false;
   s.match = new PvpMatch({
@@ -520,7 +520,7 @@ function startRematch(msg) {
 
 /** A tournament final or exhibition (docs/tournament.md 16.4): the room handed this student a ticket. The match uses
  *  the normal PvP screen; every way out (back, the end screen, a failed link) calls `onExit`. */
-export function playTicket({ ticket, level, nickname, misaki = null, onExit }) {
+export function playTicket({ ticket, level, nickname, misaki = null, room = null, onExit }) {
   stopSession();
   flow++;
   creating = false;
@@ -528,6 +528,7 @@ export function playTicket({ ticket, level, nickname, misaki = null, onExit }) {
   S.ticket = ticket;
   S.nickname = nickname;
   S.misaki = misaki;
+  S.room = room;
   S.exit = onExit;
   nav.show('screen-pvp');
   showStrip(true, { back: backFromPvp, backLabel: 'Quay lại giải đấu' });
@@ -549,7 +550,9 @@ export function resumeIfAny() {
   S.nickname = t.nickname || getNickname();
   S.misaki = t.misaki || null;
   S.training = !!t.training;
+  S.room = t.room || null;
   S.resuming = true;
+  if (t.kind === 'final') S.exit = () => (nav.returnToTournament ? nav.returnToTournament(t.room) : nav.home());
   showStrip(true, { back: backFromPvp, backLabel: t.kind === 'final' ? 'Quay lại giải đấu' : 'Quay lại' });
   setMode(t.kind === 'final' ? 'CHUNG KẾT' : 'ĐỐI KHÁNG');
   setStreak(null);

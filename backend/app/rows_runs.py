@@ -1,5 +1,5 @@
 """Verified Satz Rows runs: the server serves the scenes, records every check and hint, and scores the run by
-replaying the browser's move log (``rows_engine``). Contract: docs/rows-verified.md.
+replaying the browser's move log (``rows_engine``). Contract: docs/syntax-rows.md#8-verified-satz-rows-runs.
 
 Tables live in ``ranked.sqlite`` next to the Wort Rescue runs (same file, same lock, same lifetimes). They are
 created here with ``CREATE TABLE IF NOT EXISTS`` on first use: purely additive, ``ranked.py`` never reads them.
@@ -214,21 +214,23 @@ def record_hint(run_id: Any, token: Any, scene_id: str, level: int) -> None:
 def finish_run(run_id: str, token: Any, moves: Any, client_score: Optional[int]) -> dict:
     with closing(_connect()) as con, ranked._db_lock:
         run = _owned_open_run(con, run_id, token)
+        created_at = run["created_at"]
         served = [{"scene_id": r["scene_id"], "hint": r["hint"]} for r in
                   con.execute("SELECT * FROM rows_served WHERE run_id = ? ORDER BY idx", (run_id,))]
         checks = [{"idx": r["idx"], "board": r["board"], "passed": bool(r["passed"]), "unused": r["unused"]}
                   for r in con.execute("SELECT * FROM rows_checks WHERE run_id = ? ORDER BY seq", (run_id,))]
-        scenes = [_scene(s["scene_id"]) for s in served]
-        reason: Optional[str] = None
-        summary: Optional[dict] = None
-        try:
-            summary = rows_engine.replay(scenes, moves, served, checks)
-        except rows_engine.Rejected as e:
-            reason = e.reason
-        status = "verified" if summary else "rejected"
-        finished = ranked._now()
-        duration = round(max(0.0, finished - run["created_at"]), 1)
-        s = summary or {}
+    scenes = [_scene(s["scene_id"]) for s in served]
+    reason: Optional[str] = None
+    summary: Optional[dict] = None
+    try:
+        summary = rows_engine.replay(scenes, moves, served, checks)
+    except rows_engine.Rejected as e:
+        reason = e.reason
+    status = "verified" if summary else "rejected"
+    finished = ranked._now()
+    duration = round(max(0.0, finished - created_at), 1)
+    s = summary or {}
+    with closing(_connect()) as con, ranked._db_lock:
         cur = con.execute(
             "UPDATE rows_runs SET status = ?, reason = ?, finished_at = ?, duration_s = ?, score = ?, stars = ?, "
             "passed = ?, client_score = ? WHERE id = ? AND status = 'open'",

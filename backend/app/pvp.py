@@ -1323,7 +1323,10 @@ def _sweep(t: float) -> None:
     for m in list(_matches.values()):
         if m.phase == "over" and t - m.ended_at > KEEP_OVER_S:
             m.drop()
-        elif m.phase == "lobby" and t - m.created > PRIVATE_TTL_S + LOBBY_TIMEOUT_S + FINAL_LOBBY_S:
+        elif m.phase == "lobby" and m.kind == "final" and t - (m.paired_at or m.created) > FINAL_LOBBY_S:
+            m.cancel("lobby_timeout", "Hai người chơi chưa sẵn sàng, trận đấu bị hủy.",
+                     "The two players were not ready in time, so the match was cancelled.")
+        elif m.phase == "lobby" and m.kind != "final" and t - m.created > PRIVATE_TTL_S + LOBBY_TIMEOUT_S:
             m.drop()
 
 
@@ -1535,6 +1538,19 @@ def final_create(level: str, nicknames_: list[str], misaki: Optional[int] = None
         return {"match_id": m.id, "tickets": [None if p.bot else p.ticket for p in sides], "watch": m.watch_token}
 
 
+def final_attach_hook(match_id: str, on_end: Callable[[str, Optional[int], str], None]) -> None:
+    """Attach the tournament's end hook after it has persisted the match; fires immediately if already over."""
+    with _lock:
+        m = _matches.get(match_id)
+        if m is None:
+            on_end(match_id, None, "lost")
+            return
+        if m.phase == "over":
+            on_end(m.id, m.winner, m.reason or "cancelled")
+            return
+        m.on_end = on_end
+
+
 def final_cancel(match_id: str) -> bool:
     """The tournament gave up a final that has not started (its result hook is called with reason ``cancelled``).
     Returns True if the match was still waiting and was cancelled; False if it already started or is gone."""
@@ -1571,16 +1587,26 @@ async def serve_watch(ws: Any, token: str) -> None:
         return
     ensure_runner(loop)
     pump = asyncio.create_task(conn.pump())
+    cut = False
     try:
         while True:
             msg = await ws.receive()
             if msg["type"] == "websocket.disconnect":
+                break
+            raw = msg.get("text")
+            if raw is None:
+                raw = msg.get("bytes")
+            if raw is not None and len(raw if isinstance(raw, bytes) else raw.encode("utf-8")) > MAX_MESSAGE_BYTES:
+                conn.close(1009)
+                cut = True
                 break
     except Exception:  # noqa: BLE001 - the spectator is gone
         pass
     finally:
         with _lock:
             m.watchers.discard(conn)
+        if cut:
+            await asyncio.wait({pump}, timeout=1.0)
         pump.cancel()
 
 
@@ -1635,11 +1661,31 @@ def serve_puzzle(match_id: Any, token: Any, *, kind: str, bug: Optional[int], to
         return row, m.level, alias
 
 
-def resolve_alias(match_id: Any, token: Any, alias: str) -> Optional[str]:
-    """The bank id behind a puzzle alias served to this player; None for anything else."""
+def resolve_alias(match_id: Any, token: Any, alias: str, *, answered_only: bool = False) -> Optional[str]:
+    """The bank id behind a puzzle alias served to this player; None for anything else.
+    When ``answered_only`` is True, returns None until that puzzle has been answered."""
     with _lock:
         found = _find(match_id, token)
-        return found[1].aliases.get(alias) if found else None
+        if not found:
+            return None
+        pid = found[1].aliases.get(alias)
+        if pid is None:
+            return None
+        if answered_only:
+            sv = found[1].served.get(pid)
+            if sv is None or not sv.answered:
+                return None
+        return pid
+
+
+def has_answered(match_id: Any, token: Any, puzzle_id: str) -> bool:
+    """Whether ``puzzle_id`` was served and already answered by this player in the live match."""
+    with _lock:
+        found = _find(match_id, token)
+        if not found:
+            return False
+        sv = found[1].served.get(puzzle_id)
+        return sv is not None and sv.answered
 
 
 def record_hint(match_id: Any, token: Any, puzzle_id: str, level: int) -> None:

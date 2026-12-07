@@ -706,6 +706,7 @@ export const EN = new Map([
   ["Lớp học trực tiếp — Satz Stack", "Live Classroom — Satz Stack"],
   ["Bảng điều khiển lớp — Satz Stack", "Class dashboard — Satz Stack"],
   ["Vào phòng — Satz Stack", "Join room — Satz Stack"],
+  ["Giải đấu — Satz Stack", "Tournament — Satz Stack"],
   ["Kết quả — Satz Stack", "Results — Satz Stack"],
   ["Bảng xếp hạng — Satz Stack", "Leaderboard — Satz Stack"],
   ["Đấu tốc độ — Satz Stack", "Speed Race — Satz Stack"],

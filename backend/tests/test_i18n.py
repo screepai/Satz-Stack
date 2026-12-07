@@ -324,7 +324,7 @@ def test_puzzle_next_hint_answer_and_errors_follow_the_header(client, all_rows):
     assert_english(a_en["message"])
     assert a_vi["explanation"].endswith(row["explanation"]) and a_en["explanation"].endswith(
         bank.get_puzzle(row["id"])["explanation_en"])
-    for key in ("correct", "error_group", "actual_output", "solution_code"):
+    for key in ("correct", "error_group", "solution_code"):
         assert a_vi[key] == a_en[key]
     # an error
     e_vi = client.post(f"/api/puzzle/{row['id']}/answer", json={"option_id": "zz"})

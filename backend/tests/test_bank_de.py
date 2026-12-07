@@ -112,7 +112,7 @@ def test_every_stored_answer_and_distractor(de_rows, german_bank, topic, typ):
                 args = {k: v for k, v in body.items() if k in ("option_id", "order", "line_id")}
                 vi = bank.check_answer(row, **args, reveal=reveal, lang="vi")
                 en = bank.check_answer(row, **args, reveal=reveal, lang="en")
-                for key in ("correct", "error_group", "actual_output", "solution_code"):
+                for key in ("correct", "error_group", "solution_code"):
                     assert vi[key] == en[key], (row["id"], key)
                 assert_english(en["message"], allowed, row["id"])
                 if en["explanation"]:
@@ -141,7 +141,7 @@ def test_every_stored_answer_and_distractor(de_rows, german_bank, topic, typ):
                 assert check_sentence(sentence_tokens(sentence), data["goal"]).ok == option["correct"], (
                     row["id"], option)
                 result = bank.check_answer(row, option_id=option["id"])
-                assert result["correct"] == option["correct"] and result["actual_output"] is None
+                assert result["correct"] == option["correct"] and "actual_output" not in result
 
 
 def keys(node):
@@ -162,7 +162,7 @@ def test_public_contract_has_no_solution_fields(de_rows, level, lang):
                  "distractors", "note", "explanation", "hints", "name", "group"}
     for row in de_rows:
         public = bank.public_puzzle(row, level, lang)
-        assert public["lang"] == "de" and public["expected_output"] is None
+        assert public["lang"] == "de" and "expected_output" not in public
         assert not set(keys(public)) & forbidden
         assert public == bank.public_puzzle(row, level, lang)
         if row["type"] in ("fill_blank", "predict_output"):
@@ -186,17 +186,17 @@ def test_public_contract_has_no_solution_fields(de_rows, level, lang):
 def test_answer_results_and_reveal(de_rows, german_bank, typ, lang):
     row = next(row for row in de_rows if row["type"] == typ)
     good = bank.check_answer(row, **answer_body(row, True), lang=lang)
-    assert set(good) == {"correct", "error_group", "message", "actual_output", "solution_code", "explanation",
+    assert set(good) == {"correct", "error_group", "message", "solution_code", "explanation",
                          "gender_marks", "sentence", "grammar"} | ({"listened_text", "gloss"} if typ == "listen" else set())
     assert good["correct"] and good["solution_code"] == row["solution_code"]
     assert good["sentence"] == row["solution_code"]
-    assert good["actual_output"] is good["error_group"] is None
+    assert good["error_group"] is None and "actual_output" not in good
     assert good["message"] == ("Correct! The sentence is right." if lang == "en" else "Chính xác! Câu này đúng.")
     wrong = ({"order": [{"line_id": l["id"], "indent": 0} for l in row["data"]["lines"]]}
              if typ in bank.TILE_TYPES else answer_body(row, False))
     for reveal in (False, True):
         result = bank.check_answer(row, **wrong, reveal=reveal, lang=lang)
-        assert not result["correct"] and result["actual_output"] is None
+        assert not result["correct"] and "actual_output" not in result
         assert result["solution_code"] == (row["solution_code"] if reveal else None)
         assert bool(result["explanation"]) == reveal
         assert ("gender_marks" in result) == reveal
@@ -324,7 +324,7 @@ def test_room_fetch_logging_and_sentence_contexts(de_client, de_rows):
         hint = de_client.get(f"/api/puzzle/{row['id']}/hint", params={"level": 1, "coach": True})
         assert hint.status_code == 200, hint.text
         context = bank.attempt_context(row, result.json(), **body)
-        assert context["lang"] == "de" and context["actual_output"] is context["expected_output"] is None
+        assert context["lang"] == "de" and "actual_output" not in context and "expected_output" not in context
     summary = de_client.get(f"/api/rooms/{room['code']}/summary", headers={"X-Teacher-Key": room["teacher_key"]})
     assert summary.status_code == 200 and summary.json()["players"][0]["answers"] == len(bank.BASE_TYPES)
 
@@ -344,7 +344,7 @@ def test_pvp_match_start_and_german_puzzle(de_client):
         prime_lock(player)
         player.act(t="place", i=0, r=7, c=0)
         puzzle, result = solve(de_client, player)
-        assert puzzle["lang"] == "de" and result["correct"] and result["actual_output"] is None
+        assert puzzle["lang"] == "de" and result["correct"] and "actual_output" not in result
     finally:
         player.close()
 

@@ -174,7 +174,6 @@ def public_puzzle(row: dict, level: str = STANDARD, lang: Optional[str] = None) 
     out = {
         "id": row["id"], "template_id": row["template_id"], "topic": row["topic"], "type": typ,
         "tier": row["tier"], "prompt": i18n.pick(row, "prompt", lang), "code": row["code"],
-        "expected_output": None,  # retained public response field
         "lines": None, "options": None,
         "lang": "de", "grammar": row.get("grammar"),
     }
@@ -314,7 +313,7 @@ def select_puzzle(*, kind: str, topic: Optional[str], tier: Optional[int], level
 
 
 def _result(row: dict, correct: bool, reveal: bool, group: Optional[str], message: str,
-            actual: Optional[str], note: Optional[str] = None, lang: Optional[str] = None, issue=None) -> dict:
+            note: Optional[str] = None, lang: Optional[str] = None, issue=None) -> dict:
     show = correct or reveal
     explanation = None
     if show:
@@ -325,7 +324,6 @@ def _result(row: dict, correct: bool, reveal: bool, group: Optional[str], messag
         "error_group": None if correct else group,
         "grammar": None if correct else feedback_card(group, issue),
         "message": message,
-        "actual_output": actual,
         "solution_code": row["solution_code"] if show else None,
         "explanation": explanation,
     }
@@ -348,8 +346,7 @@ def attempt_context(row: dict, result: dict, *, option_id: Optional[str] = None,
     evidence = german_context(row, sentence, reveal=result["solution_code"] is not None)
     return {**evidence, "grammar": row.get("grammar"), "prompt": i18n.pick(row, "prompt"), "type": row["type"],
             "choice": sentence, "diagnosis": result["message"], "correct": result["correct"],
-            "reference": result["explanation"], "solution": result["solution_code"],
-            "actual_output": None, "expected_output": None}
+            "reference": result["explanation"], "solution": result["solution_code"]}
 
 
 def check_answer(row: dict, *, option_id: Optional[str] = None, order: Optional[list[dict]] = None,
@@ -445,7 +442,7 @@ def _check_german(row, option_id, order, reveal, lang, mistake_counts, scored, h
     if not diag.ok and group == "wrong_line":
         message = tr("Từ này không phải từ sai. ", "This is not the wrong word. ", lang) + message
     issue = diag.issues[0] if diag.issues else None
-    result = _result(row, diag.ok, reveal, group or diag.error_group, message, None, note, lang, issue)
+    result = _result(row, diag.ok, reveal, group or diag.error_group, message, note, lang, issue)
     if not diag.ok and not scored:
         grammar = result["grammar"] or (feedback_card(diag.error_group, issue) if group == "wrong_fix" else None)
         if focus := review_focus(grammar, data["goal"], issue):
