@@ -132,6 +132,13 @@ export const EN = new Map([
   ["Đến hạn", "Due"],
   ["Hay quên", "Leech"],
   ["Sổ từ · Anki", "Deck · Anki"],
+  ["Đang học", "Learning"],
+  ["Ôn tập", "Review"],
+  ["Cần ôn", "Reviews due"],
+  ["Thẻ mới", "New cards"],
+  ["đúng liên tiếp", "in a row"],
+  ["Tiến độ phiên ôn", "Review progress"],
+  ["thẻ đến hạn", "cards due"],
   ["Chỉ từ đã lưu", "Saved only"],
   ["Từ điển A1–A2", "A1–A2 Dictionary"],
   ["Chế độ từ điển và thẻ Anki", "Dictionary and Anki deck tabs"],
@@ -1500,6 +1507,12 @@ const NAME_COLORS = 'Xanh|Đỏ|Vàng|Tím|Hồng|Nâu|Bạc|Cam';
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export const EN_PATTERNS = [
+  [/^Còn (\d+) thẻ đến hạn\.$/, (m) => `${m[1]} more ${pl(m[1], 'card', 'cards')} due.`],
+  [/^Thẻ tiếp theo đến hạn sau (.+)$/, (m) => `Next card due in ${m[1]}`],
+  [/^Chuỗi dài nhất: ×(\d+)$/, (m) => `Best streak: ×${m[1]}`],
+  [/^Ôn tiếp \((\d+)\)$/, (m) => `Keep reviewing (${m[1]})`],
+  [/^(\d+) ngày tới$/, (m) => `Next ${m[1]} days`],
+  [/^(\d+\+?) đến hạn$/, (m) => `${m[1]} due`],
   [/^Hàng lỗi tự rơi sau (\d+) giây, hoặc (\d+) giây trong hiệp phụ\. Bạn có (\d+) giây để giải khóa và (\d+) giây cho khóa boss\.$/, (m) => `Error rows drop after ${m[1]} seconds, or ${m[2]} seconds in overtime. You have ${m[3]} seconds to solve a lock and ${m[4]} seconds for a boss lock.`],
   [/^Mã hết hạn sau (\d+(?:\.\d+)?) phút nếu chưa có ai vào\.$/, (m) => `The code expires after ${m[1]} minutes if nobody joins.`],
   [/^Hiệp phụ: mỗi (\d+) giây thêm 1 hàng lỗi cho cả hai$/, (m) => `Overtime: every ${m[1]} seconds, both players get 1 more error row`],

@@ -15,6 +15,7 @@ export const LIMITS = Object.freeze({
   presentChars: 40,
   counter: 999,
   sessionSize: 40, // cards per Anki session and per due queue
+  forecastDays: 7, // days shown in the deck's due forecast (today first)
   leechContext: API_LIMITS.leeches, // leech words sent to Misaki as chat context
   leechChars: API_LIMITS.leech_chars, // the server rejects the whole chat turn when a leech is longer
 });
@@ -228,16 +229,24 @@ export function loadVault() {
   return { v: VERSION, items: {} };
 }
 
+/** Fired on window whenever the stored deck changes (a save, a grade, a removal, or a sync merge). */
+export const VAULT_EVENT = 'vault:changed';
+
+export function announceChange() {
+  globalThis.dispatchEvent?.(new Event(VAULT_EVENT));
+}
+
 function persist(state) {
   if (Object.keys(state.items).length > LIMITS.maxWords) {
     state = { v: VERSION, items: Object.fromEntries(newestFirst(state.items).slice(0, LIMITS.maxWords)) };
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return true;
   } catch {
     return false;
   }
+  announceChange();
+  return true;
 }
 
 export function hasWord(card) {
@@ -303,15 +312,18 @@ export function scheduleSM2(entry, rating, now = Date.now()) {
 
 // Short interval labels per UI language; anything unknown falls back to Vietnamese.
 const INTERVAL_UNITS = {
-  en: { minute: 'm', day: 'd', month: 'mo' },
-  vi: { minute: 'p', day: 'n', month: 'th' },
+  en: { minute: 'm', hour: 'h', day: 'd', month: 'mo' },
+  vi: { minute: 'p', hour: 'h', day: 'n', month: 'th' },
 };
 const DAYS_PER_MONTH = 30;
 
 export function formatInterval(days, lang = 'vi') {
   const unit = INTERVAL_UNITS[lang] || INTERVAL_UNITS.vi;
-  if (days < 1) return `${Math.max(1, Math.round(days * 24 * 60))}${unit.minute}`;
-  const rounded = Math.round(days);
+  const minutes = Math.round(days * 24 * 60);
+  if (minutes < 60) return `${Math.max(1, minutes)}${unit.minute}`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}${unit.hour}`;
+  const rounded = Math.max(1, Math.round(days));
   if (rounded >= DAYS_PER_MONTH) return `${roundTo(rounded / DAYS_PER_MONTH, 1)}${unit.month}`;
   return `${rounded}${unit.day}`;
 }
@@ -363,6 +375,38 @@ export function dueWords(now = Date.now(), { limit = LIMITS.sessionSize } = {}) 
 
 export function dueCount(now = Date.now()) {
   return listVault().filter((item) => isDue(item, now)).length;
+}
+
+/** Local midnight `offset` days from `now`, in ms (DST-safe: steps by calendar day, not by 24 h). */
+function dayStart(now, offset) {
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d.getTime();
+}
+
+/**
+ * Everything the deck overview shows, in one pass:
+ * - byState: cards per CARD_STATES entry
+ * - due: due now, split into brand-new cards and reviews (learning, review and leech cards)
+ * - forecast: cards falling due on each of the next `days` local days; overdue cards count today
+ * - nextDueAt: when the soonest not-yet-due card comes due (null when none)
+ */
+export function deckOverview(now = Date.now(), days = LIMITS.forecastDays) {
+  const items = listVault();
+  const byState = Object.fromEntries(CARD_STATES.map((s) => [s, 0]));
+  const due = { new: 0, review: 0 };
+  const starts = Array.from({ length: days + 1 }, (_, i) => dayStart(now, i));
+  const forecast = starts.slice(0, days).map((start) => ({ start, count: 0 }));
+  let nextDueAt = null;
+  for (const item of items) {
+    byState[item.state]++;
+    if (isDue(item, now)) due[item.state === 'new' ? 'new' : 'review']++;
+    else if (nextDueAt === null || item.dueAt < nextDueAt) nextDueAt = item.dueAt;
+    const day = item.dueAt < starts[1] ? 0 : starts.findIndex((s, i) => i < days && item.dueAt >= s && item.dueAt < starts[i + 1]);
+    if (day >= 0) forecast[day].count++;
+  }
+  return { total: items.length, byState, due, dueTotal: due.new + due.review, forecast, nextDueAt };
 }
 
 export function displayWord(item) {
@@ -428,6 +472,7 @@ export function exportAnkiTsv(lang = 'vi') {
 export function forgetVault() {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    announceChange();
     return true;
   } catch {
     return false;

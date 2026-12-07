@@ -371,35 +371,6 @@ function renderAnkiCardBack(item) {
   );
 }
 
-function startAnkiSession({ all = false } = {}) {
-  const queue = all ? vault.listVault().slice(0, vault.LIMITS.sessionSize) : vault.dueWords();
-  if (!queue.length) {
-    toast(t('Không có thẻ nào đến hạn ôn lúc này.'));
-    return;
-  }
-  ankiSession = { queue: [...queue], index: 0, revealed: false, reviewed: 0, passed: 0 };
-  renderAnkiTab();
-}
-
-function gradeCurrentCard(rating) {
-  if (!ankiSession || !ankiSession.revealed) return;
-  const card = ankiSession.queue[ankiSession.index];
-  if (!card) return;
-  const updated = vault.gradeWord(card.key, rating);
-  syncChanged();
-  ankiSession.reviewed++;
-  const row = vault.ratingRow(rating);
-  if (row.passes) ankiSession.passed++;
-  if (row.lapse && updated && ankiSession.queue.length < REQUEUE_CAP) {
-    // Re-queue "Again" cards inside the active session just like Anki!
-    ankiSession.queue.push(updated);
-  }
-  ankiSession.index++;
-  ankiSession.revealed = false;
-  updateTabBadges();
-  renderAnkiTab();
-}
-
 function downloadAnkiTsv() {
   const tsv = vault.exportAnkiTsv(lang());
   if (!tsv) {
@@ -417,81 +388,206 @@ function downloadAnkiTsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// What each card state is called on the deck (one row per vault.CARD_STATES entry).
+const STATE_LABELS = { new: 'Mới', learning: 'Đang học', review: 'Ôn tập', leech: 'Hay quên' };
+// Overview tiles, left to right; each reads one number off vault.deckOverview().
+const STAT_TILES = Object.freeze([
+  { id: 'review', label: 'Cần ôn', value: (ov) => ov.due.review },
+  { id: 'new', label: 'Thẻ mới', value: (ov) => ov.due.new },
+  { id: 'total', label: 'Đã lưu', value: (ov) => ov.total },
+]);
+const STREAK_SHOW_AT = 2; // passes in a row before the streak badge appears
+const BADGE_MAX = 99; // badges read "99+" past this
+const MAX_TIMER_MS = 2 ** 31 - 1; // setTimeout's ceiling
+
+function newSession(queue) {
+  return {
+    queue: [...queue], index: 0, revealed: false, reviewed: 0, passed: 0, dealt: false,
+    tally: Object.fromEntries(vault.RATINGS.map(({ id }) => [id, 0])),
+    streak: 0, best: 0, bumped: false, broke: false,
+  };
+}
+
+function startAnkiSession({ all = false } = {}) {
+  const queue = all ? vault.listVault().slice(0, vault.LIMITS.sessionSize) : vault.dueWords();
+  if (!queue.length) {
+    toast(t('Không có thẻ nào đến hạn ôn lúc này.'));
+    return;
+  }
+  ankiSession = newSession(queue);
+  renderAnkiTab();
+}
+
+function endSession() {
+  ankiSession = null;
+  renderAnkiTab();
+}
+
+/** Flip the current card in place (no re-render), so the flip can animate. */
+function revealCard() {
+  if (!ankiSession || ankiSession.revealed) return;
+  ankiSession.revealed = true;
+  const cardEl = ui.anki.querySelector('.lx-anki-card');
+  const controls = ui.anki.querySelector('.lx-anki-controls');
+  const card = ankiSession.queue[ankiSession.index];
+  if (!cardEl || !controls || !card) {
+    renderAnkiTab();
+    return;
+  }
+  cardEl.classList.add('is-flipped');
+  cardEl.querySelector('.lx-front').inert = true;
+  cardEl.querySelector('.lx-back').inert = false;
+  controls.replaceWith(gradeControls(card));
+}
+
+function gradeCurrentCard(rating) {
+  if (!ankiSession || !ankiSession.revealed) return;
+  const session = ankiSession;
+  const card = session.queue[session.index];
+  if (!card) return;
+  const updated = vault.gradeWord(card.key, rating);
+  syncChanged();
+  const row = vault.ratingRow(rating);
+  session.reviewed++;
+  session.tally[row.id]++;
+  session.broke = !row.passes && session.streak >= STREAK_SHOW_AT;
+  session.bumped = row.passes;
+  if (row.passes) {
+    session.passed++;
+    session.streak++;
+    session.best = Math.max(session.best, session.streak);
+  } else {
+    session.streak = 0;
+  }
+  if (row.lapse && updated && session.queue.length < REQUEUE_CAP) {
+    // Re-queue "Again" cards inside the active session just like Anki!
+    session.queue.push(updated);
+  }
+  // Deal the next card at once (it slides in with CSS), so a fast key press is never dropped.
+  session.dealt = true;
+  session.index++;
+  session.revealed = false;
+  renderAnkiTab();
+}
+
+function gradeControls(card) {
+  const intervals = vault.previewIntervals(card, lang());
+  return el('div', { class: 'lx-anki-grades', role: 'group', 'aria-label': t('Đánh giá mức độ nhớ') },
+    ...vault.RATINGS.map(({ value, id }) => {
+      const b = el('button', { type: 'button', class: `lx-grade is-${id}` },
+        el('span', { class: 'lx-grade-k', text: String(value) }),
+        el('strong', { text: t(RATING_LABELS[id]) }),
+        el('span', { class: 'lx-grade-iv', text: intervals[value] }),
+      );
+      b.addEventListener('click', () => gradeCurrentCard(value));
+      return b;
+    }));
+}
+
+function sessionTop(card) {
+  const s = ankiSession;
+  const total = s.queue.length;
+  const done = s.index;
+  const streak = s.streak >= STREAK_SHOW_AT
+    ? el('span', { class: `lx-streak${s.bumped ? ' is-bump' : ''}`, 'data-heat': s.streak >= 10 ? 'blaze' : s.streak >= 5 ? 'hot' : 'warm' },
+      icon('flame', { size: 14 }), el('b', { text: `×${s.streak}` }), el('span', { class: 'sr-only', text: 'đúng liên tiếp' }))
+    : s.broke ? el('span', { class: 'lx-streak is-broken', 'aria-hidden': 'true' }, icon('flame', { size: 14 }), el('b', { text: '×0' })) : null;
+  return el('div', { class: 'lx-anki-top' },
+    el('div', {
+      class: 'lx-progress', role: 'progressbar', 'aria-label': 'Tiến độ phiên ôn',
+      'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done),
+    }, el('span', { class: 'lx-progress-fill', style: { '--p': String(total ? done / total : 0) } })),
+    el('span', { class: 'lx-anki-count', text: `${done}/${total}` }),
+    streak,
+    card.state === 'leech' ? el('span', { class: 'lx-leech-badge', text: t('Từ hay quên') }) : null,
+    el('button', { type: 'button', class: 'btn', text: 'Dừng ôn', onclick: endSession }),
+  );
+}
+
+function renderSessionCard(card) {
+  const g = card.kind === 'noun' ? genderKey(card.gender) : null;
+  const front = el('div', { class: 'lx-face lx-front' }, ...renderAnkiCardFront(card));
+  const back = el('div', { class: `lx-face lx-back${g ? ` is-${g}` : ''}` }, renderAnkiCardBack(card));
+  front.inert = ankiSession.revealed;
+  back.inert = !ankiSession.revealed;
+  const cardEl = el('div', { class: `lx-anki-card${ankiSession.revealed ? ' is-flipped' : ''}${ankiSession.dealt ? ' is-dealt' : ''}` }, front, back);
+  ankiSession.dealt = false;
+  let controls;
+  if (ankiSession.revealed) {
+    controls = gradeControls(card);
+  } else {
+    const flip = keycap({ tag: 'button', topic: 'neutral', legend: 'Lật thẻ (Space)', legendClass: 'kb-label', variant: 'btn', enter: true, cls: 'lx-flip-btn' });
+    flip.type = 'button';
+    flip.addEventListener('click', revealCard);
+    controls = el('div', { class: 'lx-anki-controls' }, flip);
+  }
+  ui.anki.replaceChildren(sessionTop(card), el('div', { class: 'lx-anki-stage' }, cardEl), controls);
+}
+
+function renderSessionDone() {
+  const s = ankiSession;
+  const now = Date.now();
+  const ov = vault.deckOverview(now);
+  const pct = s.reviewed ? Math.round((s.passed / s.reviewed) * 100) : 0;
+  const next = ov.dueTotal
+    ? `Còn ${ov.dueTotal} thẻ đến hạn.`
+    : ov.nextDueAt !== null ? `Thẻ tiếp theo đến hạn sau ${vault.formatInterval((ov.nextDueAt - now) / vault.DAY_MS, lang())}` : '';
+  ui.anki.replaceChildren(el('div', { class: 'lx-anki-done' },
+    el('h3', { text: 'Hoàn thành phiên ôn Anki!' }),
+    el('p', { class: 'lx-done-pct', text: `${pct}%` }),
+    el('p', { text: `${s.passed}/${s.reviewed} ${t('thẻ đạt (Khó / Tốt / Dễ)')}` }),
+    el('div', { class: 'lx-done-tally' }, ...vault.RATINGS.map(({ id }) => el('div', { class: `lx-tally is-${id}` },
+      el('b', { text: String(s.tally[id]) }), el('span', { text: t(RATING_LABELS[id]) })))),
+    s.best >= STREAK_SHOW_AT ? el('p', { class: 'lx-done-best', text: `Chuỗi dài nhất: ×${s.best}` }) : null,
+    next ? el('p', { class: 'mk-note', text: next }) : null,
+    el('div', { class: 'lx-anki-actions' },
+      ov.dueTotal ? el('button', { type: 'button', class: 'btn', text: `Ôn tiếp (${ov.dueTotal})`, onclick: () => startAnkiSession() }) : null,
+      el('button', { type: 'button', class: 'btn', text: 'Về tổng quan Sổ từ', onclick: endSession })),
+  ));
+}
+
+function deckOverviewView(ov) {
+  const tiles = el('div', { class: 'lx-anki-stats' }, ...STAT_TILES.map((tile) => el('div', { class: `lx-stat is-${tile.id}` },
+    el('span', { text: tile.label }), el('b', { text: String(tile.value(ov)) }))));
+  if (!ov.total) return [tiles];
+  const states = el('div', { class: 'lx-states' },
+    el('div', { class: 'lx-state-bar', 'aria-hidden': 'true' }, ...vault.CARD_STATES.filter((s) => ov.byState[s]).map((s) =>
+      el('span', { class: `lx-seg is-${s}`, style: { flexGrow: String(ov.byState[s]) } }))),
+    el('ul', { class: 'lx-state-legend' }, ...vault.CARD_STATES.map((s) => el('li', { class: `is-${s}` },
+      el('i', { 'aria-hidden': 'true' }), el('span', { text: STATE_LABELS[s] }), el('b', { text: String(ov.byState[s]) })))));
+  const peak = Math.max(1, ...ov.forecast.map((d) => d.count));
+  const weekday = new Intl.DateTimeFormat(lang() === 'en' ? 'en' : 'vi', { weekday: 'short' });
+  const forecast = el('section', { class: 'lx-forecast', 'aria-label': `${ov.forecast.length} ngày tới` },
+    el('h3', { class: 'lx-forecast-h', text: `${ov.forecast.length} ngày tới` }),
+    el('ol', { class: 'lx-forecast-days' }, ...ov.forecast.map((d, i) => el('li', { class: [i === 0 && 'is-today', !d.count && 'is-empty'].filter(Boolean).join(' ') },
+      el('b', { text: String(d.count) }),
+      el('span', { class: 'lx-fc-bar', 'aria-hidden': 'true', style: { '--h': String(d.count / peak) } }),
+      el('span', { class: 'lx-fc-day', text: i === 0 ? 'Hôm nay' : weekday.format(d.start) })))));
+  return [tiles, el('div', { class: 'lx-overview' }, states, forecast)];
+}
+
 function renderAnkiTab() {
   if (!ui?.anki) return;
-  const allWords = vault.listVault();
-  const due = vault.dueWords();
-  const leeches = vault.leechWords();
-
   if (ankiSession) {
     const card = ankiSession.queue[ankiSession.index];
-    if (!card) {
-      const doneBox = el('div', { class: 'lx-anki-done' },
-        el('h3', { text: 'Hoàn thành phiên ôn Anki!' }),
-        el('p', { text: `${ankiSession.passed}/${ankiSession.reviewed} ${t('thẻ đạt (Khó / Tốt / Dễ)')}` }),
-        el('button', {
-          type: 'button',
-          class: 'btn',
-          text: 'Về tổng quan Sổ từ',
-          onclick: () => { ankiSession = null; renderAnkiTab(); },
-        }),
-      );
-      ui.anki.replaceChildren(doneBox);
-      return;
-    }
-    const intervals = vault.previewIntervals(card, lang());
-    const remaining = ankiSession.queue.length - ankiSession.index;
-    const progressLine = el('div', { class: 'lx-anki-top' },
-      el('span', { text: `${t('Còn lại')}: ${remaining}` }),
-      card.state === 'leech' ? el('span', { class: 'lx-leech-badge', text: t('Từ hay quên') }) : null,
-      el('button', {
-        type: 'button', class: 'btn', text: 'Dừng ôn',
-        onclick: () => { ankiSession = null; renderAnkiTab(); },
-      }),
-    );
-
-    const cardBox = el('div', { class: 'lx-anki-card' },
-      ...renderAnkiCardFront(card),
-      ankiSession.revealed ? renderAnkiCardBack(card) : null,
-    );
-
-    let controls;
-    if (!ankiSession.revealed) {
-      const flip = keycap({ tag: 'button', topic: 'neutral', legend: 'Lật thẻ (Space)', legendClass: 'kb-label', variant: 'btn', enter: true, cls: 'lx-flip-btn' });
-      flip.type = 'button';
-      flip.addEventListener('click', () => { ankiSession.revealed = true; renderAnkiTab(); });
-      controls = el('div', { class: 'lx-anki-controls' }, flip);
-    } else {
-      controls = el('div', { class: 'lx-anki-grades', role: 'group', 'aria-label': t('Đánh giá mức độ nhớ') },
-        ...vault.RATINGS.map(({ value, id }) => {
-          const b = el('button', { type: 'button', class: `lx-grade is-${id}` },
-            el('span', { class: 'lx-grade-k', text: String(value) }),
-            el('strong', { text: t(RATING_LABELS[id]) }),
-            el('span', { class: 'lx-grade-iv', text: intervals[value] }),
-          );
-          b.addEventListener('click', () => gradeCurrentCard(value));
-          return b;
-        }));
-    }
-
-    ui.anki.replaceChildren(progressLine, cardBox, controls);
+    if (card) renderSessionCard(card);
+    else renderSessionDone();
     return;
   }
 
-  const stats = el('div', { class: 'lx-anki-stats' },
-    el('div', { class: 'lx-stat' }, el('span', { text: 'Đã lưu' }), el('b', { text: String(allWords.length) })),
-    el('div', { class: 'lx-stat' }, el('span', { text: 'Đến hạn hôm nay' }), el('b', { text: String(due.length) })),
-    el('div', { class: 'lx-stat' }, el('span', { text: 'Từ hay quên' }), el('b', { text: String(leeches.length) })),
-  );
+  const now = Date.now();
+  const allWords = vault.listVault();
+  const ov = vault.deckOverview(now);
+  const leeches = vault.leechWords();
 
   const startBtn = keycap({
     tag: 'button', topic: 'neutral',
-    legend: due.length ? `${t('Bắt đầu ôn Anki')} (${due.length})` : t('Ôn lại toàn bộ Sổ từ'),
+    legend: ov.dueTotal ? `${t('Bắt đầu ôn Anki')} (${ov.dueTotal})` : t('Ôn lại toàn bộ Sổ từ'),
     legendClass: 'kb-label', variant: 'btn', enter: true,
   });
   startBtn.type = 'button';
   startBtn.disabled = !allWords.length;
-  startBtn.addEventListener('click', () => startAnkiSession({ all: !due.length }));
+  startBtn.addEventListener('click', () => startAnkiSession({ all: !ov.dueTotal }));
 
   const exportBtn = el('button', { type: 'button', class: 'btn', text: 'Xuất file Anki (.tsv)', disabled: !allWords.length });
   exportBtn.addEventListener('click', downloadAnkiTsv);
@@ -519,11 +615,10 @@ function renderAnkiTab() {
         onclick: () => switchTab('dict'),
       }),
     );
-    ui.anki.replaceChildren(stats, empty);
+    ui.anki.replaceChildren(...deckOverviewView(ov), empty);
     return;
   }
 
-  const now = Date.now();
   const list = el('div', { class: 'lx-deck-list' }, ...allWords.map((item) => {
     const g = item.kind === 'noun' ? genderKey(item.gender) : null;
     const dueNow = vault.isDue(item, now);
@@ -534,28 +629,49 @@ function renderAnkiTab() {
     del.addEventListener('click', () => {
       vault.removeWord(item.key);
       syncChanged();
-      updateTabBadges();
       renderAnkiTab();
     });
     return el('div', { class: `lx-deck-row${g ? ` is-${g}` : ''}`, 'data-state': item.state },
       el('span', { class: `mk-wc-badge${g ? ` g-${g}` : ''}`, text: item.article || t(KIND_LABELS[item.kind] || KIND_LABELS.other) }),
       el('strong', { lang: 'de', translate: 'no', text: item.word }),
       el('span', { class: 'lx-deck-gloss', text: glossFor(item) }),
-      item.state === 'leech' ? el('span', { class: 'lx-leech-badge', text: t('Hay quên') }) : null,
+      el('span', { class: `lx-state-chip is-${item.state}`, text: STATE_LABELS[item.state] }),
       el('span', { class: `lx-deck-due${dueNow ? ' is-due' : ''}`, text: statusText }),
       audioButton(item),
       del,
     );
   }));
 
-  ui.anki.replaceChildren(stats, actions, list);
+  ui.anki.replaceChildren(...deckOverviewView(ov), actions, list);
 }
 
+/** "12 due" on the deck tab and a count on the sidebar's Dictionary & Anki item. */
+function paintDueBadges() {
+  const now = Date.now();
+  const { dueTotal, nextDueAt } = vault.deckOverview(now);
+  const shown = dueTotal > BADGE_MAX ? `${BADGE_MAX}+` : String(dueTotal);
+  const rail = $('rail-lexicon');
+  if (rail) {
+    let badge = rail.querySelector('.ri-badge');
+    if (!badge) {
+      badge = el('span', { class: 'ri-badge' });
+      rail.append(badge);
+    }
+    badge.hidden = !dueTotal;
+    badge.replaceChildren(el('b', { text: shown }), ' ', el('span', { class: 'sr-only', text: 'thẻ đến hạn' }));
+  }
+  if (ui?.tabAnki) {
+    ui.tabAnki.replaceChildren(el('span', { text: 'Sổ từ · Anki' }),
+      ...(dueTotal ? [el('span', { class: 'lx-tab-badge', text: `${shown} đến hạn` })] : []));
+  }
+  // Cards fall due while the app sits open: repaint the moment the next one does.
+  clearTimeout(dueTimer);
+  dueTimer = nextDueAt === null ? 0 : setTimeout(paintDueBadges, Math.min(MAX_TIMER_MS, Math.max(0, nextDueAt - now) + 250));
+}
+let dueTimer = 0;
+
 function updateTabBadges() {
-  if (!ui) return;
-  const due = vault.dueCount();
-  const total = vault.listVault().length;
-  ui.tabAnki.textContent = due ? `${t('Sổ từ · Anki')} (${due})` : total ? `${t('Sổ từ · Anki')} (${total})` : t('Sổ từ · Anki');
+  paintDueBadges();
 }
 
 function switchTab(tab) {
@@ -621,8 +737,7 @@ function onKeyDown(e) {
   if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
   if (!ankiSession.revealed && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault();
-    ankiSession.revealed = true;
-    renderAnkiTab();
+    revealCard();
     return;
   }
   if (ankiSession.revealed && vault.RATINGS.some(({ value }) => String(value) === e.key)) {
@@ -698,8 +813,18 @@ async function ensureCatalog() {
   return loadingPromise;
 }
 
+/** The deck changed (here, in a Misaki card, or by a sync): repaint the badges and an open deck overview. */
+function onVaultChanged() {
+  paintDueBadges();
+  if (ui && activeTab === 'anki' && !ankiSession && !$('screen-lexicon')?.hidden) renderAnkiTab();
+}
+
 export function initLexicon(n) {
   nav = { ...nav, ...n };
+  window.addEventListener(vault.VAULT_EVENT, onVaultChanged);
+  window.addEventListener('storage', (e) => { if (e.key === vault.STORAGE_KEY) onVaultChanged(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) paintDueBadges(); });
+  paintDueBadges();
 }
 
 export async function openLexicon({ tab = 'dict', initialQuery = '' } = {}) {

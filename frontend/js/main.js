@@ -37,6 +37,7 @@ import { dailyBoard, dailyDate, validDailyDate } from './daily-clear.js';
 import * as Pvp from './pvp-screen.js';
 import { initMisakiChat, openMisakiChat, openMisakiFromAnswer } from './misaki-chat.js';
 import { initLexicon, openLexicon } from './lexicon-screen.js';
+import { STORAGE_KEY as VAULT_KEY, announceChange as announceVaultChange } from './misaki-vault.js';
 import { initReviews, syncBadge, startReviewSession } from './review-session.js';
 import { seedDemo } from './reviews.js';
 import { initSync, openSync, start as startSync, changed as syncChanged } from './sync-ui.js';
@@ -1138,6 +1139,7 @@ async function boot() {
     show,
     home: goHome,
     onApplied: (keys) => { // a sync merged progress from another device
+      if (keys.includes(VAULT_KEY)) announceVaultChange();
       if (keys.includes(store.RESCUE_PREFS_KEY)) {
         prefs = loadRescuePrefs();
         paintRescuePrefs();

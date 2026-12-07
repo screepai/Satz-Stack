@@ -150,3 +150,41 @@ test('gradeWord returns the card state, so a re-queued Again card keeps its leec
   assert.equal(vault.gradeWord(key, 3, 9000).state, 'leech');
   vault.forgetVault();
 });
+
+test('deckOverview splits due cards into new and reviews, counts states, and buckets a 7-day forecast', () => {
+  vault.forgetVault();
+  const noon = new Date(2026, 11, 7, 12, 0, 0).getTime();
+  const noun = (word) => ({ kind: 'noun', word, article: 'der', gender: 'm', en: word });
+  vault.saveWord(noun('Tisch'), noon - 1000); // new, due now
+  vault.saveWord(noun('Stuhl'), noon - 1000);
+  vault.gradeWord(vault.vaultKey(noun('Stuhl')), 3, noon); // good: review, due in 1 day
+  vault.saveWord(noun('Bus'), noon - 1000);
+  vault.gradeWord(vault.vaultKey(noun('Bus')), 1, noon); // again: learning, due in 10 minutes (still today)
+  const ov = vault.deckOverview(noon);
+  assert.equal(ov.total, 3);
+  assert.deepEqual(ov.byState, { new: 1, learning: 1, review: 1, leech: 0 });
+  assert.deepEqual(ov.due, { new: 1, review: 0 });
+  assert.equal(ov.dueTotal, 1);
+  assert.equal(ov.forecast.length, vault.LIMITS.forecastDays);
+  assert.deepEqual(ov.forecast.map((d) => d.count), [2, 1, 0, 0, 0, 0, 0]); // the new card and the 10-minute relearn today, Stuhl tomorrow
+  assert.equal(ov.nextDueAt, noon + 10 * vault.MINUTE_MS);
+
+  let fired = 0;
+  globalThis.dispatchEvent = (e) => { if (e.type === vault.VAULT_EVENT) fired++; };
+  vault.saveWord(noun('Zug'), noon);
+  vault.forgetVault();
+  delete globalThis.dispatchEvent;
+  assert.equal(fired, 2, 'every write announces the change so badges repaint');
+});
+
+test('formatInterval reads minutes under an hour, hours under a day, then days and months', () => {
+  const H = 1 / 24;
+  assert.equal(vault.formatInterval(10 / 1440, 'en'), '10m');
+  assert.equal(vault.formatInterval(59 / 1440, 'en'), '59m');
+  assert.equal(vault.formatInterval(H, 'en'), '1h');
+  assert.equal(vault.formatInterval(23 * H, 'en'), '23h');
+  assert.equal(vault.formatInterval(1438 / 1440, 'en'), '1d');
+  assert.equal(vault.formatInterval(4, 'en'), '4d');
+  assert.equal(vault.formatInterval(45, 'en'), '1.5mo');
+  assert.equal(vault.formatInterval(3 * H, 'vi'), '3h');
+});

@@ -152,18 +152,32 @@
 .lx-anki-empty { padding: 20px; border: 1.5px dashed var(--line-2); border-radius: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .lx-anki-empty p { margin: 0; font: 400 14px/1.5 var(--f-ui); color: var(--muted); }
 
-.lx-anki-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 700 13px/1 var(--f-ui); color: var(--muted); }
-.lx-anki-card {
-  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
-  padding: 28px 20px; border: 2px solid var(--ink); border-radius: var(--r-panel); background: var(--case-hi);
+/* Session: progress, streak, and a card that flips between two stacked faces */
+.lx-anki-top { display: flex; align-items: center; gap: 10px; font: 700 13px/1 var(--f-ui); color: var(--muted); }
+.lx-progress { flex: 1 1 auto; min-width: 60px; height: 10px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--case); overflow: hidden; }
+.lx-progress-fill { display: block; width: calc(var(--p, 0) * 100%); height: 100%; background: var(--green); }
+.lx-anki-count { flex: none; color: var(--text); font-variant-numeric: tabular-nums; }
+.lx-streak { --heat: var(--yellow); --heat-text: var(--on-yellow); flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border: 2px solid var(--ink); border-radius: 999px; background: var(--heat); color: var(--heat-text); box-shadow: 0 2px 0 var(--ink); font: 900 13px/1 var(--f-ui); }
+.lx-streak[data-heat='hot'] { --heat: color-mix(in srgb, var(--yellow) 40%, var(--red)); }
+.lx-streak[data-heat='blaze'] { --heat: var(--red); --heat-text: var(--on-red); box-shadow: 0 2px 0 var(--ink), 0 0 12px 2px color-mix(in srgb, var(--red) 45%, transparent); }
+.lx-streak.is-broken { --heat: var(--case-hi); --heat-text: var(--muted); box-shadow: none; }
+.lx-anki-stage { display: flex; justify-content: center; perspective: 1400px; }
+.lx-anki-card { display: grid; width: min(100%, 560px); min-height: 240px; }
+.lx-face {
+  grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px;
+  padding: 28px 22px; border: 2px solid var(--ink); border-radius: var(--r-panel); background: var(--case-hi); box-shadow: 0 4px 0 var(--ink);
+  backface-visibility: hidden; transition: transform 420ms var(--ease-out);
 }
+.lx-back { transform: rotateY(180deg); }
+.lx-anki-card.is-flipped .lx-front { transform: rotateY(-180deg); }
+.lx-anki-card.is-flipped .lx-back { transform: none; }
+.lx-back.is-m { box-shadow: 0 4px 0 var(--ink), inset 0 5px 0 var(--g-m); }
+.lx-back.is-f { box-shadow: 0 4px 0 var(--ink), inset 0 5px 0 var(--g-f); }
+.lx-back.is-n { box-shadow: 0 4px 0 var(--ink), inset 0 5px 0 var(--g-n); }
 .lx-anki-tag { font: 800 11px/1.2 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--yellow-text); }
 .lx-anki-prompt { margin: 0; font: 800 clamp(24px, 4vw, 34px)/1.2 var(--f-display); color: var(--text); }
 .lx-anki-sub { margin: 0; font: 500 15px/1.4 var(--f-ui); color: var(--muted); }
-.lx-anki-back {
-  width: 100%; margin-top: 12px; padding-top: 16px; border-top: 2px solid var(--line);
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-}
+.lx-anki-back { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .lx-anki-back-head { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .lx-anki-ans { font: 800 24px/1.2 var(--f-display); color: var(--text); }
 .lx-anki-ans.g-m { color: var(--blue-text); }
@@ -173,7 +187,7 @@
 .lx-anki-gloss { margin: 0; font: 500 14px/1.4 var(--f-ui); color: var(--muted); }
 
 .lx-anki-controls { display: flex; justify-content: center; }
-.lx-anki-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.lx-anki-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 560px); margin: 0 auto; }
 @media (max-width: 540px) { .lx-anki-grades { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lx-grade {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -196,6 +210,18 @@
   background: var(--case-hi); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
 }
 .lx-anki-done h3 { margin: 0; font: 800 20px/1.2 var(--f-display); }
+.lx-anki-done p { margin: 0; }
+.lx-done-pct { font: 900 44px/1 var(--f-display); color: var(--green-text); font-variant-numeric: tabular-nums; }
+.lx-done-tally { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 420px); }
+.lx-tally { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1.5px solid var(--line-2); border-radius: 8px; background: var(--case); }
+.lx-tally b { font: 800 20px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.lx-tally span { font: 600 12px/1.2 var(--f-ui); color: var(--muted); }
+.lx-tally.is-again b { color: var(--red-text); }
+.lx-tally.is-hard b { color: var(--yellow-text); }
+.lx-tally.is-good b { color: var(--green-text); }
+.lx-tally.is-easy b { color: var(--blue-text); }
+.lx-done-best { font: 800 14px/1.3 var(--f-ui); color: var(--yellow-text); }
+.lx-anki-done .lx-anki-actions { justify-content: center; }
 
 .lx-deck-list { display: flex; flex-direction: column; gap: 6px; }
 .lx-deck-row {
@@ -207,3 +233,52 @@
 .lx-deck-due { font: 700 11.5px/1 var(--f-ui); padding: 3px 7px; border-radius: 4px; background: var(--case); color: var(--muted); }
 .lx-deck-due.is-due { background: var(--yellow); color: var(--on-yellow); }
 .lx-leech-badge { font: 800 11px/1 var(--f-ui); padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--crash) 18%, var(--case)); color: var(--red-text); }
+
+/* Deck overview: what is due, how the deck splits by state, and the coming week */
+.lx-stat.is-review b { color: var(--yellow-text); }
+.lx-stat.is-new b { color: var(--blue-text); }
+.lx-states { justify-content: center; }
+.lx-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .lx-overview { grid-template-columns: minmax(0, 1fr); } }
+.lx-states, .lx-forecast { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 10px; background: var(--case-hi); }
+:is(.lx-seg, .lx-state-legend li, .lx-state-chip).is-new { --st: color-mix(in srgb, var(--text) 40%, var(--case)); }
+:is(.lx-seg, .lx-state-legend li, .lx-state-chip).is-learning { --st: var(--yellow); }
+:is(.lx-seg, .lx-state-legend li, .lx-state-chip).is-review { --st: var(--green); }
+:is(.lx-seg, .lx-state-legend li, .lx-state-chip).is-leech { --st: var(--red); }
+.lx-state-bar { display: flex; gap: 2px; height: 14px; padding: 2px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--case); }
+.lx-seg { min-width: 6px; border-radius: 999px; background: var(--st); }
+.lx-state-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font: 600 12.5px/1.2 var(--f-ui); color: var(--muted); }
+.lx-state-legend li { display: flex; align-items: center; gap: 6px; }
+.lx-state-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--st); }
+.lx-state-legend b { color: var(--text); font-variant-numeric: tabular-nums; }
+.lx-forecast-h { margin: 0; font: 700 11.5px/1.2 var(--f-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.lx-forecast-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lx-forecast-days li { display: grid; grid-template-rows: auto 44px auto; justify-items: center; gap: 4px; font: 700 12px/1 var(--f-ui); font-variant-numeric: tabular-nums; }
+.lx-forecast-days b { color: var(--text); }
+.lx-fc-bar { align-self: end; width: min(100%, 22px); height: max(3px, calc(var(--h, 0) * 100%)); border-radius: 4px 4px 0 0; background: var(--yellow); }
+.lx-forecast-days li.is-today .lx-fc-bar { background: var(--red); }
+.lx-forecast-days li.is-empty .lx-fc-bar { background: var(--line-2); }
+.lx-forecast-days li.is-empty b { color: var(--muted); }
+.lx-fc-day { font: 600 11px/1 var(--f-ui); color: var(--muted); white-space: nowrap; }
+.lx-forecast-days li.is-today .lx-fc-day { color: var(--text); font-weight: 800; }
+.lx-state-chip { flex: none; padding: 3px 7px; border-left: 3px solid var(--st); border-radius: 4px; background: color-mix(in srgb, var(--st) 20%, var(--case)); color: var(--text); font: 800 10.5px/1 var(--f-ui); }
+
+/* Due badges: the deck tab and the sidebar's Dictionary & Anki item */
+.lx-tab { display: inline-flex; align-items: center; gap: 8px; }
+.lx-tab-badge { padding: 3px 7px; border-radius: 999px; background: var(--red); color: var(--on-red); font: 800 11px/1 var(--f-ui); }
+.ri-badge { margin-inline-start: auto; min-width: 20px; padding: 3px 6px; border-radius: 999px; background: var(--red); color: var(--on-red); font: 800 11px/1 var(--f-ui); text-align: center; font-variant-numeric: tabular-nums; }
+.ri-badge[hidden] { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lx-streak.is-bump { animation: lx-pop 380ms var(--ease-out); }
+  .lx-streak.is-broken { animation: lx-break 700ms var(--ease-out) forwards; }
+  .lx-anki-done { animation: lx-pop 420ms var(--ease-out); }
+  .lx-anki-card.is-dealt { animation: lx-deal 240ms var(--ease-out); }
+  .ri-badge { animation: lx-pop 320ms var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-face { transition: none; }
+}
+@keyframes lx-deal { from { transform: translateX(32px) rotate(2deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes lx-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes lx-break { 0% { transform: none; opacity: 1; } 20% { transform: translateX(-4px); } 40% { transform: translateX(3px); } 100% { transform: translateY(6px) rotate(-8deg); opacity: 0; } }
