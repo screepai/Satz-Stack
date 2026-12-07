@@ -59,3 +59,9 @@ backend/data/tts-tmp/
 backend/data/misaki_library.json
 backend/data/misaki_sources/
 backend/data/misaki_embeddings.sqlite
+
+# Local agent skills, screenshots and the Goethe vocabulary review workspace
+.agents/
+.shots/
+skills-lock.json
+backend/data/review/
