@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from . import bank, custom, pvp, ranked, rooms, tournament
+from .i18n import tr
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,22 @@ class PlayContext:
             return ranked.serve_puzzle(self.run_id, self.run_token, kind=kind, topic=topic,
                                       tier=tier, template_id=template_id)
         return None
+
+    def real_id(self, puzzle_id: str) -> str:
+        """The bank id for ``puzzle_id``: an alias a scored serve handed out resolves only with the credentials of
+        that run or match; any other id passes unchanged. 404 for an alias these credentials did not receive."""
+        if not ranked.is_alias(puzzle_id):
+            return puzzle_id
+        real = None
+        if self.mode == "match":
+            real = pvp.resolve_alias(self.identifier, self.token, puzzle_id)
+        elif self.mode == "ranked":
+            real = ranked.resolve_alias(self.identifier, self.token, puzzle_id)
+        elif self.mode == "tournament":
+            real = ranked.resolve_alias(self.run_id, self.run_token, puzzle_id)
+        if real is None:
+            raise bank.NotFound(tr("Không tìm thấy câu đố này.", "This puzzle was not found."))
+        return real
 
     def puzzle(self, puzzle_id):
         if custom.is_custom_id(puzzle_id):

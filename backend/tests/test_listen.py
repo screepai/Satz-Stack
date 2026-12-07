@@ -65,5 +65,5 @@ def test_mode_credentials_suppress_speech_even_on_fallback(client, listening_row
     (pvp, {"match_id": "test", "match_token": "test"}),
 ])
 def test_managed_modes_never_get_speech(client, listening_row, monkeypatch, module, flags):
-    monkeypatch.setattr(module, "serve_puzzle", lambda *args, **kwargs: (listening_row, "easy"))
+    monkeypatch.setattr(module, "serve_puzzle", lambda *args, **kwargs: (listening_row, "easy") + (() if module is rooms else ("r_" + "0" * 20,)))  # scored serves add an alias
     assert "speech" not in fetch(client, listen=True, **flags)

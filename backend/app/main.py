@@ -587,8 +587,8 @@ def puzzle_next(req: NextRequest):
     elif req.kind == "rescue" and req.grammar is None and (req.topic is None or req.tier is None):
         raise HTTPException(422, tr("kind 'rescue' cần có topic và tier.", "kind 'rescue' needs a topic and a tier."))
     if scored := play.serve_scored(kind=req.kind, topic=req.topic, tier=req.tier, template_id=req.template_id, bug=req.bug):
-        row, level = scored
-        return bank.public_puzzle(row, level)
+        row, level, alias = scored
+        return {**bank.public_puzzle(row, level), "id": alias}  # the browser sees the serve's alias, not the bank id
 
     listening = play.mode == "practice"
     def pick(exclude_ids):
@@ -639,6 +639,7 @@ def _get_puzzle(puzzle_id: str) -> dict:
 @app.post("/api/puzzle/{puzzle_id}/answer")
 def puzzle_answer(puzzle_id: str, req: AnswerRequest):
     play = req.resolve()
+    alias, puzzle_id = puzzle_id, play.real_id(puzzle_id)
     row, classroom = play.puzzle(puzzle_id)
     is_custom = custom.is_custom_id(puzzle_id)
     if req.reveal and not play.scored and not is_custom:
@@ -654,6 +655,8 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
             result["sentence_voice"] = voice
     if row["type"] == "listen":
         result["speech_audio"] = listen_tts.issue(row["solution_code"])
+    if alias != puzzle_id:
+        result["puzzle_id"] = puzzle_id  # answered now: the browser keeps the bank id for its review, rematch and debrief
     return result
 
 
@@ -661,6 +664,7 @@ def puzzle_answer(puzzle_id: str, req: AnswerRequest):
 def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, le=4), coach: bool = False,
                 credentials: PlayCredentials = Depends()):
     play = credentials.resolve()
+    puzzle_id = play.real_id(puzzle_id)
     puzzle, _ = play.puzzle(puzzle_id)
     if not custom.is_custom_id(puzzle_id):
         ranked.guard_live_round(puzzle_id, credentials.run_id, credentials.run_token)
@@ -682,6 +686,7 @@ def puzzle_hint(puzzle_id: str, request: Request, level: int = Query(..., ge=1, 
 def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: bool = False,
                    level: Level = STANDARD):
     play = req.resolve()
+    puzzle_id = play.real_id(puzzle_id)
     puzzle, _ = play.puzzle(puzzle_id)
     order = [item.model_dump() for item in req.order] if req.order is not None else None
     scored = play.scored

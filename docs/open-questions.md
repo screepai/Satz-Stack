@@ -33,7 +33,7 @@ decision list is in [Tournament §13](tournament.md#13-decisions).
 | T2 | Decided | Include teams of 2–4 with average team scores? | [Tournament §16](tournament.md#16-v2-approved-7-dec-2026). v2: random balanced teams marked by shape, average of members' round points. |
 | T3 | Decided | Include a 1v1 final in v1? | [Tournament §16](tournament.md#16-v2-approved-7-dec-2026). Not in v1; v2 adds a top-two PvP final with a projector spectator view. |
 | T4 | Decided | Build before the finals/demo or present it as the next step? | [Tournament §1](tournament.md#1-goal). Build now; there is no deadline (the BTEC finals are over). |
-| T5 | Follow-up | Revisit run-scoped puzzle aliases when building the tournament. | Approved for v2 ([Tournament §16](tournament.md#16-v2-approved-7-dec-2026)): aliases for every scored run kind. [Tournament §7](tournament.md#7-fair-play), [Validator: What is not protected](validator-and-safety.md#what-is-not-protected), triage D2. v1 ships a live-round block: reveal and open hints refuse ids served in a live room round. Run-scoped aliases stay a follow-up; solo lookup outside live rounds remains an accepted limitation. |
+| T5 | Done | Revisit run-scoped puzzle aliases when building the tournament. | Built 7 Dec 2026 ([Tournament §16.1](tournament.md#16-v2-approved-7-dec-2026)): every scored run and 1v1 match serves an alias, resolvable only with its own credentials, until the puzzle is answered. The live-round block ([§7](tournament.md#7-fair-play)) stays as a second line. Remaining limit: matching content against the bank ids of the visible template. |
 
 ## Completion and documentation checks
 

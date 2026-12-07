@@ -589,7 +589,7 @@ async function fetchPuzzle(p) {
       }, { signal });
       if (signal.aborted) return null;
       Game.noteSeen(game, puzzle);
-      if (!crossClearDemo) store.recordSeenPuzzle(puzzle.id);
+      if (!crossClearDemo && !api.isPuzzleAlias(puzzle.id)) store.recordSeenPuzzle(puzzle.id); // a scored run's alias means nothing to later practice
       if (!matchDemoPuzzle(puzzle)) continue;
       return puzzle;
     } catch (e) {

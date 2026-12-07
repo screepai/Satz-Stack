@@ -52,7 +52,7 @@ def test_no_managed_audio(client, listening_row, fake, field):
     (pvp, {'match_id': 'test', 'match_token': 'test'}),
 ])
 def test_managed_audio(client, listening_row, fake, monkeypatch, module, flags):
-    monkeypatch.setattr(module, 'serve_puzzle', lambda *a, **kw: (listening_row, 'easy'))
+    monkeypatch.setattr(module, 'serve_puzzle', lambda *a, **kw: (listening_row, 'easy') + (() if module is rooms else ('r_' + '0' * 20,)))  # scored serves add an alias
     assert 'speech_audio' not in fetch(client, listen=True, **flags)
 
 

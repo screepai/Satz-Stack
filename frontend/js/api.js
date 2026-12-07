@@ -62,6 +62,9 @@ export async function request(method, url, body, { timeout = TIMEOUT_MS, headers
 let listenOff = false;
 
 /** Bind puzzle requests to the activity that owns them. Unscoped requests always stay in solo practice. */
+/** A scored serve (ranked, race, tournament, PvP) names its puzzle by a run-scoped alias until it is answered (docs/tournament.md 16.1). */
+export const isPuzzleAlias = (id) => typeof id === 'string' && id.startsWith('r_');
+
 export function createPuzzleSession({ run, match, room, extra, onRoundOver } = {}) {
   const runFields = run?.id && run.token ? { run_id: run.id, run_token: run.token } : {};
   const matchFields = match?.id && match.token ? { match_id: match.id, match_token: match.token } : {};

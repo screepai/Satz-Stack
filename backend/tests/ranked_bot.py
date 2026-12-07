@@ -7,8 +7,26 @@ endpoints through a TestClient.
 """
 from __future__ import annotations
 
-from app import bank
+from contextlib import closing
+
+from app import bank, pvp, ranked
 from app import rescue_engine as E
+
+
+def real_id(pid: str) -> str:
+    """Test-only: the bank id behind a served-puzzle alias (docs/tournament.md 16.1), read from the server's own
+    state. The browser never needs this: it builds no answers, and the answer response names the bank id."""
+    if not ranked.is_alias(pid):
+        return pid
+    for m in list(pvp._matches.values()):
+        for p in m.players():
+            if pid in p.aliases:
+                return p.aliases[pid]
+    with closing(ranked._connect()) as con:
+        for r in con.execute("SELECT s.seq, s.puzzle_id, r.token_hash FROM served s JOIN runs r ON r.id = s.run_id"):
+            if ranked.puzzle_alias(r["token_hash"], r["seq"]) == pid:
+                return r["puzzle_id"]
+    raise KeyError(pid)
 
 
 class OfflineSource:
@@ -47,7 +65,7 @@ class ApiSource:
         if self.hint_level:
             h = self.client.get(f"/api/puzzle/{pid}/hint", params={"level": self.hint_level, **self.auth})
             assert h.status_code == 200, h.text
-        row = bank.get_puzzle(pid)
+        row = bank.get_puzzle(real_id(pid))
         res = self.client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(row, want_correct), **self.auth})
         assert res.status_code == 200, res.text
         return pid, res.json()["correct"]
@@ -190,4 +208,4 @@ class Bot:
     def template_of(self, pid):
         if isinstance(self.source, OfflineSource):
             return next(r["template_id"] for r in self.source.records if r["id"] == pid)
-        return bank.get_puzzle(pid)["template_id"]
+        return bank.get_puzzle(real_id(pid))["template_id"]

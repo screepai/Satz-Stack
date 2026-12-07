@@ -244,6 +244,7 @@ class Player:
         self.opp_pushed = -1e9
         # puzzles
         self.served: dict[str, Served] = {}
+        self.aliases: dict[str, str] = {}         # alias -> bank id of the puzzles served over HTTP (tournament.md 16.1)
         self.history: list[tuple[str, str]] = []
         self.counts: dict[tuple, int] = {}
         self.lock_parts: list[Served] = []
@@ -529,6 +530,7 @@ class Match:
             p.away_used = 0.0                                   # (start() resets it too)
             p.grace = float(GRACE_S)
             p.served, p.history, p.counts, p.open_debug = {}, [], {}, None
+            p.aliases = {}
             p.reset_lock()
             p.land_at = p.lock_at = None
             p.land_total_s = 0.0
@@ -1464,7 +1466,7 @@ def _find(match_id: Any, token: Any) -> Optional[tuple[Match, Player]]:
 
 
 def serve_puzzle(match_id: Any, token: Any, *, kind: str, bug: Optional[int], topic: Optional[str] = None,
-                 template_id: Optional[str] = None) -> Optional[tuple[dict, str]]:
+                 template_id: Optional[str] = None) -> Optional[tuple[dict, str, str]]:
     """The puzzle for a valid ``(match_id, match_token)`` pair, picked by the server for the player's current lock
     (``kind`` rescue) or the bug line ``bug`` they tapped (``kind`` debug), and recorded. ``None`` when the pair is
     missing or invalid (the caller then serves a normal random puzzle); ``PvpError`` (409/422) when the pair is valid
@@ -1481,7 +1483,20 @@ def serve_puzzle(match_id: Any, token: Any, *, kind: str, bug: Optional[int], to
             bug = next((b["id"] for b in p.game.bug_lines
                         if _template_of(b["topic"], b["template_id"]) == template_id
                         and (topic is None or b["topic"] == topic)), None)
-        return m.serve(p, kind, bug), m.level
+        row = m.serve(p, kind, bug)
+        # asking again for the same open puzzle returns the same alias (``next`` is idempotent)
+        alias = next((a for a, pid in p.aliases.items() if pid == row["id"]), None)
+        if alias is None:
+            alias = ranked.ALIAS_PREFIX + secrets.token_hex(10)
+            p.aliases[alias] = row["id"]
+        return row, m.level, alias
+
+
+def resolve_alias(match_id: Any, token: Any, alias: str) -> Optional[str]:
+    """The bank id behind a puzzle alias served to this player; None for anything else."""
+    with _lock:
+        found = _find(match_id, token)
+        return found[1].aliases.get(alias) if found else None
 
 
 def record_hint(match_id: Any, token: Any, puzzle_id: str, level: int) -> None:

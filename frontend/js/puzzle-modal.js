@@ -661,6 +661,9 @@ export function openPuzzle(opts) {
         return;
       }
       if (st.closing) return;
+      // A scored serve names the puzzle by a run-scoped alias; once answered, the server names the bank puzzle, and the
+      // review, rematch, debrief and mistake stores use that from here on (docs/tournament.md section 16.1).
+      if (res.puzzle_id && res.puzzle_id !== puzzle.id) puzzle.id = res.puzzle_id;
       st.lastAnswer = answer;
       st.sentCounts = counts;
       st.sentHabits = habits;

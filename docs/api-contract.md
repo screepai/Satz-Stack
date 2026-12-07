@@ -127,6 +127,12 @@ Request:
 - `kind: "debug"` requires `template_id` (the template of the puzzle the player got wrong). Returns a different variant of that same template, as type `find_bug` if the template family has a find_bug form (the four `*_fill` templates also have debug-only forms), otherwise the same type. `topic` and `tier` are ignored for debug; the client excludes the puzzle that was just answered with `exclude_ids`.
 - `exclude_templates` is a soft preference (ignored if it would leave nothing). `exclude_ids` is hard, with one exception: when `exclude_ids` is not empty and every puzzle that matches the other filters is excluded, the server repeats a seen puzzle (it picks again without `exclude_ids`) instead of answering 404. The browser keeps the last 500 puzzles it has seen across games, so a small topic and tier can run out. This applies only here. A valid `run_id` / `run_token` (ranked runs and races), a live match and a set-based room keep their own rules and never repeat a puzzle this way.
 - `level` changes option count: `easy` shows up to three options and `standard` up to four.
+- **Puzzle aliases.** With valid run credentials (ranked run, race, tournament attempt) or match credentials (1v1),
+  `id` is a run-scoped alias such as `r_5f2c…` instead of the bank id ([tournament.md §16.1](tournament.md#16-v2-approved-7-dec-2026)).
+  `answer`, `hint` and `explain` accept the alias only together with the same credentials; with any other
+  credentials, or none, it is a 404. The bank id itself is still accepted with the run credentials (a browser that
+  started its run before aliases existed), and the finish move log may name either. `template_id`, `topic`,
+  `grammar` and the rest of the payload are unchanged.
 - `grammar` (optional, a `key` from `GET /api/grammar-points`) restricts the pick to that grammar point. `topic` then defaults to the point's topic and `tier` to 3; when that tier has no puzzle, any tier of the point is used. 422 for an unknown key, or together with `set_id`, `run_id`/`run_token`, `match_id`/`match_token` or `room`/`player_token`. See [puzzle-bank.md](puzzle-bank.md#42a-the-grammar-filter).
 - `different_from` excludes one source puzzle from a solo `rescue` request that sets `grammar`. The source stays excluded when seen ids are exhausted. If no alternative matches the request, the server returns 404.
 - `listen: true` adds the listening fields to a `parsons` puzzle, see [Listening audio](#listening-audio).
@@ -194,6 +200,8 @@ Response:
 - `gender_marks` is present when the solution is returned (correct or revealed). Each entry is `{ "word": "Hund", "gender": "m" | "f" | "n" | "pl" }`, one per noun in the solution, in order. The UI may colour the gender only here, after the answer, because a gender colour on the board would give the answer away.
 - `sentence_voice` is present only when the solution is returned and voice is configured and the tutor daily limit is above zero. Its transcript comes from the server's solution sentence. Issuing it does not call TTS or spend quota; playing it does (see [MISAKI](misaki.md#streaming-speech-playback-and-stage-lifecycle)).
 - If the request carries `room`, `run_id` or `match_id` fields with valid tokens, the checked result is also recorded (rooms, ranked runs, 1v1 matches; see below).
+- `puzzle_id` (the bank id) is added when the request named the puzzle by its alias. The puzzle is answered at that
+  point, so the browser uses the bank id from then on for its review, rematch, debrief and mistake stores.
 
 ## GET /api/puzzle/{id}/hint?level=1|2|3
 `{ "level": 1, "text": "Nhìn vào động từ: nó có đứng đúng chỗ và đúng dạng không?", "source": "canned" }`

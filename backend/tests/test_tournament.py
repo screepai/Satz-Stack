@@ -13,6 +13,7 @@ from app import bank, dashboard_updates, player_identity, ranked, rooms, tournam
 from app.main import app
 
 from .ranked_bot import ApiSource, Bot, answer_body
+from .ranked_bot import real_id
 
 
 @pytest.fixture(autouse=True)
@@ -587,7 +588,7 @@ def test_a_run_of_another_room_or_player_is_not_routed(client):
     before = summary(client, room)["totals"]["answers"]
     pid = client.post("/api/puzzle/next", json={"topic": "loops", "tier": 1, "kind": "rescue", "level": "easy",
                                                "run_id": run_a["run_id"], "run_token": run_a["run_token"]}).json()["id"]
-    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(pid), True),
+    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(real_id(pid)), True),
                                                        "run_id": run_a["run_id"], "run_token": run_a["run_token"]})
     assert r.status_code == 200 and summary(client, room)["totals"]["answers"] == before
 
@@ -595,7 +596,7 @@ def test_a_run_of_another_room_or_player_is_not_routed(client):
 def test_ordinary_room_play_and_ordinary_ranked_play_are_unchanged(client):
     room, (a,) = setup(client, n=1)
     pid = client.post("/api/puzzle/next", json={"topic": "loops", "tier": 1, "kind": "rescue", "level": "easy"}).json()["id"]
-    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(pid), True),
+    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(real_id(pid)), True),
                                                        "room": room["code"], "player_token": a["player_token"]})
     assert r.status_code == 200 and summary(client, room)["totals"]["answers"] == 1
     assert rdb("SELECT COUNT(*) AS n FROM served")[0]["n"] == 0
@@ -622,7 +623,7 @@ def test_requests_after_the_grace_are_refused_and_a_late_finish_is_late(client, 
     r = client.post("/api/puzzle/next", json={"topic": "loops", "tier": 1, "kind": "rescue", "level": "easy",
                                              **fields(room, a, run_a)})
     assert r.status_code == 410 and r.json()["code"] == "round_over"
-    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(pid), True), **fields(room, a, run_a)})
+    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(real_id(pid)), True), **fields(room, a, run_a)})
     assert r.status_code == 410
     assert summary(client, room)["totals"]["answers"] == 0                     # nothing was logged for the room either
     assert finish(client, run_a)["status"] == "verified"                       # inside the finish window
@@ -799,7 +800,7 @@ def test_top_mistakes_are_filtered_to_the_current_or_last_round(client, clock):
     room, (a,) = setup(client, n=1, start=False)
     # a wrong answer in ordinary room play before the round does not count towards the round
     pid = client.post("/api/puzzle/next", json={"topic": "loops", "tier": 1, "kind": "rescue", "level": "easy"}).json()["id"]
-    wrong = {**answer_body(bank.get_puzzle(pid), False), "room": room["code"], "player_token": a["player_token"]}
+    wrong = {**answer_body(bank.get_puzzle(real_id(pid)), False), "room": room["code"], "player_token": a["player_token"]}
     assert client.post(f"/api/puzzle/{pid}/answer", json=wrong).status_code == 200
     assert sum(m["count"] for m in summary(client, room)["top_mistakes"]) == 1
     assert block(client, room)["top_mistakes"] == []                           # lobby: no round yet
@@ -818,7 +819,7 @@ def test_flags_and_live_counts_follow_open_attempts(client):
     room, (a,) = setup(client, n=1)
     run = play(client, room, a)
     pid = touch(client, room, a, run)["id"]
-    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(pid), True),
+    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(real_id(pid)), True),
                                                        **fields(room, a, run), "left": 4})
     assert r.status_code == 200
     f = block(client, room)["flags"][a["player_id"]]["1"]

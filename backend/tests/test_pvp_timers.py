@@ -11,7 +11,7 @@ import pytest
 from app import bank, pvp
 from app import rescue_engine as E
 
-from .ranked_bot import answer_body
+from .ranked_bot import answer_body, real_id
 from .test_pvp_match import Client, dev, legal, match_of, nick, post, queue, side_of, solve, start_match, tc  # noqa: F401
 
 TICK = 0.1
@@ -483,7 +483,7 @@ def test_over_the_socket_a_lock_timeout_and_a_late_answer(live, monkeypatch):
     st = a.wait(lambda s: s["phase"] == "play")
     assert st["lock"] is None and st["lock_in"] is None and len(st["bugLines"]) == 1 and st["streak"] == 0
     # the late answer is checked as always but not applied
-    ans = tc.post(f"/api/puzzle/{pz['id']}/answer", json={**answer_body(bank.get_puzzle(pz["id"]), True),
+    ans = tc.post(f"/api/puzzle/{pz['id']}/answer", json={**answer_body(bank.get_puzzle(real_id(pz["id"])), True),
                                                            "match_id": a.mid, "match_token": a.tok})
     assert ans.status_code == 200 and ans.json()["correct"] is True
     time.sleep(0.3)

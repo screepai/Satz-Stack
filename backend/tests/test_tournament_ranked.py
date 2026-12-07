@@ -11,6 +11,7 @@ from app import bank, player_identity, ranked
 
 from .ranked_bot import ApiSource, Bot, answer_body
 from .test_ranked import GEN, device, make_race, put_run, start
+from .ranked_bot import real_id
 
 
 @pytest.fixture(autouse=True)
@@ -49,7 +50,7 @@ def nxt(client, run, topic="loops", tier=1, kind="rescue", expect=200, **extra):
 
 
 def answer(client, run, pid, correct=True, expect=200, **extra):
-    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(pid), correct), **auth(run), **extra})
+    r = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(real_id(pid)), correct), **auth(run), **extra})
     assert r.status_code == expect, r.text
     return r
 
@@ -120,7 +121,7 @@ REQUESTS = [("loops", 1), ("loops", 1), ("variables", 2), ("conditions", 1), ("l
 
 
 def draw(client, run):
-    return [nxt(client, run, topic, tier)["id"] for topic, tier in REQUESTS]
+    return [real_id(nxt(client, run, topic, tier)["id"]) for topic, tier in REQUESTS]
 
 
 def test_players_in_a_room_race_get_different_puzzles_and_a_retry_the_same(client):
@@ -135,7 +136,7 @@ def test_players_in_a_room_race_get_different_puzzles_and_a_retry_the_same(clien
 def test_ordinary_race_and_ranked_draw_keep_their_original_key(client):
     race = make_race(client)
     for run in (start(client, kind="race", level=None, race=race["code"]), start(client)):
-        got = nxt(client, run, "loops", 1)["id"]
+        got = real_id(nxt(client, run, "loops", 1)["id"])
         rng = random.Random(f"{run['seed']}:rescue:loops:1:None:0")
         want = bank.select_puzzle(kind="rescue", topic="loops", tier=1, level=run["level"], template_id=None,
                                   exclude_ids=[], exclude_templates=[], rng=rng, exclude_types=("listen",))
@@ -143,7 +144,7 @@ def test_ordinary_race_and_ranked_draw_keep_their_original_key(client):
     # and the room key is what the spec says
     code = room_race()["race_code"]
     run = ranked.create_room_run(code, "carol", "N")
-    got = nxt(client, run, "loops", 1)["id"]
+    got = real_id(nxt(client, run, "loops", 1)["id"])
     key = player_identity.secret_hash("carol")
     want = bank.select_puzzle(kind="rescue", topic="loops", tier=1, level="easy", template_id=None, exclude_ids=[],
                               exclude_templates=[], rng=random.Random(f"{run['seed']}:{key}:rescue:loops:1:None:0"),
@@ -208,7 +209,7 @@ def test_serve_and_answer_are_refused_after_the_grace_and_nothing_is_recorded(cl
     assert r.status_code == 410 and r.json() == {"detail": "This round is over.", "code": "round_over"}
     answer(client, run, second, expect=410)
     served = rows("SELECT puzzle_id, correct, answered_at FROM served ORDER BY seq")
-    assert [s["puzzle_id"] for s in served] == [first, second]
+    assert [s["puzzle_id"] for s in served] == [real_id(first), real_id(second)]
     assert served[0]["correct"] == 1 and served[1]["correct"] is None and served[1]["answered_at"] is None
     # hints are not part of the deadline; finishing still works until the finish window closes
     assert client.get(f"/api/puzzle/{first}/hint", params={"level": 1, **auth(run)}).status_code == 200
@@ -286,7 +287,7 @@ def test_fast_count_and_left_maximum(client, clock):
         con.execute("UPDATE served SET served_at = NULL, answered_at = NULL WHERE run_id = ?", (other["run_id"],))
         con.commit()
     assert ranked.room_run_result(other["run_id"])["fast"] == 0 and ranked.room_run_result(other["run_id"])["left"] == 0
-    r = client.post(f"/api/puzzle/{p}/answer", json={**answer_body(bank.get_puzzle(p), True), **auth(other), "left": -1})
+    r = client.post(f"/api/puzzle/{p}/answer", json={**answer_body(bank.get_puzzle(real_id(p)), True), **auth(other), "left": -1})
     assert r.status_code == 422
 
 
@@ -296,12 +297,12 @@ def test_fast_count_and_left_maximum(client, clock):
 def live_setup(client, clock, starts=-10, ends=100):
     race = room_race(starts=starts, ends=ends)
     run = ranked.create_room_run(race["race_code"], "kim", "K")
-    pid = nxt(client, run)["id"]
+    pid = real_id(nxt(client, run)["id"])   # the bank id, as someone who looked it up would hold it (section 16.1)
     return race, run, pid, clock.t + ends
 
 
 def reveal(client, pid, headers=None, **extra):
-    return client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(pid), True), "reveal": True,
+    return client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(bank.get_puzzle(real_id(pid)), True), "reveal": True,
                                                           **extra}, headers=headers or {})
 
 
@@ -331,7 +332,7 @@ def test_reveal_and_open_hint_are_blocked_while_the_round_is_live(client, clock)
     assert client.get(f"/api/puzzle/{pid}/hint", params={"level": 1, **auth(stranger)}).status_code == 409
     answer(client, run, pid)
     # a normal (non-reveal) open answer is not part of the block
-    assert client.post(f"/api/puzzle/{pid}/answer", json=answer_body(bank.get_puzzle(pid), True)).status_code == 200
+    assert client.post(f"/api/puzzle/{pid}/answer", json=answer_body(bank.get_puzzle(real_id(pid)), True)).status_code == 200
     # ... but only ids in a live room race are blocked
     free = other_puzzle(client, {pid})
     assert reveal(client, free).status_code == 200
@@ -348,7 +349,7 @@ def test_reveal_is_open_before_the_round_starts_and_for_ordinary_runs(client, cl
     race, run, pid, end = live_setup(client, clock, starts=60, ends=200)
     assert reveal(client, pid).status_code == 200
     ranked_run = start(client)
-    rid = nxt(client, ranked_run)["id"]
+    rid = real_id(nxt(client, ranked_run)["id"])
     assert reveal(client, rid).status_code == 200
     assert client.get(f"/api/puzzle/{rid}/hint", params={"level": 1}).status_code == 200
     ranked.set_room_race_window(race["race_code"], clock.t - 1, clock.t + 60)      # the round starts

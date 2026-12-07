@@ -403,6 +403,52 @@ def _open_run(con: sqlite3.Connection, run_id: Any, token: Any) -> Optional[sqli
     return row
 
 
+ALIAS_PREFIX = "r_"
+
+
+def puzzle_alias(token_hash: str, seq: int) -> str:
+    """The id a scored run's browser sees for its ``seq``-th served puzzle (docs/tournament.md section 16.1): it
+    names the serve, not the bank puzzle, so it cannot be looked up on the open reveal and hint endpoints.
+    Derived, not stored: the run's token hash keys it, so it only resolves together with the run's credentials."""
+    return ALIAS_PREFIX + hmac.digest(token_hash.encode(), f"puzzle-alias:{seq}".encode(), "sha256").hex()[:20]
+
+
+def is_alias(puzzle_id: Any) -> bool:
+    return isinstance(puzzle_id, str) and puzzle_id.startswith(ALIAS_PREFIX)
+
+
+def resolve_alias(run_id: Any, token: Any, alias: str) -> Optional[str]:
+    """The bank id behind ``alias`` for a valid open run; None for anything else."""
+    try:
+        with closing(_connect()) as con:
+            run = _open_run(con, run_id, token)
+            if run is None:
+                return None
+            for r in con.execute("SELECT seq, puzzle_id FROM served WHERE run_id = ?", (run["id"],)):
+                if hmac.compare_digest(puzzle_alias(run["token_hash"], r["seq"]), alias):
+                    return r["puzzle_id"]
+    except sqlite3.Error:
+        return None
+    return None
+
+
+def _unalias_moves(moves: Any, aliases: dict[str, str]) -> Any:
+    """The move log with served-puzzle aliases turned back into bank ids for the replay (bank ids pass unchanged,
+    so a browser that started its run before aliases existed still finishes it)."""
+    if not isinstance(moves, list) or not aliases:
+        return moves
+    out = []
+    for m in moves:
+        if isinstance(m, dict):
+            m = dict(m)
+            if isinstance(m.get("puzzles"), list):
+                m["puzzles"] = [aliases.get(p, p) if isinstance(p, str) else p for p in m["puzzles"]]
+            if isinstance(m.get("puzzle"), str):
+                m["puzzle"] = aliases.get(m["puzzle"], m["puzzle"])
+        out.append(m)
+    return out
+
+
 def _room_race(con: sqlite3.Connection, run: sqlite3.Row) -> Optional[sqlite3.Row]:
     """The room race (tournament round) a run belongs to, or None for ranked runs and public races."""
     if not run["race"]:
@@ -423,8 +469,8 @@ def _keep_left(con: sqlite3.Connection, run_id: str, left: Any) -> None:
 
 
 def serve_puzzle(run_id: Any, token: Any, *, kind: str, topic: Optional[str], tier: Optional[int],
-                 template_id: Optional[str]) -> Optional[tuple[dict, str]]:
-    """The deterministic puzzle for a valid run (and the run's level), recorded as served.
+                 template_id: Optional[str]) -> Optional[tuple[dict, str, str]]:
+    """The deterministic puzzle for a valid run, the run's level and the puzzle's alias, recorded as served.
 
     ``None`` when the run fields are missing/invalid or the run database is unusable (the caller then
     serves a normal random puzzle). Bank errors (no matching puzzle) propagate like on a normal request.
@@ -463,7 +509,7 @@ def serve_puzzle(run_id: Any, token: Any, *, kind: str, topic: Optional[str], ti
                         (run["id"], cnt + 1, row["id"], kind, topic, tier, template_id,
                          row["topic"], row["template_id"], now))
             con.commit()
-            return row, run["level"]
+            return row, run["level"], puzzle_alias(run["token_hash"], cnt + 1)
     except bank.BankError:  # includes RankedError: ``round_over`` must reach the client
         raise
     except Exception:  # noqa: BLE001 - recording must never break serving puzzles
@@ -548,6 +594,7 @@ def finish_run(run_id: str, token: str, moves: list, client_score: Optional[int]
                       "This game is more than 3 hours old, so its result can no longer be sent."), 410)
         records = _records(con, run_id)
         room = _room_race(con, run)
+        moves = _unalias_moves(moves, {puzzle_alias(run["token_hash"], r["seq"]): r["id"] for r in records})
 
     reason: Optional[str] = None
     summary: Optional[dict] = None

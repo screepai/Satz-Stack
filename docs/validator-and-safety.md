@@ -384,9 +384,10 @@ Outcomes of a tutor attempt are `ai`, `cached` or `canned:<reason>` (`not_config
 - **The bar is a classroom fair-play deterrent, not anti-cheat.** A learner can always paste a sentence into an
   outside AI, so server secrecy cannot do better. Decision of 2026-12-01 (D2): `reveal: true` and the hint
   endpoints stay open. In solo play nothing is at stake. In ranked runs and races a second tab can call the
-  answer API without a `run_id`, with `reveal: true`, for the puzzle being played; this needs devtools and is
-  accepted for now. To revisit with the tournament: run-scoped puzzle aliases, so the browser never sees the bank
-  id in a run and the alias refuses a reveal until the first answer is recorded. The browser-set `reveal` flag in
+  answer API without a `run_id`, with `reveal: true`, for the puzzle being played. Since 2026-12-07 (T5) a scored
+  run serves run-scoped aliases instead of bank ids, so that call has no id to send until the puzzle is answered;
+  matching the shown content against the bank ids of its template is still possible with a script
+  ([tournament.md §16.1](tournament.md#16-v2-approved-7-dec-2026)). The browser-set `reveal` flag in
   chat is accepted on the same grounds; without the flag, the leak guard still stops answers.
 - **Lexicon and content errors.** A wrong lexicon entry would make the checker accept or reject wrongly.
   The content has not been reviewed by a German teacher yet.

@@ -173,8 +173,8 @@ signals below apply to tournament runs only (v1).
    endpoints `POST /api/puzzle/{id}/answer` with `reveal: true` and `GET /api/puzzle/{id}/hint` refuse
    any puzzle id served in any run of that round's race (a lookup in `served`). They return 409 with
    "This puzzle is in a live tournament round." Practice players elsewhere lose reveal on those ids for
-   at most about 8 minutes. Hints inside the run work as normal. Full run-scoped puzzle aliases stay a
-   follow-up (T5).
+   at most about 8 minutes. Hints inside the run work as normal. Since v2 the browser no longer sees the bank
+   id of an unanswered run puzzle at all (section 16.1); this block stays as the second line of defence.
 7. **Different puzzles per student.** See the puzzle draw in section 4.
 8. **One device, one player.** Room join re-attaches a device to its existing player (section 9).
 
@@ -427,10 +427,18 @@ After v1: the approved v2 scope is in section 16.
 
 Built after v1 has passed its visual QA, in this order, each with its own build, review, tests and commit:
 
-1. **Run-scoped puzzle aliases (T5).** Scored runs of every kind (ranked, race, room race, PvP) receive an
-   alias per served puzzle, `r_<hmac(run, seq)>`, instead of the bank id. Answer and hint calls take the alias
-   with the run credentials. Reveal stays refused until the first answer is recorded. The v1 live-round block
-   (section 7.6) stays as a second line of defence.
+1. **Run-scoped puzzle aliases (T5). Built 7 Dec 2026.** Scored runs of every kind (ranked, race, room race,
+   PvP) receive an alias per served puzzle instead of the bank id: for runs `r_<hmac(token hash, seq)>`, derived
+   and never stored; for PvP a random alias kept with the player (asking `next` again returns the same one).
+   Answer, hint and explain resolve the alias only with that run's or match's credentials; anything else is a
+   404, so the open reveal and hint endpoints have nothing to look up. The answer response then names the bank
+   id (`puzzle_id`), because the student has seen the solution by then and a retry repeats their own puzzles
+   anyway; the browser's review, rematch, debrief and mistake stores keep working with it. At finish the server
+   maps aliases in the move log back to bank ids before the replay; bank ids still pass, so a run started before
+   the deploy still finishes. The v1 live-round block (section 7.6) stays as a second line of defence.
+   Limit: `template_id` stays in the payload because debug lines, reviews and template variety need it, so a
+   script could still match the content against the ~100 bank ids of one template on the open endpoints.
+   That takes many requests and a content comparison, and in a live round the block above refuses them.
 2. **Resume after reload.** While a tournament, ranked or race run is open, the browser keeps the run token
    and the move log in `sessionStorage` (per tab). After a reload it rebuilds the game from the seed and the
    moves and carries on. The abandon rule of section 5 then applies only when no saved log exists (another

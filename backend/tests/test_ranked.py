@@ -9,6 +9,7 @@ import pytest
 from app import bank, ranked, player_identity
 
 from .ranked_bot import ApiSource, Bot
+from .ranked_bot import real_id
 
 CODE_CHARS = set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
 
@@ -148,7 +149,7 @@ def test_next_hint_and_answer_are_recorded_for_a_valid_run(client):
     pid = p["id"]
     for level in (1, 3, 2):
         assert client.get(f"/api/puzzle/{pid}/hint", params={"level": level, **auth}).status_code == 200
-    row = bank.get_puzzle(pid)
+    row = bank.get_puzzle(real_id(pid))
     from .ranked_bot import answer_body
     first = client.post(f"/api/puzzle/{pid}/answer", json={**answer_body(row, False), **auth}).json()
     assert first["correct"] is False
@@ -157,7 +158,7 @@ def test_next_hint_and_answer_are_recorded_for_a_valid_run(client):
     with closing(ranked._connect()) as con:
         rec = dict(con.execute("SELECT * FROM served").fetchone())
     assert (rec["puzzle_id"], rec["kind"], rec["req_topic"], rec["req_tier"], rec["topic"]) \
-        == (pid, "rescue", "loops", 2, "loops")
+        == (real_id(pid), "rescue", "loops", 2, "loops")
     assert rec["hint"] == 3 and rec["correct"] == 0 and rec["seq"] == 1
     # the run's level, not the request's, decides how the puzzle is shown (easy would show 3 options)
     if p["type"] in ("fill_blank", "predict_output"):
@@ -178,7 +179,7 @@ def test_a_race_puzzle_sequence_is_the_same_for_every_player(client):
                     "run_id": run["run_id"], "run_token": run["run_token"],
                     # the client's own exclude lists must not steer the pick
                     "exclude_ids": ids[:1] if run is runs[1] else [], "exclude_templates": []}
-            ids.append(client.post("/api/puzzle/next", json=body).json()["id"])
+            ids.append(real_id(client.post("/api/puzzle/next", json=body).json()["id"]))
         seen.append(ids)
     assert seen[0] == seen[1]
     assert len(set(seen[0])) == len(seen[0])      # the run's own history is excluded: no repeats
@@ -193,7 +194,7 @@ def test_debug_puzzles_are_deterministic_too(client):
                 "run_id": run["run_id"], "run_token": run["run_token"]}
         r = client.post("/api/puzzle/next", json=body)
         assert r.status_code == 200, r.text
-        picks.append(r.json()["id"])
+        picks.append(real_id(r.json()["id"]))
     assert picks[0] == picks[1]
 
 
@@ -597,3 +598,49 @@ def test_abandoned_and_old_runs_are_purged_lazily(client):
         assert con.execute("SELECT COUNT(*) FROM races").fetchone()[0] == 0
         assert con.execute("SELECT COUNT(*) FROM served").fetchone()[0] == 0
         assert not con.execute("SELECT 1 FROM runs WHERE race IS NOT NULL").fetchall()
+
+
+# --------------------------------------------------------------------------- run-scoped aliases (tournament.md 16.1)
+
+
+def test_a_scored_serve_hands_out_an_alias_that_only_its_run_can_use(client):
+    run = start(client)
+    auth = {"run_id": run["run_id"], "run_token": run["run_token"]}
+    p = client.post("/api/puzzle/next", json={"topic": "loops", "tier": 1, "level": "easy", "kind": "rescue",
+                                              **auth}).json()
+    alias = p["id"]
+    assert ranked.is_alias(alias) and alias != real_id(alias)
+    assert real_id(alias) not in str(p)                       # nothing in the payload names the bank puzzle
+    from .ranked_bot import answer_body
+    row = bank.get_puzzle(real_id(alias))
+    # the open endpoints and another run cannot use it: there is no bank puzzle of that name to reveal or hint
+    assert client.post(f"/api/puzzle/{alias}/answer", json={**answer_body(row, True), "reveal": True}).status_code == 404
+    assert client.get(f"/api/puzzle/{alias}/hint", params={"level": 1}).status_code == 404
+    other = start(client)
+    assert client.get(f"/api/puzzle/{alias}/hint",
+                      params={"level": 1, "run_id": other["run_id"], "run_token": other["run_token"]}).status_code == 404
+    assert client.get(f"/api/puzzle/{alias}/hint", params={"level": 1, "run_id": run["run_id"],
+                                                          "run_token": "x" * 32}).status_code == 404
+    # its own run hints and answers it; once answered, the response names the bank puzzle for review and rematch
+    assert client.get(f"/api/puzzle/{alias}/hint", params={"level": 1, **auth}).status_code == 200
+    res = client.post(f"/api/puzzle/{alias}/answer", json={**answer_body(row, True), **auth}).json()
+    assert res["correct"] and res["puzzle_id"] == row["id"]
+    with closing(ranked._connect()) as con:
+        rec = con.execute("SELECT hint, correct FROM served").fetchone()
+    assert (rec["hint"], rec["correct"]) == (1, 1)
+    # an unscored answer by bank id names nothing extra
+    assert "puzzle_id" not in client.post(f"/api/puzzle/{row['id']}/answer", json=answer_body(row, True)).json()
+
+
+def test_a_move_log_of_aliases_replays_like_one_of_bank_ids(client):
+    run = start(client)
+    bot, moves, res = play_and_finish(client, run, wrong=(1,))
+    logged = [pid for m in moves for pid in (m.get("puzzles") or ([m["puzzle"]] if m.get("puzzle") else []))]
+    assert logged and all(ranked.is_alias(pid) for pid in logged)
+    assert res["status"] == "verified" and res["score"] == bot.g.summary()["score"]
+    # a browser that started before aliases existed logs bank ids: those still replay
+    def bank_ids(ms):
+        return [{**m, **({"puzzles": [real_id(x) for x in m["puzzles"]]} if m.get("puzzles") else {}),
+                 **({"puzzle": real_id(m["puzzle"])} if m.get("puzzle") else {})} for m in ms]
+    bot2, _, res2 = play_and_finish(client, start(client), wrong=(1,), tamper=bank_ids)
+    assert res2["status"] == "verified" and res2["score"] == bot2.g.summary()["score"]

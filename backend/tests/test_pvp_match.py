@@ -20,7 +20,7 @@ from app import bank, nicknames, pvp, ranked, player_identity
 from app import rescue_engine as E
 from app.main import app
 
-from .ranked_bot import answer_body
+from .ranked_bot import answer_body, real_id
 
 
 def test_public_timing_policy_matches_the_standalone_mock():
@@ -242,7 +242,7 @@ def solve(tc, c, correct=True, hint=0, bug=None, kind="rescue"):
     if hint:
         h = tc.get(f"/api/puzzle/{pz['id']}/hint", params={"level": hint, "match_id": c.mid, "match_token": c.tok})
         assert h.status_code == 200
-    ans = tc.post(f"/api/puzzle/{pz['id']}/answer", json={**answer_body(bank.get_puzzle(pz["id"]), correct),
+    ans = tc.post(f"/api/puzzle/{pz['id']}/answer", json={**answer_body(bank.get_puzzle(real_id(pz["id"])), correct),
                                                            "match_id": c.mid, "match_token": c.tok})
     assert ans.status_code == 200, ans.text
     return pz, ans.json()
@@ -504,14 +504,14 @@ def test_answers_without_or_with_a_wrong_match_token_are_not_applied(duo, tc):
     for fields in ({}, {"match_id": a.mid}, {"match_id": a.mid, "match_token": "f" * 32},
                    {"match_id": a.mid, "match_token": b.tok},          # the opponent's token is not yours
                    {"match_id": "0" * 16, "match_token": a.tok}):
-        ans = tc.post(f"/api/puzzle/{stray['id']}/answer", json={**answer_body(bank.get_puzzle(stray["id"]), True),
+        ans = tc.post(f"/api/puzzle/{stray['id']}/answer", json={**answer_body(bank.get_puzzle(real_id(stray["id"])), True),
                                                                   **fields})
         assert ans.status_code == 200 and ans.json()["correct"] is True
     # next without a valid pair while the real puzzle is not served: still nothing happens
     a.drain()
     assert a.state["phase"] == "locked" and a.state["score"] < 100 and not [m for m in a.log if m["t"] == "sent"]
     # a puzzle the server did not serve for this lock, answered with the right token: not applied
-    ans = tc.post(f"/api/puzzle/{stray['id']}/answer", json={**answer_body(bank.get_puzzle(stray["id"]), True),
+    ans = tc.post(f"/api/puzzle/{stray['id']}/answer", json={**answer_body(bank.get_puzzle(real_id(stray["id"])), True),
                                                               "match_id": a.mid, "match_token": a.tok})
     assert ans.status_code == 200
     time.sleep(0.1)
@@ -520,7 +520,7 @@ def test_answers_without_or_with_a_wrong_match_token_are_not_applied(duo, tc):
     # the served puzzle with the right token is applied, once
     pz, _ = solve(tc, a)
     assert a.until("sent")["lines"] == 1
-    again = tc.post(f"/api/puzzle/{pz['id']}/answer", json={**answer_body(bank.get_puzzle(pz["id"]), True),
+    again = tc.post(f"/api/puzzle/{pz['id']}/answer", json={**answer_body(bank.get_puzzle(real_id(pz["id"])), True),
                                                              "match_id": a.mid, "match_token": a.tok})
     assert again.status_code == 200
     time.sleep(0.1)
@@ -541,7 +541,7 @@ def test_next_is_idempotent_and_hints_cost_the_streak(duo, tc):
     assert tc.post("/api/puzzle/next", json=body).json()["id"] == p1["id"]        # asking again: the same puzzle
     h = tc.get(f"/api/puzzle/{p1['id']}/hint", params={"level": 3, "match_id": a.mid, "match_token": a.tok})
     assert h.status_code == 200
-    tc.post(f"/api/puzzle/{p1['id']}/answer", json={**answer_body(bank.get_puzzle(p1["id"]), True),
+    tc.post(f"/api/puzzle/{p1['id']}/answer", json={**answer_body(bank.get_puzzle(real_id(p1["id"])), True),
                                                      "match_id": a.mid, "match_token": a.tok})
     a.until("sent")
     st = a.wait(lambda s: s["phase"] == "play")
@@ -1111,3 +1111,20 @@ def test_exhausted_family_reuses_completed_puzzles_without_replacing_active_ones
         assert player.counts[("debug","loops",1,"verben_bug")] == 1
         return chosen["id"]
     assert pick() == pick()
+
+
+def test_match_puzzles_are_served_by_alias_to_their_player_only(duo, tc):
+    a, b = duo
+    prime_lock(a)
+    a.act(t="place", i=0, r=7, c=0)
+    lk = a.state["lock"]
+    body = {"kind": "rescue", "topic": lk["topic"], "tier": lk["tier"], "match_id": a.mid, "match_token": a.tok}
+    alias = tc.post("/api/puzzle/next", json=body).json()["id"]
+    assert ranked.is_alias(alias)
+    row = bank.get_puzzle(real_id(alias))
+    # the opponent's token, a wrong token and the open endpoints cannot resolve it
+    for params in ({"match_id": b.mid, "match_token": b.tok}, {"match_id": a.mid, "match_token": "x" * 32}, {}):
+        assert tc.get(f"/api/puzzle/{alias}/hint", params={"level": 1, **params}).status_code == 404
+    ans = tc.post(f"/api/puzzle/{alias}/answer", json={**answer_body(row, True), "match_id": a.mid, "match_token": a.tok})
+    assert ans.status_code == 200 and ans.json()["correct"] and ans.json()["puzzle_id"] == row["id"]
+    a.until("sent")
