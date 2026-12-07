@@ -13,7 +13,7 @@ do not establish completion. Source links identify the evidence; suggested next 
 | Q1 | Open | Who will review and sign off on the German content, and when? Confirm alignment with the learners' syllabus. | [Validator §10](validator-and-safety.md#10-open-questions), [bank §9](puzzle-bank.md#9-open-questions), [Rows §10](syntax-rows.md#10-open-questions). Review covers the lexicon, 24 templates, scenes d1–d19, 26 cards, hints and notes; does not block implementation. |
 | Q2 | Open | Complete a systematic live AI review and listen to real speech output. Is the output accurate, understandable and appropriate for learners? | [MISAKI §12](misaki.md#12-open-follow-ups), [validator §10](validator-and-safety.md#10-open-questions). `backend/scripts/eval_misaki.py --mode live` supports repeatable live reply checks; systematic human listening review of German/VI/EN/JA TTS remains open. |
 | Q3 | Open | What does the model provider retain? | [Validator: What is not protected](validator-and-safety.md#what-is-not-protected). Provider-side retention is external to the repository. |
-| Q4 | Open | What is the German version's deadline? | No date is recorded. Tournament timing also depends on the finals/demo schedule (T4). |
+| Q4 | Open | What is the German version's deadline? | No date is recorded. The tournament no longer depends on it (T4 decided). |
 | Q5 | Follow-up | Measure tutor latency after a week of traffic and calibrate timeouts. | [Frontend §15](frontend.md#15-open-questions). Current timeouts: `20 s` standard / `28 s` multi-step agent, `30 s` frontend (`TUTOR_TIMEOUT_MS`); later calibrate to ~1.5× observed p95. |
 | Q6 | Follow-up | Review the remaining Goethe vocabulary entries and sentence-level coverage. | [Validator §9](validator-and-safety.md#vocabulary-review-and-release-check). Includes `ein paar`, `recht haben`, greetings, abbreviations and extraction artifacts such as `FahrRad`. |
 | Q7 | Follow-up | Preserve the additional clause shapes supported by the tile checker when generating custom-set exercise goals. | [Validator §9](validator-and-safety.md#vocabulary-review-and-release-check). Generator currently preserves a main clause + optional trailing `weil`/`dass`/`wenn`/`ob` clause. |
@@ -24,16 +24,16 @@ do not establish completion. Source links identify the evidence; suggested next 
 
 ## Tournament decisions
 
-The tournament is explicitly a **proposal, not built**. Its recommendations have not become decisions.
-These questions are included here even though the older triage excluded them as “not open yet”.
+The tournament spec was approved in a design review on **2026-12-07**; it is not built yet. The full
+decision list is in [Tournament §13](tournament.md#13-decisions).
 
-| ID | Status | Question | Source and recorded recommendation |
+| ID | Status | Question | Source and decision |
 | --- | --- | --- | --- |
-| T1 | Open | Sum raw scores or award rank-based points each round? | [Tournament §12, item 1](tournament.md#12-open-decisions). Recommendation: raw scores in v1, points as a later teacher toggle. |
-| T2 | Open | Include teams of 2–4 with average team scores? | [Tournament §12, item 2](tournament.md#12-open-decisions). Recommendation: v2; requires team assignment UI. |
-| T3 | Open | Include a 1v1 final in v1? | [Tournament §12, item 3](tournament.md#12-open-decisions), [§9](tournament.md#9-the-final-optional). Recommendation: rounds first; a final requires PvP spectating. |
-| T4 | Open | Build before the finals/demo or present it as the next step? | [Tournament §12, item 4](tournament.md#12-open-decisions). Depends on the deadline and time to validate scoring changes. |
-| T5 | Follow-up | Revisit run-scoped puzzle aliases when building the tournament. | [Validator: What is not protected](validator-and-safety.md#what-is-not-protected), triage D2. Proposed aliases hide bank IDs and refuse reveal until the first answer is recorded. Current solo answer/hint lookup remains an accepted fair-play limitation. |
+| T1 | Decided | Sum raw scores or award rank-based points each round? | [Tournament §6](tournament.md#6-scoring). Rank points per round (10/8/6/5/4/3/2/1, then 1 for any verified run); shared places on ties. |
+| T2 | Decided | Include teams of 2–4 with average team scores? | [Tournament §15](tournament.md#15-build-order). v2. |
+| T3 | Decided | Include a 1v1 final in v1? | [Tournament §15](tournament.md#15-build-order). No final and no Misaki opponent in v1; a final needs PvP spectating, which does not exist yet. |
+| T4 | Decided | Build before the finals/demo or present it as the next step? | [Tournament §1](tournament.md#1-goal). Build now; there is no deadline (the BTEC finals are over). |
+| T5 | Follow-up | Revisit run-scoped puzzle aliases when building the tournament. | [Tournament §7](tournament.md#7-fair-play), [Validator: What is not protected](validator-and-safety.md#what-is-not-protected), triage D2. v1 ships a live-round block: reveal and open hints refuse ids served in a live room round. Run-scoped aliases stay a follow-up; solo lookup outside live rounds remains an accepted limitation. |
 
 ## Completion and documentation checks
 
@@ -73,9 +73,9 @@ Keep these out of the open-decision count; they explain unresolved-looking lines
 - **Trust limits:** outside answer lookup, client-chosen device IDs, browser progress without sync, one worker
   for live matches, Redis outage fallback, and possible odd AI output remain documented limitations. The
   [scaling trigger](architecture.md#10-known-limits-of-this-architecture) is more than about three classrooms,
-  sustained CPU above 70% in a lesson, or a second instance for uptime. The tournament proposal also explicitly
-  accepts placement points during its 5 s grace and teacher-key access on the projector
-  ([§10](tournament.md#10-limits-of-the-trust-model)). No new decision is requested for these here.
+  sustained CPU above 70% in a lesson, or a second instance for uptime. The tournament spec also explicitly
+  accepts placement points during its 5 s grace, teacher-key access on the projector, and fair-play signals
+  that only flag and never prove ([§11](tournament.md#11-limits-of-the-trust-model)). No new decision is requested for these here.
 - **Deferred scope:** B1 work (passive, future with `werden`, causative `lassen`), full conditional clauses,
   Plusquamperfekt, `lass uns`/`wir` imperatives, dialogue scenes, Sort/Match/Odd-one-out types and other excluded
   grammar are future ideas, not committed open tasks. See [validator coverage](validator-and-safety.md#9-a1a2-checker-coverage-and-goethe-vocabulary-baseline) and

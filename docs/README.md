@@ -26,7 +26,7 @@ and `validator-and-safety.md` (the checker, A1/A2 coverage baseline, and safety 
 | [ranked-and-race.md](ranked-and-race.md) | Ranked runs, races, leaderboards and the server replay that verifies scores. |
 | [satz-redesign-spec.md](satz-redesign-spec.md) | Bauhaus blocks visual design spec (tokens, light/dark themes, gender marks, typography). |
 | [open-questions.md](open-questions.md) | Consolidated open questions, follow-ups, and external completion checks. |
-| [tournament.md](tournament.md) | Proposal (not built): classroom tournament with timed, server-verified rounds on a shared seed, projector results, optional 1v1 final. |
+| [tournament.md](tournament.md) | Approved spec (not built): classroom tournament with timed, server-verified Wort Rescue rounds, retries, rank points, teacher-side fair-play flags and projector results. |
 
 Outside `docs/`:
 
