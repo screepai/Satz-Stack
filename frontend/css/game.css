@@ -134,17 +134,21 @@
   body.with-rail .app-rail {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     position: sticky;
     top: 0;
     min-height: 100dvh;
     max-height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 16px 14px 14px;
+    /* Fits a ~800px-tall window; shorter ones scroll, with a thin bar that only shows on hover */
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    padding: 14px 14px 12px;
     background: var(--case);
     border-right: 1.5px solid var(--line-2);
   }
+  body.with-rail .app-rail:is(:hover, :focus-within) { scrollbar-color: var(--line-2) transparent; }
   :root[data-theme="dark"] body.with-rail .app-rail {
     background: color-mix(in srgb, var(--case) 74%, var(--plate));
   }
@@ -152,19 +156,19 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
-    padding-bottom: 12px;
+    gap: 8px;
+    padding-bottom: 10px;
     border-bottom: 1.5px solid var(--line);
   }
   body.with-rail .rail-nav {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 10px;
     flex: 1 1 auto;
   }
   body.with-rail .ri-sub { display: none; }
-  body.with-rail .rail-item { padding: 6.5px 9px; }
+  body.with-rail .rail-item { padding: 4px 9px; }
   body.with-rail .rail-foot {
     margin-top: auto;
     padding-top: 10px;
@@ -213,7 +217,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 @media (min-width: 1040px) {
-  .title-keys { --tu: 30px; gap: 5px 8px; }
+  .title-keys { --tu: 26px; gap: 4px 8px; }
 }
 .tk-row { display: flex; gap: 4px; }
 .tk-row .key {
