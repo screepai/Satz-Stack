@@ -25,6 +25,7 @@ import { isListening, setListening, speak } from './speech.js';
 import { sentenceListen } from './sentence-voice.js';
 import { markedText } from './gender.js';
 import * as Rooms from './rooms.js';
+import * as Tournament from './tournament.js';
 import { mulberry } from './rng.js';
 import * as RunLog from './runlog.js';
 import * as Ranked from './ranked.js';
@@ -95,9 +96,11 @@ function show(id) {
   $('strip').classList.toggle('strip-plain', [
     'screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race',
     'screen-pvp', 'screen-misaki', 'screen-drill', 'screen-sync', 'screen-room-new', 'screen-room-join', 'screen-rows-select', 'screen-lexicon', 'screen-stories',
+    'screen-tournament',
   ].includes(id));
   syncShell(id);
   Rooms.syncChip(id);
+  Tournament.syncBar(id);
   syncChanged(); // progress may have changed (a game, a rows level, a drill ended): a linked device pushes it soon
   window.scrollTo(0, 0);
 }
@@ -310,6 +313,7 @@ async function exitGame() {
       title: 'Kết thúc ván này?',
       text: 'Ván sẽ kết thúc ngay và được tính theo điểm hiện tại.',
       buttons: [{ label: 'Kết thúc ván', value: 'go', variant: 'danger' }, { label: 'Chơi tiếp', value: 'no', variant: 'ghost' }],
+      closeOn: ui.timeUpSignal,
     });
     if (ch === 'go' && !busy && G && G.phase !== 'over') {
       busy = true;
@@ -358,9 +362,12 @@ function startGame({ crossClearDemo = false, day = null, ...opts }, setup, run =
   const rng = run ? mulberry(run.seed) : params.get('demo') ? mulberry(7) : Math.random;
   G = Game.newGame({ ...opts, rng });
   G.seenIds = store.loadSeenPuzzles(); // puzzles from earlier games stay excluded
-  const room = run ? null : Rooms.getStudent();
-  const puzzleApi = api.createPuzzleSession({ run, room });
-  ui = { selected: null, bomb: false, crossClearDemo, day, room, puzzleApi, abort: new AbortController() };
+  // a tournament run carries both the run and the room credentials; a plain ranked / race run carries only the run
+  const room = run && !run.tournament ? null : Rooms.getStudent();
+  const puzzleApi = api.createPuzzleSession({ run, room, extra: run?.extra, onRoundOver: run?.tournament ? () => tournamentTimeUp() : undefined });
+  let timeUp = () => {};
+  const timeUpSignal = run?.tournament ? new Promise((resolve) => { timeUp = resolve; }) : null; // settles when the round clock runs out: closes an open puzzle panel
+  ui = { selected: null, bomb: false, crossClearDemo, day, room, puzzleApi, abort: new AbortController(), tournament: !!run?.tournament, timeUp, timeUpSignal };
   $('screen-game').classList.toggle('cross-clear-demo', crossClearDemo);
   $('screen-game').classList.toggle('is-one-tray', !!G.oneTray);
   $('rescue-question').hidden = true;
@@ -379,7 +386,7 @@ function showRescueBoard(run = null) {
   show('screen-game');
   showStrip(true, { back: exitGame, backLabel: 'Thoát ván chơi' });
   setLedMode('rescue');
-  const modeWord = run ? (run.kind === 'race' ? 'Đấu tốc độ' : 'Xếp hạng') : ui.day ? 'Dọn sạch hằng ngày' : G.oneTray ? 'Dọn sạch bàn' : G.mode === 'rescue' ? 'Rescue' : 'Luyện tập';
+  const modeWord = run ? (run.tournament ? 'Giải đấu' : run.kind === 'race' ? 'Đấu tốc độ' : 'Xếp hạng') : ui.day ? 'Dọn sạch hằng ngày' : G.oneTray ? 'Dọn sạch bàn' : G.mode === 'rescue' ? 'Rescue' : 'Luyện tập';
   setMode(`WORT RESCUE · ${LEVEL_NAME[G.level]} · ${modeWord}`);
   render();
 }
@@ -432,8 +439,8 @@ function banner() {
   const b = $('lock-banner');
   const locked = G.phase === 'locked' && G.lock;
   $('tray-zone').classList.toggle('is-locked', !!locked);
-  b.hidden = !locked;
-  if (!locked) return;
+  b.hidden = !locked || !!ui.lockAuto; // a lock that opens its puzzle by itself never shows the banner
+  if (!locked || ui.lockAuto) return;
   const L = G.lock;
   const tierText = L.boss ? 'Boss · 2 câu' : `Mức ${L.tier}`;
   b.className = 'lock-banner t-' + L.topic;
@@ -473,30 +480,41 @@ async function onPlace(idx, r, c) {
   if (busy || G.phase !== 'play') return;
   const game = G;
   busy = true;
-  const res = Game.place(G, idx, r, c);
-  if (!res) {
-    busy = false;
-    return;
+  let handedToLock = false;
+  try {
+    const res = Game.place(G, idx, r, c);
+    if (!res) return;
+    RunLog.place(idx, r, c);
+    ui.selected = null;
+    if ((ui.crossClearDemo || G.oneTray) && res.lock && !res.lock.boss) {
+      G.phase = 'locked';
+      busy = false;
+      handedToLock = true;
+      sfx('lock');
+      return await runLock({ dropped: res.placed, lock: true });
+    }
+    render({ dropped: res.placed, lock: !!res.lock });
+    if (res.expired.length) toast('Hàng lỗi đã tự biến mất.');
+    if (res.lock) {
+      setTimeout(() => sfx('lock'), 70);
+      G.phase = 'locked';
+      ui.lockAuto = lockAutoOpens();
+      render();
+      busy = false;
+      handedToLock = true;
+      if (ui.lockAuto) {
+        await runLock();
+        if (G === game && G.phase === 'locked') { // it did not open (should not happen): fall back to the banner
+          ui.lockAuto = false;
+          render();
+        }
+      }
+      return;
+    }
+    await afterResolution();
+  } finally {
+    if (!handedToLock && G === game) busy = false;
   }
-  RunLog.place(idx, r, c);
-  ui.selected = null;
-  if ((ui.crossClearDemo || G.oneTray) && res.lock && !res.lock.boss) {
-    G.phase = 'locked';
-    busy = false;
-    sfx('lock');
-    return runLock({ dropped: res.placed, lock: true });
-  }
-  render({ dropped: res.placed, lock: !!res.lock });
-  if (res.expired.length) toast('Hàng lỗi đã tự biến mất.');
-  if (res.lock) {
-    setTimeout(() => sfx('lock'), 70);
-    G.phase = 'locked';
-    render();
-    busy = false;
-    return;
-  }
-  await afterResolution();
-  if (G === game) busy = false;
 }
 
 function onItem(key) {
@@ -529,14 +547,17 @@ async function onBomb(r, c) {
   }
   RunLog.bomb(r, c);
   busy = true;
-  board.lastPlaced = [[r, c]];
-  sfx('bomb');
-  render();
-  await board.animateClear(cleared);
-  if (G !== game) return;
-  render();
-  await afterResolution();
-  if (G === game) busy = false;
+  try {
+    board.lastPlaced = [[r, c]];
+    sfx('bomb');
+    render();
+    await board.animateClear(cleared);
+    if (G !== game) return;
+    render();
+    await afterResolution();
+  } finally {
+    if (G === game) busy = false;
+  }
 }
 
 function doUndo() {
@@ -579,23 +600,32 @@ async function fetchPuzzle(p) {
         if (!signal.aborted) goHome();
         return null;
       }
+      if (ui.tournament && [403, 409, 410].includes(e.status)) { // past the deadline: the attempt is over, not the whole room
+        tournamentTimeUp();
+        return null;
+      }
       if (room && (e.status === 410 || e.status === 403)) {
         await confirmDialog({ title: 'Không thể tiếp tục trong phòng này', text: e.message,
           buttons: [{ label: 'Về màn hình chính', value: 'home', variant: 'primary' }] });
         if (!signal.aborted) goHome();
         return null;
       }
-      await confirmDialog({
+      const retry = await confirmDialog({
         title: 'Không tải được câu đố',
         text: e.message + '. Kiểm tra kết nối rồi thử lại.',
         buttons: [{ label: 'Thử lại', value: 'retry', variant: 'primary' }],
+        closeOn: ui.timeUpSignal,
       });
+      if (retry !== 'retry' || signal.aborted || G !== game || game.phase === 'over') return null;
     }
   }
   return null;
 }
 
 const attemptsFor = () => (G.mode === 'rescue' ? 1 : 3);
+
+/** Tournament play only: with no Undo to choose, the lock opens its puzzle at once (the banner exists for the Undo choice). */
+const lockAutoOpens = () => ui.tournament && !(G.items.undo > 0 && G.snapshot);
 
 function recordCorrect(puzzle, kind, answer, result) {
   if (!result.correct) return;
@@ -609,110 +639,119 @@ async function runLock(placement) {
   busy = true;
   G.phase = 'puzzle';
   const L = G.lock;
+  ui.lockAuto = false; // the puzzle is open now: the banner (if it ever showed) is done
   const inlineHost = (ui.crossClearDemo || G.oneTray) && !L.boss ? $('rescue-question') : null;
-  if (inlineHost) {
-    $('rescue-answer').hidden = true;
-    $('rescue-answer').replaceChildren();
-    inlineHost.hidden = false;
-    inlineHost.replaceChildren(el('p', { class: 'inline-puzzle-loading', role: 'status', text: 'Đang tải câu đố…' }));
-  }
-  render(placement);
-  const useDbg = G.items.debugger > 0;
-  if (useDbg) G.items.debugger--;
-  const free = Game.freeHintLevel(G, useDbg);
-  const parts = L.boss ? 2 : 1;
-  const base = Game.baseFor(L);
-  let maxHint = 0;
-  let failed = null;
-  let solved = null;
   let askedAttempt = null;
-  const served = [];
-
-  for (let i = 0; i < parts; i++) {
-    let template_id = null;
-    if (isMock && inlineHost) {
-      if ((G.placements === 1 || G.oneTray) && L.rows.length === 1 && L.cols.length === 1) template_id = 'de_bus_pred';
-      else if (G.oneTray && L.count === 1) template_id = 'de_train_fill';
-    }
-    const puzzle = await fetchPuzzle({ topic: L.topic, tier: L.boss ? 3 : L.tier, kind: 'rescue', template_id });
-    if (!puzzle || G !== game) return;
-    served.push(puzzle.id);
-    const countText = L.boss ? 'Boss' : `${L.count} hàng`;
-    const closeOn = inlineHost ? new Promise((resolve) => { closeInlinePuzzle = resolve; }) : null;
-    inlineHost?.replaceChildren();
-    const res = await openPuzzle({
-      puzzle,
-      puzzleApi: ui.puzzleApi,
-      topic: L.topic,
-      title: inlineHost ? `${L.count} hàng bị khóa` : `${TOPIC_NAMES[L.topic]} · ${countText}`,
-      boss: L.boss ? `Boss ${i + 1}/2` : null,
-      maxAttempts: attemptsFor(),
-      free,
-      coachLevel: G.level,
-      listenToggle: listenAllowed(),
-      inlineHost,
-      closeOn,
-      track: !ui.crossClearDemo,
-      noReview: ui.crossClearDemo,
-      misakiReview: canReviewRescue(),
-      onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'rescue', answer, result),
-      onResult: (r) => { if (!r.correct && G.mode === 'rescue' && G.mistakes >= 1) setStatus('crash'); },
-      awardText: (h) => {
-        if (i < parts - 1) return 'Đúng câu 1/2. Còn một câu nữa.';
-        const r = Game.reward(G, { base, maxHint: Math.max(maxHint, h), free });
-        return `+${r.points} điểm`;
-      },
-    });
-    if (G !== game) return;
-    if (res.askMisaki) askedAttempt = res.misakiAttempt;
-    closeInlinePuzzle = null;
-    maxHint = Math.max(maxHint, res.maxHint);
-    if (res.puzzle && res.puzzle !== puzzle) Game.noteSeen(G, res.puzzle); // a Listen puzzle was swapped for this one (no penalty)
-    if (!res.correct) {
-      failed = { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer };
-      break;
-    }
-    solved = res;
-  }
-
-  RunLog.lock(served, useDbg);
-  if (inlineHost) inlineHost.hidden = true;
-  if (!failed) {
-    const allClear = Game.allClearOnLock(G);
-    const r = Game.applyCorrect(G, { base, maxHint, free, lines: L.count });
+  let resolved = false;
+  try {
     if (inlineHost) {
-      showClearAnswer(L, solved, r, allClear);
-      // A short screen may have scrolled to the check button. Bring the whole board back for the clear.
-      if ($('board').parentElement.getBoundingClientRect().top < $('strip').getBoundingClientRect().bottom) {
-        window.scrollTo({ top: 0, behavior: 'instant' });
+      $('rescue-answer').hidden = true;
+      $('rescue-answer').replaceChildren();
+      inlineHost.hidden = false;
+      inlineHost.replaceChildren(el('p', { class: 'inline-puzzle-loading', role: 'status', text: 'Đang tải câu đố…' }));
+    }
+    render(placement);
+    const useDbg = G.items.debugger > 0;
+    if (useDbg) G.items.debugger--;
+    const free = Game.freeHintLevel(G, useDbg);
+    const parts = L.boss ? 2 : 1;
+    const base = Game.baseFor(L);
+    let maxHint = 0;
+    let failed = null;
+    let solved = null;
+    const served = [];
+
+    for (let i = 0; i < parts; i++) {
+      let template_id = null;
+      if (isMock && inlineHost) {
+        if ((G.placements === 1 || G.oneTray) && L.rows.length === 1 && L.cols.length === 1) template_id = 'de_bus_pred';
+        else if (G.oneTray && L.count === 1) template_id = 'de_train_fill';
+      }
+      const puzzle = await fetchPuzzle({ topic: L.topic, tier: L.boss ? 3 : L.tier, kind: 'rescue', template_id });
+      if (!puzzle || G !== game || game.phase === 'over') return;
+      served.push(puzzle.id);
+      const countText = L.boss ? 'Boss' : `${L.count} hàng`;
+      const closeOn = inlineHost ? new Promise((resolve) => { closeInlinePuzzle = resolve; }) : ui.timeUpSignal;
+      inlineHost?.replaceChildren();
+      const res = await openPuzzle({
+        puzzle,
+        puzzleApi: ui.puzzleApi,
+        topic: L.topic,
+        title: inlineHost ? `${L.count} hàng bị khóa` : `${TOPIC_NAMES[L.topic]} · ${countText}`,
+        boss: L.boss ? `Boss ${i + 1}/2` : null,
+        maxAttempts: attemptsFor(),
+        free,
+        coachLevel: G.level,
+        listenToggle: listenAllowed(),
+        inlineHost,
+        closeOn,
+        track: !ui.crossClearDemo,
+        noReview: ui.crossClearDemo,
+        misakiReview: canReviewRescue(),
+        onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'rescue', answer, result),
+        onResult: (r) => { if (!r.correct && G.mode === 'rescue' && G.mistakes >= 1) setStatus('crash'); },
+        awardText: (h) => {
+          if (i < parts - 1) return 'Đúng câu 1/2. Còn một câu nữa.';
+          const r = Game.reward(G, { base, maxHint: Math.max(maxHint, h), free });
+          return `+${r.points} điểm`;
+        },
+      });
+      if (G !== game || game.phase === 'over') return; // over: the tournament round ran out under the open puzzle
+      if (res.askMisaki) askedAttempt = res.misakiAttempt;
+      closeInlinePuzzle = null;
+      maxHint = Math.max(maxHint, res.maxHint);
+      if (res.puzzle && res.puzzle !== puzzle) Game.noteSeen(G, res.puzzle); // a Listen puzzle was swapped for this one (no penalty)
+      if (!res.correct) {
+        failed = { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer };
+        break;
+      }
+      solved = res;
+    }
+
+    RunLog.lock(served, useDbg);
+    resolved = true;
+    if (inlineHost) inlineHost.hidden = true;
+    if (!failed) {
+      const allClear = Game.allClearOnLock(G);
+      const r = Game.applyCorrect(G, { base, maxHint, free, lines: L.count });
+      if (inlineHost) {
+        showClearAnswer(L, solved, r, allClear);
+        // A short screen may have scrolled to the check button. Bring the whole board back for the clear.
+        if ($('board').parentElement.getBoundingClientRect().top < $('strip').getBoundingClientRect().bottom) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      }
+      sfx('clear', { streak: G.streak, combo: G.combo?.count, lines: L.count, allClear });
+      const cross = L.rows.length === 1 && L.cols.length === 1 ? [L.rows[0], L.cols[0]] : null;
+      await board.animateClear(L.cells, { points: inlineHost ? 0 : r.points, color: `var(--cap-${L.topic})`, cross, lines: L.count, allClear });
+      if (G !== game || game.phase === 'over') return;
+      Game.finishLock(G);
+      render();
+      if (!inlineHost) toast(allClear ? `Dọn sạch bàn! · +${r.points} điểm` : `+${r.points} điểm${r.clean ? '' : ' (đã dùng gợi ý)'}`);
+      for (const it of r.newItems) toast(`Nhận vật phẩm: ${it}`, 3200);
+      await afterResolution();
+    } else {
+      const w = Game.applyWrong(G, failed);
+      if (w.result === 'crash') {
+        await finish('crash');
+      } else {
+        sfx('wrong');
+        await board.animateBug(L.cells);
+        if (G !== game || game.phase === 'over') return;
+        render();
+        toast(G.mode === 'rescue' ? 'Hàng này thành hàng lỗi. Trạng thái: Cảnh báo.' : 'Hàng này thành hàng lỗi, sẽ tự biến mất sau 5 lượt.', 3400);
+        await afterResolution();
       }
     }
-    sfx('clear', { streak: G.streak, combo: G.combo?.count, lines: L.count, allClear });
-    const cross = L.rows.length === 1 && L.cols.length === 1 ? [L.rows[0], L.cols[0]] : null;
-    await board.animateClear(L.cells, { points: inlineHost ? 0 : r.points, color: `var(--cap-${L.topic})`, cross, lines: L.count, allClear });
-    if (G !== game) return;
-    Game.finishLock(G);
-    render();
-    if (!inlineHost) toast(allClear ? `Dọn sạch bàn! · +${r.points} điểm` : `+${r.points} điểm${r.clean ? '' : ' (đã dùng gợi ý)'}`);
-    for (const it of r.newItems) toast(`Nhận vật phẩm: ${it}`, 3200);
-    await afterResolution();
-  } else {
-    const w = Game.applyWrong(G, failed);
-    if (w.result === 'crash') {
-      await finish('crash');
-    } else {
-      sfx('wrong');
-      await board.animateBug(L.cells);
-      if (G !== game) return;
-      render();
-      toast(G.mode === 'rescue' ? 'Hàng này thành hàng lỗi. Trạng thái: Cảnh báo.' : 'Hàng này thành hàng lỗi, sẽ tự biến mất sau 5 lượt.', 3400);
-      await afterResolution();
+    if (G === game && inlineHost && document.activeElement === document.body) $('board').focus({ preventScroll: true });
+    if (G === game && (!$('screen-game').hidden || !$('screen-end').hidden)) askAboutRescue(askedAttempt);
+  } finally {
+    if (G === game) {
+      closeInlinePuzzle = null;
+      if (!resolved && game.phase === 'puzzle') game.phase = 'locked';
+      busy = false;
     }
   }
-  if (G !== game) return;
-  if (inlineHost && document.activeElement === document.body) $('board').focus({ preventScroll: true });
-  busy = false;
-  if (!$('screen-game').hidden || !$('screen-end').hidden) askAboutRescue(askedAttempt);
 }
 
 function showClearAnswer(lock, { response, sentence, misakiAttempt }, { points, clean }, allClear) {
@@ -779,8 +818,9 @@ async function onBugTap(bugId) {
         { label: 'Sửa lỗi', value: 'go', variant: rescue ? 'danger' : 'primary' },
         { label: 'Để sau', value: 'no', variant: 'ghost' },
       ],
+      closeOn: ui.timeUpSignal,
     });
-    if (ch !== 'go' || G !== game) return;
+    if (ch !== 'go' || G !== game || game.phase === 'over') return;
     let puzzle;
     if (comeback) {
       try {
@@ -789,7 +829,7 @@ async function onBugTap(bugId) {
         toast('Không tải được câu đố sửa lỗi. Hãy thử lại.');
         return;
       }
-      if (G !== game) return;
+      if (G !== game || game.phase === 'over') return;
       if (!puzzle) {
         toast('Chưa có câu đố khác cho điểm ngữ pháp này.');
         return;
@@ -797,7 +837,7 @@ async function onBugTap(bugId) {
     } else {
       puzzle = await fetchPuzzle({ topic: bl.topic, tier: 1, kind: 'debug', template_id: bl.templateId });
     }
-    if (!puzzle || G !== game) return;
+    if (!puzzle || G !== game || game.phase === 'over') return;
     const topic = puzzle.topic || bl.topic;
     const res = await openPuzzle({
       puzzle,
@@ -808,6 +848,7 @@ async function onBugTap(bugId) {
       maxAttempts: attemptsFor(),
       penalties: false,
       coachLevel: G.level,
+      closeOn: ui.timeUpSignal,
       track: !ui.crossClearDemo,
       noReview: ui.crossClearDemo,
       misakiReview: canReviewRescue(),
@@ -815,13 +856,13 @@ async function onBugTap(bugId) {
       onResult: (r) => { if (!r.correct && rescue) setStatus('crash'); },
       awardText: () => `+${Game.BUG_FIX_POINTS} điểm Redemption`,
     });
-    if (G !== game) return;
+    if (G !== game || game.phase === 'over') return;
     RunLog.bugfix(bugId, puzzle.id);
     if (res.correct) {
       const fx = Game.fixBug(G, bugId, res.puzzle || puzzle);
       sfx('crack');
       await board.animateCrack(fx.cells);
-      if (G !== game) return;
+      if (G !== game || game.phase === 'over') return;
       render();
       toast(comeback ? `Đã sửa hàng lỗi! +${fx.points} điểm` : `Đã sửa lỗi! +${fx.points} điểm. Trạng thái: Ổn định.`);
       for (const it of fx.newItems) toast(`Nhận vật phẩm: ${it}`, 3200);
@@ -875,8 +916,9 @@ async function afterResolution() {
         { label: 'Cơ hội cuối', value: 'go', variant: 'primary' },
         { label: 'Bỏ qua', value: 'skip', variant: 'ghost' },
       ],
+      closeOn: ui.timeUpSignal,
     });
-    if (G !== game) return;
+    if (G !== game || game.phase === 'over') return;
     if (ch !== 'go') {
       await finish('nofit');
       return;
@@ -884,7 +926,7 @@ async function afterResolution() {
     G.lastCommitUsed = true;
     const topic = Game.lastCommitTopic(G);
     const puzzle = await fetchPuzzle({ topic, tier: 3, kind: 'last_commit' });
-    if (!puzzle || G !== game) return;
+    if (!puzzle || G !== game || game.phase === 'over') return;
     const res = await openPuzzle({
       puzzle,
       puzzleApi: ui.puzzleApi,
@@ -894,11 +936,12 @@ async function afterResolution() {
       maxAttempts: 1,
       penalties: false,
       coachLevel: G.level,
+      closeOn: ui.timeUpSignal,
       misakiReview: canReviewRescue(),
       onAttempt: (answer, result, shown) => recordCorrect(shown || puzzle, 'last_commit', answer, result),
       awardText: () => 'Dọn 3 hàng đầy nhất!',
     });
-    if (G !== game) return;
+    if (G !== game || game.phase === 'over') return;
     RunLog.lastCommit(puzzle.id);
     if (!res.correct) {
       Game.failLastCommit(G, { puzzle: res.puzzle || puzzle, response: res.response, answer: res.answer });
@@ -908,7 +951,7 @@ async function afterResolution() {
     }
     const cells = Game.cellsOfRows(G, Game.fullestRows(G));
     await board.animateClear(cells);
-    if (G !== game) return;
+    if (G !== game || game.phase === 'over') return;
     Game.clearCells(G, cells);
     render();
     toast('Cơ hội cuối thành công! Ván chơi tiếp tục.');
@@ -919,13 +962,49 @@ async function afterResolution() {
 
 async function finish(reason, alreadyOver) {
   const game = G;
+  if (game.finishing) return; // the round clock and the game can both end an attempt: only the first counts
+  game.finishing = true;
   if (!alreadyOver) Game.endGame(game, reason);
   RunLog.end(reason);
   if (game.mode === 'rescue' && !Ranked.isRun()) store.setHighScore(game.score);
   render();
   if (reason === 'crash') await board.animateCrash();
-  else await wait(500);
-  if (G === game) showEnd();
+  else if (!ui.tournament) await wait(500);
+  if (G !== game) return;
+  if (ui.tournament) endTournamentAttempt(game);
+  else showEnd();
+}
+
+// ---- classroom tournament -------------------------------------------------------------------------------------------------
+/** The attempt is over: the move log goes to tournament.js (it sends finish and shows the result card), not to the end screen. */
+function endTournamentAttempt(game) {
+  const run = RunLog.current();
+  const moves = RunLog.moves();
+  Ranked.detach();
+  Tournament.attemptEnded({ run, moves, score: game.score | 0 });
+}
+
+/** The round clock ran out (or the server refused the next request): quit the attempt, whatever is open. */
+function tournamentTimeUp() {
+  const game = G;
+  if (!game || !ui.tournament || game.finishing || game.phase === 'over' || !RunLog.active()) {
+    if (!game || !RunLog.active()) Tournament.attemptEnded({ run: null, moves: [], score: 0 });
+    return;
+  }
+  ui.abort?.abort(); // cancels any in-flight puzzle fetch so it cannot pop a retry dialog after time-up
+  ui.timeUp(); // settles timeUpSignal: closes any open puzzle modal or confirmDialog cleanly
+  closeInlinePuzzle?.();
+  busy = true;
+  void finish('quit');
+}
+
+/** A free game was running when a tournament started: drop it, the tournament screens take over. */
+function dropFreeGame() {
+  ui.abort?.abort();
+  closeInlinePuzzle?.();
+  closeInlinePuzzle = null;
+  G = null;
+  busy = false;
 }
 
 // ---- end screen -------------------------------------------------------------------------------
@@ -1210,6 +1289,14 @@ async function boot() {
   initLeaderboard({ show, home: goHome, level: () => prefs.level, playRun });
   initRace({ show, home: goHome, level: () => prefs.level, playRun, duel: () => Pvp.openPvp() });
   Pvp.initPvp({ show, home: goHome, level: () => prefs.level, getBoard: () => { ensureBoard(); return board; } });
+  Tournament.initTournament({
+    show,
+    home: goHome,
+    getStudent: () => Rooms.getStudent(),
+    dropFreeGame,
+    timeUp: tournamentTimeUp,
+    startRun: (run) => startGame({ mode: 'rescue', level: validLevel(run.level) }, null, run),
+  });
   Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? validLevel(level) : prefs.level }) });
   if (Pvp.resumeIfAny()) return;
   const duelCode = params.get('duel');

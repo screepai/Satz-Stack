@@ -1,6 +1,7 @@
 // Mock of the live-classroom endpoints (?mock=1 only). The summary is simulated: a few made-up players
 // answer every couple of seconds, so the teacher dashboard can be judged without a backend.
 import { lang } from './i18n.js';
+import * as TN from './mock-tournament.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (status, detail) => Object.assign(new Error(detail), { status });
 
@@ -117,10 +118,16 @@ export async function getRoom(code) {
   return { code, level: r.level, title: r.title, names: r.names, open: r.open, players: r.players.length, ...(r.set_id ? { set_id: r.set_id } : {}) };
 }
 
-export async function joinRoom(code, nickname) {
+export async function joinRoom(code, nickname, device = '') {
   await sleep(250);
   const r = rooms.get(code) || demoRoom(code);
   if (!r.open) throw fail(410, 'Phòng đã đóng');
+  // one device, one player: the same device gets its player and nickname back (with a fresh token)
+  const known = device ? TN.findPlayerByDevice(code, device) : null;
+  if (known) {
+    if (!r.players.some((p) => p.player_id === known.pid)) r.players.push({ player_id: known.pid, nickname: known.nickname, score: 0, status: 'playing', answers: 0, correct: 0, seen: Date.now(), joined: true });
+    return { player_id: known.pid, player_token: 'mock-token-' + known.pid, nickname: known.nickname, level: r.level, ...(r.set_id ? { set_id: r.set_id } : {}) };
+  }
   let name = String(nickname || '').trim();
   if (r.names === 'free') {
     if (!name) throw fail(422, 'Biệt danh không hợp lệ');
@@ -128,9 +135,10 @@ export async function joinRoom(code, nickname) {
   } else {
     name = NAMES[Math.floor(Math.random() * NAMES.length)].replace(/\d+$/, '') + (10 + Math.floor(Math.random() * 90));
   }
-  const player_id = 'mock-p' + nextPid++;
+  const player_id = 'mp' + (device || String(Math.random()).slice(2)).slice(0, 8) + nextPid++;
   r.players.push({ player_id, nickname: name, score: 0, status: 'playing', answers: 0, correct: 0, seen: Date.now(), joined: true });
-  return { player_id, player_token: 'mock-token', nickname: name, level: r.level, ...(r.set_id ? { set_id: r.set_id } : {}) };
+  if (device) TN.registerPlayer(code, player_id, name, device);
+  return { player_id, player_token: 'mock-token-' + player_id, nickname: name, level: r.level, ...(r.set_id ? { set_id: r.set_id } : {}) };
 }
 
 export async function roomSummary(code, key) {
@@ -155,13 +163,15 @@ export async function roomSummary(code, key) {
       correct += c.correct;
     }
   }
+  const top_mistakes = Object.values(r.mistakes).sort((a, b) => b.count - a.count).slice(0, 5)
+    .map((m) => ({ key: m.key, label: m.label, count: m.count, topic: m.topic, players: m.who.size }));
   return {
-    code, title: r.title, level: r.level, open: r.open, ...(r.set_id ? { set_id: r.set_id } : {}), created_at: new Date(r.created).toISOString(),
+    code, title: r.title, level: r.level, names: r.names, open: r.open, ...(r.set_id ? { set_id: r.set_id } : {}), created_at: new Date(r.created).toISOString(),
     totals: { players: r.players.length, answers, correct },
     players: r.players.map((p) => ({ player_id: p.player_id, nickname: p.nickname, score: p.score, status: p.status, answers: p.answers, correct: p.correct, last_seen_s: ago(p.seen) })),
     grid,
-    top_mistakes: Object.values(r.mistakes).sort((a, b) => b.count - a.count).slice(0, 5)
-      .map((m) => ({ key: m.key, label: m.label, count: m.count, topic: m.topic, players: m.who.size })),
+    top_mistakes,
+    ...(TN.teacherBlock(code, top_mistakes) ? { tournament: TN.teacherBlock(code, top_mistakes) } : {}), // absent without a tournament
     unsolved: r.unsolved.filter((u) => u.attempts > 1).sort((a, b) => b.attempts - a.attempts)
       .map((u) => ({ puzzle_id: u.puzzle_id, prompt: u.prompt, topic: u.topic, attempts: u.attempts, players: u.who.size })),
     recent: r.recent.slice(-8).reverse().map((e) => ({ nickname: e.nickname, topic: e.topic, type: e.type, correct: e.correct, mistake_label: e.mistake_label, ago_s: ago(e.at) })),
@@ -254,3 +264,9 @@ export async function roomCopilotFollowup(code, key) {
     focus_topic: 'conditions',
   };
 }
+
+// ---- classroom tournament (mock-tournament.js holds the state) ----------------------------------------------------------------
+const meta = (code) => { const r = ensure(code); return { names: r.names, level: r.level }; };
+export const tournamentCreate = (code, key, body) => TN.tournamentCreate(code, key, body, meta(code));
+export const tournamentRound = (code, key, body) => TN.tournamentRound(code, key, body, meta(code));
+export const { tournamentEndRound, tournamentVoid, tournamentDone, tournamentWatch, tournamentPlay, tournamentFinish, noteAnswer, isTournamentRun } = TN;

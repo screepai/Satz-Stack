@@ -985,6 +985,16 @@ export class PvpMatch {
     }
     const L = v.lock;
     const canUndo = v.items.undo > 0;
+    // No Undo to choose: the puzzle opens at once, with no banner (the 40 s lock limit runs from the lock's creation).
+    // Once per lock; if it cannot open right now (busy, frozen, offline) the banner shows as before and its button works.
+    const autoSig = JSON.stringify([L.rows, L.cols, L.topic, v.placements]);
+    if (!canUndo && this.autoLockSig !== autoSig && !this.ended && !this.busy && !this.frozen && this.conn === 'open' && this.server) {
+      this.autoLockSig = autoSig;
+      b.hidden = true;
+      b.dataset.sig = '';
+      setTimeout(() => { if (this.view.phase === 'locked') this.runLock(); }, 0);
+      return;
+    }
     const sig = JSON.stringify([L.rows, L.cols, L.topic, canUndo, v.pending.length, v.items.debugger]);
     if (b.dataset.sig === sig) return;
     b.dataset.sig = sig;

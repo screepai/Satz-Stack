@@ -103,8 +103,8 @@ export function toast(text, ms = 2600) {
   }, ms);
 }
 
-// buttons: [{label, value, variant}] -> resolves with the clicked value.
-export function confirmDialog({ title, text, buttons }) {
+// buttons: [{label, value, variant}] -> resolves with the clicked value (or null when closed by `closeOn`).
+export function confirmDialog({ title, text, buttons, closeOn = null }) {
   const root = document.getElementById('dialog-root');
   const app = document.getElementById('app');
   return new Promise((resolve) => {
@@ -127,13 +127,23 @@ export function confirmDialog({ title, text, buttons }) {
         text ? el('p', { text }) : null,
         actions));
     const wrap = el('div', { class: 'dialog-backdrop' }, card);
-    function close(v) {
+    let closed = false;
+    function close(v, immediate = false) {
+      if (closed) return;
+      closed = true;
+      wrap.dataset.closing = '1';
+      if (!root.querySelector('.dialog-backdrop:not([data-closing])')) app.inert = false;
+      if (immediate) {
+        wrap.remove();
+        resolve(v);
+        return;
+      }
       anim(wrap, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: EASE.out }).finished.then(() => {
         wrap.remove();
-        app.inert = false;
         resolve(v);
       });
     }
+    closeOn?.then(() => close(null, true));
     root.append(wrap);
     app.inert = true;
     anim(card, [{ transform: 'translateY(8px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: EASE.out });

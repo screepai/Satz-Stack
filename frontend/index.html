@@ -66,6 +66,7 @@
   <link rel="stylesheet" href="css/modal.css">
   <link rel="stylesheet" href="css/features.css">
   <link rel="stylesheet" href="css/rooms.css">
+  <link rel="stylesheet" href="css/tournament.css">
   <link rel="stylesheet" href="css/ranked.css">
   <link rel="stylesheet" href="css/pvp.css">
   <link rel="stylesheet" href="css/misaki.css">
@@ -205,6 +206,7 @@
       </div>
       <div class="score"><span class="score-l">ĐIỂM</span><b id="hud-score" class="score-n">0</b></div>
     </div>
+    <div id="strip-round" class="strip-round" hidden></div>
   </header>
 
   <!-- START -->
@@ -487,6 +489,7 @@
           <label class="key keyopt"><input class="sr-only" type="radio" name="room-names" value="free"><span class="cap-top"><span class="kb-label">Tự đặt</span></span></label>
         </div>
         <p id="room-names-note" class="setup-note" aria-live="polite">Nên dùng khi chiếu lên màn hình lớn</p>
+        <p class="setup-note">Chọn tên ngẫu nhiên nếu muốn tổ chức giải đấu</p>
       </div>
       <div class="setup-group">
         <label class="setup-l" for="room-title-in">Tên phòng (không bắt buộc)</label>
@@ -528,6 +531,11 @@
           <span id="tp-sync" class="tp-sync" role="status"><i id="tp-sync-led" class="led on" style="--c:var(--ok)"></i><span id="tp-sync-t">đang cập nhật</span></span>
           <span id="tp-mock" class="tp-mock" hidden>Dữ liệu mô phỏng (mock)</span>
         </div>
+        <section id="tp-tn" class="panel tn-stage" aria-labelledby="tp-tn-h">
+          <div class="tn-stage-head"><h2 id="tp-tn-h" class="panel-h">Giải đấu</h2><span id="tp-tn-meta" class="tn-stage-meta"></span></div>
+          <div id="tp-tn-body" class="tn-stage-body"></div>
+          <div id="tp-tn-fair" class="tn-fair-wrap" hidden></div>
+        </section>
         <section class="panel tp-heat" aria-labelledby="tp-heat-h">
           <h2 id="tp-heat-h" class="panel-h">Cả lớp theo chủ đề</h2>
           <div id="tp-grid"></div>
@@ -579,6 +587,11 @@
       <p id="rj-err" class="rs-error" role="alert" hidden></p>
       <div id="rj-act" class="end-actions"></div>
     </form>
+  </section>
+
+  <!-- LIVE CLASSROOM: student in a tournament (waiting, countdown, result, final place) -->
+  <section id="screen-tournament" class="screen tn" hidden>
+    <div id="tn-body" class="tn-wrap"></div>
   </section>
 
   <!-- LEADERBOARD -->

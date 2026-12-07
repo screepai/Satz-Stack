@@ -10,6 +10,8 @@ import { el, anim, toast, confirmDialog, wait } from './ui.js';
 import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
+import * as Tournament from './tournament.js';
+import * as TournamentTeach from './tournament-teach.js';
 
 const $ = (id) => document.getElementById(id);
 import { LEVEL_NAME, validLevel } from './rank-ui.js';
@@ -128,6 +130,7 @@ function setStudent(v) {
 export function leaveAll() {
   joinEpoch++;
   stopWatching();
+  Tournament.leave();
   setStudent(null);
   reporting?.reporter.close();
   reporting = null;
@@ -138,7 +141,7 @@ export function leaveAll() {
 export function syncChip(screenId) {
   const chip = $('strip-room');
   const s = getStudent();
-  const on = !!s && ['screen-game', 'screen-end'].includes(screenId);
+  const on = !!s && ['screen-game', 'screen-end', 'screen-tournament'].includes(screenId);
   chip.hidden = !on;
   $('strip').classList.toggle('has-room', on);
   if (on) chip.textContent = `PHÒNG ${s.code} · ${s.nickname}`;
@@ -219,8 +222,9 @@ export function openRoomNew({ set = null } = {}) {
         // a custom set replaces the level choice: the API rejects a request that sends both
         const res = await api.createRoom({ ...(setId ? { set_id: setId } : { level }), names, ...(title ? { title } : {}) });
         const all = loadRooms();
-        all[res.code] = { teacher_key: res.teacher_key, created: Date.now() };
+        all[res.code] = { teacher_key: res.teacher_key, created: Date.now(), names: res.names || names };
         saveRooms(all);
+        if ($('screen-room-new').hidden) return;
         replaceActivityUrl({ teach: res.code });
         openTeach(res.code);
       } catch (err) {
@@ -253,6 +257,8 @@ let teachView = null; // cached DOM refs + last rendered json per block
 function stopWatching() {
   teachWatch?.stop();
   teachWatch = null;
+  teachView = null;
+  TournamentTeach.unmountTeach();
 }
 
 export function openTeach(code) {
@@ -286,6 +292,7 @@ export function openTeach(code) {
   $('teach-main').hidden = false;
   buildTeach(code, entry.teacher_key);
   const key = entry.teacher_key;
+  TournamentTeach.mountTeach({ code, key, names: entry.names || 'random', refresh: () => teachWatch?.refresh() });
   setSync('busy');
   teachWatch = watchDashboard({
     path: `/api/rooms/${encodeURIComponent(code)}/updates`,
@@ -308,6 +315,7 @@ export function openTeach(code) {
 function paintFs() {
   const b = $('tp-fs');
   if (b) b.textContent = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+  TournamentTeach.syncFs(); // the fair-play panel never shows on the projector
 }
 
 function buildTeach(code, key) {
@@ -364,14 +372,16 @@ function buildTeach(code, key) {
     $('tp-close')._wired = true;
     $('tp-close').addEventListener('click', async () => {
       if (!teachView) return;
+      const { code: c, key: k } = teachView;
       const ch = await confirmDialog({
         title: 'Đóng phòng?',
         text: 'Học sinh sẽ không thể vào phòng hoặc tải thêm câu đố. Bạn vẫn xem được kết quả đã ghi nhận.',
         buttons: [{ label: 'Đóng phòng', value: 'go', variant: 'primary' }, { label: 'Để mở', value: 'no', variant: 'ghost' }],
       });
-      if (ch !== 'go') return;
+      if (ch !== 'go' || teachView?.code !== c) return;
       try {
-        await api.closeRoom(teachView.code, teachView.key);
+        await api.closeRoom(c, k);
+        if (teachView?.code !== c) return;
         paintOpen(false);
         teachWatch?.refresh();
       } catch (e) {
@@ -386,7 +396,7 @@ function buildTeach(code, key) {
         text: 'Toàn bộ kết quả của phòng này sẽ bị xoá và không khôi phục được.',
         buttons: [{ label: 'Xoá dữ liệu', value: 'go', variant: 'danger' }, { label: 'Giữ lại', value: 'no', variant: 'ghost' }],
       });
-      if (ch !== 'go') return;
+      if (ch !== 'go' || teachView?.code !== c) return;
       try {
         await api.deleteRoom(c, k);
       } catch (e) {
@@ -526,6 +536,7 @@ function renderSummary(s) {
   teachView.title = s.title || '';
   teachView.set = s.set_id || '';
   if (!same('meta', [s.title, s.level, s.open, s.set_id])) paintOpen(!!s.open);
+  TournamentTeach.renderTeach(s);
   const answers = s.totals?.answers || 0;
   $('tp-empty').hidden = answers > 0;
 
@@ -637,9 +648,9 @@ async function hidePlayer(p, row) {
   }
   if (row?.isConnected) row.remove();
   if (!$('tp-players').children.length) $('tp-players').append(el('li', { class: 'tp-none', text: 'Chưa có ai vào phòng.' }));
-  teachView.json.players = null;
+  if (teachView?.code === code) teachView.json.players = null;
   toast(`Đã ẩn ${p.nickname}.`);
-  teachWatch?.refresh();
+  if (teachView?.code === code) teachWatch?.refresh();
 }
 
 // ---- student: join -------------------------------------------------------------------------------
@@ -657,6 +668,7 @@ export async function openJoin(code) {
   const act = $('rj-act');
   if (!act.firstChild) act.append(submitKey('Vào phòng'));
   const key = act.firstChild;
+  setBusy(key, false, 'Vào phòng');
   key.disabled = true;
   const input = $('rj-nick');
   $('rj-free').hidden = true;
@@ -700,13 +712,20 @@ export async function openJoin(code) {
         }
         setStudent({ code, player_token: r.player_token, nickname: name, level: r.level, set_id: r.set_id || room.set_id || null });
         replaceActivityUrl({ room: code });
-        nav.play(r.level || room.level);
+        // a room with a tournament shows its waiting screen instead of free play
+        const view = await Tournament.probe(code, r.player_token);
+        if (!ownsJoin(epoch)) return;
+        if (view) Tournament.enter(getStudent(), view);
+        else {
+          nav.play(r.level || room.level);
+          Tournament.watchForStart(getStudent()); // the teacher may start a tournament later
+        }
       } catch (err) {
         if (!ownsJoin(epoch)) return;
         const msg = { 404: 'Không tìm thấy phòng', 410: 'Phòng đã đóng', 409: 'Phòng đã đủ người' }[err.status] || (err.status === 422 ? err.message || 'Biệt danh này không được dùng. Hãy chọn tên khác.' : err.message);
         showErr('rj-err', msg);
+        setBusy(key, false, 'Vào phòng');
         if (err.status === 404 || err.status === 410 || err.status === 409) key.disabled = true;
-        else setBusy(key, false, 'Vào phòng');
         return;
       }
       setBusy(key, false, 'Vào phòng');

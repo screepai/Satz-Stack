@@ -62,12 +62,17 @@ export async function request(method, url, body, { timeout = TIMEOUT_MS, headers
 let listenOff = false;
 
 /** Bind puzzle requests to the activity that owns them. Unscoped requests always stay in solo practice. */
-export function createPuzzleSession({ run, match, room } = {}) {
+export function createPuzzleSession({ run, match, room, extra, onRoundOver } = {}) {
   const runFields = run?.id && run.token ? { run_id: run.id, run_token: run.token } : {};
   const matchFields = match?.id && match.token ? { match_id: match.id, match_token: match.token } : {};
   const roomFields = room?.code && room.player_token ? { room: room.code, player_token: room.player_token } : {};
   const credentials = { ...runFields, ...matchFields, ...roomFields };
   const inCompetition = Object.keys(credentials).length > 0;
+  // a tournament round is over: the server answers 410 with { code: 'round_over' }; the game ends the attempt
+  const roundOver = (e) => {
+    if (e?.status === 410 && e.body?.code === 'round_over') onRoundOver?.();
+    throw e;
+  };
   let listeningPuzzle;
   const puzzlePath = (id, operation) => '/api/puzzle/' + encodeURIComponent(id) + '/' + operation;
 
@@ -84,7 +89,7 @@ export function createPuzzleSession({ run, match, room } = {}) {
         if (listenOff) params = { ...params, listen_disabled: true };
       }
       const puzzle = isMock ? await (await mock()).nextPuzzle(params)
-        : await request('POST', '/api/puzzle/next', params, { signal });
+        : await request('POST', '/api/puzzle/next', params, { signal }).catch(roundOver);
       // A listening panel can replace its puzzle with another that uses the same filters.
       if (!inCompetition && puzzle?.type === 'listen') {
         listeningPuzzle = { id: puzzle.id, params };
@@ -103,9 +108,9 @@ export function createPuzzleSession({ run, match, room } = {}) {
     },
 
     async submitAnswer(id, answer) {
-      const body = { ...answer, ...credentials };
+      const body = { ...answer, ...credentials, ...(extra?.() || {}) }; // extra: tournament runs add the left-game count
       if (isMock) return (await mock()).submitAnswer(id, body);
-      return request('POST', puzzlePath(id, 'answer'), body);
+      return request('POST', puzzlePath(id, 'answer'), body).catch(roundOver);
     },
 
     async getHint(id, level, { coach = false } = {}) {
@@ -401,10 +406,12 @@ export async function getRoom(code) {
   return request('GET', room(code));
 }
 
-/** Random-names room: `nickname` is omitted and the server assigns one. -> { player_id, player_token, nickname, level, set_id? }. 409 full, 410 closed, 404, 422 filtered name (free mode). */
+/** Random-names room: `nickname` is omitted and the server assigns one. The browser's device id goes along so a device that already
+ *  joined gets its player back (same nickname, fresh token). -> { player_id, player_token, nickname, level, set_id?, rejoined? }. 409 full, 410 closed, 404, 422 filtered name (free mode). */
 export async function joinRoom(code, nickname) {
-  if (isMock) return (await mock()).joinRoom(code, nickname);
-  return request('POST', room(code) + '/join', nickname ? { nickname } : {});
+  const device_id = getDeviceId();
+  if (isMock) return (await mock()).joinRoom(code, nickname, device_id);
+  return request('POST', room(code) + '/join', { ...(nickname ? { nickname } : {}), device_id });
 }
 
 /** Teacher hides a player: 204. That player's token stops working. */
@@ -449,6 +456,58 @@ export async function roomExport(code, key, which) {
   if (isMock) return (await mock()).roomExport(code, key, which);
   const res = await request('GET', room(code) + '/export/' + which + '.csv', null, { headers: keyHeader(key), response: true, timeout: 30000 });
   return { blob: await res.blob(), disposition: res.headers.get('Content-Disposition') || '' };
+}
+
+// ---- Classroom tournament (docs/tournament.md section 10). Times are epoch seconds. ----
+/** Teacher: body { rounds: 1-5, round_s: 180|300|420 } -> the teacher block (same object as summary.tournament).
+ *  409: one exists already, the room is not in random naming, or it uses a custom puzzle set. */
+export async function tournamentCreate(code, key, body) {
+  if (isMock) return (await mock()).tournamentCreate(code, key, body);
+  return request('POST', room(code) + '/tournament', body, { headers: keyHeader(key) });
+}
+
+/** Teacher: starts the next round. body { level? } -> view. 409 unless the state is lobby or results and rounds remain. */
+export async function tournamentRound(code, key, body = {}) {
+  if (isMock) return (await mock()).tournamentRound(code, key, body);
+  return request('POST', room(code) + '/tournament/round', body, { headers: keyHeader(key) });
+}
+
+/** Teacher: ends the running round early (ends_at becomes now) -> view. 409 unless the state is round. */
+export async function tournamentEndRound(code, key) {
+  if (isMock) return (await mock()).tournamentEndRound(code, key);
+  return request('POST', room(code) + '/tournament/end-round', {}, { headers: keyHeader(key) });
+}
+
+/** Teacher: body { player_id, round_no, undo? } voids (or restores) one player's score for one round -> view. 409 once the tournament is done. */
+export async function tournamentVoid(code, key, body) {
+  if (isMock) return (await mock()).tournamentVoid(code, key, body);
+  return request('POST', room(code) + '/tournament/void', body, { headers: keyHeader(key) });
+}
+
+/** Teacher: closes the tournament and shows the podium -> view. 409 unless the state is lobby or results. */
+export async function tournamentDone(code, key) {
+  if (isMock) return (await mock()).tournamentDone(code, key);
+  return request('POST', room(code) + '/tournament/done', {}, { headers: keyHeader(key) });
+}
+
+/** Student long-poll: returns at once without `since` or when rev > since, else holds up to 20 s. Resolves null on 204 (poll again).
+ *  -> { rev, state: 'lobby'|'round'|'results'|'done', round_no, rounds, level, starts_at, ends_at, server_now,
+ *       you: { attempts_used, attempts_left, best_score, round_points, total_points, rank, overall_rank?, awards? } }
+ *  No tournament: { state: 'none', rev: 0, ... }. 403 bad token, 410 room closed. `awards` (a list of 'bug_hunter' | 'clean_run' | 'most_improved')
+ *  is optional: the student's own side awards on the final screen. */
+export async function tournamentWatch(code, token, { since, signal } = {}) {
+  if (isMock) return (await mock()).tournamentWatch(code, token, { since, signal });
+  const q = new URLSearchParams({ player_token: token });
+  if (since != null) q.set('since', since);
+  return request('GET', room(code) + '/tournament?' + q, null, { signal, timeout: 30000 });
+}
+
+/** Student: starts an attempt. -> { attempt_no, attempts_left, run_id, run_token, seed, level, starts_at, ends_at }.
+ *  409 outside a round or when the cap is used; 410 after the cut-off (ends_at - 30 s). Puzzle, answer and finish calls of the
+ *  run then also carry { room, player_token } and `left`. */
+export async function tournamentPlay(code, token) {
+  if (isMock) return (await mock()).tournamentPlay(code, token);
+  return request('POST', room(code) + '/tournament/play', { player_token: token });
 }
 
 /** -> { nickname } a random generated name ("Mèo Xanh 42"). 429 when asked too often. */

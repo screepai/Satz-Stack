@@ -248,6 +248,7 @@ function checkDe(entry, body) {
 }
 
 export async function submitAnswer(id, body) {
+  if (body.run_id) noteAnswer(body.run_id, body);
   const result = await submitAnswerBase(id, body);
   if (body.match_id) pvpAnswered(id, body, result);
   return result;
@@ -608,7 +609,12 @@ export async function articleDrill(level, n = 20) {
 import { grammarCards } from './mock-grammar.js';
 export { grammarCards };
 export { rowsLevels, rowsLevel, rowsRun, rowsHint, rowsPractice } from './mock-rows.js';
-export { createRoom, getRoom, joinRoom, roomSummary, roomExport, closeRoom, deleteRoom, kickPlayer } from './mock-rooms.js';
+export { createRoom, getRoom, joinRoom, roomSummary, roomExport, closeRoom, deleteRoom, kickPlayer,
+  tournamentCreate, tournamentRound, tournamentEndRound, tournamentVoid, tournamentDone, tournamentWatch, tournamentPlay } from './mock-rooms.js';
 export { syncCreate, syncGet, syncPut, syncDelete } from './mock-sync.js';
-export { createRun, finishRun, leaderboard, createRace, getRace, fetchNickname } from './mock-ranked.js';
+export { createRun, leaderboard, createRace, getRace, fetchNickname } from './mock-ranked.js';
+import { finishRun as finishRankedRun } from './mock-ranked.js';
+import { isTournamentRun, noteAnswer, tournamentFinish } from './mock-rooms.js';
+/** A tournament attempt finishes through the room mock (it keeps the attempt tables); every other run is a ranked or race run. */
+export const finishRun = (id, body) => (isTournamentRun(id) ? tournamentFinish(id, body) : finishRankedRun(id, body));
 export { pvpPolicy, pvpQueue, pvpLeaveQueue, pvpPrivate, pvpJoinPrivate, pvpBot, pvpMisaki, MockPvpSocket } from './mock-pvp.js';
