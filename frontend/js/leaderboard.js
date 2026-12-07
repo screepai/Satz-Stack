@@ -36,8 +36,8 @@ export function initLeaderboard(n) {
 
 function paintNick() {
   const n = getNickname();
-  $('lb-nick').replaceChildren(n ? el('b', { text: n }) : el('span', { class: 'lb-nick-none', text: 'Chưa đặt' }));
-  $('lb-nick-btn').textContent = n ? 'Đổi tên' : 'Chọn tên';
+  $('lb-nick').replaceChildren(n ? el('b', { text: n }) : el('span', { class: 'lb-nick-none', text: 'Bạn sẽ chọn tên trước ván xếp hạng đầu tiên.' }));
+  $('lb-nick-btn').textContent = n ? 'Đổi tên' : 'Chọn ngay';
 }
 
 export function openLeaderboard({ level = null } = {}) {

@@ -122,9 +122,12 @@ export async function openSelect() {
     li.prepend(el('span', { class: 'st', 'aria-label': li.dataset.n + ' sao' }, starIcons(+li.dataset.n, 14)));
   }
   list.textContent = '';
+  // The first open level without stars is where you carry on
+  const nextId = levels.find((lv) => R.isUnlocked(levels, progress, lv.id) && !(progress[lv.id]?.stars > 0))?.id;
   for (const lv of levels) {
     const p = progress[lv.id];
     const open = R.isUnlocked(levels, progress, lv.id);
+    const isNext = lv.id === nextId;
     const k = keycap({ tag: 'button', topic: lv.concept, legend: '', legendClass: 'lvl-body', cls: 'lvl-key' });
     k.type = 'button';
     k.disabled = !open;
@@ -132,12 +135,13 @@ export async function openSelect() {
     body.append(
       el('div', { class: 'lvl-top' },
         el('span', { class: 'lvl-n', text: String(lv.order).padStart(2, '0') }),
-        open ? el('div', { class: 'lvl-stars', 'aria-hidden': 'true' }, starIcons(p?.stars || 0, 15)) : null),
+        isNext ? el('span', { class: 'lvl-next', text: 'Màn kế tiếp' })
+          : open ? el('div', { class: 'lvl-stars', 'aria-hidden': 'true' }, starIcons(p?.stars || 0, 15)) : null),
       el('span', { class: 'lvl-t', text: lv.title }));
     if (!open) k.firstElementChild.append(icon('lock', { size: 18, cls: 'lvl-lock' }));
     k.setAttribute('aria-label', open ? `Màn ${lv.order}: ${lv.title}. ${p?.stars || 0} trên 3 sao.` : `Màn ${lv.order}: ${lv.title}. Đang khóa, hoàn thành màn trước để mở.`);
     k.addEventListener('click', () => openLevel(lv.id));
-    const li = el('li', { class: 'lvl' + (open ? '' : ' is-locked') }, k);
+    const li = el('li', { class: 'lvl' + (open ? '' : ' is-locked') + (isNext ? ' is-next' : '') }, k);
     list.append(li);
   }
 }

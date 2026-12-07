@@ -58,14 +58,18 @@ body:has(#screen-misaki:not([hidden])) .strip-plain .strip-r > :not(.strip-sound
 .mk-body .keyopt .cap-top { min-height: 30px; padding: 0 10px; }
 .mk-body .kb-label { font-size: 12px; }
 @media (pointer: coarse) { .mk-body .keyopt .cap-top { min-height: 44px; } }
-.mk-canvas, .mk-portrait { position: absolute; inset: 0; width: 100%; height: 100%; animation: mk-in 320ms var(--ease-out) both; }
+.mk-canvas, .mk-portrait { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mk-portrait { animation: mk-in 320ms var(--ease-out) both; }
+/* The model canvas stays hidden until it is ready, then fades in over the empty stage (never through the badge) */
+.mk-canvas { visibility: hidden; }
+.mk-view[data-state='model'] .mk-canvas { visibility: visible; animation: mk-in 320ms var(--ease-out) both; }
 .mk-portrait {
   object-fit: contain; object-position: 50% 38%; user-select: none; pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent);
 }
 @keyframes mk-in { from { opacity: 0; } to { opacity: 1; } }
 .mk-fallback { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 240ms ease; }
-.mk-view[data-state='model'] .mk-fallback, .mk-view[data-state='portrait'] .mk-fallback { opacity: 0; pointer-events: none; }
+.mk-view[data-state='model'] .mk-fallback, .mk-view[data-state='portrait'] .mk-fallback { opacity: 0; pointer-events: none; transition: none; }
 .mk-avatar-big { --u: 84px; width: 88px; height: 92px; padding-bottom: 4px; }
 .mk-avatar-big .legend { font: 800 46px/1 var(--f-display); }
 
@@ -647,7 +651,7 @@ button.mk-radar-pill { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   .misaki, .mk-stage, .misaki.is-solo .mk-stage { transition: none; }
-  .mk-canvas, .mk-portrait, .mk-msg, .mk-sheet { animation: none; }
+  .mk-canvas, .mk-view[data-state='model'] .mk-canvas, .mk-portrait, .mk-msg, .mk-sheet { animation: none; }
   .mk-record[aria-pressed='true'] { animation: none; }
   .mk-fallback { transition: none; }
 }

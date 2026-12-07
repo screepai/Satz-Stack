@@ -25,6 +25,17 @@
 .room-card .setup-l { display: block; }
 @media (max-width: 559px) { .room-card { padding: 18px; } }
 
+/* Speed Race setup: how a race works, and a way to play right now instead */
+.race-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.race-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--line-2); border-radius: 8px; background: var(--bg); font: 600 14px/1.35 var(--f-ui); color: var(--text); }
+.race-step-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--yellow); color: var(--on-yellow); font: 800 13px/1 var(--f-ui); }
+@media (min-width: 720px) {
+  .race-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .race-steps li { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+.race-alt { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font: 500 13.5px/1.4 var(--f-ui); color: var(--muted); }
+.race-alt-btn { min-height: 0; padding: 0; margin-left: 4px; font-weight: 700; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
 /* strip chip: PHÒNG <code> · <nickname> */
 .room-chip {
   min-width: 0; max-width: 100%; margin-left: 8px; padding: 5px 8px; border-radius: 4px;

@@ -26,7 +26,11 @@
 .lvl-stars .ico.on { color: var(--yellow); opacity: 1; }
 .lvl-key.t-conditions .lvl-stars .ico.on { color: var(--on-yellow); }
 .lvl.is-locked .key { --cap: var(--case-hi); --legend: var(--muted); }
-.lvl.is-locked .lvl-n { opacity: 0.8; }
+.lvl.is-locked .key { --cap: transparent; }
+.lvl.is-locked .lvl-n { opacity: 0.55; }
+.lvl.is-locked .lvl-t { opacity: 0.7; }
+/* where you carry on: a small "Play next" tag in place of the empty stars */
+.lvl-next { padding: 4px 8px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--bg); color: var(--text); font: 800 11px/1 var(--f-ui); white-space: nowrap; }
 .rs-rules { display: grid; gap: 22px; background: var(--case); border-radius: 10px; padding: 20px; border: 1.5px solid var(--line-2); }
 @media (min-width: 720px) { .rs-rules { grid-template-columns: 1.3fr 1fr; gap: 36px; padding: 22px; } }
 .rs-rules .report-h { margin: 0 0 12px; }

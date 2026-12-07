@@ -621,7 +621,12 @@
   <section id="screen-race-new" class="screen end" hidden>
     <form id="race-new-form" class="end-card room-card" novalidate>
       <h1 id="race-new-title" tabindex="-1">Đấu tốc độ</h1>
-      <p class="end-sub">Tạo một trận rồi gửi liên kết cho bạn bè. Mọi người chơi cùng một đề Wort Rescue. Điểm cao hơn thắng, bằng điểm thì ai nhanh hơn thắng.</p>
+      <p class="end-sub">Đua điểm Wort Rescue với bạn bè.</p>
+      <ol class="race-steps">
+        <li><span class="race-step-n" aria-hidden="true">1</span><span>Tạo trận và gửi liên kết cho bạn bè.</span></li>
+        <li><span class="race-step-n" aria-hidden="true">2</span><span>Mọi người chơi cùng một đề Wort Rescue.</span></li>
+        <li><span class="race-step-n" aria-hidden="true">3</span><span>Điểm cao nhất thắng. Bằng điểm thì ai nhanh hơn thắng.</span></li>
+      </ol>
       <div class="setup-group">
         <span class="setup-l" id="race-level-l">Cấp độ</span>
         <div class="keyrow" role="radiogroup" aria-labelledby="race-level-l">
@@ -632,6 +637,7 @@
       </div>
       <p id="race-new-err" class="rs-error" role="alert" hidden></p>
       <div id="race-new-act" class="end-actions"></div>
+      <p class="race-alt">Không muốn chờ bạn bè? <button id="race-duel" class="btn race-alt-btn" type="button">Đấu 1v1 ngay</button></p>
     </form>
   </section>
 

@@ -80,7 +80,7 @@
 .lb-empty .key { align-self: stretch; max-width: 340px; }
 .lb-nickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
 .lb-nick { font: 800 16px/1.2 var(--f-ui); min-width: 0; overflow-wrap: anywhere; }
-.lb-nick-none { color: var(--muted); font-weight: 600; }
+.lb-nick-none { color: var(--muted); font-weight: 500; font-size: 14px; }
 @media (min-width: 720px) {
   .lb-row { min-height: 56px; gap: 4px 18px; padding: 8px 14px; }
   .lb-name { font-size: 17px; }

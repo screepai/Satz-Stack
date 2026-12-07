@@ -1208,7 +1208,7 @@ async function boot() {
   startSync();
   Ranked.initRanked({ openBoard: (level) => openLeaderboard({ level }) });
   initLeaderboard({ show, home: goHome, level: () => prefs.level, playRun });
-  initRace({ show, home: goHome, level: () => prefs.level, playRun });
+  initRace({ show, home: goHome, level: () => prefs.level, playRun, duel: () => Pvp.openPvp() });
   Pvp.initPvp({ show, home: goHome, level: () => prefs.level, getBoard: () => { ensureBoard(); return board; } });
   Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? validLevel(level) : prefs.level }) });
   if (Pvp.resumeIfAny()) return;

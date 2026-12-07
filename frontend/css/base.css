@@ -124,6 +124,8 @@ html {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
   color-scheme: light;
+  /* Keep the scrollbar's space even on pages that don't scroll, so switching pages never shifts the layout */
+  scrollbar-gutter: stable;
 }
 body {
   margin: 0;

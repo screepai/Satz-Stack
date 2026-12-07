@@ -13,7 +13,7 @@ import { activityUrl, copyLink, replaceActivityUrl } from './browser-links.js';
 
 const $ = (id) => document.getElementById(id);
 
-let nav = { show: () => {}, home: () => {}, level: () => 'easy', playRun: () => {} };
+let nav = { show: () => {}, home: () => {}, level: () => 'easy', playRun: () => {}, duel: () => {} };
 let lobbyToken = 0;
 let lobbyWatch = null;
 
@@ -21,6 +21,7 @@ export function initRace(n) {
   nav = { ...nav, ...n };
   $('btn-race-new').addEventListener('click', () => openRaceNew());
   $('rc-home').addEventListener('click', () => nav.home());
+  $('race-duel').addEventListener('click', () => nav.duel());
   $('rc-link').addEventListener('focus', (e) => e.target.select());
   $('rc-copy').addEventListener('click', () => copyLink($('rc-link').value, $('rc-link')));
 }
