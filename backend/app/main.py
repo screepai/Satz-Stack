@@ -724,7 +724,7 @@ def puzzle_explain(puzzle_id: str, req: AnswerRequest, request: Request, coach: 
     puzzle, _ = play.puzzle(puzzle_id)
     if not custom.is_custom_id(puzzle_id):
         ranked.guard_live_round(puzzle_id, req.run_id, req.run_token)
-        if play.scored and not play.has_answered(puzzle_id):
+        if play.scored and play.complete and not play.has_answered(puzzle_id):
             raise HTTPException(409, tr("Hãy trả lời câu đố trước khi xem giải thích.",
                                         "Answer the puzzle before asking for an explanation."))
     order = [item.model_dump() for item in req.order] if req.order is not None else None
