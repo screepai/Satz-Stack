@@ -1,0 +1,1081 @@
+# Graded A1-A2 German dialogues and short stories for Hören & Lesen practice.
+# Every grammar_focus key is validated against grammar_cards.CARDS and every question
+# is checked deterministically by backend/app/stories.py.
+
+- id: a1_baeckerei
+  level: A1
+  kind: dialogue
+  estimated_min: 2
+  title:
+    de: Morgens beim Bäcker
+    vi: Buổi sáng ở tiệm bánh
+    en: Morning at the Bakery
+  summary:
+    vi: Linh mua bánh mì và cà phê trên đường đi học tiếng Đức.
+    en: Linh buys bread rolls and coffee on the way to German class.
+  grammar_focus:
+    - akkusativ
+    - genus
+  vocab:
+    - Brötchen
+    - Kaffee
+    - Käse
+    - Euro
+    - kaufen
+  lines:
+    - speaker: Bäcker
+      de: Guten Morgen! Was möchten Sie heute?
+      vi: Chào buổi sáng! Hôm nay bạn muốn mua gì?
+      en: Good morning! What would you like today?
+    - speaker: Linh
+      de: Guten Morgen! Ich hätte gern zwei Brötchen und ein Stück Kuchen.
+      vi: Chào buổi sáng! Cho tôi hai cái bánh mì tròn và một miếng bánh ngọt.
+      en: Good morning! I would like two bread rolls and a piece of cake.
+    - speaker: Bäcker
+      de: Gern. Möchten Sie auch einen Kaffee oder einen Tee?
+      vi: Vâng ạ. Bạn có muốn thêm một ly cà phê hay trà không?
+      en: Gladly. Would you also like a coffee or a tea?
+    - speaker: Linh
+      de: Ja, ich nehme einen Kaffee mit Milch, aber ohne Zucker.
+      vi: Có, cho tôi một ly cà phê sữa nhưng không đường.
+      en: Yes, I'll take a coffee with milk, but without sugar.
+    - speaker: Bäcker
+      de: Sonst noch etwas? Wir haben heute frisches Brot mit Käse.
+      vi: Còn gì nữa không ạ? Hôm nay tiệm có bánh mì tươi kèm phô mai.
+      en: Anything else? We have fresh bread with cheese today.
+    - speaker: Linh
+      de: Nein, danke, das ist alles. Wie viel kostet das?
+      vi: Không, cảm ơn, vậy là đủ rồi. Hết bao nhiêu tiền ạ?
+      en: No, thank you, that is all. How much does that cost?
+    - speaker: Bäcker
+      de: Das macht zusammen fünf Euro zwanzig.
+      vi: Tổng cộng là 5 euro 20 xu ạ.
+      en: That comes to five euros twenty altogether.
+  questions:
+    - id: q1
+      skill: listen
+      prompt:
+        vi: Linh gọi đồ uống như thế nào?
+        en: How does Linh order her drink?
+      options:
+        - id: a
+          vi: Trà có đường
+          en: Tea with sugar
+        - id: b
+          vi: Cà phê có sữa, không đường
+          en: Coffee with milk, no sugar
+        - id: c
+          vi: Cà phê đen không sữa
+          en: Black coffee without milk
+      answer: b
+      evidence_line: 3
+      explanation:
+        vi: Linh nói «einen Kaffee mit Milch, aber ohne Zucker» (cà phê có sữa, không đường).
+        en: Linh says «einen Kaffee mit Milch, aber ohne Zucker» (coffee with milk, without sugar).
+    - id: q2
+      skill: read
+      prompt:
+        vi: Linh có mua bánh mì phô mai không?
+        en: Does Linh buy the fresh bread with cheese?
+      options:
+        - id: a
+          vi: Có, cô ấy mua hai ổ
+          en: Yes, she buys two loaves
+        - id: b
+          vi: Không, cô ấy từ chối
+          en: No, she declines it
+        - id: c
+          vi: Tiệm đã bán hết
+          en: The bakery is sold out
+      answer: b
+      evidence_line: 5
+      explanation:
+        vi: Linh trả lời «Nein, danke, das ist alles.» (Không, cảm ơn, vậy là đủ rồi).
+        en: Linh replies «Nein, danke, das ist alles.» (No, thank you, that is all).
+    - id: q3
+      skill: listen
+      prompt:
+        vi: Tổng số tiền Linh phải trả là bao nhiêu?
+        en: How much does Linh pay in total?
+      options:
+        - id: a
+          vi: 4,20 Euro
+          en: 4.20 euros
+        - id: b
+          vi: 5,20 Euro
+          en: 5.20 euros
+        - id: c
+          vi: 6,50 Euro
+          en: 6.50 euros
+      answer: b
+      evidence_line: 6
+      explanation:
+        vi: Người bán báo «fünf Euro zwanzig» (5,20 Euro).
+        en: The baker says «fünf Euro zwanzig» (5.20 euros).
+
+- id: a1_bahnhof
+  level: A1
+  kind: dialogue
+  estimated_min: 2
+  title:
+    de: Der Zug nach München
+    vi: Chuyến tàu đi München
+    en: The Train to Munich
+  summary:
+    vi: Minh hỏi giờ tàu và sân ga tại quầy thông tin ở nhà ga trung tâm.
+    en: Minh asks about departure time and platform at the central station desk.
+  grammar_focus:
+    - v2
+    - fragen
+  vocab:
+    - Zug
+    - Bahnhof
+    - Fahrkarte
+    - fahren
+    - warten
+  lines:
+    - speaker: Minh
+      de: Entschuldigung, wann fährt der nächste Zug nach München?
+      vi: Xin lỗi, chuyến tàu tiếp theo đi München chạy lúc mấy giờ ạ?
+      en: Excuse me, when does the next train to Munich leave?
+    - speaker: Mitarbeiterin
+      de: Der nächste Zug fährt um zehn Uhr fünfzehn.
+      vi: Chuyến tàu tiếp theo khởi hành lúc 10 giờ 15.
+      en: The next train leaves at ten fifteen.
+    - speaker: Minh
+      de: Und von welchem Gleis fährt er ab?
+      vi: Và tàu xuất phát từ sân ga số mấy ạ?
+      en: And from which platform does it depart?
+    - speaker: Mitarbeiterin
+      de: Heute fährt der Zug leider nicht von Gleis vier, sondern von Gleis sieben.
+      vi: Hôm nay tiếc là tàu không chạy từ sân ga 4 mà từ sân ga 7.
+      en: Today the train unfortunately leaves from platform seven instead of platform four.
+    - speaker: Minh
+      de: Muss ich unterwegs umsteigen?
+      vi: Trên đường tôi có phải đổi tàu không?
+      en: Do I have to change trains on the way?
+    - speaker: Mitarbeiterin
+      de: Nein, dieser Zug fährt direkt bis München. Gute Reise!
+      vi: Không, chuyến này chạy thẳng tới München. Chúc bạn đi đường vui vẻ!
+      en: No, this train goes straight to Munich. Have a good trip!
+  questions:
+    - id: q1
+      skill: listen
+      prompt:
+        vi: Tàu đi München khởi hành lúc mấy giờ?
+        en: What time does the train to Munich depart?
+      options:
+        - id: a
+          vi: "10:15"
+          en: "10:15"
+        - id: b
+          vi: "10:50"
+          en: "10:50"
+        - id: c
+          vi: "11:15"
+          en: "11:15"
+      answer: a
+      evidence_line: 1
+      explanation:
+        vi: Nhân viên nói «um zehn Uhr fünfzehn» (10 giờ 15).
+        en: The clerk says «um zehn Uhr fünfzehn» (10:15).
+    - id: q2
+      skill: listen
+      prompt:
+        vi: Hôm nay Minh phải ra sân ga số mấy?
+        en: Which platform does Minh need to go to today?
+      options:
+        - id: a
+          vi: Sân ga 4
+          en: Platform 4
+        - id: b
+          vi: Sân ga 7
+          en: Platform 7
+        - id: c
+          vi: Sân ga 10
+          en: Platform 10
+      answer: b
+      evidence_line: 3
+      explanation:
+        vi: Sân ga đổi từ 4 sang 7 («nicht von Gleis vier, sondern von Gleis sieben»).
+        en: The platform changed from 4 to 7 («nicht von Gleis vier, sondern von Gleis sieben»).
+    - id: q3
+      skill: read
+      prompt:
+        vi: Minh có cần đổi tàu giữa chừng không?
+        en: Does Minh need to transfer along the way?
+      options:
+        - id: a
+          vi: Có, đổi tàu một lần
+          en: Yes, once
+        - id: b
+          vi: Không, tàu chạy thẳng
+          en: No, it is a direct train
+        - id: c
+          vi: Phải đi xe buýt thay thế
+          en: He must take a replacement bus
+      answer: b
+      evidence_line: 5
+      explanation:
+        vi: «Nein, dieser Zug fährt direkt bis München.» nghĩa là tàu chạy thẳng.
+        en: «Nein, dieser Zug fährt direkt bis München.» means it runs direct.
+
+- id: a1_wohnung
+  level: A1
+  kind: story
+  estimated_min: 3
+  title:
+    de: Unsere neue Wohnung
+    vi: Căn hộ mới của chúng tôi
+    en: Our New Apartment
+  summary:
+    vi: An kể về căn hộ mới gần công viên và cách sắp xếp đồ đạc trong phòng.
+    en: An describes a new apartment near the park and how the furniture is arranged.
+  grammar_focus:
+    - wechselpraepositionen
+    - plural
+  vocab:
+    - Wohnung
+    - Tisch
+    - Fenster
+    - Küche
+    - stellen
+  lines:
+    - speaker: Erzähler
+      de: Seit Montag wohnen meine Schwester und ich in einer neuen Wohnung.
+      vi: Từ thứ Hai, chị gái tôi và tôi sống trong một căn hộ mới.
+      en: Since Monday my sister and I have lived in a new apartment.
+    - speaker: Erzähler
+      de: Die Wohnung ist nicht sehr groß, aber sie hat drei helle Zimmer und einen Balkon.
+      vi: Căn hộ không quá rộng, nhưng có ba phòng sáng sủa và một ban công.
+      en: The apartment is not very big, but it has three bright rooms and a balcony.
+    - speaker: Erzähler
+      de: Im Wohnzimmer steht ein großer Tisch direkt am Fenster.
+      vi: Trong phòng khách có một cái bàn lớn đặt ngay cạnh cửa sổ.
+      en: In the living room there is a large table right by the window.
+    - speaker: Erzähler
+      de: Auf dem Tisch liegen schon unsere Deutschbücher und zwei Lampen.
+      vi: Trên bàn đã đặt sẵn sách tiếng Đức và hai chiếc đèn của chúng tôi.
+      en: Our German books and two lamps are already lying on the table.
+    - speaker: Erzähler
+      de: Die Küche ist klein, aber modern, und wir kochen dort jeden Abend zusammen.
+      vi: Nhà bếp nhỏ nhưng hiện đại, và tối nào chúng tôi cũng nấu ăn cùng nhau ở đó.
+      en: The kitchen is small but modern, and we cook together there every evening.
+    - speaker: Erzähler
+      de: Am Samstag stellen wir noch ein Regal in das Schlafzimmer.
+      vi: Thứ Bảy chúng tôi sẽ đặt thêm một cái kệ vào phòng ngủ.
+      en: On Saturday we will put another shelf into the bedroom.
+  questions:
+    - id: q1
+      skill: read
+      prompt:
+        vi: Căn hộ mới có bao nhiêu phòng và thêm không gian nào?
+        en: How many rooms and what extra space does the apartment have?
+      options:
+        - id: a
+          vi: Hai phòng và một khu vườn
+          en: Two rooms and a garden
+        - id: b
+          vi: Ba phòng sáng sủa và một ban công
+          en: Three bright rooms and a balcony
+        - id: c
+          vi: Bốn phòng không có ban công
+          en: Four rooms without a balcony
+      answer: b
+      evidence_line: 1
+      explanation:
+        vi: Câu 2 nêu rõ «drei helle Zimmer und einen Balkon».
+        en: Line 2 clearly states «drei helle Zimmer und einen Balkon».
+    - id: q2
+      skill: listen
+      prompt:
+        vi: Chiếc bàn lớn nằm ở đâu?
+        en: Where is the large table located?
+      options:
+        - id: a
+          vi: Trong nhà bếp
+          en: In the kitchen
+        - id: b
+          vi: Trong phòng khách, cạnh cửa sổ
+          en: In the living room, by the window
+        - id: c
+          vi: Ngoài ban công
+          en: On the balcony
+      answer: b
+      evidence_line: 2
+      explanation:
+        vi: «Im Wohnzimmer steht ein großer Tisch direkt am Fenster.» (Dativ chỉ vị trí tĩnh).
+        en: «Im Wohnzimmer steht ein großer Tisch direkt am Fenster.» (static location in dative).
+    - id: q3
+      skill: read
+      prompt:
+        vi: Hai chị em dự định làm gì vào thứ Bảy?
+        en: What do the sisters plan to do on Saturday?
+      options:
+        - id: a
+          vi: Đặt một cái kệ vào phòng ngủ
+          en: Put a shelf into the bedroom
+        - id: b
+          vi: Mua một cái bàn mới
+          en: Buy a new table
+        - id: c
+          vi: Chuyển sang căn hộ khác
+          en: Move to another apartment
+      answer: a
+      evidence_line: 5
+      explanation:
+        vi: «Am Samstag stellen wir noch ein Regal in das Schlafzimmer.» (Akkusativ chỉ hướng đặt vào).
+        en: «Am Samstag stellen wir noch ein Regal in das Schlafzimmer.» (accusative for placement motion).
+
+- id: a1_wochenende
+  level: A1
+  kind: story
+  estimated_min: 2
+  title:
+    de: Am Wochenende im Park
+    vi: Cuối tuần ở công viên
+    en: Weekend in the Park
+  summary:
+    vi: Lịch trình cuối tuần thư giãn của Jonas cùng bạn bè ở công viên.
+    en: Jonas's relaxed weekend routine with friends in the park.
+  grammar_focus:
+    - trennbare_verben
+    - konjugation
+  vocab:
+    - aufstehen
+    - einkaufen
+    - mitbringen
+    - Park
+    - Freund
+  lines:
+    - speaker: Erzähler
+      de: Am Sonntag steht Jonas nicht früh auf, sondern schläft bis neun Uhr.
+      vi: Chủ nhật Jonas không dậy sớm mà ngủ tới 9 giờ.
+      en: On Sunday Jonas does not get up early; instead he sleeps until nine o'clock.
+    - speaker: Erzähler
+      de: Nach dem Frühstück ruft er seine Freundin Lara an.
+      vi: Sau bữa sáng, cậu ấy gọi điện cho bạn là Lara.
+      en: After breakfast he calls his friend Lara.
+    - speaker: Erzähler
+      de: Um elf Uhr treffen sie sich im Park und gehen zusammen spazieren.
+      vi: Lúc 11 giờ họ gặp nhau ở công viên và đi dạo cùng nhau.
+      en: At eleven o'clock they meet in the park and go for a walk together.
+    - speaker: Erzähler
+      de: Lara bringt frisches Obst und kalten Saft mit.
+      vi: Lara mang theo trái cây tươi và nước ép mát.
+      en: Lara brings fresh fruit and cold juice along.
+    - speaker: Erzähler
+      de: Am Nachmittag spielen sie Federball und lernen zehn neue Vokabeln.
+      vi: Buổi chiều họ chơi cầu lông và học mười từ vựng mới.
+      en: In the afternoon they play badminton and learn ten new vocabulary words.
+    - speaker: Erzähler
+      de: Abends kauft Jonas noch Brot ein und kocht eine Suppe.
+      vi: Buổi tối Jonas còn đi mua bánh mì và nấu một nồi súp.
+      en: In the evening Jonas still buys bread and cooks a soup.
+  questions:
+    - id: q1
+      skill: listen
+      prompt:
+        vi: Chủ nhật Jonas ngủ đến mấy giờ?
+        en: Until what time does Jonas sleep on Sunday?
+      options:
+        - id: a
+          vi: 7 giờ
+          en: 7 o'clock
+        - id: b
+          vi: 9 giờ
+          en: 9 o'clock
+        - id: c
+          vi: 11 giờ
+          en: 11 o'clock
+      answer: b
+      evidence_line: 0
+      explanation:
+        vi: «er schläft bis neun Uhr» — cậu ấy ngủ tới 9 giờ (11 giờ là giờ gặp Lara).
+        en: «er schläft bis neun Uhr» — he sleeps until nine (11 is when they meet).
+    - id: q2
+      skill: read
+      prompt:
+        vi: Lara mang gì đến công viên?
+        en: What does Lara bring to the park?
+      options:
+        - id: a
+          vi: Bánh mì và súp
+          en: Bread and soup
+        - id: b
+          vi: Trái cây tươi và nước ép mát
+          en: Fresh fruit and cold juice
+        - id: c
+          vi: Cà phê nóng
+          en: Hot coffee
+      answer: b
+      evidence_line: 3
+      explanation:
+        vi: "Câu 4 dùng động từ tách «mitbringen»: «Lara bringt frisches Obst und kalten Saft mit.»"
+        en: "Line 4 uses separable «mitbringen»: «Lara bringt frisches Obst und kalten Saft mit.»"
+    - id: q3
+      skill: read
+      prompt:
+        vi: Ngoài chơi cầu lông, buổi chiều họ còn làm gì?
+        en: Besides playing badminton, what else do they do in the afternoon?
+      options:
+        - id: a
+          vi: Học mười từ vựng mới
+          en: Learn ten new vocabulary words
+        - id: b
+          vi: Đi xem phim
+          en: Go to the cinema
+        - id: c
+          vi: Đi siêu thị
+          en: Go to the supermarket
+      answer: a
+      evidence_line: 4
+      explanation:
+        vi: «und lernen zehn neue Vokabeln» (và học 10 từ vựng mới).
+        en: «und lernen zehn neue Vokabeln» (and learn ten new vocabulary words).
+
+- id: a1_arzt
+  level: A1
+  kind: dialogue
+  estimated_min: 2
+  title:
+    de: Beim Arzt
+    vi: Ở phòng khám bác sĩ
+    en: At the Doctor's Office
+  summary:
+    vi: Nam bị đau họng và hỏi bác sĩ lời khuyên để nhanh khỏe.
+    en: Nam has a sore throat and asks the doctor for advice to recover quickly.
+  grammar_focus:
+    - modalverben
+    - imperativ
+  vocab:
+    - Arzt
+    - Fieber
+    - Tee
+    - trinken
+    - bleiben
+  lines:
+    - speaker: Ärztin
+      de: Guten Tag, Herr Nguyen! Was fehlt Ihnen denn?
+      vi: Xin chào anh Nguyễn! Anh thấy không khỏe ở đâu ạ?
+      en: Hello, Mr. Nguyen! What seems to be the trouble?
+    - speaker: Nam
+      de: Seit gestern habe ich Halsschmerzen und ein bisschen Fieber.
+      vi: Từ hôm qua tôi bị đau họng và hơi sốt.
+      en: Since yesterday I have had a sore throat and a slight fever.
+    - speaker: Ärztin
+      de: Haben Sie auch Husten oder Kopfschmerzen?
+      vi: Anh có bị ho hay đau đầu không?
+      en: Do you also have a cough or a headache?
+    - speaker: Nam
+      de: Kopfschmerzen habe ich nicht, aber ich kann nachts schlecht schlafen.
+      vi: Đau đầu thì không, nhưng ban đêm tôi khó ngủ.
+      en: I don't have a headache, but I can't sleep well at night.
+    - speaker: Ärztin
+      de: Es ist eine leichte Erkältung. Trinken Sie viel warmen Tee und bleiben Sie drei Tage zu Hause.
+      vi: Anh bị cảm nhẹ thôi. Hãy uống nhiều trà ấm và ở nhà nghỉ ba ngày nhé.
+      en: It is a mild cold. Drink plenty of warm tea and stay home for three days.
+    - speaker: Nam
+      de: Darf ich morgen Sport machen?
+      vi: Ngày mai tôi có được tập thể thao không ạ?
+      en: May I do sports tomorrow?
+    - speaker: Ärztin
+      de: Nein, bitte machen Sie diese Woche keinen Sport. Gute Besserung!
+      vi: Không, tuần này anh đừng tập thể thao nhé. Chúc anh mau khỏe!
+      en: No, please don't do any sports this week. Get well soon!
+  questions:
+    - id: q1
+      skill: listen
+      prompt:
+        vi: Nam có triệu chứng nào sau đây?
+        en: Which symptoms does Nam have?
+      options:
+        - id: a
+          vi: Đau đầu nặng
+          en: Severe headache
+        - id: b
+          vi: Đau họng, hơi sốt và khó ngủ
+          en: Sore throat, slight fever, and trouble sleeping
+        - id: c
+          vi: Đau chân
+          en: Leg pain
+      answer: b
+      evidence_line: 1
+      explanation:
+        vi: Nam nói mình bị «Halsschmerzen und ein bisschen Fieber» và không bị đau đầu.
+        en: Nam reports «Halsschmerzen und ein bisschen Fieber» and explicitly says no headache.
+    - id: q2
+      skill: listen
+      prompt:
+        vi: Bác sĩ khuyên Nam nghỉ ở nhà mấy ngày?
+        en: How many days does the doctor advise Nam to stay home?
+      options:
+        - id: a
+          vi: Một ngày
+          en: One day
+        - id: b
+          vi: Ba ngày
+          en: Three days
+        - id: c
+          vi: Bảy ngày
+          en: Seven days
+      answer: b
+      evidence_line: 4
+      explanation:
+        vi: Bác sĩ dặn «bleiben Sie drei Tage zu Hause» (ở nhà 3 ngày).
+        en: The doctor says «bleiben Sie drei Tage zu Hause» (stay home for three days).
+    - id: q3
+      skill: read
+      prompt:
+        vi: Tuần này Nam có được tập thể thao không?
+        en: Is Nam allowed to exercise this week?
+      options:
+        - id: a
+          vi: Có, từ ngày mai
+          en: Yes, starting tomorrow
+        - id: b
+          vi: Không, phải nghỉ cả tuần này
+          en: No, he should skip sports this week
+        - id: c
+          vi: Chỉ được chạy bộ nhẹ
+          en: Only light jogging
+      answer: b
+      evidence_line: 6
+      explanation:
+        vi: «bitte machen Sie diese Woche keinen Sport» (tuần này đừng tập thể thao).
+        en: «bitte machen Sie diese Woche keinen Sport» (please do no sports this week).
+
+- id: a2_umzug
+  level: A2
+  kind: story
+  estimated_min: 3
+  title:
+    de: Ein Umzug mit Freunden
+    vi: Buổi chuyển nhà cùng bạn bè
+    en: Moving Day with Friends
+  summary:
+    vi: Tom kể lại ngày chuyển nhà cuối tuần trước với sự giúp đỡ của hai người bạn.
+    en: Tom recounts moving day last weekend with help from two friends.
+  grammar_focus:
+    - perfekt
+    - dativ
+  vocab:
+    - helfen
+    - tragen
+    - Wohnung
+    - Auto
+    - danken
+  lines:
+    - speaker: Erzähler
+      de: Letztes Wochenende bin ich in eine kleine Wohnung nahe der Universität umgezogen.
+      vi: Cuối tuần trước tôi đã chuyển vào một căn hộ nhỏ gần trường đại học.
+      en: Last weekend I moved into a small apartment near the university.
+    - speaker: Erzähler
+      de: Zum Glück haben mir meine Freunde Lukas und Mai geholfen.
+      vi: May mắn là hai người bạn Lukas và Mai đã giúp tôi.
+      en: Luckily my friends Lukas and Mai helped me.
+    - speaker: Erzähler
+      de: Lukas ist mit dem Auto seiner Eltern gekommen und hat die schweren Kisten getragen.
+      vi: Lukas đã lái xe của bố mẹ cậu ấy tới và bê những thùng đồ nặng.
+      en: Lukas came with his parents' car and carried the heavy boxes.
+    - speaker: Erzähler
+      de: Mai hat in der Küche alles ausgepackt und die Teller in den Schrank gestellt.
+      vi: Mai đã mở hết đồ trong bếp và xếp đĩa vào tủ.
+      en: Mai unpacked everything in the kitchen and put the plates into the cupboard.
+    - speaker: Erzähler
+      de: Gegen sechs Uhr waren wir endlich fertig und ziemlich müde.
+      vi: Khoảng 6 giờ chúng tôi cuối cùng cũng xong và khá mệt.
+      en: Around six o'clock we were finally finished and pretty tired.
+    - speaker: Erzähler
+      de: Ich habe ihnen als Dankeschön Pizza bestellt, und wir haben auf dem Boden gegessen.
+      vi: Tôi đã đặt pizza cảm ơn họ và chúng tôi ngồi ăn ngay trên sàn nhà.
+      en: I ordered them pizza as a thank-you, and we ate on the floor.
+  questions:
+    - id: q1
+      skill: read
+      prompt:
+        vi: Ai đã lái xe đến giúp Tom chở đồ?
+        en: Who brought a car to help Tom move?
+      options:
+        - id: a
+          vi: Bố mẹ Tom
+          en: Tom's parents
+        - id: b
+          vi: Lukas, bằng xe của bố mẹ cậu ấy
+          en: Lukas, using his parents' car
+        - id: c
+          vi: Mai, bằng xe thuê
+          en: Mai, using a rental car
+      answer: b
+      evidence_line: 2
+      explanation:
+        vi: «Lukas ist mit dem Auto seiner Eltern gekommen» (Lukas đến bằng xe của bố mẹ cậu ấy).
+        en: «Lukas ist mit dem Auto seiner Eltern gekommen» (Lukas came with his parents' car).
+    - id: q2
+      skill: listen
+      prompt:
+        vi: Mai đã phụ giúp việc gì?
+        en: What did Mai help with?
+      options:
+        - id: a
+          vi: Bê các thùng đồ nặng lên cầu thang
+          en: Carrying the heavy boxes upstairs
+        - id: b
+          vi: Mở đồ và xếp đĩa trong nhà bếp
+          en: Unpacking and putting plates away in the kitchen
+        - id: c
+          vi: Đặt pizza cho mọi người
+          en: Ordering pizza for everyone
+      answer: b
+      evidence_line: 3
+      explanation:
+        vi: Câu 4 kể «Mai hat in der Küche alles ausgepackt und die Teller in den Schrank gestellt.»
+        en: Line 4 says «Mai hat in der Küche alles ausgepackt und die Teller in den Schrank gestellt.»
+    - id: q3
+      skill: read
+      prompt:
+        vi: Sau khi dọn xong lúc 6 giờ, cả nhóm ăn tối ở đâu?
+        en: After finishing around six, where did they eat dinner?
+      options:
+        - id: a
+          vi: Ở một nhà hàng Ý
+          en: At an Italian restaurant
+        - id: b
+          vi: Ngồi ăn pizza trên sàn nhà
+          en: Eating pizza on the floor
+        - id: c
+          vi: Trên bàn ăn mới mua
+          en: At a brand-new dining table
+      answer: b
+      evidence_line: 5
+      explanation:
+        vi: «wir haben auf dem Boden gegessen» (chúng tôi đã ăn trên sàn nhà).
+        en: «wir haben auf dem Boden gegessen» (we ate on the floor).
+
+- id: a2_urlaub
+  level: A2
+  kind: story
+  estimated_min: 3
+  title:
+    de: Eine Reise ans Meer
+    vi: Chuyến đi biển
+    en: A Trip to the Sea
+  summary:
+    vi: Hanna kể về chuyến đi biển Bắc Đức dù trời mưa vẫn rất đáng nhớ.
+    en: Hanna writes about a trip to the North German coast that stayed memorable despite rain.
+  grammar_focus:
+    - weil_dass
+    - nebensaetze
+  vocab:
+    - Meer
+    - Wetter
+    - Strand
+    - besuchen
+    - freuen
+  lines:
+    - speaker: Erzähler
+      de: Im Juli wollte ich ans Meer fahren, weil ich eine Pause von der Arbeit brauchte.
+      vi: Tháng Bảy tôi muốn đi biển vì tôi cần nghỉ ngơi khỏi công việc.
+      en: In July I wanted to go to the sea because I needed a break from work.
+    - speaker: Erzähler
+      de: Alle haben gesagt, dass das Wetter an der Ostsee oft schnell wechselt.
+      vi: Mọi người đều bảo rằng thời tiết ở biển Baltic thường thay đổi rất nhanh.
+      en: Everyone said that the weather on the Baltic Sea often changes quickly.
+    - speaker: Erzähler
+      de: Tatsächlich hat es am ersten Tag geregnet, obwohl es morgens noch sonnig war.
+      vi: Quả thật ngày đầu tiên trời đã mưa, mặc dù buổi sáng vẫn còn nắng.
+      en: Indeed it rained on the first day, although it was still sunny in the morning.
+    - speaker: Erzähler
+      de: Deshalb bin ich nicht an den Strand gegangen, sondern habe ein kleines Museum besucht.
+      vi: Vì vậy tôi không ra bãi biển mà đi thăm một bảo tàng nhỏ.
+      en: Therefore I did not go to the beach, but visited a small museum instead.
+    - speaker: Erzähler
+      de: Ab dem zweiten Tag war der Himmel blau, sodass ich lange schwimmen konnte.
+      vi: Từ ngày thứ hai bầu trời trong xanh nên tôi đã có thể bơi rất lâu.
+      en: From the second day on the sky was blue, so I could swim for a long time.
+    - speaker: Erzähler
+      de: Ich glaube, dass ich nächsten Sommer wieder dorthin reise.
+      vi: Tôi nghĩ rằng mùa hè tới mình sẽ lại đi du lịch tới đó.
+      en: I think that I will travel there again next summer.
+  questions:
+    - id: q1
+      skill: read
+      prompt:
+        vi: Tại sao Hanna muốn đi biển vào tháng Bảy?
+        en: Why did Hanna want to go to the sea in July?
+      options:
+        - id: a
+          vi: Vì cô ấy cần nghỉ ngơi khỏi công việc
+          en: Because she needed a break from work
+        - id: b
+          vi: Vì cô ấy có cuộc họp ở đó
+          en: Because she had a meeting there
+        - id: c
+          vi: Vì bạn cô ấy tổ chức sinh nhật
+          en: Because her friend had a birthday party
+      answer: a
+      evidence_line: 0
+      explanation:
+        vi: "Mệnh đề phụ với «weil»: «weil ich eine Pause von der Arbeit brauchte»."
+        en: "Subordinate «weil» clause: «weil ich eine Pause von der Arbeit brauchte»."
+    - id: q2
+      skill: listen
+      prompt:
+        vi: Ngày đầu tiên khi trời mưa, Hanna đã làm gì?
+        en: What did Hanna do on the first day when it rained?
+      options:
+        - id: a
+          vi: Vẫn đi bơi ngoài biển
+          en: Still went swimming in the sea
+        - id: b
+          vi: Đi thăm một bảo tàng nhỏ
+          en: Visited a small museum
+        - id: c
+          vi: Ở khách sạn cả ngày
+          en: Stayed in the hotel all day
+      answer: b
+      evidence_line: 3
+      explanation:
+        vi: «sondern habe ein kleines Museum besucht» (mà đi thăm một bảo tàng nhỏ).
+        en: «sondern habe ein kleines Museum besucht» (visited a small museum instead).
+    - id: q3
+      skill: read
+      prompt:
+        vi: Thời tiết từ ngày thứ hai trở đi ra sao?
+        en: How was the weather from the second day onward?
+      options:
+        - id: a
+          vi: Trời tiếp tục mưa to
+          en: It kept raining heavily
+        - id: b
+          vi: Trời xanh và cô ấy bơi được rất lâu
+          en: Blue skies and she could swim for a long time
+        - id: c
+          vi: Rất lạnh nên không ra ngoài được
+          en: Too cold to go outside
+      answer: b
+      evidence_line: 4
+      explanation:
+        vi: «Ab dem zweiten Tag war der Himmel blau, sodass ich lange schwimmen konnte.»
+        en: «Ab dem zweiten Tag war der Himmel blau, sodass ich lange schwimmen konnte.»
+
+- id: a2_bewerbung
+  level: A2
+  kind: dialogue
+  estimated_min: 3
+  title:
+    de: Das erste Praktikum
+    vi: Buổi phỏng vấn thực tập đầu tiên
+    en: The First Internship Interview
+  summary:
+    vi: Khanh nói chuyện lịch sự với chị quản lý về vị trí thực tập công nghệ thông tin.
+    en: Khanh speaks politely with a hiring manager about an IT internship role.
+  grammar_focus:
+    - verb_praeposition
+    - hoeflichkeit
+  vocab:
+    - interessieren
+    - freuen
+    - warten
+    - Arbeit
+    - Sprache
+  lines:
+    - speaker: Frau Weber
+      de: Schön, dass Sie heute Zeit haben, Herr Tran. Wofür interessieren Sie sich besonders?
+      vi: Rất vui vì hôm nay anh có thời gian, anh Trần. Anh đặc biệt quan tâm đến mảng nào?
+      en: Nice that you have time today, Mr. Tran. What are you especially interested in?
+    - speaker: Khanh
+      de: Ich interessiere mich sehr für Webentwicklung und arbeite gern im Team.
+      vi: Tôi rất quan tâm đến phát triển web và thích làm việc theo nhóm.
+      en: I am very interested in web development and enjoy working in a team.
+    - speaker: Frau Weber
+      de: Haben Sie schon Erfahrungen mit Kunden oder Projekten gesammelt?
+      vi: Anh đã có kinh nghiệm làm việc với khách hàng hay dự án nào chưa?
+      en: Have you already gained experience with clients or projects?
+    - speaker: Khanh
+      de: Im Studium habe ich an zwei kleinen Projekten teilgenommen und dort viel gelernt.
+      vi: Khi học đại học tôi đã tham gia hai dự án nhỏ và học được rất nhiều ở đó.
+      en: During my studies I took part in two small projects and learned a lot there.
+    - speaker: Frau Weber
+      de: Das klingt gut. Könnten Sie schon ab dem ersten Oktober bei uns anfangen?
+      vi: Nghe hay đấy. Anh có thể bắt đầu ở chỗ chúng tôi ngay từ ngày 1 tháng 10 không?
+      en: That sounds good. Could you start with us as early as October first?
+    - speaker: Khanh
+      de: Ja, sehr gern! Ich freue mich auf eine Antwort und danke Ihnen für das Gespräch.
+      vi: Vâng, tôi rất sẵn lòng! Tôi mong chờ phản hồi và cảm ơn chị vì buổi trò chuyện.
+      en: Yes, gladly! I look forward to your reply and thank you for the interview.
+  questions:
+    - id: q1
+      skill: listen
+      prompt:
+        vi: Khanh quan tâm đến lĩnh vực nào?
+        en: What field is Khanh interested in?
+      options:
+        - id: a
+          vi: Phát triển web
+          en: Web development
+        - id: b
+          vi: Nấu ăn nhà hàng
+          en: Restaurant cooking
+        - id: c
+          vi: Thiết kế thời trang
+          en: Fashion design
+      answer: a
+      evidence_line: 1
+      explanation:
+        vi: «Ich interessiere mich sehr für Webentwicklung» (sich interessieren für + Akkusativ).
+        en: «Ich interessiere mich sehr für Webentwicklung» (sich interessieren für + accusative).
+    - id: q2
+      skill: read
+      prompt:
+        vi: Khanh đã có kinh nghiệm gì ở trường đại học?
+        en: What experience did Khanh gain during his studies?
+      options:
+        - id: a
+          vi: Làm quản lý một công ty lớn
+          en: Managing a large company
+        - id: b
+          vi: Tham gia hai dự án nhỏ
+          en: Taking part in two small projects
+        - id: c
+          vi: Chưa từng làm dự án nào
+          en: Never joined any project
+      answer: b
+      evidence_line: 3
+      explanation:
+        vi: «habe ich an zwei kleinen Projekten teilgenommen» (teilnehmen an + Dativ).
+        en: «habe ich an zwei kleinen Projekten teilgenommen» (teilnehmen an + dative).
+    - id: q3
+      skill: listen
+      prompt:
+        vi: Bà Weber hỏi Khanh có thể bắt đầu làm việc từ khi nào?
+        en: When does Ms. Weber ask if Khanh can start?
+      options:
+        - id: a
+          vi: Ngày 1 tháng 9
+          en: September 1st
+        - id: b
+          vi: Ngày 1 tháng 10
+          en: October 1st
+        - id: c
+          vi: Ngày 15 tháng 11
+          en: November 15th
+      answer: b
+      evidence_line: 4
+      explanation:
+        vi: «ab dem ersten Oktober» (từ ngày 1 tháng 10).
+        en: «ab dem ersten Oktober» (starting October 1st).
+
+- id: a2_restaurant
+  level: A2
+  kind: dialogue
+  estimated_min: 3
+  title:
+    de: Abendessen in Berlin
+    vi: Bữa tối ở Berlin
+    en: Dinner in Berlin
+  summary:
+    vi: Hai người bạn so sánh món ăn và chọn thực đơn tại một quán ăn ấm cúng ở Berlin.
+    en: Two friends compare dishes and pick their dinner at a cozy restaurant in Berlin.
+  grammar_focus:
+    - komparation
+    - adjektivendungen
+  vocab:
+    - Restaurant
+    - Suppe
+    - Salat
+    - lecker
+    - zahlen
+  lines:
+    - speaker: Paul
+      de: Dieses kleine Restaurant ist viel ruhiger als das Café am Bahnhof.
+      vi: Nhà hàng nhỏ này yên tĩnh hơn nhiều so với quán cà phê ở nhà ga.
+      en: This small restaurant is much quieter than the café at the station.
+    - speaker: Linh
+      de: Stimmt, und die Speisekarte sieht sehr gut aus. Was nimmst du?
+      vi: Đúng rồi, và thực đơn nhìn hấp dẫn quá. Cậu chọn món gì?
+      en: True, and the menu looks very good. What are you having?
+    - speaker: Paul
+      de: Die warme Tomatensuppe klingt lecker, aber der frische Salat ist günstiger.
+      vi: Món súp cà chua nóng nghe ngon đấy, nhưng salad tươi thì rẻ hơn.
+      en: The warm tomato soup sounds tasty, but the fresh salad is cheaper.
+    - speaker: Linh
+      de: Ich esse am liebsten die Nudeln mit Gemüse. Sie sind hier am besten!
+      vi: Mình thích ăn nhất là mì với rau củ. Ở đây món đó ngon nhất luôn!
+      en: I like the pasta with vegetables best. They are the best here!
+    - speaker: Kellner
+      de: Haben Sie schon gewählt? Darf ich Ihnen zuerst ein kaltes Wasser bringen?
+      vi: Hai bạn đã chọn món chưa ạ? Tôi mang ra nước lạnh trước nhé?
+      en: Have you chosen yet? May I bring you some cold water first?
+    - speaker: Paul
+      de: Ja, gern. Wir nehmen einmal den frischen Salat, einmal Nudeln und zwei große Gläser Wasser.
+      vi: Vâng, cảm ơn anh. Cho chúng tôi một phần salad tươi, một phần mì và hai ly nước lớn.
+      en: Yes, please. We'll have one fresh salad, one pasta, and two large glasses of water.
+  questions:
+    - id: q1
+      skill: listen
+      prompt:
+        vi: Paul nhận xét nhà hàng này thế nào so với quán cà phê ở ga?
+        en: How does Paul compare this restaurant to the station café?
+      options:
+        - id: a
+          vi: Yên tĩnh hơn nhiều
+          en: Much quieter
+        - id: b
+          vi: Ồn ào và đắt hơn
+          en: Noisier and more expensive
+        - id: c
+          vi: Nhỏ hơn nhưng xa hơn
+          en: Smaller but farther away
+      answer: a
+      evidence_line: 0
+      explanation:
+        vi: "So sánh hơn: «viel ruhiger als das Café am Bahnhof» (yên tĩnh hơn nhiều)."
+        en: "Comparative: «viel ruhiger als das Café am Bahnhof» (much quieter)."
+    - id: q2
+      skill: read
+      prompt:
+        vi: Cuối cùng Paul gọi món gì?
+        en: What does Paul end up ordering?
+      options:
+        - id: a
+          vi: Súp cà chua nóng
+          en: Warm tomato soup
+        - id: b
+          vi: Salad tươi
+          en: Fresh salad
+        - id: c
+          vi: Mì với thịt bò
+          en: Pasta with beef
+      answer: b
+      evidence_line: 5
+      explanation:
+        vi: Paul chọn «einmal den frischen Salat» (một phần salad tươi) còn Linh chọn mì.
+        en: Paul orders «einmal den frischen Salat» (one fresh salad) while Linh gets pasta.
+    - id: q3
+      skill: read
+      prompt:
+        vi: Món yêu thích nhất của Linh ở quán này là gì?
+        en: What is Linh's favorite dish at this restaurant?
+      options:
+        - id: a
+          vi: Salad tươi
+          en: Fresh salad
+        - id: b
+          vi: Súp cà chua
+          en: Tomato soup
+        - id: c
+          vi: Mì với rau củ
+          en: Pasta with vegetables
+      answer: c
+      evidence_line: 3
+      explanation:
+        vi: "Linh dùng so sánh nhất: «Ich esse am liebsten die Nudeln mit Gemüse.»"
+        en: "Linh uses the superlative: «Ich esse am liebsten die Nudeln mit Gemüse.»"
+
+- id: a2_nachbar
+  level: A2
+  kind: story
+  estimated_min: 3
+  title:
+    de: Der nette Nachbar
+    vi: Người hàng xóm tốt bụng
+    en: The Kind Neighbor
+  summary:
+    vi: Câu chuyện ngắn về ông hàng xóm lớn tuổi thích trồng hoa và hay giúp cả tòa nhà.
+    en: A short story about an elderly neighbor who loves gardening and helps the whole building.
+  grammar_focus:
+    - relativsaetze
+    - zu_infinitiv
+  vocab:
+    - Nachbar
+    - Paket
+    - Blume
+    - vergessen
+    - freuen
+  lines:
+    - speaker: Erzähler
+      de: Neben uns wohnt Herr Klein, der schon seit dreißig Jahren in diesem Haus lebt.
+      vi: Cạnh nhà tôi là ông Klein, người đã sống trong tòa nhà này ba mươi năm rồi.
+      en: Next door lives Mr. Klein, who has lived in this building for thirty years.
+    - speaker: Erzähler
+      de: Er hat einen kleinen Garten, in dem im Frühling viele bunte Blumen blühen.
+      vi: Ông có một khu vườn nhỏ, nơi mùa xuân nở rất nhiều hoa rực rỡ.
+      en: He has a small garden in which many colorful flowers bloom in spring.
+    - speaker: Erzähler
+      de: Wenn ich bei der Arbeit bin, nimmt Herr Klein oft meine Pakete an.
+      vi: Khi tôi đi làm, ông Klein thường nhận hộ bưu kiện cho tôi.
+      en: When I am at work, Mr. Klein often accepts my parcels for me.
+    - speaker: Erzähler
+      de: Gestern habe ich vergessen, das Fenster in der Küche zu schließen.
+      vi: Hôm qua tôi đã quên đóng cửa sổ trong bếp.
+      en: Yesterday I forgot to close the window in the kitchen.
+    - speaker: Erzähler
+      de: Herr Klein hat mich sofort angerufen, um mich vor dem Regen zu warnen.
+      vi: Ông Klein đã gọi ngay cho tôi để báo trước cơn mưa.
+      en: Mr. Klein called me right away to warn me about the rain.
+    - speaker: Erzähler
+      de: Morgen habe ich Zeit, ihm einen warmen Apfelkuchen zu backen.
+      vi: Ngày mai tôi có thời gian để nướng tặng ông một chiếc bánh táo ấm.
+      en: Tomorrow I have time to bake him a warm apple cake.
+  questions:
+    - id: q1
+      skill: read
+      prompt:
+        vi: Ông Klein đã sống trong tòa nhà bao lâu rồi?
+        en: How long has Mr. Klein lived in the building?
+      options:
+        - id: a
+          vi: 3 năm
+          en: 3 years
+        - id: b
+          vi: 13 năm
+          en: 13 years
+        - id: c
+          vi: 30 năm
+          en: 30 years
+      answer: c
+      evidence_line: 0
+      explanation:
+        vi: "Mệnh đề quan hệ: «der schon seit dreißig Jahren in diesem Haus lebt» (30 năm)."
+        en: "Relative clause: «der schon seit dreißig Jahren in diesem Haus lebt» (30 years)."
+    - id: q2
+      skill: listen
+      prompt:
+        vi: Hôm qua ông Klein gọi điện cho người kể chuyện để làm gì?
+        en: Why did Mr. Klein call the narrator yesterday?
+      options:
+        - id: a
+          vi: Để nhắc đóng cửa sổ trước cơn mưa
+          en: To warn about the rain because a window was left open
+        - id: b
+          vi: Để nhờ mua hoa cho khu vườn
+          en: To ask for flowers for the garden
+        - id: c
+          vi: Để mượn công thức bánh táo
+          en: To borrow an apple cake recipe
+      answer: a
+      evidence_line: 4
+      explanation:
+        vi: «um mich vor dem Regen zu warnen» sau khi người kể quên đóng cửa sổ bếp.
+        en: «um mich vor dem Regen zu warnen» after the narrator forgot to close the kitchen window.
+    - id: q3
+      skill: read
+      prompt:
+        vi: Ngày mai người kể chuyện định làm gì để cảm ơn ông Klein?
+        en: What does the narrator plan to do tomorrow to thank Mr. Klein?
+      options:
+        - id: a
+          vi: Tưới hoa giúp ông
+          en: Water his flowers
+        - id: b
+          vi: Nướng tặng ông một chiếc bánh táo ấm
+          en: Bake him a warm apple cake
+        - id: c
+          vi: Nhận hộ bưu kiện cho ông
+          en: Accept a parcel for him
+      answer: b
+      evidence_line: 5
+      explanation:
+        vi: "Cấu trúc «zu-Infinitiv»: «ihm einen warmen Apfelkuchen zu backen»."
+        en: "«zu-Infinitiv» clause: «ihm einen warmen Apfelkuchen zu backen»."

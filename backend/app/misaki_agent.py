@@ -28,7 +28,7 @@ MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "di
 ACTION_TYPES = (
     "rescue", "rows", "make_puzzle", "follow_up_puzzle", "repeat_offer",
     "open_grammar_card", "practice_tray", "article_drill", "skills", "pvp_training",
-    "inline_puzzle",
+    "inline_puzzle", "stories",
 )
 ARTICLES = {"m": "der", "f": "die", "n": "das"}
 _LEADING_ARTICLE = re.compile(
@@ -163,6 +163,7 @@ _ACTION_SCHEMA = {
         "key": {"type": "STRING", "enum": sorted(KEYS), "description": "Required for type=open_grammar_card."},
         "misaki": {"type": "INTEGER", "minimum": 1, "maximum": 4, "description": "Bot difficulty 1-4 for type=pvp_training."},
         "puzzle_id": {"type": "STRING", "description": "Exact puzzle_id returned by pick_bank_puzzle for type=inline_puzzle."},
+        "story_id": {"type": "STRING", "description": "Optional graded story id (e.g. a1_baeckerei, a2_umzug) for type=stories."},
     },
     "required": ["type"],
 }

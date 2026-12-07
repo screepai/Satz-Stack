@@ -11,6 +11,7 @@ const TITLES = {
   'screen-custom': 'Tạo câu đố từ câu — Satz Stack',
   'screen-misaki': 'Trò chuyện với Misaki — Satz Stack',
   'screen-lexicon': 'Từ điển & Sổ từ Anki — Satz Stack',
+  'screen-stories': 'Nghe & Đọc A1–A2 — Satz Stack',
   'screen-room-new': 'Lớp học trực tiếp — Satz Stack',
   'screen-room-teach': 'Bảng điều khiển lớp — Satz Stack',
   'screen-room-join': 'Vào phòng — Satz Stack',

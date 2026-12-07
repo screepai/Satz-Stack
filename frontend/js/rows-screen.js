@@ -17,6 +17,7 @@ import { rowMarks } from './gender.js';
 import { grammarLink } from './grammar-card.js';
 import { noteGrammarMiss } from './reviews.js';
 import { changed as syncChanged } from './sync-ui.js';
+import { markDailyStep } from './daily-path.js';
 
 const $ = (id) => document.getElementById(id);
 let nav = { show: () => {}, home: () => {} };
@@ -526,6 +527,7 @@ async function onPass(resp) {
   const stars = R.starsFor(s.runs, s.revealed ? 3 : s.hintsMax); // a shown answer counts like the last hint: one star
   const score = R.scoreFor(stars, resp.unused_distractors || 0);
   if (!game.returnTo && !game.custom) progress = store.recordRowsResult(s.level.id, stars, score);
+  markDailyStep('grammar');
   s.passed = true;
   s.errorRow = null;
   s.result = { stars, score, unused: resp.unused_distractors || 0, runs: s.runs, hints: s.hintsMax, revealed: s.revealed };

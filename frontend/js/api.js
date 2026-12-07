@@ -288,6 +288,67 @@ export async function lexiconAudio(entryId) {
   return request('GET', '/api/lexicon/audio/' + encodeURIComponent(entryId), null, { timeout: 10000 });
 }
 
+export async function storiesCatalog() {
+  if (isMock) {
+    return {
+      version: 1,
+      total: 1,
+      items: [{
+        id: 'a1_baeckerei', level: 'A1', kind: 'dialogue', estimated_min: 2,
+        title_de: 'Morgens beim Bäcker',
+        title: lang() === 'en' ? 'Morning at the Bakery' : 'Buổi sáng ở tiệm bánh',
+        summary: lang() === 'en' ? 'Linh buys bread rolls and coffee on the way to German class.' : 'Linh mua bánh mì và cà phê trên đường đi học tiếng Đức.',
+        grammar_focus: ['akkusativ', 'genus'], line_count: 2, question_count: 1,
+      }],
+    };
+  }
+  return request('GET', '/api/stories', null, { timeout: 10000 });
+}
+
+export async function storyDetail(storyId) {
+  if (isMock) {
+    return {
+      id: 'a1_baeckerei', level: 'A1', kind: 'dialogue', estimated_min: 2,
+      title_de: 'Morgens beim Bäcker',
+      title: lang() === 'en' ? 'Morning at the Bakery' : 'Buổi sáng ở tiệm bánh',
+      summary: lang() === 'en' ? 'Linh buys bread rolls and coffee.' : 'Linh mua bánh mì và cà phê.',
+      grammar_focus: ['akkusativ', 'genus'],
+      lines: [
+        { index: 0, speaker: 'Bäcker', de: 'Guten Morgen! Was möchten Sie heute?', translation: lang() === 'en' ? 'Good morning! What would you like today?' : 'Chào buổi sáng! Hôm nay bạn muốn mua gì?' },
+        { index: 1, speaker: 'Linh', de: 'Ich nehme einen Kaffee mit Milch, aber ohne Zucker.', translation: lang() === 'en' ? 'I will take a coffee with milk, without sugar.' : 'Cho tôi một ly cà phê sữa không đường.' },
+      ],
+      vocab_cards: [],
+      questions: [{
+        id: 'q1', skill: 'listen',
+        prompt: lang() === 'en' ? 'How does Linh order her coffee?' : 'Linh gọi cà phê như thế nào?',
+        options: [
+          { id: 'a', text: lang() === 'en' ? 'Tea with sugar' : 'Trà có đường' },
+          { id: 'b', text: lang() === 'en' ? 'Coffee with milk, no sugar' : 'Cà phê sữa không đường' },
+          { id: 'c', text: lang() === 'en' ? 'Black coffee' : 'Cà phê đen' },
+        ],
+      }],
+    };
+  }
+  return request('GET', '/api/stories/' + encodeURIComponent(storyId), null, { timeout: 10000 });
+}
+
+export async function checkStory(storyId, answers) {
+  if (isMock) {
+    const ok = answers?.q1 === 'b';
+    return {
+      story_id: storyId, score: ok ? 1 : 0, total: 1, passed: ok, grammar_focus: ['akkusativ'],
+      results: [{ id: 'q1', ok, picked: answers?.q1 || null, correct: 'b', evidence_line: 1,
+        explanation: lang() === 'en' ? 'Linh says: einen Kaffee mit Milch, aber ohne Zucker.' : 'Linh nói: einen Kaffee mit Milch, aber ohne Zucker.' }],
+    };
+  }
+  return request('POST', '/api/stories/' + encodeURIComponent(storyId) + '/check', { answers }, { timeout: 10000 });
+}
+
+export async function storyLineAudio(storyId, lineIndex) {
+  if (isMock) throw new Error('Mock mode does not stream audio');
+  return request('GET', '/api/stories/' + encodeURIComponent(storyId) + '/audio/' + Number(lineIndex), null, { timeout: 10000 });
+}
+
 export async function misakiTranscribe(body, signal) {
   if (isMock) return { transcript: 'Ich lerne heute Deutsch.', source: 'ai' };
   return request('POST', '/api/misaki/transcribe', body, { timeout: TUTOR_TIMEOUT_MS, signal });

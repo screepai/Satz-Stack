@@ -15,7 +15,7 @@ import { isMuted, sfx } from './sound.js';
 import { keycap } from './keycap.js';
 import { initFitLegends } from './fit-legends.js';
 import { initStrip, showStrip, setMode, setScore, setStatus, setStreak, setClearCombo, setClearGoal, setLedMode } from './strip.js';
-import { buildTitle, playWave, buildPreviews, buildBackdrop, refreshHomeStats } from './start.js';
+import { buildTitle, playWave, buildPreviews, buildBackdrop, refreshHomeStats, setDailyPathRunner } from './start.js';
 import { initRows, lockedLevelReferral, openPracticeRows, openSelect, openLevel, runDemo } from './rows-screen.js';
 import { setScreenTitle } from './title.js';
 import { initSkills, openSkills } from './skills.js';
@@ -37,6 +37,10 @@ import { dailyBoard, dailyDate, validDailyDate } from './daily-clear.js';
 import * as Pvp from './pvp-screen.js';
 import { initMisakiChat, openMisakiChat, openMisakiFromAnswer } from './misaki-chat.js';
 import { initLexicon, openLexicon } from './lexicon-screen.js';
+import { initStories, openStories } from './stories-screen.js';
+import { markDailyStep } from './daily-path.js';
+import * as reinforcement from './misaki-reinforcement.js';
+import { noteGrammarMiss } from './reviews.js';
 import { STORAGE_KEY as VAULT_KEY, announceChange as announceVaultChange } from './misaki-vault.js';
 import { initReviews, syncBadge, startReviewSession } from './review-session.js';
 import { seedDemo } from './reviews.js';
@@ -67,7 +71,7 @@ const LEVEL_NOTE = { easy: 'Dễ: 3 đáp án, gợi ý đầu miễn phí.', st
 const RAIL_SCREENS = new Set([
   'screen-start', 'screen-skills', 'screen-rows-select', 'screen-practice',
   'screen-leaderboard', 'screen-pvp', 'screen-race-new', 'screen-race',
-  'screen-room-new', 'screen-room-join', 'screen-custom', 'screen-sync', 'screen-lexicon',
+  'screen-room-new', 'screen-room-join', 'screen-custom', 'screen-sync', 'screen-lexicon', 'screen-stories',
 ]);
 
 function syncShell(id) {
@@ -90,7 +94,7 @@ function show(id) {
   if (['screen-start', 'screen-end', 'screen-pvp-end', 'screen-pvp-replay'].includes(id)) showStrip(false);
   $('strip').classList.toggle('strip-plain', [
     'screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race',
-    'screen-pvp', 'screen-misaki', 'screen-drill', 'screen-sync', 'screen-room-new', 'screen-room-join', 'screen-rows-select', 'screen-lexicon',
+    'screen-pvp', 'screen-misaki', 'screen-drill', 'screen-sync', 'screen-room-new', 'screen-room-join', 'screen-rows-select', 'screen-lexicon', 'screen-stories',
   ].includes(id));
   syncShell(id);
   Rooms.syncChip(id);
@@ -169,6 +173,7 @@ function initStart() {
   $('rail-skills')?.addEventListener('click', () => openSkills());
   $('rail-misaki')?.addEventListener('click', () => openMisakiChat());
   $('rail-lexicon')?.addEventListener('click', () => openLexicon());
+  $('rail-stories')?.addEventListener('click', () => openStories());
   const mobActions = {
     home: () => goHome(),
     skills: () => openSkills(),
@@ -1127,14 +1132,62 @@ async function boot() {
       practice_tray: () => showPractice(),
       skills: () => openSkills(),
       article_drill: () => openDrill(),
+      stories: ({ story_id }) => openStories({ storyId: story_id || null }),
       pvp_training: ({ misaki }) => Pvp.startMisakiTraining(misaki),
       review: () => { goHome(); startReviewSession(); },
     },
   });
   if (isMock && params.get('reviews') === 'demo') seedDemo((await import('./mock-api.js')).demoReviewPuzzles());
+  setDailyPathRunner(async (step) => {
+    const target = step?.target;
+    if (!target) return;
+    if (target.type === 'anki') return openLexicon({ tab: 'anki' });
+    if (target.type === 'drill') return openDrill();
+    if (target.type === 'review') return startReviewSession();
+    if (target.type === 'rows') return openLevel(target.levelId);
+    if (target.type === 'grammar_puzzle') {
+      try {
+        const puzzle = await api.nextPuzzle({ kind: 'rescue', grammar: target.grammar, level: prefs.level });
+        let recorded = false;
+        await openPuzzle({
+          puzzle, topic: puzzle.topic, title: 'Củng cố ngữ pháp vừa nhầm', closeLabel: 'Về màn hình chính',
+          standalone: true, maxAttempts: 3, penalties: false, noReview: true, track: true,
+          onAttempt: (_answer, result) => {
+            if (recorded) return;
+            recorded = true;
+            if (puzzle.grammar) store.recordGrammar(puzzle.grammar, result.correct);
+            if (!result.correct) noteGrammarMiss(result.review_focus, { puzzle_id: puzzle.id });
+            reinforcement.recordVerifiedOutcome({
+              grammar: puzzle.grammar || target.grammar,
+              errorGroup: result.error_group || null,
+              mode: 'puzzle',
+              passed: !!result.correct,
+            });
+            markDailyStep('grammar');
+            syncChanged();
+            refreshHomeStats();
+          },
+        });
+      } catch (err) {
+        toast(err?.message || t('Không tải được câu luyện.'));
+      }
+      return;
+    }
+    if (target.type === 'story') return openStories({ storyId: target.storyId, mode: 'listen' });
+    if (target.type === 'misaki_clinic') return openMisakiChat({ activity: 'clinic', grammar: target.grammar });
+    if (target.type === 'misaki_leeches') {
+      const words = (target.leeches || []).join(', ');
+      const prompt = lang() === 'en'
+        ? `I keep forgetting these words in my deck: ${words}. Can you make a quick practice exercise or roleplay using them?`
+        : `Mình hay quên các từ này trong Sổ từ: ${words}. Misaki tạo bài tập hoặc đoạn luyện ngắn dùng các từ này giúp mình nhé!`;
+      return openMisakiChat({ prompt });
+    }
+    return openMisakiChat({ activity: 'roleplay' });
+  });
   initStart();
   initLexicon({ show, home: goHome, openMisaki: (prompt) => openMisakiChat({ prompt }) });
-  initReviews({ level: () => prefs.level });
+  initStories({ show, home: goHome, openMisaki: (opts) => openMisakiChat(typeof opts === 'string' ? { prompt: opts } : opts) });
+  initReviews({ level: () => prefs.level, onDone: refreshHomeStats });
   initSync({
     show,
     home: goHome,
@@ -1181,6 +1234,7 @@ async function boot() {
   if (demo === 'custom') return openCustom();
   if (demo === 'misaki') return openMisakiChat();
   if (demo === 'lexicon') return openLexicon();
+  if (demo === 'stories') return openStories();
   if (demo === 'drill') return openDrill();
   if (demo === 'judge') return showPractice(); // legacy URL: ordinary practice, without a separate judge flow
   if (demo.startsWith('rows-')) return runDemo(demo);

@@ -14,6 +14,7 @@ test('allowlist holds exactly the progress keys', () => {
     'syntaxstack.puzzles.seen', 'syntaxstack.reviews', 'syntaxstack.rescue.highscore', 'syntaxstack.rescue.prefs', 'syntaxstack.rows.progress', 'syntaxstack.skills',
     'syntaxstack.skills.seen', 'syntaxstack.sound',
     'syntaxstack.misaki.autoplay', 'syntaxstack.misaki.body', 'syntaxstack.misaki.diary.v1', 'syntaxstack.misaki.language', 'syntaxstack.misaki.profile.v1', 'syntaxstack.misaki.reinforce.v1', 'syntaxstack.misaki.stage', 'syntaxstack.misaki.vault.v1',
+    'syntaxstack.stories.v1', 'syntaxstack.daily.path.v1',
   ].sort());
 });
 

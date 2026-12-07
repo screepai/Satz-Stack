@@ -11,6 +11,7 @@ import { createVoicePlayer, stopAllVoice, voiceSupported } from './misaki-voice.
 import * as vault from './misaki-vault.js';
 import { changed as syncChanged } from './sync-ui.js';
 import { vaultToggleButton } from './misaki-cards.js';
+import { markDailyStep } from './daily-path.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -446,6 +447,7 @@ function gradeCurrentCard(rating) {
   const card = session.queue[session.index];
   if (!card) return;
   const updated = vault.gradeWord(card.key, rating);
+  markDailyStep('vocab');
   syncChanged();
   const row = vault.ratingRow(rating);
   session.reviewed++;

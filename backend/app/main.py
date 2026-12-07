@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from . import bank, custom, drill, hints, i18n, lexicon_api, misaki, misaki_learning, misaki_live, misaki_speech, misaki_vision, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, tutor
+from . import bank, custom, drill, hints, i18n, lexicon_api, misaki, misaki_learning, misaki_live, misaki_speech, misaki_vision, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, stories, tutor
 from .i18n import tr
 from .difficulty import Level, STANDARD
 from . import dashboard_updates, play_links, room_copilot, room_exports, sync
@@ -256,6 +256,10 @@ class MisakiDueReview(BaseModel):
     prep: Optional[str] = Field(default=None, max_length=24)
     verb: Optional[str] = Field(default=None, max_length=32)
     conjunction: Optional[str] = Field(default=None, max_length=24)
+
+
+class StoryCheckRequest(BaseModel):
+    answers: dict[Annotated[str, StringConstraints(pattern=r"^q\d+$")], Literal["a", "b", "c"]] = Field(default_factory=dict, max_length=10)
 
 
 class MisakiDiaryEntry(BaseModel):
@@ -881,6 +885,42 @@ def get_lexicon_audio(entry_id: str):
     if not voice:
         raise HTTPException(503, tr("Giọng đọc chưa sẵn sàng.", "German audio is unavailable right now."))
     return {"voice": voice}
+
+
+@app.get("/api/stories")
+def list_stories():
+    """Graded A1-A2 Hören & Lesen story catalog (never leaks quiz answers)."""
+    return JSONResponse(stories.catalog(i18n.cur()), headers={"Cache-Control": "public, max-age=3600", "Vary": "X-Lang"})
+
+
+@app.get("/api/stories/{story_id}")
+def get_story(story_id: str):
+    """Return one graded A1-A2 story with lines, lexicon vocab cards, and unrevealed questions."""
+    try:
+        return stories.get_story(story_id, i18n.cur())
+    except KeyError as exc:
+        raise HTTPException(404, tr("Không tìm thấy bài đọc/nghe này.", "Story not found.")) from exc
+
+
+@app.post("/api/stories/{story_id}/check")
+def check_story(story_id: str, req: StoryCheckRequest):
+    """Deterministically verify comprehension answers for one graded story."""
+    try:
+        return stories.check_answers(story_id, req.answers, i18n.cur())
+    except KeyError as exc:
+        raise HTTPException(404, tr("Không tìm thấy bài đọc/nghe này.", "Story not found.")) from exc
+
+
+@app.get("/api/stories/{story_id}/audio/{line_index}")
+def get_story_line_audio(story_id: str, line_index: int):
+    """Issue on-demand German audio (signed Misaki PCM ticket and/or Piper WAV) for one story line."""
+    try:
+        payload = stories.line_audio(story_id, line_index)
+    except (KeyError, IndexError) as exc:
+        raise HTTPException(404, tr("Không tìm thấy câu thoại này.", "Story line not found.")) from exc
+    if not payload.get("voice") and not payload.get("speech_audio"):
+        raise HTTPException(503, tr("Giọng đọc chưa sẵn sàng.", "German audio is unavailable right now."))
+    return payload
 
 
 @app.get("/api/misaki/activities")

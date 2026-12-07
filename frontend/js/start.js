@@ -5,9 +5,19 @@ import { keycap } from './keycap.js';
 import { icon } from './icons.js';
 import { misakiAvatar } from './misaki.js';
 import { TOPICS, TOPIC_NAMES, TOPIC_GLYPH, SKILL_TYPES } from './pieces.js';
+import { t } from './i18n.js';
 import * as store from './storage.js';
 import { aggregate } from './skills.js';
 import { dailyBoard, dailyDate } from './daily-clear.js';
+import * as vault from './misaki-vault.js';
+import * as Reviews from './reviews.js';
+import * as reinforcement from './misaki-reinforcement.js';
+import { buildDailyPlan } from './daily-path.js';
+
+let dailyRunner = () => {};
+export function setDailyPathRunner(fn) {
+  if (typeof fn === 'function') dailyRunner = fn;
+}
 
 const ROWS = ['SATZ', 'STACK'];
 const WM_CLASSES = ['wm-red', 'wm-blue', 'wm-yellow', 'wm-paper', 'wm-ink'];
@@ -230,4 +240,85 @@ export function refreshHomeStats() {
   if (rowsBadge) {
     rowsBadge.textContent = rowsDone ? `${stars} sao · ${rowsDone} màn` : 'Ghép câu A1–B1';
   }
+
+  renderDailyPath(rows);
+}
+
+function stepSubtitle(step) {
+  switch (step.subKey) {
+    case 'anki_due': return `${step.count} ${t('thẻ đến hạn hôm nay')} · ~${step.minutes} ${t('phút')}`;
+    case 'drill_60s': return t('60 giây ôn nhanh mạo từ der/die/das');
+    case 'regressed_rule': return `${t('Chủ điểm')}: ${step.grammar.replace(/_/g, ' ')} · ~${step.minutes} ${t('phút')}`;
+    case 'review_due': return `${step.count} ${t('câu cần ôn tập')} · ~${step.minutes} ${t('phút')}`;
+    case 'next_scene': return `${t('Màn')} ${step.sceneOrder} · ~${step.minutes} ${t('phút')}`;
+    case 'story_pick': return `${step.storyLevel} · ${step.storyTitleDe}`;
+    case 'transfer_clinic': return `${t('Sửa câu')}: ${step.grammar.replace(/_/g, ' ')}`;
+    case 'leech_drill': return `${step.leeches.length} ${t('từ hay quên trong Sổ từ')}`;
+    default: return t('Nhập vai hoặc luyện nói nhanh cùng Misaki');
+  }
+}
+
+export function renderDailyPath(rowsProgress = store.loadRowsProgress()) {
+  const host = document.getElementById('home-daily-path');
+  if (!host) return;
+  const snap = reinforcement.buildSnapshot();
+  const plan = buildDailyPlan({
+    dueAnkiCount: vault.dueCount(),
+    dueReviewCount: Reviews.todayCount(),
+    rowsProgress,
+    transferSkills: snap?.transfer_skills || [],
+    leeches: vault.leechWords(),
+  });
+
+  const streakBadge = plan.streak > 0
+    ? el('span', { class: 'dp-streak', text: `${plan.streak} ${t('ngày liên tiếp')}` })
+    : null;
+
+  const cta = plan.nextStep
+    ? keycap({
+        tag: 'button', topic: 'neutral',
+        legend: plan.doneCount === 0 ? t('Bắt đầu lộ trình') : t('Tiếp tục bước kế tiếp'),
+        legendClass: 'kb-label', variant: 'btn', enter: true,
+      })
+    : el('span', { class: 'dp-progress-pill is-done', text: `✓ ${t('Hoàn thành hôm nay!')}` });
+  if (plan.nextStep && cta.tagName === 'BUTTON') {
+    cta.type = 'button';
+    cta.addEventListener('click', () => dailyRunner(plan.nextStep));
+  }
+
+  const head = el('div', { class: 'dp-head' },
+    el('div', { class: 'dp-title-wrap' },
+      el('span', { class: 'dp-eyebrow' },
+        el('span', { text: 'LỘ TRÌNH HÔM NAY · ~10 PHÚT' }),
+        streakBadge,
+      ),
+      el('h2', { class: 'dp-title', text: plan.allDone ? 'Bạn đã hoàn thành đủ 4 bước hôm nay!' : '4 bước nhỏ mỗi ngày để lên trình A1–A2' }),
+    ),
+    el('div', { class: 'dp-cta-wrap' },
+      el('span', { class: `dp-progress-pill${plan.allDone ? ' is-done' : ''}`, text: `${plan.doneCount}/${plan.totalSteps}` }),
+      cta,
+    ),
+  );
+
+  const bar = el('div', { class: 'dp-bar', 'aria-hidden': 'true' },
+    el('i', { style: { width: `${Math.round((plan.doneCount / plan.totalSteps) * 100)}%` } }),
+  );
+
+  const stepEls = plan.steps.map((step, i) => {
+    const isNext = plan.nextStep?.id === step.id;
+    const btn = el('button', {
+      type: 'button',
+      class: `dp-step${step.done ? ' is-done' : ''}${isNext ? ' is-next' : ''}`,
+    },
+      el('span', { class: 'dp-num', text: step.done ? '✓' : String(i + 1) }),
+      el('span', { class: 'dp-step-body' },
+        el('span', { class: 'dp-step-title', text: t(step.titleKey) }),
+        el('span', { class: 'dp-step-sub', text: stepSubtitle(step) }),
+      ),
+    );
+    btn.addEventListener('click', () => dailyRunner(step));
+    return btn;
+  });
+
+  host.replaceChildren(head, bar, el('div', { class: 'dp-steps' }, ...stepEls));
 }

@@ -7,6 +7,7 @@ import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { lang } from './i18n.js';
 import { vaultToggleButton } from './misaki-cards.js';
+import { markDailyStep } from './daily-path.js';
 
 const $ = (id) => document.getElementById(id);
 const ROUND_S = 60;
@@ -323,6 +324,7 @@ function onKey(e) {
 function endRound() {
   if (st.phase !== 'play') return;
   st.phase = 'result';
+  if (st.total > 0) markDailyStep('vocab');
   stopTimer();
   clearTimeout(st.fb);
   rd = null;

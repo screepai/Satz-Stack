@@ -35,6 +35,7 @@ import * as vault from './misaki-vault.js';
 import { createLiveClient } from './misaki-live.js';
 import { createComposerState } from './misaki-composer.js';
 import { LIMITS } from './misaki-limits.js';
+import { markDailyStep } from './daily-path.js';
 
 const $ = (id) => document.getElementById(id);
 const CHAT_KEY = 'syntaxstack.misaki.chat';
@@ -159,6 +160,9 @@ export function cleanAction(a) {
       return { type: a.type };
     case 'open_grammar_card':
       return typeof a.key === 'string' && /^[a-z0-9_]{1,40}$/.test(a.key) ? { type: 'open_grammar_card', key: a.key } : null;
+    case 'stories':
+      return !a.story_id || (typeof a.story_id === 'string' && /^[a-z0-9_]{3,40}$/.test(a.story_id))
+        ? { type: 'stories', ...(a.story_id ? { story_id: a.story_id } : {}) } : null;
     case 'pvp_training':
       return isInt(a.misaki) && a.misaki >= 1 && a.misaki <= 4 ? { type: 'pvp_training', misaki: a.misaki } : null;
     default:
@@ -182,6 +186,7 @@ function actionLabel(a) {
     case 'review': return 'Ôn ngay';
     case 'skills': return 'Mở bản đồ kỹ năng';
     case 'open_grammar_card': return 'Xem ngữ pháp';
+    case 'stories': return 'Nghe & Đọc truyện A1–A2';
     case 'pvp_training': return `Luyện tập với ${misakiTitle(a.misaki)}`;
     default: return 'Mở';
   }
@@ -588,6 +593,7 @@ function recordCheckedOutcomes(checks, { reinforceMode, diaryMode, grammar = nul
   }
   if (total > 0 || diaryWithoutChecks) {
     diary.recordDiaryEntry({ mode: diaryMode, grammar, passed, total, ...(note ? { note } : {}) });
+    markDailyStep('misaki');
     syncChanged();
   }
 }
@@ -717,6 +723,7 @@ async function send(raw, puzzleRequest, checked = gameplayAttempt) {
   }
   if (reply?.source !== 'safety' && !reply?.local) {
     memory.remember(text);
+    markDailyStep('misaki');
     const activityCtx = learning?.context();
     const rawMode = activityCtx?.mode || 'chat';
     // Clinic, Roleplay, Speaking, and Exam count as productive transfer modes; passive chat/lesson/teach_back stay separate.
@@ -1236,7 +1243,7 @@ export function openMisakiFromAnswer(attempt, back) {
   void send(t(ANSWER_QUESTION), 'review');
 }
 
-export function openMisakiChat({ back, prompt } = {}) {
+export function openMisakiChat({ back, prompt, activity, grammar } = {}) {
   gameplayAttempt = null;
   nav.show('screen-misaki');
   showStrip(true, { back: back || nav.home, backLabel: back ? 'Về bài vừa làm' : 'Về màn hình chính' });
@@ -1401,7 +1408,9 @@ export function openMisakiChat({ back, prompt } = {}) {
   syncComposer();
   setMood(composer.is('working') ? 'loading' : [...msgs].reverse().find((m) => m.role === 'misaki')?.mood);
   $('mk-title').focus({ preventScroll: true });
-  if (typeof prompt === 'string' && prompt.trim() && composer.allows('start')) {
+  if (typeof activity === 'string' && composer.allows('start')) {
+    void learning?.start(activity, grammar ? { grammar } : {});
+  } else if (typeof prompt === 'string' && prompt.trim() && composer.allows('start')) {
     learning?.reset();
     void send(prompt.trim());
   }

@@ -8,6 +8,7 @@ import { recordGrammar } from './storage.js';
 import { lang, t } from './i18n.js';
 import { changed as syncChanged } from './sync-ui.js';
 import * as Reviews from './reviews.js';
+import { markDailyStep } from './daily-path.js';
 
 const $ = (id) => document.getElementById(id);
 let level = () => 'easy';
@@ -93,6 +94,8 @@ export async function startReviewSession() {
     syncBadge();
   }
   if (!asked) return;
+  markDailyStep('grammar');
+  syncChanged();
   const next = Reviews.nextDue();
   const when = next ? ` · Lần ôn tiếp: ${Reviews.dueLabel(next)}` : '';
   await confirmDialog({

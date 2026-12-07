@@ -8,7 +8,7 @@ import unicodedata
 from functools import partial
 from typing import Any, Optional
 
-from . import bank, custom, custom_gen, i18n, misaki_agent, misaki_animation, misaki_learning, misaki_rag, misaki_reinforcement, rows, tutor, tutor_prompts
+from . import bank, custom, custom_gen, i18n, misaki_agent, misaki_animation, misaki_learning, misaki_rag, misaki_reinforcement, rows, stories, tutor, tutor_prompts
 from . import misaki_profile
 from .misaki_limits import LIMITS
 from .difficulty import EASY, LEVELS, STANDARD
@@ -25,7 +25,7 @@ MAX_NOTE = LIMITS["puzzle_note_chars"]
 MAX_SENTENCES = 2500  # The creator enforces its own, lower text limit.
 MAX_REVIEW_ATTEMPTS = LIMITS["review_attempts"]
 MISAKI_LEVELS = (1, 2, 3, 4)
-ACTION_TYPES = ("open_grammar_card", "rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill", "inline_puzzle")
+ACTION_TYPES = ("open_grammar_card", "rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill", "inline_puzzle", "stories")
 
 TOPIC_NAMES = {
     "variables": ("Mạo từ", "Articles"), "conditions": ("Cách & giới từ", "Cases & prepositions"),
@@ -179,6 +179,13 @@ def validate_action(raw: Any, *, level: str = STANDARD) -> Optional[dict]:
         return {"type": "rows", "level_id": level_id}
     if kind in ("practice_tray", "skills", "article_drill"):
         return {"type": kind}
+    if kind == "stories":
+        story_id = raw.get("story_id")
+        if story_id is None:
+            return {"type": "stories"}
+        if isinstance(story_id, str) and story_id in stories.story_ids():
+            return {"type": "stories", "story_id": story_id}
+        return None
     if kind == "pvp_training":
         level = raw.get("misaki")
         if not _is_int(level) or level not in MISAKI_LEVELS:

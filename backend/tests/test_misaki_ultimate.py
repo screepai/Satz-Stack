@@ -625,3 +625,76 @@ def test_speaking_is_not_offered_when_the_daily_limit_is_zero(monkeypatch):
     monkeypatch.setenv("SYNTAX_STACK_TUTOR_DAILY_LIMIT", "0")
     cat = misaki_learning.catalog()
     assert not cat["speaking_available"] and not cat["photo_available"] and not cat["live_available"]
+
+
+def test_stories_catalog_detail_check_and_audio(client, monkeypatch):
+    monkeypatch.setenv("SYNTAX_STACK_GEMINI_API_KEY", "test-key")
+    cat_vi = client.get("/api/stories").json()
+    cat_en = client.get("/api/stories", headers={"X-Lang": "en"}).json()
+    assert cat_vi["total"] == 10
+    assert cat_en["items"][0]["title"] != cat_vi["items"][0]["title"]
+
+    story = client.get("/api/stories/a1_baeckerei", headers={"X-Lang": "en"}).json()
+    assert story["level"] == "A1"
+    assert len(story["lines"]) >= 6
+    assert len(story["vocab_cards"]) == 5
+    # Quiz questions never leak answers before submission
+    for q in story["questions"]:
+        assert "answer" not in q
+        assert "explanation" not in q
+
+    # Deterministic check scores accurately and returns evidence_line + explanation
+    checked = client.post("/api/stories/a1_baeckerei/check", json={"answers": {"q1": "b", "q2": "b", "q3": "a"}}).json()
+    assert checked["score"] == 2
+    assert checked["total"] == 3
+    assert checked["passed"] is True
+    assert checked["results"][2]["ok"] is False
+    assert checked["results"][2]["correct"] == "b"
+    assert isinstance(checked["results"][2]["evidence_line"], int)
+
+    # Signed German audio ticket for a story line
+    aud = client.get("/api/stories/a1_baeckerei/audio/0").json()
+    assert aud["voice"]["lang"] == "de"
+    assert aud["voice"]["ticket"]
+
+    # Unknown story or out-of-range line -> 404
+    assert client.get("/api/stories/does_not_exist").status_code == 404
+    assert client.get("/api/stories/a1_baeckerei/audio/99").status_code == 404
+
+
+def test_misaki_validates_stories_action():
+    from app import misaki
+    assert misaki.validate_action({"type": "stories"}) == {"type": "stories"}
+    assert misaki.validate_action({"type": "stories", "story_id": "a2_umzug"}) == {
+        "type": "stories",
+        "story_id": "a2_umzug",
+    }
+    assert misaki.validate_action({"type": "stories", "story_id": "unknown_story"}) is None
+
+
+def test_stories_order_vocab_and_daily_scene_ids_match_backend_truth():
+    """Keep frontend STORY_ORDER and SCENE_IDS locked 1:1 with backend YAML truth and ensure every story vocab resolves."""
+    import re
+    from pathlib import Path
+    from app import rows, stories
+
+    root = Path(__file__).resolve().parents[2]
+    cat = stories.catalog("vi")["items"]
+    stories_js = (root / "frontend/js/stories-store.js").read_text(encoding="utf-8")
+    js_stories = re.findall(r"\{\s*id:\s*'([^']+)',\s*level:\s*'([^']+)',\s*titleDe:\s*'([^']+)'\s*\}", stories_js)
+    py_stories = [(s["id"], s["level"], s["title_de"]) for s in cat]
+    assert js_stories == py_stories
+
+    # Every story's declared vocab list must resolve 100% against lexicon_api
+    _, by_id = stories._load_stories()
+    for sid, raw in by_id.items():
+        resolved = stories.get_story(sid, "vi")["vocab_cards"]
+        assert len(resolved) == len(raw["vocab"]), f"{sid}: unresolved vocab entries"
+
+    # Daily path SCENE_IDS count must match backend rows.list_levels()
+    daily_js = (root / "frontend/js/daily-path.js").read_text(encoding="utf-8")
+    m = re.search(r"length:\s*(\d+)\s*\},\s*\(_,\s*i\)\s*=>\s*`d\$\{i \+ 1\}`", daily_js)
+    assert m, "SCENE_IDS generator not found in daily-path.js"
+    js_scenes = [f"d{i + 1}" for i in range(int(m.group(1)))]
+    py_scenes = [lv["id"] for lv in rows.list_levels()]
+    assert js_scenes == py_scenes
