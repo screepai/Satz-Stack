@@ -48,7 +48,7 @@
 @media (max-width: 559px) { .sk-labkey .cap-top { justify-content: center; } .sk-lab { font-size: 12px; white-space: nowrap; overflow-wrap: normal; } }
 
 .sk-cell { display: flex; flex-direction: column; align-items: stretch; gap: 7px; min-width: 0; }
-.sk-count { text-align: center; font: 600 11px/1 var(--f-mono); color: var(--muted); }
+.sk-count { min-height: 11px; text-align: center; font: 600 11px/1 var(--f-mono); color: var(--muted); }
 .skill { width: 100%; height: var(--kh); --u: 46px; }
 .skill .legend { font-size: 14px; }
 .skill .cap-top { min-height: 0; }
@@ -56,23 +56,29 @@
 .skill.sel { outline: 3px solid var(--text); outline-offset: 2px; }
 .skill.sel:focus-visible { outline-color: var(--yellow-text); }
 
-/* 0: empty socket with a plus */
+/* 0: not started yet. A dashed socket showing the faint glyph of the puzzle type that goes here */
 .skill.sk-0 {
   display: grid; place-items: center; padding: 0; border-radius: var(--r-key);
-  background: var(--case-hi); border: 1px solid var(--line-2);
-  color: var(--muted); font: 600 22px/1 var(--f-ui); cursor: pointer;
-  transition: color 150ms ease, background-color 150ms ease;
+  background: transparent; border: 1.5px dashed var(--line-2);
+  color: color-mix(in srgb, var(--muted) 70%, transparent); font: 700 15px/1 var(--f-mono); cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
-@media (hover: hover) and (pointer: fine) { .skill.sk-0:hover { color: var(--text); background: var(--case); } }
+@media (hover: hover) and (pointer: fine) { .skill.sk-0:hover { color: var(--text); background: var(--case-hi); border-color: var(--muted); } }
 /* 1 = started: flat dashed block. 2 = paper block with a topic bar. 3 = full topic block */
 .skill.sk-1 { --cap: var(--case-hi); --legend: var(--text); }
 .skill.sk-1 .cap-top { border-style: dashed; box-shadow: none; }
 .skill.sk-2 { --cap: var(--neutral-cap); --legend: var(--on-neutral); }
 .skill.sk-2 .cap-top { box-shadow: inset 8px 0 0 var(--tcap), var(--shadow-block); }
 
-.sk-empty { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
-.sk-empty-t { color: var(--muted); font-size: 15px; max-width: 52ch; }
-.sk-empty .key { align-self: stretch; max-width: 340px; }
+.sk-empty {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px;
+  padding: 16px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--case-hi); box-shadow: 0 3px 0 var(--ink);
+}
+.sk-empty[hidden] { display: none; }
+.sk-empty-copy { display: flex; flex-direction: column; gap: 4px; flex: 1 1 300px; min-width: 0; }
+.sk-empty-h { margin: 0; font: 800 18px/1.2 var(--f-display); color: var(--text); }
+.sk-empty-t { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; max-width: 56ch; }
+.sk-empty-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .sk-hint { color: var(--muted); font-size: 14px; }
 
 .sk-card { display: flex; flex-direction: column; gap: 14px; background: var(--case); border-radius: 10px; padding: 18px; border: 1.5px solid var(--line-2); }

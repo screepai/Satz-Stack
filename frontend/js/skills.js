@@ -70,7 +70,8 @@ const aria = (m) => (m.attempts
 function skillKey(m) {
   let k;
   if (m.level === 0) {
-    k = el('button', { class: 'skill sk-0', type: 'button' }, el('span', { class: 'sk-plus', 'aria-hidden': 'true', text: '+' }));
+    // Not started: a dashed socket showing which puzzle type goes here
+    k = el('button', { class: 'skill sk-0', type: 'button' }, el('span', { class: 'sk-glyph', 'aria-hidden': 'true', text: TYPE_GLYPH[m.type] }));
   } else {
     k = keycap({ tag: 'button', topic: m.topic, legend: TYPE_GLYPH[m.type], cls: `skill sk-${m.level}${m.level === 3 ? ' is-lit is-pressed' : ''}` });
     k.type = 'button';
@@ -112,7 +113,7 @@ function buildCase(map) {
     for (const ty of SKILL_TYPES) {
       const m = map[`${t}:${ty}`];
       grid.append(el('div', { class: 'sk-cell' }, skillKey(m),
-        el('span', { class: 'sk-count', 'aria-hidden': 'true', text: m.attempts ? `${m.correct}/${m.attempts}` : '–' })));
+        el('span', { class: 'sk-count', 'aria-hidden': 'true', text: m.attempts ? `${m.correct}/${m.attempts}` : '' })));
     }
   }
   return grid;
@@ -271,10 +272,15 @@ function paint({ pop = false } = {}) {
   const slot = $('sk-empty');
   slot.hidden = !empty;
   if (empty) {
-    const cta = keycap({ tag: 'button', topic: 'neutral', legend: 'Chơi Wort Rescue', legendClass: 'kb-label', variant: 'btn', enter: true });
-    cta.type = 'button';
-    cta.addEventListener('click', () => nav.play());
-    slot.replaceChildren(el('p', { class: 'sk-empty-t', text: 'Chưa có dữ liệu. Mỗi câu đố bạn giải trong Wort Rescue sẽ bật sáng một phím trên bản đồ này.' }), cta);
+    const start = keycap({ tag: 'button', topic: 'neutral', legend: 'Bắt đầu với Mạo từ', legendClass: 'kb-label', variant: 'btn', enter: true });
+    start.type = 'button';
+    start.addEventListener('click', () => nav.practice(TOPICS[0]));
+    const rescue = el('button', { type: 'button', class: 'btn', text: 'Chơi Wort Rescue', onclick: () => nav.play() });
+    slot.replaceChildren(
+      el('div', { class: 'sk-empty-copy' },
+        el('h2', { class: 'sk-empty-h', text: 'Bản đồ của bạn đang trống' }),
+        el('p', { class: 'sk-empty-t', text: 'Mỗi câu đố bạn giải sẽ bật sáng một phím. Bắt đầu với mạo từ der/die/das, chủ đề dễ nhất.' })),
+      el('div', { class: 'sk-empty-act' }, start, rescue));
   }
   renderDetail();
   renderGrammar();

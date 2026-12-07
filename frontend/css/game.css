@@ -390,6 +390,16 @@
 .ps-label { font: 600 11.5px/1.2 var(--f-ui); color: var(--muted); }
 .ps-val { font: 800 16px/1.15 var(--f-display); color: var(--text); font-variant-numeric: tabular-nums; }
 .pulse-actions { display: flex; align-items: center; gap: 8px; }
+/* Way into the Skill Map, at the end of the stats strip (the Home tile for it was a duplicate) */
+.pulse-map-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px;
+  border: var(--bw) solid var(--ink); border-radius: var(--r-ctl); background: var(--case-hi);
+  box-shadow: 0 2px 0 var(--ink); font: 700 13px/1 var(--f-ui); color: var(--text);
+}
+.pulse-map-btn:active { box-shadow: none; transform: translateY(2px); }
+@media (hover: hover) and (pointer: fine) {
+  .pulse-map-btn:hover { background: var(--yellow); color: var(--on-yellow); }
+}
 .pulse-actions:empty { display: none; }
 
 /* shared home section headings */
@@ -417,6 +427,8 @@
 .learn-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; flex: 1 1 auto; }
 @media (min-width: 540px) {
   .learn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* An odd tile out spans the row instead of leaving a hole */
+  .learn-grid > .learn-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .learn-tile {
   display: flex;

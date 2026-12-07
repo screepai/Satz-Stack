@@ -222,11 +222,12 @@ export function inlinePuzzleCard(puzzle, { initialResult = null, isBusy = null, 
         sentenceListen(res.sentence_voice, res.solution_code))
       : null;
     const note = [res.message, res.explanation].filter(Boolean).join(' ');
-    verdict.replaceChildren(
+    // replaceChildren() prints a null argument as the text "null": pass only real nodes
+    verdict.replaceChildren(...[
       el('strong', { class: res.correct ? 'is-ok' : 'is-bad', text: res.correct ? t('Chính xác!') : t('Chưa đúng rồi') }),
       solutionLine,
       note ? el('p', { class: 'mk-iq-note', text: note }) : null,
-    );
+    ].filter(Boolean));
     verdict.hidden = false;
   };
 

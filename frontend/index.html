@@ -210,6 +210,9 @@
   <!-- START -->
   <section id="screen-start" class="screen start">
     <div class="home-main">
+        <!-- Daily Guided Path: 4-step ~10-minute autopilot loop -->
+        <section id="home-daily-path" class="daily-path" aria-label="Lộ trình hôm nay"></section>
+
         <!-- Player Pulse Strip: live local progress at a glance -->
         <section class="home-pulse" aria-label="Tiến độ của bạn">
           <div class="pulse-metrics">
@@ -237,12 +240,13 @@
           </div>
           <div class="pulse-actions">
             <button id="btn-review" class="btn review-btn" type="button" hidden></button>
+            <button id="btn-skills" class="btn pulse-map-btn" type="button">
+              <span data-home-icon="book" data-icon-size="15" aria-hidden="true"></span>
+              <span>Bản đồ kỹ năng</span>
+            </button>
             <p id="hs-line" class="sr-only"></p>
           </div>
         </section>
-
-        <!-- Daily Guided Path: 4-step ~10-minute autopilot loop -->
-        <section id="home-daily-path" class="daily-path" aria-label="Lộ trình hôm nay"></section>
 
         <!-- Band 1: Learning first + Misaki Kontakt card -->
         <div class="home-top">
@@ -275,16 +279,6 @@
                   </span>
                 </span>
                 <span id="home-mistakes-meta" class="lt-foot lt-status"></span>
-              </button>
-              <button id="btn-skills" class="learn-tile" type="button">
-                <span class="lt-head">
-                  <span class="lt-ico lt-ico-green" data-home-icon="book" aria-hidden="true"></span>
-                  <span class="lt-body">
-                    <span class="lt-title">Bản đồ kỹ năng</span>
-                    <span class="lt-sub">Tiến độ 4 nhóm ngữ pháp</span>
-                  </span>
-                </span>
-                <span id="home-skills-meta" class="lt-foot lt-bars" aria-hidden="true"></span>
               </button>
               <button id="btn-daily-clear" class="learn-tile" type="button">
                 <span class="lt-head">
@@ -396,8 +390,8 @@
         <h1 id="sk-title" class="rs-title" tabindex="-1">Bản đồ kỹ năng</h1>
         <p id="sk-summary" class="sk-summary" aria-live="polite"></p>
       </div>
-      <div class="board-case sk-case" id="sk-case"></div>
       <div id="sk-empty" class="sk-empty" hidden></div>
+      <div class="board-case sk-case" id="sk-case"></div>
       <div id="sk-detail" class="sk-detail" aria-live="polite"></div>
       <section id="sk-grammar" class="sk-grammar" aria-labelledby="sk-grammar-h" hidden>
         <h2 id="sk-grammar-h" class="sk-grammar-h">Điểm ngữ pháp</h2>
