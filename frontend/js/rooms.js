@@ -500,15 +500,13 @@ function renderEmpty() {
   $('tp-count').replaceChildren(el('b', { text: '0' }), ' người đã vào');
 }
 
+/** Only loading and trouble are shown; a healthy live feed is the normal state, so the line hides (keeping its space). */
 function setSync(state) {
-  const led = $('tp-sync-led');
-  const t = $('tp-sync-t');
   const bad = state === 'error';
-  led.style.setProperty('--c', bad ? 'var(--crash)' : 'var(--ok)');
-  led.classList.toggle('on', true);
-  $('tp-sync').classList.toggle('is-busy', state === 'busy');
+  $('tp-sync-led').style.setProperty('--c', bad ? 'var(--crash)' : 'var(--muted)');
+  $('tp-sync').classList.toggle('is-ok', state === 'ok');
   $('tp-sync').classList.toggle('is-bad', bad);
-  t.textContent = bad ? 'mất kết nối, đang thử lại' : 'đang cập nhật';
+  $('tp-sync-t').textContent = bad ? 'mất kết nối, đang thử lại' : 'Đang tải…';
 }
 
 const same = (k, v) => {

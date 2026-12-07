@@ -84,6 +84,7 @@
 .tp-sync { display: inline-flex; align-items: center; gap: 8px; font: 800 12px/1 var(--f-mono); letter-spacing: 0.06em; color: var(--muted); }
 .tp-sync .led { width: 10px; height: 10px; }
 .tp-sync.is-bad { color: var(--red-text); }
+.tp-sync.is-ok { visibility: hidden; } /* nothing to report; keep the space so trouble appearing never shifts the page */
 .tp-mock { padding: 5px 8px; border-radius: 3px; border: 2px dashed var(--ink); color: var(--text); font: 800 11px/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* heatmap */
@@ -231,7 +232,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tp-sync.is-busy .led { animation: none; }
   .hm-cell { transition: none; }
 }
 

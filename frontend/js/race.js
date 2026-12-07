@@ -87,14 +87,16 @@ export function practiceNote() {
 }
 
 export function syncNode() {
-  return el('span', { class: 'tp-sync', role: 'status' }, el('i', { class: 'led on', style: { '--c': 'var(--ok)' } }), el('span', { text: 'đang cập nhật' }));
+  return el('span', { class: 'tp-sync', role: 'status' }, el('i', { class: 'led on', style: { '--c': 'var(--muted)' } }), el('span', { text: 'Đang tải…' }));
 }
+/** Like the classroom line: hidden while the feed is healthy, shown only while loading or when something is wrong. */
 function setSync(node, state) {
   if (!node) return;
   const bad = state === 'error' || state === 'gone';
-  node.firstChild.style.setProperty('--c', bad ? 'var(--crash)' : 'var(--ok)');
+  node.firstChild.style.setProperty('--c', bad ? 'var(--crash)' : 'var(--muted)');
+  node.classList.toggle('is-ok', state === 'ok');
   node.classList.toggle('is-bad', bad);
-  node.lastChild.textContent = state === 'gone' ? 'trận không còn tồn tại' : bad ? 'mất kết nối, đang thử lại' : 'đang cập nhật';
+  node.lastChild.textContent = state === 'gone' ? 'trận không còn tồn tại' : bad ? 'mất kết nối, đang thử lại' : 'Đang tải…';
 }
 
 /**
