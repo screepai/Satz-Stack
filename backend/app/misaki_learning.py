@@ -60,13 +60,108 @@ ROLEPLAYS = {
 }
 
 
+EXAMS = {
+    "a1_schreiben": {
+        "title": ("Goethe A1 · Viết (Schreiben)", "Goethe A1 · Writing (Schreiben)"),
+        "level": "A1",
+        "kind": "writing",
+        "scenario": ("Viết email ngắn mời bạn đến quán cà phê hoặc buổi tiệc cuối tuần.",
+                     "Write a short email inviting a friend to a café or weekend party."),
+        "steps": [
+            (("Nêu lý do viết thư và thời gian hẹn.", "State why you are writing and suggest a day/time."),
+             "Teil 1/3 — Schreiben Sie: Warum schreiben Sie? Wann treffen Sie sich?",
+             "Hallo Anna, ich möchte am Samstag Kaffee trinken."),
+            (("Nói địa điểm gặp và hỏi bạn ấy có thể mang gì.", "Say where to meet and mention what to bring."),
+             "Teil 2/3 — Schreiben Sie: Wo treffen Sie sich?",
+             "Wir treffen uns im Café in der Stadt."),
+            (("Viết câu hỏi xác nhận và lời chào kết thư lịch sự.", "Ask for a reply and add a friendly closing."),
+             "Teil 3/3 — Fragen Sie: Hast du Zeit? Schreiben Sie einen Gruß.",
+             "Hast du Zeit? Bitte schreib mir bald. Viele Grüße!"),
+        ],
+    },
+    "a2_schreiben": {
+        "title": ("Goethe A2 · Viết (Schreiben)", "Goethe A2 · Writing (Schreiben)"),
+        "level": "A2",
+        "kind": "writing",
+        "scenario": ("Viết tin nhắn xin lỗi không đến được cuộc hẹn, giải thích lý do bằng `weil` và hẹn lịch mới.",
+                     "Write a message apologizing for missing an appointment, giving a reason with `weil`, and proposing a new time."),
+        "steps": [
+            (("Xin lỗi và nói rõ bạn không thể đến cuộc hẹn hôm nay.", "Apologize and say you cannot make today's appointment."),
+             "Teil 1/3 — Entschuldigen Sie sich: Sie können heute nicht kommen.",
+             "Es tut mir leid, aber ich kann heute nicht kommen."),
+            (("Giải thích lý do bằng mệnh đề `weil` (động từ ở cuối).", "Explain the reason using a `weil` clause (verb at the end)."),
+             "Teil 2/3 — Warum nicht? Schreiben Sie einen Satz mit „weil“.",
+             "Ich bleibe zu Hause, weil ich krank bin."),
+            (("Đề xuất ngày giờ mới lịch sự và hẹn gặp lại.", "Propose a new day/time politely and close."),
+             "Teil 3/3 — Schlagen Sie einen neuen Termin vor.",
+             "Können wir uns am Montag treffen? Bis bald!"),
+        ],
+    },
+    "a1_sprechen": {
+        "title": ("Goethe A1 · Nói (Sprechen)", "Goethe A1 · Speaking (Sprechen)"),
+        "level": "A1",
+        "kind": "speaking",
+        "scenario": ("Mô phỏng phần thi Nói Start Deutsch 1: tự giới thiệu, đặt câu hỏi theo thẻ từ và nhờ giúp đỡ lịch sự.",
+                     "Start Deutsch 1 Speaking mock: self-introduction, theme-card question, and polite request."),
+        "steps": [
+            (("Teil 1: Tự giới thiệu ngắn (tên giả, quốc gia, ngôn ngữ, sở thích).", "Teil 1: Brief self-introduction (use a nickname, country, languages, hobby)."),
+             "Guten Tag! Stellen Sie sich bitte kurz vor.",
+             "Hallo! Ich komme aus Vietnam und ich lerne Deutsch."),
+            (("Teil 2: Đặt một câu hỏi về chủ đề «Ăn uống» hoặc «Cuối tuần».", "Teil 2: Ask one question about the topic 'Food/Drink' or 'Weekend'."),
+             "Gut! Thema: Essen und Trinken. Stellen Sie mir bitte eine Frage.",
+             "Was trinken Sie gern am Morgen?"),
+            (("Teil 3: Đưa ra một lời nhờ vả lịch sự dùng `bitte` hoặc `können`.", "Teil 3: Make a polite request using `bitte` or `können`."),
+             "Sehr gut! Bitten Sie jetzt höflich um das Buch oder ein Glas Wasser.",
+             "Können Sie mir bitte das Buch geben?"),
+        ],
+    },
+    "a2_sprechen": {
+        "title": ("Goethe A2 · Nói (Sprechen)", "Goethe A2 · Speaking (Sprechen)"),
+        "level": "A2",
+        "kind": "speaking",
+        "scenario": ("Mô phỏng phần thi Nói Goethe A2: hỏi đáp đời sống, kể việc đã làm bằng Perfekt và cùng lên kế hoạch.",
+                     "Goethe A2 Speaking mock: daily-life Q&A, past experience in Perfekt, and planning an activity together."),
+        "steps": [
+            (("Teil 1: Kể ngắn bạn thường làm gì vào cuối tuần.", "Teil 1: Briefly say what you usually do on weekends."),
+             "Hallo! Was machen Sie normalerweise am Wochenende?",
+             "Am Wochenende treffe ich meine Freunde und spiele Fußball."),
+            (("Teil 2: Kể 1–2 việc bạn ĐÃ làm hôm qua bằng thì Perfekt.", "Teil 2: Tell 1-2 things you DID yesterday using Perfekt."),
+             "Interessant! Und was haben Sie gestern gemacht?",
+             "Gestern habe ich ein Buch gelesen und Kaffee getrunken."),
+            (("Teil 3: Cùng hẹn đi xem phim hoặc ăn trưa vào tuần tới.", "Teil 3: Plan a movie or lunch together next week."),
+             "Wollen wir nächste Woche zusammen essen gehen? Wann haben Sie Zeit?",
+             "Ja, gern! Am Freitag habe ich Zeit. Gehen wir um sechs Uhr?"),
+        ],
+    },
+}
+
+
+# The 5-minute lesson's steps, in order. The browser renders each id; the server only bounds `step`.
+LESSON_STEPS = ("review", "explain", "challenge")
+# Input limits shared with the browser through the catalogue.
+LIMITS = {"custom_scenario": 120, "grammar": 40}
+# Scripted activities: each script is a list of (goal, cue, example) steps.
+SCRIPTS = {"roleplay": ROLEPLAYS, "exam": EXAMS}
+MAX_STEP = max([len(LESSON_STEPS), *(len(script["steps"]) for scripts in SCRIPTS.values() for script in scripts.values())]) - 1
+
+
+def step_count(mode, script_id=None):
+    """How many steps the activity has, or None when it takes no step."""
+    if mode in SCRIPTS:
+        return len(SCRIPTS[mode][script_id]["steps"]) if script_id else MAX_STEP + 1
+    if mode in {"teach_back", "lesson"}:
+        return len(LESSON_STEPS)
+    return None
+
+
 class ActivitySpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["roleplay", "teach_back", "lesson", "speaking", "clinic"]
-    scenario: Literal["bakery", "tickets", "directions", "doctor", "restaurant", "apartment"] | None = None
-    custom_scenario: str | None = Field(default=None, max_length=120)
-    grammar: str | None = Field(default=None, max_length=40)
-    step: int = Field(default=0, ge=0, le=2)
+    mode: Literal["roleplay", "teach_back", "lesson", "speaking", "clinic", "exam"]
+    scenario: Literal[tuple(ROLEPLAYS)] | None = None
+    custom_scenario: str | None = Field(default=None, max_length=LIMITS["custom_scenario"])
+    exam_id: Literal[tuple(EXAMS)] | None = None
+    grammar: str | None = Field(default=None, max_length=LIMITS["grammar"])
+    step: int = Field(default=0, ge=0, le=MAX_STEP)
 
     @model_validator(mode="after")
     def valid_activity(self):
@@ -78,18 +173,24 @@ class ActivitySpec(BaseModel):
         if self.mode == "roleplay":
             has_preset = self.scenario is not None
             has_custom = self.custom_scenario is not None
-            if has_preset == has_custom or self.grammar is not None:
+            if has_preset == has_custom or self.grammar is not None or self.exam_id is not None:
                 raise ValueError("a roleplay needs either a preset scenario or a custom_scenario")
+        elif self.mode == "exam":
+            if self.exam_id is None or self.scenario is not None or self.custom_scenario is not None or self.grammar is not None:
+                raise ValueError("exam requires an exam_id and no scenario or grammar")
         elif self.mode in {"teach_back", "lesson"}:
-            if self.grammar not in grammar_cards.CARDS or self.scenario is not None or self.custom_scenario is not None:
+            if self.grammar not in grammar_cards.CARDS or self.scenario is not None or self.custom_scenario is not None or self.exam_id is not None:
                 raise ValueError("the activity needs a known grammar card")
         elif self.mode == "clinic":
-            if self.scenario is not None or self.custom_scenario is not None or self.step != 0:
+            if self.scenario is not None or self.custom_scenario is not None or self.exam_id is not None or self.step != 0:
                 raise ValueError("clinic takes only an optional grammar focus")
             if self.grammar is not None and self.grammar not in grammar_cards.CARDS:
                 raise ValueError("unknown grammar focus for clinic")
-        elif self.scenario is not None or self.custom_scenario is not None or self.grammar is not None or self.step != 0:
+        elif self.scenario is not None or self.custom_scenario is not None or self.exam_id is not None or self.grammar is not None or self.step != 0:
             raise ValueError("speaking has no scenario, grammar or step")
+        steps = step_count(self.mode, self.scenario or self.exam_id)
+        if steps is not None and self.step >= steps:
+            raise ValueError("step is past the end of the activity")
         return self
 
 
@@ -108,15 +209,24 @@ def card(key):
 
 
 def catalog():
-    from . import misaki_speech
+    from . import misaki_live, misaki_speech, misaki_vision
     topics = {point["key"]: point["topic"] for point in POINTS}
     return {
         "roleplays": [{"id": key, "title": _pair(value["title"]),
                        "steps": [{"goal": _pair(goal), "cue": cue, "example": example}
                                  for goal, cue, example in value["steps"]]}
                       for key, value in ROLEPLAYS.items()],
+        "exams": [{"id": key, "title": _pair(value["title"]), "level": value["level"], "kind": value["kind"],
+                   "scenario": _pair(value["scenario"]),
+                   "steps": [{"goal": _pair(goal), "cue": cue, "example": example}
+                             for goal, cue, example in value["steps"]]}
+                  for key, value in EXAMS.items()],
         "cards": [{**card(key), "topic": topics[key]} for key in grammar_cards.CARDS],
+        "lesson_steps": list(LESSON_STEPS),
+        "limits": dict(LIMITS),
         "speaking_available": misaki_speech.configured(),
+        "photo_available": misaki_vision.configured(),
+        "live_available": misaki_live.configured(),
     }
 
 
@@ -139,6 +249,21 @@ def describe(spec):
         goal, cue, example = scenario["steps"][spec["step"]]
         return {"mode": "roleplay", "scenario": _pair(scenario["title"]), "role": scenario["role"],
                 "step": spec["step"], "goal": _pair(goal), "partner_cue": cue, "example": example}
+    if spec["mode"] == "exam":
+        exam = EXAMS[spec["exam_id"]]
+        goal, cue, example = exam["steps"][spec["step"]]
+        return {
+            "mode": "exam",
+            "exam_id": spec["exam_id"],
+            "title": _pair(exam["title"]),
+            "level": exam["level"],
+            "kind": exam["kind"],
+            "scenario": _pair(exam["scenario"]),
+            "step": spec["step"],
+            "goal": _pair(goal),
+            "partner_cue": cue,
+            "example": example,
+        }
     if spec["mode"] in {"teach_back", "lesson"}:
         return {"mode": spec["mode"], "step": spec["step"], "card": card(spec["grammar"])}
     if spec["mode"] == "clinic":
@@ -158,6 +283,17 @@ def fallback(activity, checks=None):
             )
         else:
             text = activity["partner_cue"] + tr(" Một cách trả lời: ", " One possible reply: ") + activity["example"]
+    elif activity["mode"] == "exam":
+        if checks:
+            passed = sum(1 for c in checks if c.get("checked") and c.get("ok"))
+            first_err = next((c for c in checks if not c.get("ok")), None)
+            if first_err is None:
+                text = tr(f"Tốt lắm! {passed} câu của bạn đạt kiểm tra ngữ pháp cho mục tiêu này. Mẫu tham khảo: {activity['example']}",
+                          f"Nice work! {passed} sentence(s) passed the grammar checker for this exam point. Sample: {activity['example']}")
+            else:
+                text = (first_err.get("message") or "") + tr(f" Mẫu tham khảo: {activity['example']}", f" Sample: {activity['example']}")
+            return {"text": text.strip()[:600], "mood": "happy" if first_err is None else "thinking", "action": None}
+        text = activity["partner_cue"] + tr(" Mẫu tham khảo: ", " Sample: ") + activity["example"]
     elif activity["mode"] in {"teach_back", "lesson"}:
         rule = activity["card"]
         text = tr("Đối chiếu lời giải thích của bạn với quy tắc này: ", "Compare your explanation with this rule: ") + rule["rule"] + " " + rule["example"]

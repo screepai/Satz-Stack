@@ -12,9 +12,11 @@ from typing import Any, Callable, Optional
 from . import bank, checker, custom_gen, grammar_cards, i18n, lexicon, misaki_animation, misaki_rag, misaki_reinforcement, misaki_voice, reinforce_store, rows, tutor, tutor_prompts
 from .difficulty import LEVELS, STANDARD
 from .grammar import KEYS
+from .misaki_limits import LIMITS
 
 logger = logging.getLogger(__name__)
 
+MAX_SENTENCE = LIMITS["sentence_chars"]
 MAX_STEPS = 3
 MAX_TOOLS_PER_STEP = 4
 DEADLINE_SECONDS = 28.0
@@ -526,10 +528,36 @@ def _pick_bank_puzzle_tool(args: dict, *, lang: str) -> tuple[dict, Optional[dic
     return summary, picked
 
 
+def _error_highlight(sentence: str, tokens: list[str], result: Any) -> Optional[dict]:
+    """Compute exact character span of the failing token/phrase for surgical UI highlighting."""
+    if result.ok or not result.issues:
+        return None
+    tile = result.issues[0].tile
+    if tile is None or not (0 <= tile < len(tokens)):
+        return None
+    span_tokens = [tokens[tile]]
+    for phrase in result.phrases:
+        if phrase.start <= tile < phrase.end:
+            span_tokens = tokens[phrase.start:phrase.end]
+            break
+    span_text = " ".join(span_tokens).replace(" ,", ",").strip()
+    if not span_text:
+        return None
+    # Locate the matching span in the original sentence (preserving exact punctuation/spacing).
+    pattern = r"\s+".join(re.escape(part) for part in span_text.split())
+    match = re.search(pattern, sentence, re.I)
+    if not match:
+        tok_match = re.search(re.escape(tokens[tile]), sentence, re.I)
+        if not tok_match:
+            return None
+        match = tok_match
+    return {"start": match.start(), "end": match.end(), "text": sentence[match.start():match.end()]}
+
+
 def check_german_sentence(sentence: str, *, lang: str, unrevealed_review: bool = False) -> dict:
     """Run the deterministic A1-A2 checker on a single German sentence and return structured evidence."""
-    if not isinstance(sentence, str) or not sentence.strip() or len(sentence.strip()) > 140:
-        return {"sentence": str(sentence)[:140], "checked": False, "ok": False, "error": "sentence must be 1..140 characters"}
+    if not isinstance(sentence, str) or not sentence.strip() or len(sentence.strip()) > MAX_SENTENCE:
+        return {"sentence": str(sentence)[:MAX_SENTENCE], "checked": False, "ok": False, "error": f"sentence must be 1..{MAX_SENTENCE} characters"}
     clean = sentence.strip()
     tokens = checker.sentence_tokens(clean)
     if not tokens:
@@ -567,12 +595,14 @@ def check_german_sentence(sentence: str, *, lang: str, unrevealed_review: bool =
     ]
     first_issue = result.issues[0] if result.issues else None
     grammar_key = grammar_cards.feedback_card(result.error_group, first_issue) if not result.ok else None
+    highlight = _error_highlight(clean, tokens, result) if (not result.ok and not unrevealed_review) else None
     out: dict[str, Any] = {
         "sentence": clean,
         "checked": True,
         "ok": result.ok,
         "error_group": result.error_group,
         **({"grammar_key": grammar_key} if grammar_key else {}),
+        **({"highlight": highlight} if highlight else {}),
         "message": result.message(lang, reveal=not unrevealed_review),
         "phrases": phrases,
     }
@@ -602,7 +632,7 @@ def _looks_non_german_question(piece: str) -> bool:
     return False
 
 
-def check_sentences_batch(text: str, *, lang: str, unrevealed_review: bool = False, limit: int = 4) -> list[dict]:
+def check_sentences_batch(text: str, *, lang: str, unrevealed_review: bool = False, limit: int = LIMITS["sentence_checks"]) -> list[dict]:
     """Split 1-4 learner German sentences and check each deterministically."""
     if not isinstance(text, str) or not text.strip():
         return []
@@ -621,11 +651,11 @@ def check_sentences_batch(text: str, *, lang: str, unrevealed_review: bool = Fal
     for item in parts[:limit]:
         if _looks_non_german_question(item):
             continue
-        if len(item) <= 140:
+        if len(item) <= MAX_SENTENCE:
             checks.append(check_german_sentence(item, lang=lang, unrevealed_review=unrevealed_review))
         else:
             checks.append({
-                "sentence": item[:140],
+                "sentence": item[:MAX_SENTENCE],
                 "checked": False,
                 "ok": False,
                 "message": i18n.tr(
@@ -646,6 +676,8 @@ def _public_check_card(check: dict) -> dict:
         card["error_group"] = check["error_group"]
     if check.get("grammar_key"):
         card["grammar_key"] = check["grammar_key"]
+    if isinstance(check.get("highlight"), dict):
+        card["highlight"] = check["highlight"]
     if check.get("message"):
         card["message"] = check["message"]
     if check.get("unknown_words"):
@@ -776,7 +808,7 @@ def _validate_sentences_tool(args: dict, *, lang: str) -> dict:
     if not isinstance(items, list):
         return {"results": [], "error": "sentences must be a list of strings"}
     results = []
-    for raw in items[:4]:
+    for raw in items[:LIMITS["sentence_checks"]]:
         if not isinstance(raw, str) or not raw.strip():
             results.append({"sentence": str(raw)[:80], "ok": False, "error": "empty"})
             continue
@@ -996,16 +1028,25 @@ def run_chat_agent(
         artifacts: dict[str, Any] = {}
         if initial_checks:
             artifacts["sentence_checks"] = [_public_check_card(c) for c in initial_checks]
+            if on_event is not None and not unrevealed:
+                try:
+                    on_event({"type": "cards", "sentence_checks": list(artifacts["sentence_checks"])})
+                except Exception:
+                    pass
         endpoint, headers = tutor.gemini_endpoint_and_headers(backend, model)
         thinking = "MINIMAL" if model == tutor_prompts.DEFAULT_MODEL else "LOW"
         step_cap = PRIMARY_STEP_TIMEOUT if has_fallback else STEP_TIMEOUT
         tools_used = 0
         steps_used = 0
-        for step in range(MAX_STEPS):
+        repaired = False
+        repair_pending = False
+        step = 0
+        while step < MAX_STEPS or repair_pending:
             remaining = deadline - time.monotonic()
             if remaining < 1.5:
                 raise ValueError("Misaki agent deadline exceeded")
-            final_step = step == MAX_STEPS - 1
+            final_step = repair_pending or (step == MAX_STEPS - 1)
+            repair_pending = False
             decls = [respond_decl] if final_step else [*AGENT_TOOLS, respond_decl]
             fc_config: dict[str, Any] = {"mode": "ANY"}
             if final_step:
@@ -1057,6 +1098,7 @@ def run_chat_agent(
             if terminal is not None:
                 # Run any sibling non-terminal tools emitted alongside `respond` so cards/checks aren't dropped.
                 seen_parallel: set[str] = set()
+                sibling_responses: dict[int, dict] = {}  # id(call) -> functionResponse, for the repair turn
                 for sibling in calls[:MAX_TOOLS_PER_STEP]:
                     if sibling is terminal:
                         continue
@@ -1066,17 +1108,47 @@ def run_chat_agent(
                         continue
                     sig = f"{sname}:{json.dumps(sargs, sort_keys=True, ensure_ascii=False) if isinstance(sargs, dict) else ''}"
                     if sig in seen_parallel:
+                        sres = {"note": "duplicate call skipped"}
+                    else:
+                        seen_parallel.add(sig)
+                        tools_used += 1
+                        sres = execute_tool(
+                            sname, sargs, lang=lang, client=client,
+                            completed=completed, unrevealed_review=unrevealed,
+                            artifacts=artifacts, learner=context_envelope.get("learner"),
+                        )
+                    sibling_responses[id(sibling)] = {"functionResponse": {"name": sname, "response": sres}}
+                try:
+                    reply = validate({"function_calls": [terminal]})
+                except ValueError as val_exc:
+                    if not repaired and terminal.get("name") == "respond" and (deadline - time.monotonic()) >= 3.0:
+                        repaired = True
+                        repair_pending = True
+                        logger.info("misaki_agent validation repair triggered (%s)", val_exc)
+                        contents.append({"role": "model", "parts": raw_parts})
+                        repair_parts: list[dict] = []
+                        for call in calls:
+                            if call is terminal:
+                                repair_parts.append({
+                                    "functionResponse": {
+                                        "name": "respond",
+                                        "response": {
+                                            "error": f"Validation failed: {val_exc}. Fix the arguments and call respond again.",
+                                        },
+                                    }
+                                })
+                            elif id(call) in sibling_responses:
+                                repair_parts.append(sibling_responses[id(call)])
+                            elif isinstance(call.get("name"), str):
+                                repair_parts.append({
+                                    "functionResponse": {"name": call["name"], "response": {"note": "skipped"}},
+                                })
+                        contents.append({"role": "user", "parts": repair_parts})
+                        step += 1
                         continue
-                    seen_parallel.add(sig)
-                    tools_used += 1
-                    execute_tool(
-                        sname, sargs, lang=lang, client=client,
-                        completed=completed, unrevealed_review=unrevealed,
-                        artifacts=artifacts, learner=context_envelope.get("learner"),
-                    )
+                    raise
                 steps_used = step + 1
                 logger.info("misaki_agent steps=%d tools=%d backend=%s model=%s", steps_used, tools_used, backend, model)
-                reply = validate({"function_calls": [terminal]})
                 if artifacts.get("word_cards"):
                     reply["word_cards"] = artifacts["word_cards"]
                 if artifacts.get("sentence_checks"):
@@ -1099,6 +1171,8 @@ def run_chat_agent(
             contents.append({"role": "model", "parts": raw_parts})
             tool_responses = []
             seen_calls: set[str] = set()
+            prev_words = len(artifacts.get("word_cards") or ())
+            prev_checks = len(artifacts.get("sentence_checks") or ())
             for call in calls[:MAX_TOOLS_PER_STEP]:
                 name = call.get("name")
                 args = call.get("args")
@@ -1121,9 +1195,27 @@ def run_chat_agent(
                         artifacts=artifacts, learner=context_envelope.get("learner"),
                     )
                 tool_responses.append({"functionResponse": {"name": name, "response": result}})
+            # Gemini needs one functionResponse per functionCall in raw_parts, including the ones past the cap.
+            for call in calls[MAX_TOOLS_PER_STEP:]:
+                if isinstance(call.get("name"), str):
+                    tool_responses.append({"functionResponse": {"name": call["name"], "response": {"note": "skipped"}}})
+            if on_event is not None and not unrevealed:
+                cur_words = artifacts.get("word_cards") or []
+                cur_checks = artifacts.get("sentence_checks") or []
+                if len(cur_words) > prev_words or len(cur_checks) > prev_checks:
+                    card_evt: dict[str, Any] = {"type": "cards"}
+                    if cur_words:
+                        card_evt["word_cards"] = list(cur_words)
+                    if cur_checks:
+                        card_evt["sentence_checks"] = list(cur_checks)
+                    try:
+                        on_event(card_evt)
+                    except Exception:
+                        pass
             if not tool_responses:
                 raise ValueError("No valid internal tool calls")
             contents.append({"role": "user", "parts": tool_responses})
+            step += 1
         raise ValueError("Misaki agent exhausted steps")
 
     def ask(_url: str, _payload: str) -> dict:

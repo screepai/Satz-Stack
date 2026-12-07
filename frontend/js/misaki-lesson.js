@@ -1,5 +1,6 @@
-// Lesson choices use local practice history. Only first checked puzzle attempts enter the recap.
-export function lessonPlan(cards, progress, due, weakTopics, profile = null) {
+// Lesson choices use local practice history and Level 2 reinforcement transfer state.
+// Only first checked puzzle attempts enter the recap.
+export function lessonPlan(cards, progress, due, weakTopics, profile = null, reinforce = null) {
   const known = new Set(cards.map((card) => card.key));
   const review = due.find((item) => known.has(item.focus?.grammar)) || null;
   const priority = {
@@ -18,13 +19,20 @@ export function lessonPlan(cards, progress, due, weakTopics, profile = null) {
     return recent.includes(0) && !(recent.length >= 3 && recent.slice(-3).every(value => value === 1));
   })
     .sort((a, b) => need(b) - need(a) || (progress[b.key].updatedAt || 0) - (progress[a.key].updatedAt || 0))[0];
+  const skills = Array.isArray(reinforce?.transfer_skills) ? reinforce.transfer_skills : [];
+  const regressedSkill = skills.find((s) => s?.stage === 'regressed' && known.has(s.grammar));
+  const transferSkill = skills.find((s) => s?.stage === 'transfer_due' && known.has(s.grammar));
+  const regressed = regressedSkill ? cards.find((card) => card.key === regressedSkill.grammar) : null;
+  const transferDue = transferSkill ? cards.find((card) => card.key === transferSkill.grammar) : null;
   const explicit = cards.find(card => card.key === profile?.focus_grammar);
   const goal = profile && priority.map(key => cards.find(card => card.key === key && !(progress[key]?.recent?.length >= 3 && progress[key].recent.slice(-3).every(value => value === 1)))).find(Boolean);
-  const focus = explicit || missed || cards.find((card) => card.key === review?.focus.grammar)
+  const focus = explicit || regressed || missed || transferDue || cards.find((card) => card.key === review?.focus.grammar)
     || goal || cards.find((card) => weakTopics.includes(card.topic))
     || cards.find((card) => card.key === 'dativ') || cards[0];
+  const basis = explicit ? 'focus' : regressed ? 'regressed' : missed ? 'mistakes'
+    : transferDue ? 'transfer_due' : review ? 'due' : goal ? 'goal' : 'progress';
   return focus ? { grammar: focus.key, review,
-    ...(profile ? { basis: explicit ? 'focus' : missed ? 'mistakes' : review ? 'due' : goal ? 'goal' : 'progress' } : {}) } : null;
+    ...((profile || regressed || transferDue) ? { basis } : {}) } : null;
 }
 
 export function lessonResult(results) {

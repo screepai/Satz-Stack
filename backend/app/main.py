@@ -11,6 +11,7 @@ import os
 import re
 from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
+from urllib.parse import urlsplit
 
 from contextlib import asynccontextmanager
 
@@ -23,10 +24,11 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from . import bank, custom, drill, hints, i18n, misaki, misaki_learning, misaki_speech, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, tutor
+from . import bank, custom, drill, hints, i18n, lexicon_api, misaki, misaki_learning, misaki_live, misaki_speech, misaki_vision, misaki_voice, nicknames, pvp, ranked, reinforce_store, rescue_engine, rooms, rows, tutor
 from .i18n import tr
 from .difficulty import Level, STANDARD
 from . import dashboard_updates, play_links, room_copilot, room_exports, sync
+from .misaki_limits import LIMITS as MISAKI_LIMITS
 from . import listen_tts
 from .misaki_profile import LearnerProfile
 from .misaki_reinforcement import OutcomeMode, ReinforcementSnapshot, StrategyName, SurfaceMode
@@ -80,6 +82,8 @@ class _BodyLimit:
         limit = MAX_FINISH_BODY_BYTES if _FINISH_PATH.match(scope.get("path", "")) else self.limit
         if scope.get("path") == "/api/misaki/transcribe":
             limit = 350_000  # bounded base64 audio; other API requests retain their existing caps
+        elif scope.get("path") == "/api/misaki/photo":
+            limit = 1_400_000  # bounded base64 photo for Snap & Learn Photo Clinic
         declared = dict(scope.get("headers") or []).get(b"content-length", b"")
         if declared.isdigit() and int(declared) > limit:
             response = JSONResponse({"detail": tr("Yêu cầu quá lớn.", "The request is too large.")}, status_code=413)
@@ -200,7 +204,7 @@ class CustomSetRequest(BaseModel):
 
 class MisakiMessage(BaseModel):
     role: Literal["user", "misaki"]
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MISAKI_LIMITS["message_chars"])]
 
 
 class OrderItem(BaseModel):
@@ -217,7 +221,7 @@ class MisakiAttempt(BaseModel):
 
 class MisakiPuzzleReview(BaseModel):
     set_id: Optional[str] = Field(default=None, pattern=r"^[a-z2-7]{8}$")  # accepted from older clients
-    attempts: list[MisakiAttempt] = Field(min_length=1, max_length=misaki.MAX_REVIEW_ATTEMPTS)
+    attempts: list[MisakiAttempt] = Field(min_length=1, max_length=MISAKI_LIMITS["review_attempts"])
 
 
 class TokenPlacement(BaseModel):
@@ -238,11 +242,11 @@ class MisakiRowsReview(BaseModel):
 
 class MisakiGrammarHistory(BaseModel):
     key: str = Field(pattern=r"^[a-z_]{1,40}$")
-    recent: list[Literal[0, 1]] = Field(min_length=1, max_length=10)
+    recent: list[Literal[0, 1]] = Field(min_length=1, max_length=MISAKI_LIMITS["grammar_recent"])
 
 
 class MisakiMistakeHabit(BaseModel):
-    error_group: str = Field(min_length=1, max_length=60)
+    error_group: str = Field(min_length=1, max_length=MISAKI_LIMITS["error_group_chars"])
     count: int = Field(ge=1, le=200)
     topic: Optional[Topic] = None
 
@@ -254,22 +258,33 @@ class MisakiDueReview(BaseModel):
     conjunction: Optional[str] = Field(default=None, max_length=24)
 
 
+class MisakiDiaryEntry(BaseModel):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    mode: OutcomeMode
+    grammar: Optional[str] = Field(default=None, pattern=r"^[a-z_]{1,40}$")
+    passed: Optional[int] = Field(default=None, ge=0, le=MISAKI_LIMITS["diary_count_max"])
+    total: Optional[int] = Field(default=None, ge=0, le=MISAKI_LIMITS["diary_count_max"])
+    note: Optional[str] = Field(default=None, max_length=MISAKI_LIMITS["diary_note_chars"])
+
+
 class MisakiContext(BaseModel):
     profile: Optional[LearnerProfile] = None
     activity: Optional[misaki_learning.ActivitySpec] = None
     level: Optional[Level] = None
-    weak_topics: list[Topic] = Field(default_factory=list, max_length=4)
+    weak_topics: list[Topic] = Field(default_factory=list, max_length=MISAKI_LIMITS["weak_topics"])
     recent_mistakes: bool = False
-    mistake_habits: list[MisakiMistakeHabit] = Field(default_factory=list, max_length=8)
-    due_reviews: list[MisakiDueReview] = Field(default_factory=list, max_length=6)
+    mistake_habits: list[MisakiMistakeHabit] = Field(default_factory=list, max_length=MISAKI_LIMITS["mistake_habits"])
+    due_reviews: list[MisakiDueReview] = Field(default_factory=list, max_length=MISAKI_LIMITS["due_reviews"])
     rows_completed: Optional[list[str]] = Field(default=None, max_length=40)
     puzzle_review: Optional[MisakiPuzzleReview] = None
     rows_review: Optional[MisakiRowsReview] = None
     puzzle_request: Optional[Literal["review", "follow_up"]] = None
     previous_action: Optional[dict[str, Any]] = Field(default=None, max_length=8)
-    memory: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]] = Field(default_factory=list, max_length=48)
-    grammar_history: list[MisakiGrammarHistory] = Field(default_factory=list, max_length=26)
+    memory: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MISAKI_LIMITS["memory_chars"])]] = Field(default_factory=list, max_length=MISAKI_LIMITS["memory_items"])
+    grammar_history: list[MisakiGrammarHistory] = Field(default_factory=list, max_length=MISAKI_LIMITS["grammar_history"])
     reinforcement: Optional[ReinforcementSnapshot] = None
+    diary: list[MisakiDiaryEntry] = Field(default_factory=list, max_length=MISAKI_LIMITS["diary_entries"])
+    leeches: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MISAKI_LIMITS["leech_chars"])]] = Field(default_factory=list, max_length=MISAKI_LIMITS["leeches"])
 
 
 class MisakiVoiceOptions(BaseModel):
@@ -282,7 +297,7 @@ class MisakiVoiceOptions(BaseModel):
 
 
 class MisakiChatRequest(MisakiVoiceOptions):
-    messages: list[MisakiMessage] = Field(min_length=1, max_length=12)
+    messages: list[MisakiMessage] = Field(min_length=1, max_length=MISAKI_LIMITS["messages"])
     context: Optional[MisakiContext] = None
     rehearsal: bool = False
 
@@ -310,6 +325,12 @@ class MisakiVoiceRequest(BaseModel):
 class MisakiTranscribeRequest(BaseModel):
     audio: str = Field(min_length=1, max_length=misaki_speech.MAX_AUDIO_BASE64)
     mime: Literal["audio/webm", "audio/ogg", "audio/mp4", "audio/wav"]
+
+
+class MisakiPhotoRequest(BaseModel):
+    image: str = Field(min_length=1, max_length=misaki_vision.MAX_IMAGE_BASE64)
+    mime: Literal["image/jpeg", "image/png", "image/webp"]
+    note: str = Field(default="", max_length=MISAKI_LIMITS["photo_note_chars"])
 
 
 class MisakiPuzzleRequest(MisakiVoiceOptions):
@@ -804,6 +825,10 @@ async def misaki_chat_stream(req: MisakiChatRequest, request: Request):
                 etype = event.get("type")
                 if etype == "status":
                     yield f"event: status\ndata: {json.dumps({'tool': event.get('tool')}, ensure_ascii=False)}\n\n"
+                elif etype == "cards":
+                    payload = {k: event[k] for k in ("word_cards", "sentence_checks") if event.get(k)}
+                    if payload:
+                        yield f"event: cards\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
                 elif etype == "done":
                     yield f"event: done\ndata: {json.dumps(event['reply'], ensure_ascii=False)}\n\n"
                     break
@@ -838,6 +863,26 @@ def misaki_reinforce_outcome(req: MisakiReinforceOutcomeRequest, request: Reques
     return Response(status_code=204)
 
 
+@app.get("/api/lexicon")
+def get_lexicon():
+    """Full read-only A1-A2 German dictionary catalog (static at runtime, safe to cache)."""
+    return JSONResponse(lexicon_api.catalog(), headers={"Cache-Control": "public, max-age=3600"})
+
+
+@app.get("/api/lexicon/audio/{entry_id:path}")
+def get_lexicon_audio(entry_id: str):
+    """Issue an on-demand signed German voice ticket for one lexicon entry."""
+    if len(entry_id) > 80:
+        raise HTTPException(404, tr("Không tìm thấy từ trong từ điển.", "Word not found in dictionary."))
+    try:
+        voice = lexicon_api.audio_ticket(entry_id)
+    except KeyError as exc:
+        raise HTTPException(404, tr("Không tìm thấy từ trong từ điển.", "Word not found in dictionary.")) from exc
+    if not voice:
+        raise HTTPException(503, tr("Giọng đọc chưa sẵn sàng.", "German audio is unavailable right now."))
+    return {"voice": voice}
+
+
 @app.get("/api/misaki/activities")
 def misaki_activities():
     return misaki_learning.catalog()
@@ -852,6 +897,19 @@ def misaki_transcribe(req: MisakiTranscribeRequest, request: Request):
     if result["source"] != "ai":
         raise HTTPException(503, tr("Chưa nhận dạng được giọng nói. Bạn có thể gõ câu thay thế.",
                                      "Speech recognition is unavailable. You can type your sentence instead."))
+    return result
+
+
+@app.post("/api/misaki/photo")
+def misaki_photo(req: MisakiPhotoRequest, request: Request):
+    try:
+        result = misaki_vision.analyze_photo(req.image, req.mime, _client_ip(request), note=req.note, lang=i18n.cur())
+    except ValueError as exc:
+        raise HTTPException(422, tr("Ảnh không hợp lệ hoặc quá lớn (tối đa ~900 KB).",
+                                    "Invalid or oversized image (max ~900 KB).")) from exc
+    if result["source"] not in {"ai", "safety"}:
+        raise HTTPException(503, tr("Chưa phân tích được ảnh lúc này. Bạn có thể gõ câu tiếng Đức vào Sửa câu nhé.",
+                                    "Photo analysis is unavailable right now. You can type the German sentences into Sentence Clinic instead."))
     return result
 
 
@@ -878,6 +936,30 @@ def misaki_review_puzzle(req: MisakiReviewPuzzleRequest):
     if not variant:
         raise bank.NotFound(tr("Chưa có câu mới cho quy tắc này.", "There isn't a fresh example for this rule yet."))
     return {"puzzle": bank.public_puzzle(variant, req.level), "label": bank.review_label(focus)}
+
+
+@app.websocket("/api/misaki/live/ws")
+async def misaki_live_ws(websocket: WebSocket, lang: str = Query(default="vi"), scenario: str = Query(default="", max_length=120)):
+    """Real-time bidirectional Gemini 3.8 Live voice relay with server-side grammar verification."""
+    site_host = websocket.url.netloc
+    public_host = urlsplit(play_links.public_base(headers=websocket.headers, scheme="https" if websocket.url.scheme == "wss" else "http",
+                                                  netloc=site_host)).netloc
+    if not misaki_live.origin_allowed(websocket.headers.get("origin"), {site_host, public_host}):
+        await websocket.close(code=1008)  # before accept: the handshake is refused (HTTP 403)
+        return
+    # Same (ip, device) identity as HTTP routes so the IP bucket always applies; browsers cannot set
+    # headers on a WebSocket, so the device id may come from the query string (it only narrows the device bucket).
+    who = client_limits.request_client(websocket)
+    if not isinstance(who, tuple):
+        dev = (websocket.query_params.get("device_id") or "").strip()
+        if 0 < len(dev) <= 64:
+            who = client_limits.identity(who, dev)
+    await misaki_live.run_live_session(
+        websocket,
+        client=who,
+        lang=lang,
+        scenario=scenario.strip() or None,
+    )
 
 
 @app.post("/api/misaki/voice")

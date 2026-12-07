@@ -219,8 +219,8 @@ export async function misakiChat(body) {
   return request('POST', '/api/misaki/chat', body, { timeout: TUTOR_TIMEOUT_MS });
 }
 
-/** Streaming SSE variant emitting tool status updates before resolving to the final chat reply. */
-export async function misakiChatStream(body, { onStatus = null, signal = null } = {}) {
+/** Streaming SSE variant emitting tool status and early cards before resolving to the final chat reply. */
+export async function misakiChatStream(body, { onStatus = null, onCards = null, signal = null } = {}) {
   if (isMock) return (await mock()).misakiChat(body);
   const res = await request('POST', '/api/misaki/chat/stream', body, { timeout: TUTOR_TIMEOUT_MS, response: true, signal });
   const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -247,6 +247,7 @@ export async function misakiChatStream(body, { onStatus = null, signal = null } 
         if (!raw) continue;
         const parsed = JSON.parse(raw);
         if (eventName === 'status') onStatus?.(parsed);
+        else if (eventName === 'cards') onCards?.(parsed);
         else if (eventName === 'done') finalReply = parsed;
         else if (eventName === 'error') {
           streamErr = Object.assign(new Error(parsed.detail || 'Stream error'), { status: parsed.status || 500 });
@@ -266,9 +267,44 @@ export async function misakiActivities() {
   return request('GET', '/api/misaki/activities');
 }
 
+export async function lexiconCatalog() {
+  if (isMock) {
+    return {
+      version: 1,
+      total: 3,
+      counts: { noun: 1, verb: 1, preposition: 1 },
+      items: [
+        { id: 'noun:tisch', kind: 'noun', word: 'Tisch', article: 'der', gender: 'm', plural: 'Tische', genitive: 'Tisches', vi: 'cái bàn', en: 'table', forms: ['Tische', 'Tischen'] },
+        { id: 'verb:warten', kind: 'verb', word: 'warten', present: { ich: 'warte', du: 'wartest', 'er/sie/es': 'wartet', wir: 'warten', ihr: 'wartet', 'sie/Sie': 'warten' }, perfekt: 'hat gewartet', frames: ['auf + AKK'], vi: 'chờ đợi', en: 'wait', forms: ['wartet', 'gewartet'] },
+        { id: 'preposition:mit', kind: 'preposition', word: 'mit', case: 'dat', vi: 'với, bằng', en: 'with' },
+      ],
+    };
+  }
+  return request('GET', '/api/lexicon', null, { timeout: 12000 });
+}
+
+export async function lexiconAudio(entryId) {
+  if (isMock) throw new Error('Mock mode does not stream audio');
+  return request('GET', '/api/lexicon/audio/' + encodeURIComponent(entryId), null, { timeout: 10000 });
+}
+
 export async function misakiTranscribe(body, signal) {
   if (isMock) return { transcript: 'Ich lerne heute Deutsch.', source: 'ai' };
   return request('POST', '/api/misaki/transcribe', body, { timeout: TUTOR_TIMEOUT_MS, signal });
+}
+
+export async function misakiPhoto(body, signal) {
+  if (isMock) {
+    return {
+      summary: 'Mình đã đọc câu trong ảnh: Ich trinke Kaffee.',
+      extracted_text: 'Ich trinke Kaffee.',
+      sentence_checks: [{ sentence: 'Ich trinke Kaffee.', checked: true, ok: true }],
+      word_cards: [],
+      action: null,
+      source: 'ai',
+    };
+  }
+  return request('POST', '/api/misaki/photo', body, { timeout: TUTOR_TIMEOUT_MS, signal });
 }
 
 /** body: { topic, idea, level, from_puzzles?: up to 5 bank puzzle ids the learner got wrong, voice?, voice_language? } -> { set, source: 'ai'|'canned', note, voice? }. `set` has the custom-set shape. 429 = rate limited. */

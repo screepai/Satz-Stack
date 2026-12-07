@@ -1,59 +1,64 @@
 // Verifier-gated recursive reinforcement (Levels 1 & 2), stored device-locally.
 // Never grades Misaki's own prose: only deterministic checker / puzzle outcomes update weights.
 
+// Strategies, modes, stages, grammar keys and the error-group map come from the Python source (generated file).
+import {
+  STRATEGIES, MODES, PRODUCTIVE_MODES as PRODUCTIVE_MODE_LIST, TRANSFER_STAGES, STAGE_PRIORITY, SNAPSHOT_LIMITS,
+  GRAMMAR_KEYS as GRAMMAR_KEY_LIST, ERROR_GROUP_TO_GRAMMAR,
+} from './misaki-reinforcement-vocab.js';
+
 export const STORAGE_KEY = 'syntaxstack.misaki.reinforce.v1';
-const EPISODE_TTL_MS = 20 * 60 * 1000;
-const UNSCOPED_EPISODE_TTL_MS = 10 * 60 * 1000;
-const DELAYED_TRANSFER_MS = 24 * 60 * 60 * 1000;
-const HALF_LIFE_MS = 14 * 24 * 60 * 60 * 1000;
-const MODE_FRESHNESS_MS = 3 * HALF_LIFE_MS; // 42 days before productive proof ages out
-const MAX_EFFECTIVE_TRIES = 24;
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
-export const STRATEGIES = Object.freeze([
-  'contrast_pair',
-  'hint_first',
-  'step_by_step',
-  'vi_analogy',
-  'inline_drill',
-  'word_anchor',
-]);
-const STRATEGY_SET = new Set(STRATEGIES);
-
-export const MODES = Object.freeze(['puzzle', 'rows', 'clinic', 'roleplay']);
-const MODE_SET = new Set(MODES);
-const PRODUCTIVE_MODES = new Set(['clinic', 'roleplay']);
-
-const GRAMMAR_KEYS = new Set(
-  'adjektivendungen akkusativ dativ fragen genitiv genus hoeflichkeit imperativ komparation konjugation konjunktionen modalverben nebensaetze negation perfekt plural possessiv praeteritum pronomen relativsaetze trennbare_verben v2 verb_praeposition wechselpraepositionen weil_dass zu_infinitiv'.split(' ')
-);
-
-export const ERROR_GROUP_TO_GRAMMAR = Object.freeze({
-  wrong_article: 'genus',
-  wrong_case: 'akkusativ',
-  wrong_preposition: 'wechselpraepositionen',
-  wrong_conjugation: 'konjugation',
-  verb_position: 'v2',
-  word_order: 'v2',
-  split_particle_in_sub: 'trennbare_verben',
-  sub_verb_position: 'nebensaetze',
-  clause_needs_verb: 'weil_dass',
-  wrong_conjunction: 'konjunktionen',
-  missing_comma: 'nebensaetze',
-  zu_infinitive: 'zu_infinitiv',
-  negation: 'negation',
-  wrong_auxiliary: 'perfekt',
-  participle_position: 'perfekt',
-  participle_form: 'perfekt',
-  question_word: 'fragen',
-  comparison_word: 'komparation',
-  comparative_form: 'komparation',
-  pronoun_case: 'pronomen',
-  pronoun_order: 'pronomen',
-  relative_pronoun: 'relativsaetze',
-  adjective_ending: 'adjektivendungen',
-  genitive_ending: 'genitiv',
-  imperative_form: 'imperativ',
+// Every tuning knob of the policy. The functions below only read this table.
+export const POLICY = Object.freeze({
+  episodeTtlMs: 20 * MINUTE_MS, // a teaching move earns credit for an outcome on its grammar within this window
+  unscopedEpisodeTtlMs: 10 * MINUTE_MS, // ... or on any grammar, when either side has none
+  delayedTransferMs: DAY_MS, // a pass this long after the first pass counts as delayed recall
+  halfLifeMs: 14 * DAY_MS, // confidence halves after this long without practice
+  modeFreshnessHalfLives: 3, // productive proof ages out after 3 half-lives (42 days)
+  maxEffectiveTries: 24, // older evidence is scaled down past this many tries
+  recentWindow: 8, // outcomes kept per grammar
+  maxRegressions: 99,
+  prior: { wins: 2, tries: 4 }, // Beta(2, 2): a 1/1 fluke cannot dominate immediately
+  prefer: { minTries: 1.5, minPosterior: 0.58 },
+  avoid: { minTries: 3, maxEmpirical: 0.42 },
+  exploreAfterTries: 2,
+  perGrammarMinTries: 2,
+  mastery: { minModes: 2, delayedMinPasses: 4 },
+  confidence: { bonusPerExtraMode: 0.08, maxModeBonus: 0.15, fullVolumeAt: 4 },
 });
+
+// Stages a skill can peak at, lowest first. Failing after reaching one of them is a regression.
+const PEAK_STAGES = Object.freeze(['transfer_due', 'mastered']);
+
+// Which kind of proof a stage needs on top of its thresholds.
+const PROOFS = {
+  transfer: (f) => (f.passedModes >= POLICY.mastery.minModes && f.productive)
+    || (f.delayed && f.totalPasses >= POLICY.mastery.delayedMinPasses),
+  not_productive: (f) => !f.productive,
+};
+
+// Checked in order after the regression check; the first matching rule sets the stage, else 'fragile'.
+const STAGE_RULES = Object.freeze([
+  { stage: 'mastered', minRecent: 3, minAccuracy: 0.8, proof: 'transfer' },
+  { stage: 'transfer_due', minPasses: 2, minAccuracy: 0.7, proof: 'not_productive' },
+  { stage: 'practicing', minPasses: 1, minAccuracy: 0.5 },
+]);
+
+function ruleMatches(rule, f) {
+  return f.recentCount >= (rule.minRecent ?? 0)
+    && f.totalPasses >= (rule.minPasses ?? 0)
+    && f.recentAcc >= (rule.minAccuracy ?? 0)
+    && (!rule.proof || PROOFS[rule.proof](f));
+}
+
+export { STRATEGIES, MODES, TRANSFER_STAGES, ERROR_GROUP_TO_GRAMMAR };
+const STRATEGY_SET = new Set(STRATEGIES);
+const MODE_SET = new Set(MODES);
+const PRODUCTIVE_MODES = new Set(PRODUCTIVE_MODE_LIST);
+const GRAMMAR_KEYS = new Set(GRAMMAR_KEY_LIST);
 
 function emptyState() {
   return {
@@ -117,8 +122,8 @@ export function resolveGrammarKey(grammar, errorGroup) {
 function bumpBeta(bucket, passed) {
   let wins = Number(bucket?.wins) || 0;
   let tries = Number(bucket?.tries) || 0;
-  if (tries >= MAX_EFFECTIVE_TRIES) {
-    const scale = (MAX_EFFECTIVE_TRIES - 1) / tries;
+  if (tries >= POLICY.maxEffectiveTries) {
+    const scale = (POLICY.maxEffectiveTries - 1) / tries;
     wins *= scale;
     tries *= scale;
   }
@@ -144,7 +149,7 @@ function evaluateSkill(skill, now) {
   const passedModes = MODES.filter((m) => (modesObj[m]?.passes || 0) > 0);
   const freshPassedModes = passedModes.filter((m) => {
     const lastModeTs = Number(modesObj[m]?.lastTs) || 0;
-    return !lastModeTs || (now - lastModeTs) <= MODE_FRESHNESS_MS;
+    return !lastModeTs || (now - lastModeTs) <= POLICY.modeFreshnessHalfLives * POLICY.halfLifeMs;
   });
   const totalPasses = passedModes.reduce((acc, m) => acc + (modesObj[m]?.passes || 0), 0);
   const recentPasses = recent.filter((r) => r.ok).length;
@@ -152,31 +157,28 @@ function evaluateSkill(skill, now) {
   const lastEvent = recent.length ? recent[recent.length - 1] : null;
   const lastTs = lastEvent?.ts || now;
   const ageMs = Math.max(0, now - lastTs);
-  const decay = Math.pow(0.5, ageMs / HALF_LIFE_MS);
+  const decay = Math.pow(0.5, ageMs / POLICY.halfLifeMs);
 
   const hasProductivePass = freshPassedModes.some((m) => PRODUCTIVE_MODES.has(m));
   const hasDelayedPass = Boolean(
-    skill.firstPassTs && lastEvent?.ok && (lastEvent.ts - skill.firstPassTs) >= DELAYED_TRANSFER_MS
+    skill.firstPassTs && lastEvent?.ok && (lastEvent.ts - skill.firstPassTs) >= POLICY.delayedTransferMs
   );
   const prevPeak = skill.peakStage || 'fragile';
-  let stage = 'fragile';
+  const facts = {
+    recentCount: recent.length,
+    recentAcc,
+    totalPasses,
+    passedModes: passedModes.length,
+    productive: hasProductivePass,
+    delayed: hasDelayedPass,
+  };
+  const stage = lastEvent && !lastEvent.ok && PEAK_STAGES.includes(prevPeak)
+    ? 'regressed'
+    : STAGE_RULES.find((rule) => ruleMatches(rule, facts))?.stage || 'fragile';
 
-  if (lastEvent && !lastEvent.ok && (prevPeak === 'mastered' || prevPeak === 'transfer_due')) {
-    stage = 'regressed';
-  } else if (
-    recent.length >= 3
-    && recentAcc >= 0.8
-    && ((passedModes.length >= 2 && hasProductivePass) || (hasDelayedPass && totalPasses >= 4))
-  ) {
-    stage = 'mastered';
-  } else if (totalPasses >= 2 && recentAcc >= 0.7 && !hasProductivePass) {
-    stage = 'transfer_due';
-  } else if (totalPasses >= 1 && recentAcc >= 0.5) {
-    stage = 'practicing';
-  }
-
-  const modeBonus = Math.min(0.15, Math.max(0, passedModes.length - 1) * 0.08);
-  const volumeFactor = Math.min(1, recent.length / 4);
+  const { bonusPerExtraMode, maxModeBonus, fullVolumeAt } = POLICY.confidence;
+  const modeBonus = Math.min(maxModeBonus, Math.max(0, passedModes.length - 1) * bonusPerExtraMode);
+  const volumeFactor = Math.min(1, recent.length / fullVolumeAt);
   const rawConfidence = Math.min(1, Math.max(0, (recentAcc * volumeFactor + modeBonus) * decay));
 
   return {
@@ -211,8 +213,8 @@ export function recordVerifiedOutcome({
     const grammarMismatch = Boolean(pendingGrammar && resolvedGrammar && pendingGrammar !== resolvedGrammar);
     const matchesGrammar = Boolean(pendingGrammar && resolvedGrammar && pendingGrammar === resolvedGrammar);
     const withinWindow = !grammarMismatch && (matchesGrammar
-      ? age >= 0 && age <= EPISODE_TTL_MS
-      : age >= 0 && age <= UNSCOPED_EPISODE_TTL_MS);
+      ? age >= 0 && age <= POLICY.episodeTtlMs
+      : age >= 0 && age <= POLICY.unscopedEpisodeTtlMs);
     if (withinWindow) {
       const strat = state.pending.strategy;
       state.strategies[strat] = bumpBeta(state.strategies[strat], !!passed);
@@ -224,7 +226,7 @@ export function recordVerifiedOutcome({
       }
       scoredStrategy = strat;
       state.pending = null;
-    } else if (age > EPISODE_TTL_MS) {
+    } else if (age > POLICY.episodeTtlMs) {
       state.pending = null;
     }
   }
@@ -249,17 +251,16 @@ export function recordVerifiedOutcome({
     }
     mStat.lastTs = now;
     existing.modes[safeMode] = mStat;
-    existing.recent = [...(existing.recent || []), { ok: !!passed, mode: safeMode, ts: now }].slice(-8);
+    existing.recent = [...(existing.recent || []), { ok: !!passed, mode: safeMode, ts: now }].slice(-POLICY.recentWindow);
 
     const nextEval = evaluateSkill(existing, now);
     if (nextEval.stage === 'regressed' && prevEval.stage !== 'regressed') {
-      existing.regressions = Math.min(99, (Number(existing.regressions) || 0) + 1);
+      existing.regressions = Math.min(POLICY.maxRegressions, (Number(existing.regressions) || 0) + 1);
       nextEval.regressions = existing.regressions;
     }
-    if (nextEval.stage === 'mastered') {
-      existing.peakStage = 'mastered';
-    } else if (nextEval.stage === 'transfer_due' && existing.peakStage !== 'mastered') {
-      existing.peakStage = 'transfer_due';
+    // The peak only ever rises (PEAK_STAGES order).
+    if (PEAK_STAGES.indexOf(nextEval.stage) > PEAK_STAGES.indexOf(existing.peakStage)) {
+      existing.peakStage = nextEval.stage;
     }
     state.skills[resolvedGrammar] = existing;
     evaluated = nextEval;
@@ -302,25 +303,25 @@ export function buildSnapshot(now = Date.now()) {
     if (!row || !(row.tries > 0)) continue;
     totalTries += row.tries;
     // Beta(2, 2) prior prevents 1/1 flukes from dominating immediately.
-    const posterior = (row.wins + 2) / (row.tries + 4);
+    const posterior = (row.wins + POLICY.prior.wins) / (row.tries + POLICY.prior.tries);
     const empirical = row.wins / row.tries;
     stratEntries.push({ strategy: s, wins: row.wins, tries: row.tries, posterior, empirical });
   }
 
   const preferred_strategies = stratEntries
-    .filter((e) => e.tries >= 1.5 && e.posterior >= 0.58)
+    .filter((e) => e.tries >= POLICY.prefer.minTries && e.posterior >= POLICY.prefer.minPosterior)
     .sort((a, b) => b.posterior - a.posterior || b.tries - a.tries)
-    .slice(0, 3)
+    .slice(0, SNAPSHOT_LIMITS.preferred_strategies)
     .map((e) => e.strategy);
 
   const avoid_strategies = stratEntries
-    .filter((e) => e.tries >= 3 && e.empirical < 0.42 && !preferred_strategies.includes(e.strategy))
+    .filter((e) => e.tries >= POLICY.avoid.minTries && e.empirical < POLICY.avoid.maxEmpirical && !preferred_strategies.includes(e.strategy))
     .sort((a, b) => a.empirical - b.empirical || b.tries - a.tries)
-    .slice(0, 3)
+    .slice(0, SNAPSHOT_LIMITS.avoid_strategies)
     .map((e) => e.strategy);
 
   let explore_strategy = null;
-  if (totalTries >= 2) {
+  if (totalTries >= POLICY.exploreAfterTries) {
     const candidates = STRATEGIES.filter((s) => !avoid_strategies.includes(s));
     candidates.sort((a, b) => (state.strategies[a]?.tries || 0) - (state.strategies[b]?.tries || 0));
     if (candidates.length && !preferred_strategies.includes(candidates[0])) {
@@ -328,28 +329,28 @@ export function buildSnapshot(now = Date.now()) {
     }
   }
 
+  const statsPerKind = SNAPSHOT_LIMITS.strategy_stats / 2; // half overall, half per grammar
   const overall_stats = stratEntries
     .sort((a, b) => b.tries - a.tries)
-    .slice(0, 6)
+    .slice(0, statsPerKind)
     .map(({ strategy, wins, tries }) => ({ strategy, wins, tries }));
 
   const per_grammar_stats = [];
   for (const [grammar, map] of Object.entries(state.byGrammar || {})) {
     if (!GRAMMAR_KEYS.has(grammar) || !map || typeof map !== 'object') continue;
     for (const [strategy, row] of Object.entries(map)) {
-      if (!STRATEGY_SET.has(strategy) || !(row?.tries >= 2)) continue;
+      if (!STRATEGY_SET.has(strategy) || !(row?.tries >= POLICY.perGrammarMinTries)) continue;
       per_grammar_stats.push({ strategy, wins: row.wins, tries: row.tries, grammar });
     }
   }
   per_grammar_stats.sort((a, b) => b.tries - a.tries || (b.wins / b.tries) - (a.wins / a.tries));
-  const strategy_stats = [...overall_stats, ...per_grammar_stats.slice(0, 6)];
+  const strategy_stats = [...overall_stats, ...per_grammar_stats.slice(0, statsPerKind)];
 
-  const stagePriority = { regressed: 0, transfer_due: 1, fragile: 2, practicing: 3, mastered: 4 };
   const transfer_skills = Object.entries(state.skills)
     .filter(([key]) => GRAMMAR_KEYS.has(key))
     .map(([grammar, skill]) => ({ grammar, ...evaluateSkill(skill, now) }))
-    .sort((a, b) => stagePriority[a.stage] - stagePriority[b.stage] || a.confidence - b.confidence || a.grammar.localeCompare(b.grammar))
-    .slice(0, 16);
+    .sort((a, b) => STAGE_PRIORITY[a.stage] - STAGE_PRIORITY[b.stage] || a.confidence - b.confidence || a.grammar.localeCompare(b.grammar))
+    .slice(0, SNAPSHOT_LIMITS.transfer_skills);
 
   if (!preferred_strategies.length && !avoid_strategies.length && !explore_strategy && !strategy_stats.length && !transfer_skills.length) {
     return null;

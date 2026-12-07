@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { keycap } from './keycap.js';
 import { showStrip, setMode, setStreak } from './strip.js';
 import { lang } from './i18n.js';
+import { vaultToggleButton } from './misaki-cards.js';
 
 const $ = (id) => document.getElementById(id);
 const ROUND_S = 60;
@@ -340,13 +341,24 @@ function endRound() {
   } else {
     out.push(el('ul', { class: 'dr-missed' }, st.missed.map(({ noun, said }) => {
       const plural = pluralText(noun);
+      const card = {
+        kind: 'noun',
+        word: noun.lemma,
+        article: ART[noun.gender],
+        gender: noun.gender,
+        ...(noun.plural ? { plural: noun.plural } : {}),
+        ...(noun.vi ? { vi: noun.vi } : {}),
+        ...(noun.en ? { en: noun.en } : {}),
+      };
+      const saveBtn = vaultToggleButton(card, { saveLabel: 'Lưu vào Sổ từ' });
       return el('li', { class: 'dr-miss g-' + noun.gender },
         el('span', { class: 'dr-miss-art', lang: 'de', translate: 'no', text: ART[noun.gender] }),
         el('span', { class: 'dr-miss-body' },
           el('b', { class: 'dr-miss-w', lang: 'de', translate: 'no', text: noun.lemma }),
           el('span', { class: 'dr-miss-g', text: gloss(noun) }),
           el('span', { class: 'dr-miss-pl' }, plural ? [el('span', { text: 'Số nhiều: ' }), el('span', { lang: 'de', translate: 'no', text: plural })] : 'Không dùng số nhiều'),
-          el('span', { class: 'dr-miss-said' }, 'Bạn đã chọn ', el('s', { lang: 'de', translate: 'no', text: ART[said] }))));
+          el('span', { class: 'dr-miss-said' }, 'Bạn đã chọn ', el('s', { lang: 'de', translate: 'no', text: ART[said] }))),
+        saveBtn);
     })));
   }
   out.push(el('div', { class: 'dr-actions' },

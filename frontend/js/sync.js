@@ -7,6 +7,8 @@
 // so every value is checked against its kind before it is merged or written.
 import { MAX_ITEMS } from './reviews.js';
 import { RESCUE_PREFS_KEY, upgradeStoredDifficulty } from './storage.js';
+import { mergeVault } from './misaki-vault.js';
+import { mergeDiary } from './misaki-diary.js';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -225,6 +227,8 @@ export const SYNC_KEYS = [
   { key: 'syntaxstack.sound', kind: 'string', merge: localOrRemote },
   { key: 'syntaxstack.misaki.profile.v1', kind: 'json', merge: localOrRemote },
   { key: 'syntaxstack.misaki.reinforce.v1', kind: 'json', merge: mergeReinforce },
+  { key: 'syntaxstack.misaki.vault.v1', kind: 'json', merge: mergeVault },
+  { key: 'syntaxstack.misaki.diary.v1', kind: 'json', merge: mergeDiary },
   { key: 'syntaxstack.misaki.language', kind: 'string', merge: localOrRemote },
   { key: 'syntaxstack.misaki.autoplay', kind: 'string', merge: localOrRemote },
   { key: 'syntaxstack.misaki.body', kind: 'string', merge: localOrRemote },

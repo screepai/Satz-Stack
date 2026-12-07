@@ -123,3 +123,17 @@ def test_chat_endpoint_accepts_reinforcement_and_returns_strategy(client, monkey
     user_payload = captured["body"]["contents"][-1]["parts"][0]["text"]
     assert "contrast_pair" in user_payload
     assert "regressed_skills" in user_payload
+
+
+def test_browser_vocabulary_module_is_generated_from_python_source():
+    """frontend/js/misaki-reinforcement-vocab.js must match misaki_reinforcement.py exactly.
+
+    If this fails, run: backend/.venv/Scripts/python.exe backend/scripts/gen_misaki_vocab.py"""
+    from pathlib import Path
+
+    from app import misaki_reinforcement
+
+    path = Path(__file__).resolve().parents[2] / misaki_reinforcement.JS_VOCAB_PATH
+    on_disk = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert on_disk == misaki_reinforcement.js_vocabulary_module()
+    assert set(misaki_reinforcement.STAGE_PRIORITY) == set(misaki_reinforcement.TRANSFER_STAGES)

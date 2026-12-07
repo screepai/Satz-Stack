@@ -168,30 +168,25 @@ def briefing(code: str, teacher_key: Optional[str], client: Optional[str]) -> di
         }
 
         def ask(_url: str, payload: str) -> dict:
-            model = tutor.gemini_model("coach")
             system = _COPILOT_PROMPT + (
                 "\nWrite both fields in English only; keep German examples in German."
                 if lang == "en" else "\nViết cả hai trường bằng tiếng Việt; giữ ví dụ tiếng Đức bằng tiếng Đức."
             )
-            req = {
-                "systemInstruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "user", "parts": [{"text": payload}]}],
-                "generationConfig": {
-                    "maxOutputTokens": 600,
-                    "temperature": 0.4,
-                    "thinkingConfig": {"thinkingLevel": "MINIMAL" if model == tutor_prompts.DEFAULT_MODEL else "LOW"},
-                    "responseMimeType": "application/json",
-                    "responseSchema": _COPILOT_SCHEMA,
-                },
-                "safetySettings": tutor.SAFETY_SETTINGS,
-            }
-            resp = tutor.http_post(
-                tutor.GEMINI_ENDPOINT.format(model=model),
-                json=req,
-                headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
-                timeout=15,
-            )
-            resp.raise_for_status()
+            def build(chosen: str) -> dict:
+                return {
+                    "systemInstruction": {"parts": [{"text": system}]},
+                    "contents": [{"role": "user", "parts": [{"text": payload}]}],
+                    "generationConfig": {
+                        "maxOutputTokens": 600,
+                        "temperature": 0.4,
+                        "thinkingConfig": {"thinkingLevel": "MINIMAL" if chosen == tutor_prompts.DEFAULT_MODEL else "LOW"},
+                        "responseMimeType": "application/json",
+                        "responseSchema": _COPILOT_SCHEMA,
+                    },
+                    "safetySettings": tutor.SAFETY_SETTINGS,
+                }
+
+            resp, _ = tutor.post_gemini_with_fallback("coach", build, timeout=15)
             data = resp.json()
             if tutor._is_blocked(data):
                 raise tutor.ProviderBlocked()

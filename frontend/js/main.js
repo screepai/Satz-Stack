@@ -36,6 +36,7 @@ import { crossClearSetup, demoEndSetup, demoPuzzleSelector, demoSetup, demoSkill
 import { dailyBoard, dailyDate, validDailyDate } from './daily-clear.js';
 import * as Pvp from './pvp-screen.js';
 import { initMisakiChat, openMisakiChat, openMisakiFromAnswer } from './misaki-chat.js';
+import { initLexicon, openLexicon } from './lexicon-screen.js';
 import { initReviews, syncBadge, startReviewSession } from './review-session.js';
 import { seedDemo } from './reviews.js';
 import { initSync, openSync, start as startSync, changed as syncChanged } from './sync-ui.js';
@@ -65,7 +66,7 @@ const LEVEL_NOTE = { easy: 'Dễ: 3 đáp án, gợi ý đầu miễn phí.', st
 const RAIL_SCREENS = new Set([
   'screen-start', 'screen-skills', 'screen-rows-select', 'screen-practice',
   'screen-leaderboard', 'screen-pvp', 'screen-race-new', 'screen-race',
-  'screen-room-new', 'screen-room-join', 'screen-custom', 'screen-sync',
+  'screen-room-new', 'screen-room-join', 'screen-custom', 'screen-sync', 'screen-lexicon',
 ]);
 
 function syncShell(id) {
@@ -88,7 +89,7 @@ function show(id) {
   if (['screen-start', 'screen-end', 'screen-pvp-end', 'screen-pvp-replay'].includes(id)) showStrip(false);
   $('strip').classList.toggle('strip-plain', [
     'screen-practice', 'screen-skills', 'screen-custom', 'screen-leaderboard', 'screen-race-new', 'screen-race',
-    'screen-pvp', 'screen-misaki', 'screen-drill', 'screen-sync', 'screen-room-new', 'screen-room-join', 'screen-rows-select',
+    'screen-pvp', 'screen-misaki', 'screen-drill', 'screen-sync', 'screen-room-new', 'screen-room-join', 'screen-rows-select', 'screen-lexicon',
   ].includes(id));
   syncShell(id);
   Rooms.syncChip(id);
@@ -166,6 +167,7 @@ function initStart() {
   $('rail-rows')?.addEventListener('click', () => openSelect());
   $('rail-skills')?.addEventListener('click', () => openSkills());
   $('rail-misaki')?.addEventListener('click', () => openMisakiChat());
+  $('rail-lexicon')?.addEventListener('click', () => openLexicon());
   const mobActions = {
     home: () => goHome(),
     skills: () => openSkills(),
@@ -1119,6 +1121,7 @@ async function boot() {
     home: goHome,
     level: () => prefs.level,
     lockedLevelReferral,
+    openLexicon: (opts) => openLexicon(opts),
     // what her action keycaps do (they only run on a click); "make a puzzle" is handled inside misaki-chat.js
     run: {
       rescue: ({ mode, level, focus_topic }) => startGame({ mode, level, focusTopic: focus_topic || undefined }),
@@ -1132,6 +1135,7 @@ async function boot() {
   });
   if (isMock && params.get('reviews') === 'demo') seedDemo((await import('./mock-api.js')).demoReviewPuzzles());
   initStart();
+  initLexicon({ show, home: goHome, openMisaki: (prompt) => openMisakiChat({ prompt }) });
   initReviews({ level: () => prefs.level });
   initSync({
     show,
@@ -1177,6 +1181,7 @@ async function boot() {
   if (demo === 'skills') return openSkills({ sample: demoSkills() });
   if (demo === 'custom') return openCustom();
   if (demo === 'misaki') return openMisakiChat();
+  if (demo === 'lexicon') return openLexicon();
   if (demo === 'drill') return openDrill();
   if (demo === 'judge') return showPractice(); // legacy URL: ordinary practice, without a separate judge flow
   if (demo.startsWith('rows-')) return runDemo(demo);

@@ -7,6 +7,9 @@ import os
 import httpx
 
 from . import i18n, tutor, tutor_prompts
+from .misaki_limits import LIMITS
+
+RAW_TIP_CHARS = 160  # longer tips from the model are dropped, shorter ones are cut to the shared limit
 
 MAX_AUDIO_BYTES = 256_000
 MAX_AUDIO_BASE64 = 4 * ((MAX_AUDIO_BYTES + 2) // 3)
@@ -14,7 +17,7 @@ MIME_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/wav")
 
 
 def configured():
-    return bool(os.getenv("SYNTAX_STACK_GEMINI_API_KEY"))
+    return bool(os.getenv("SYNTAX_STACK_GEMINI_API_KEY")) and tutor.daily_limit() > 0
 
 
 def validate_audio(encoded, mime):
@@ -64,14 +67,8 @@ def transcribe(encoded, mime, client, *, lang=None):
                                  }},
             "safetySettings": tutor.SAFETY_SETTINGS,
         }
-        response = tutor.http_post(
-            tutor.GEMINI_ENDPOINT.format(model=tutor_prompts.DEFAULT_MODEL),
-            httpx_module=httpx,
-            json=request,
-            headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
-            timeout=20,
-        )
-        response.raise_for_status()
+        response, _ = tutor.post_gemini_with_fallback("misaki_transcribe", lambda _model: request,
+                                                      timeout=20, httpx_module=httpx)
         data = response.json()
         if tutor._is_blocked(data):
             raise tutor.ProviderBlocked()
@@ -82,8 +79,8 @@ def transcribe(encoded, mime, client, *, lang=None):
             raise ValueError("invalid transcript")
         out = {"transcript": transcript.strip()}
         tip = result.get("pronunciation_tip") if isinstance(result, dict) else None
-        if isinstance(tip, str) and 0 < len(tip.strip()) <= 160 and out["transcript"]:
-            out["pronunciation_tip"] = tip.strip()[:140]
+        if isinstance(tip, str) and 0 < len(tip.strip()) <= RAW_TIP_CHARS and out["transcript"]:
+            out["pronunciation_tip"] = tip.strip()[:LIMITS["pronunciation_tip_chars"]]
         return out
 
     value, source = tutor._run("misaki_transcribe", {"mime": mime}, fallback, client, None, ask, cache=False, media=True)

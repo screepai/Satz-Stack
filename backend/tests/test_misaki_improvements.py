@@ -227,3 +227,201 @@ def test_level4_regression_alert_and_contrast_grounding_gate():
     )
     assert not bad_eval["passed_gates"]
     assert any("failed checker" in e or "passed checker" in e for e in bad_eval["errors"])
+
+
+def test_rag_library_lru_cache_handles_three_sources_without_thrashing(tmp_path, monkeypatch):
+    owner_lib = tmp_path / "owner_lib.json"
+    owner_lib.write_text(
+        json.dumps({
+            "version": 1,
+            "chunks": [{"kind": "document", "source": "owner.txt", "title": "Owner Note", "text": "Custom grammar note.", "page": 1}],
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SYNTAX_STACK_MISAKI_LIBRARY", str(owner_lib))
+    misaki_rag._library.cache_clear()
+    docs1 = misaki_rag.documents("en")
+    misses_after_first = misaki_rag._library.cache_info().misses
+    docs2 = misaki_rag.documents("en")
+    info = misaki_rag._library.cache_info()
+    assert len(docs1) == len(docs2)
+    assert info.maxsize >= 8
+    assert info.misses == misses_after_first
+    assert info.hits >= 3
+
+
+def test_stream_voice_caches_short_german_clips_and_fails_over_on_503(client, monkeypatch):
+    from app import misaki_voice
+    monkeypatch.setenv("SYNTAX_STACK_GEMINI_API_KEY", "test-tts-cache")
+    tutor.reset()
+    requests: list[dict] = []
+    real_client = httpx.AsyncClient
+
+    def upstream(request):
+        requests.append(json.loads(request.content))
+        if len(requests) == 1:
+            return httpx.Response(503)
+        events = [
+            {"event_type": "step.delta", "delta": {"type": "audio", "mime_type": "audio/l16", "data": "AAECAw=="}},
+            {"event_type": "interaction.completed"},
+        ]
+        return httpx.Response(200, text="".join(f"data: {json.dumps(e)}\n\n" for e in events))
+
+    monkeypatch.setattr(tutor.httpx, "AsyncClient",
+                        lambda **opts: real_client(transport=httpx.MockTransport(upstream), **opts))
+    ticket = misaki_voice.issue("der Tisch, die Tische", "de")["ticket"]
+    r1 = client.post("/api/misaki/voice", json={"ticket": ticket, "stream": True})
+    assert r1.status_code == 200 and r1.content == b"\0\1\2\3"
+    assert len(requests) == 2  # 503 on flash-lite-tts failed over to flash-tts
+    assert tutor.stats()["calls_today"] == 1
+
+    # Second request for the same short German clip is served from server cache with 0 upstream calls & 0 quota spent!
+    r2 = client.post("/api/misaki/voice", json={"ticket": ticket, "stream": True})
+    assert r2.status_code == 200 and r2.content == b"\0\1\2\3"
+    assert len(requests) == 2
+    assert tutor.stats()["calls_today"] == 1
+
+
+def test_transcribe_fails_over_to_vertex_on_aistudio_503(monkeypatch):
+    from app import vertex_auth
+    monkeypatch.setenv("SYNTAX_STACK_GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("SYNTAX_STACK_VERTEX_PROJECT", "demo-proj")
+    monkeypatch.setenv("SYNTAX_STACK_VERTEX_LOCATION", "us-central1")
+    monkeypatch.setenv("SYNTAX_STACK_VERTEX_API_KEY", "vertex-key")
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_URL", raising=False)
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_TOKEN", raising=False)
+    tutor.reset()
+    vertex_auth.reset()
+
+    urls: list[str] = []
+
+    def fake_post(url, **kwargs):
+        urls.append(url)
+        if "generativelanguage.googleapis.com" in url:
+            return httpx.Response(503, request=httpx.Request("POST", url))
+        payload = json.dumps({"transcript": "Ich fahre mit dem Bus."})
+        return httpx.Response(
+            200,
+            json={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": payload}]}}]},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(misaki_speech.httpx, "post", fake_post)
+    import base64
+    ogg = base64.b64encode(b"OggS" + b"\x00" * 32).decode()
+    res = misaki_speech.transcribe(ogg, "audio/ogg", "127.0.0.1", lang="en")
+    assert res["source"] == "ai"
+    assert res["transcript"] == "Ich fahre mit dem Bus."
+    assert len(urls) == 2 and "aiplatform.googleapis.com" in urls[1]
+
+
+def test_roleplay_and_speaking_precheck_verified_sentences_and_emit_early_sse_cards(client, monkeypatch):
+    monkeypatch.setenv("SYNTAX_STACK_GEMINI_API_KEY", "test-key")
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_URL", raising=False)
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_TOKEN", raising=False)
+    tutor.reset()
+
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs["json"])
+        return _gemini_fc(url, [{"name": "respond", "args": {"text": "Fast richtig! `helfen` braucht Dativ: `dem Mann`.", "mood": "thinking"}}])
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    # 1. In-lexicon sentence in speaking mode is pre-checked in 1 step and emits early `event: cards` over SSE.
+    r = client.post(
+        "/api/misaki/chat/stream",
+        json={
+            "messages": [{"role": "user", "text": "Ich helfe den Mann."}],
+            "context": {"activity": {"mode": "speaking"}},
+            "voice": False,
+        },
+        headers={"X-Lang": "en"},
+    )
+    assert r.status_code == 200
+    assert len(calls) == 1
+    assert "sentence_checks" in calls[0]["contents"][0]["parts"][0]["text"]
+    assert "event: cards" in r.text
+    assert r.text.index("event: cards") < r.text.index("event: done")
+    assert '"grammar_key": "dativ"' in r.text
+
+    # 2. Out-of-lexicon everyday A2 word in roleplay does NOT attach noisy unknown-word card.
+    r2 = client.post(
+        "/api/misaki/chat",
+        json={
+            "messages": [{"role": "user", "text": "Kann ich eine Krankschreibung bekommen?"}],
+            "context": {"activity": {"mode": "roleplay", "scenario": "doctor", "step": 2}},
+            "voice": False,
+        },
+        headers={"X-Lang": "en"},
+    )
+    assert r2.status_code == 200
+    assert not r2.json().get("sentence_checks")
+
+
+def test_agent_validation_self_repair_recovers_within_one_quota_unit(client, monkeypatch):
+    monkeypatch.setenv("SYNTAX_STACK_GEMINI_API_KEY", "test-key")
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_URL", raising=False)
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_TOKEN", raising=False)
+    tutor.reset()
+
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs["json"])
+        if len(calls) == 1:
+            # Wrong language (Vietnamese reply for an English learner -> validate_chat_reply raises ValueError)
+            return _gemini_fc(url, [{"name": "respond", "args": {"text": "Bạn dùng Dativ với động từ helfen nhé!", "mood": "happy"}}])
+        return _gemini_fc(url, [{"name": "respond", "args": {"text": "Use Dativ with `helfen`: `Ich helfe dem Mann.`", "mood": "happy"}}])
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    r = client.post(
+        "/api/misaki/chat",
+        json={"messages": [{"role": "user", "text": "What case does helfen take?"}], "voice": False},
+        headers={"X-Lang": "en"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["source"] == "ai"
+    assert "Use Dativ" in body["text"]
+    assert len(calls) == 2
+    assert tutor.stats()["calls_today"] == 1
+    assert "Validation failed" in json.dumps(calls[1]["contents"][-1])
+
+
+def test_sse_chat_stream_emits_early_word_cards_after_tool_step(client, monkeypatch):
+    monkeypatch.setenv("SYNTAX_STACK_GEMINI_API_KEY", "test-key")
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_URL", raising=False)
+    monkeypatch.delenv("SYNTAX_STACK_TUTOR_TOKEN", raising=False)
+    tutor.reset()
+
+    step = {"n": 0}
+
+    def fake_post(url, **kwargs):
+        step["n"] += 1
+        if step["n"] == 1:
+            return _gemini_fc(url, [{"name": "lookup_word", "args": {"word": "Tisch"}}])
+        return _gemini_fc(url, [{"name": "respond", "args": {"text": "`der Tisch` is masculine.", "mood": "happy"}}])
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    r = client.post(
+        "/api/misaki/chat/stream",
+        json={"messages": [{"role": "user", "text": "What gender is Tisch?"}], "voice": False},
+        headers={"X-Lang": "en"},
+    )
+    assert r.status_code == 200
+    assert "event: status" in r.text
+    assert "event: cards" in r.text
+    assert r.text.index("event: status") < r.text.index("event: cards") < r.text.index("event: done")
+    assert '"word": "Tisch"' in r.text
+
+
+def test_reinforcement_accepts_speaking_as_productive_surface_mode():
+    snap = misaki_reinforcement.ReinforcementSnapshot.model_validate({
+        "transfer_skills": [
+            {"grammar": "dativ", "stage": "mastered", "confidence": 0.9, "modes": ["puzzle", "speaking"], "regressions": 0},
+        ]
+    })
+    assert "speaking" in snap.transfer_skills[0].modes
+    summary = misaki_reinforcement.summarize_for_agent(snap.model_dump())
+    assert summary and "dativ" in summary["mastered_skills"]

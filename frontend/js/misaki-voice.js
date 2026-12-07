@@ -8,7 +8,7 @@ export const voiceSupported = Boolean(Audio);
 
 const playbackKey = (voice) => voice.ticket;
 
-const MAX_CACHED_CLIPS = 6;
+const MAX_CACHED_CLIPS = 16;
 const activePlayers = new Set();
 
 /** Stop every active voice player (chat TTS and sentence/word card TTS) across the app. */

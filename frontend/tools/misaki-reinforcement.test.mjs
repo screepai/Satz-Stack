@@ -120,3 +120,14 @@ test('Level 2 ages out stale productive passes after 42+ days', () => {
   const stale = buildSnapshot(t0 + 50 * 24 * 60 * 60 * 1000);
   assert.notEqual(stale.transfer_skills[0].stage, 'mastered');
 });
+
+test('Level 2 counts speaking as a productive transfer mode', () => {
+  forgetReinforcement();
+  const t0 = 1_700_000_000_000;
+  recordVerifiedOutcome({ grammar: 'v2', mode: 'puzzle', passed: true, now: t0 });
+  const r2 = recordVerifiedOutcome({ grammar: 'v2', mode: 'puzzle', passed: true, now: t0 + 1000 });
+  assert.equal(r2.skill.stage, 'transfer_due');
+  const r3 = recordVerifiedOutcome({ grammar: 'v2', mode: 'speaking', passed: true, now: t0 + 2000 });
+  assert.equal(r3.skill.stage, 'mastered');
+  assert.ok(r3.skill.modes.includes('speaking'));
+});

@@ -10,6 +10,7 @@ const TITLES = {
   'screen-sync': 'Đồng bộ thiết bị — Satz Stack',
   'screen-custom': 'Tạo câu đố từ câu — Satz Stack',
   'screen-misaki': 'Trò chuyện với Misaki — Satz Stack',
+  'screen-lexicon': 'Từ điển & Sổ từ Anki — Satz Stack',
   'screen-room-new': 'Lớp học trực tiếp — Satz Stack',
   'screen-room-teach': 'Bảng điều khiển lớp — Satz Stack',
   'screen-room-join': 'Vào phòng — Satz Stack',

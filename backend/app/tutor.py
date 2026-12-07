@@ -42,6 +42,9 @@ from . import i18n, tutor_prompts, vertex_auth
 logger = logging.getLogger(__name__)
 _slots = BoundedSemaphore(4)
 _media_slots = BoundedSemaphore(4)
+# Live voice sessions hold a slot for up to 5 minutes, so they get their own pool and never starve short
+# speech / transcription / photo calls. Size with SYNTAX_STACK_LIVE_SLOTS (default 2).
+_live_slots = BoundedSemaphore(max(1, int(os.getenv("SYNTAX_STACK_LIVE_SLOTS", "2") or 2)))
 _slot_state = _thread_local()
 _ORIG_HTTPX_POST = httpx.post
 _ORIG_ASYNC_CLIENT = httpx.AsyncClient
@@ -81,12 +84,18 @@ def http_post(url: str, *, httpx_module=httpx, **kwargs) -> httpx.Response:
     return _http_client.post(url, **kwargs)
 
 CACHE_SIZE = 128
+VOICE_CACHE_SIZE = 96
+VOICE_CACHE_MAX_BYTES = 16_000_000
+VOICE_CACHE_MAX_CLIP_BYTES = 480_000
+VOICE_CACHE_MAX_TEXT = 160
 DEFAULT_DAILY_LIMIT = 500
 DEFAULT_CLIENT_LIMIT = 40
 MAX_TRACKED_CLIENTS = 20_000  # memory bound; beyond it new clients are treated as over quota
 
 _lock = Lock()
 _cache: "OrderedDict[tuple[str, str, str], Any]" = OrderedDict()
+_voice_cache: "OrderedDict[tuple[str, str], bytes]" = OrderedDict()
+_voice_cache_bytes = 0
 _day: date = date.today()
 _calls = _ai = _fallback = _leaks = _blocked = 0
 _per_client: dict[str, int] = {}
@@ -187,6 +196,30 @@ def gemini_endpoint_and_headers(backend: str, model: str) -> tuple[str, dict[str
     return GEMINI_ENDPOINT.format(model=model), {"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]}
 
 
+def post_gemini_with_fallback(task: str, build_request: Callable[[str], dict], *, timeout: float,
+                              httpx_module=httpx) -> tuple[httpx.Response, str]:
+    """POST one generateContent request down the task's route chain, skipping to the next model on transient errors.
+
+    ``build_request`` receives the chosen model (some requests tune thinking per model). Returns the raised-for-status
+    response and the model that answered; non-transient errors and the last candidate's error propagate."""
+    candidates = gemini_route_candidates(task)
+    last_exc: Optional[Exception] = None
+    for idx, (backend, chosen) in enumerate(candidates):
+        try:
+            endpoint, headers = gemini_endpoint_and_headers(backend, chosen)
+            response = http_post(endpoint, httpx_module=httpx_module, json=build_request(chosen),
+                                 headers=headers, timeout=timeout)
+            response.raise_for_status()
+            return response, chosen
+        except Exception as exc:
+            if idx < len(candidates) - 1 and is_transient_gemini_error(exc):
+                mark_model_unavailable(chosen, backend=backend)
+                last_exc = exc
+                continue
+            raise
+    raise last_exc or ValueError(f"{task}: no Gemini candidates")
+
+
 def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
     """Call Gemini directly (free AI Studio first, paid Vertex AI only on transient failure).
 
@@ -201,8 +234,8 @@ def request_gemini(model: str, payload: str, *, timeout: float) -> dict:
             headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]},
             timeout=timeout,
         )
-        if response.status_code == 429:
-            return {"status": 429}
+        if response.status_code in _TRANSIENT_HTTP:
+            return {"status": response.status_code}
         response.raise_for_status()
         return tutor_prompts.parse_voice_response(response.json())
 
@@ -322,9 +355,11 @@ def stats(*, include_store: bool = False) -> dict:
 
 def reset() -> None:
     """Clear process-local cache and counters (used by tests)."""
-    global _day, _calls, _ai, _fallback, _leaks, _blocked
+    global _day, _calls, _ai, _fallback, _leaks, _blocked, _voice_cache_bytes
     with _lock:
         _cache.clear()
+        _voice_cache.clear()
+        _voice_cache_bytes = 0
         _per_client.clear()
         _model_cooldown.clear()
         _leaks = _blocked = 0
@@ -359,14 +394,15 @@ def _finish(task: str, started: float, outcome: str, value: Any, fallback: Any) 
 
 
 @contextmanager
-def _call_slot(client: Optional[str], *, media: bool = False):
+def _call_slot(client: Optional[str], *, media: bool = False, live: bool = False):
     global _calls
+    media = media or live  # live sessions follow the media rules (own quota unit, no nested reuse)
     # Nested helper calls (e.g. RAG query embeddings inside an active chat agent turn)
     # reuse the parent's slot and quota unit instead of deadlocking or double-charging.
     if not media and getattr(_slot_state, "active", False):
         yield ""
         return
-    sem = _media_slots if media else _slots
+    sem = _live_slots if live else _media_slots if media else _slots
     if not sem.acquire(blocking=False):
         yield "canned:busy"
         return
@@ -535,10 +571,52 @@ def _run(task: str, context: dict, fallback: Any, client: Optional[str], lang: O
         return _finish(task, started, outcome, reply, fallback)
 
 
+def _voice_cache_key(speech: dict) -> Optional[tuple[str, str]]:
+    """Only cache short deterministic German clips (word cards, puzzle sentences, check cards)."""
+    if speech.get("lang") != "de":
+        return None
+    text = speech.get("text")
+    if isinstance(text, str) and 0 < len(text) <= VOICE_CACHE_MAX_TEXT:
+        return ("de", text)
+    return None
+
+
+def _voice_cache_get(key: tuple[str, str]) -> Optional[bytes]:
+    with _lock:
+        clip = _voice_cache.get(key)
+        if clip is not None:
+            _voice_cache.move_to_end(key)
+        return clip
+
+
+def _voice_cache_put(key: tuple[str, str], pcm: bytes) -> None:
+    global _voice_cache_bytes
+    if not pcm or len(pcm) > VOICE_CACHE_MAX_CLIP_BYTES:
+        return
+    with _lock:
+        old = _voice_cache.pop(key, None)
+        if old is not None:
+            _voice_cache_bytes -= len(old)
+        _voice_cache[key] = pcm
+        _voice_cache_bytes += len(pcm)
+        while len(_voice_cache) > VOICE_CACHE_SIZE or _voice_cache_bytes > VOICE_CACHE_MAX_BYTES:
+            _, evicted = _voice_cache.popitem(last=False)
+            _voice_cache_bytes -= len(evicted)
+
+
 async def stream_voice(speech: dict, client: Optional[str], *, max_bytes: int):
     """Relay Gemini's 24 kHz mono PCM audio within the same tutor quota and concurrency limit."""
     started = time.monotonic()
+    cache_key = _voice_cache_key(speech)
+    if cache_key is not None:
+        cached = _voice_cache_get(cache_key)
+        if cached is not None and len(cached) <= max_bytes:
+            _finish(tutor_prompts.VOICE_TASK, started, "cached", None, None)
+            for offset in range(0, len(cached), 24_000):
+                yield cached[offset:offset + 24_000]
+            return
     count = 0
+    captured = bytearray() if cache_key is not None else None
     with _call_slot(client, media=True) as over:
         if over:
             _finish(tutor_prompts.VOICE_TASK, started, over, None, None)
@@ -549,32 +627,43 @@ async def stream_voice(speech: dict, client: Optional[str], *, max_bytes: int):
                 for fallback in (False, True):
                     body = tutor_prompts.build_voice_request({"context": {**speech, "fallback": fallback}})
                     body.update(stream=True, response_format={"type": "audio", "mime_type": "audio/l16", "sample_rate": 24000})
-                    async with session.stream("POST", tutor_prompts.VOICE_ENDPOINT, json=body,
-                                              headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]}) as response:
-                        if response.status_code == 429 and not fallback:
+                    try:
+                        async with session.stream("POST", tutor_prompts.VOICE_ENDPOINT, json=body,
+                                                  headers={"x-goog-api-key": os.environ["SYNTAX_STACK_GEMINI_API_KEY"]}) as response:
+                            if response.status_code in _TRANSIENT_HTTP and not fallback:
+                                continue
+                            response.raise_for_status()
+                            async for line in response.aiter_lines():
+                                if not line.startswith("data: {"):
+                                    continue
+                                event = json.loads(line[6:])
+                                if event.get("event_type") == "interaction.completed" and count:
+                                    outcome = "ai"
+                                    if cache_key is not None and captured is not None:
+                                        _voice_cache_put(cache_key, bytes(captured))
+                                    return
+                                delta = event.get("delta", {})
+                                if event.get("event_type") != "step.delta" or delta.get("type") != "audio":
+                                    continue
+                                encoded = delta["data"]
+                                mime = delta.get("mime_type", "audio/l16").lower()
+                                if mime.split(";", 1)[0] != "audio/l16" or len(encoded) > 4 * ((max_bytes + 2) // 3):
+                                    raise ValueError("Invalid speech stream format")
+                                pcm = base64.b64decode(encoded, validate=True)
+                                if count + len(pcm) > max_bytes or len(pcm) % 2:
+                                    raise ValueError("Invalid speech stream length")
+                                if pcm:
+                                    count += len(pcm)
+                                    if captured is not None and len(captured) + len(pcm) <= VOICE_CACHE_MAX_CLIP_BYTES:
+                                        captured.extend(pcm)
+                                    elif captured is not None:
+                                        captured = None
+                                    yield pcm
+                            raise ValueError("Incomplete speech stream")
+                    except httpx.TimeoutException:
+                        if not fallback and count == 0:
                             continue
-                        response.raise_for_status()
-                        async for line in response.aiter_lines():
-                            if not line.startswith("data: {"):
-                                continue
-                            event = json.loads(line[6:])
-                            if event.get("event_type") == "interaction.completed" and count:
-                                outcome = "ai"
-                                return
-                            delta = event.get("delta", {})
-                            if event.get("event_type") != "step.delta" or delta.get("type") != "audio":
-                                continue
-                            encoded = delta["data"]
-                            mime = delta.get("mime_type", "audio/l16").lower()
-                            if mime.split(";", 1)[0] != "audio/l16" or len(encoded) > 4 * ((max_bytes + 2) // 3):
-                                raise ValueError("Invalid speech stream format")
-                            pcm = base64.b64decode(encoded, validate=True)
-                            if count + len(pcm) > max_bytes or len(pcm) % 2:
-                                raise ValueError("Invalid speech stream length")
-                            if pcm:
-                                count += len(pcm)
-                                yield pcm
-                        raise ValueError("Incomplete speech stream")
+                        raise
         except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
             logger.warning("Tutor voice stream unavailable (%s)", type(exc).__name__)
             if count:
@@ -602,7 +691,7 @@ def ask_json(task: str, context: dict, fallback: dict, validate: Callable[[dict]
     ``{**validated, "source": "ai"}`` or ``{**fallback, "source": "canned"}``."""
     def ask(url: str, payload: str) -> dict:
         raw = _call(url, payload)
-        if task == tutor_prompts.VOICE_TASK and raw.get("status") == 429:
+        if task == tutor_prompts.VOICE_TASK and raw.get("status") in _TRANSIENT_HTTP:
             body = json.loads(payload)
             body["context"]["fallback"] = True
             raw = _call(url, json.dumps(body, ensure_ascii=False))

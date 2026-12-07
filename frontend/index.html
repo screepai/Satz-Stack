@@ -71,6 +71,7 @@
   <link rel="stylesheet" href="css/misaki.css">
   <link rel="stylesheet" href="css/drill.css">
   <link rel="stylesheet" href="css/grammar.css">
+  <link rel="stylesheet" href="css/lexicon.css">
 </head>
 <body>
 <noscript><p class="noscript">Satz Stack cần JavaScript để chạy. Hãy bật JavaScript trong trình duyệt rồi tải lại trang.</p></noscript>
@@ -115,6 +116,10 @@
           <button id="rail-misaki" class="rail-item" type="button" data-screen="screen-misaki">
             <span class="ri-ico" data-home-icon="mic" data-icon-size="16" aria-hidden="true"></span>
             <span class="ri-label">Misaki AI</span>
+          </button>
+          <button id="rail-lexicon" class="rail-item" type="button" data-screen="screen-lexicon">
+            <span class="ri-ico" data-home-icon="search" data-icon-size="16" aria-hidden="true"></span>
+            <span class="ri-label">Từ điển &amp; Anki</span>
           </button>
         </div>
       </div>
@@ -817,6 +822,17 @@
         <button id="btn-leave-room" class="btn" type="button" hidden>Rời phòng</button>
       </div>
       <textarea id="daily-share-text" class="room-input" aria-label="Kết quả để sao chép" readonly hidden></textarea>
+    </div>
+  </section>
+
+  <!-- LEXICON & ANKI SRS -->
+  <section id="screen-lexicon" class="screen" hidden>
+    <div class="lx-wrap">
+      <header class="lx-head">
+        <h1 id="lx-title" class="lx-title" tabindex="-1">Từ điển A1–A2 &amp; Sổ từ Anki</h1>
+        <p class="lx-sub">Tra 1.296 từ tiếng Đức kèm giống, số nhiều, bảng chia động từ và ôn lặp ngắt quãng kiểu Anki.</p>
+      </header>
+      <div id="lx-body" class="lx-body"></div>
     </div>
   </section>
 

@@ -1,4 +1,121 @@
 # Auto-promoted verifier-gated contrast drills (Level 3 flywheel).
 # Every sentence passed checker.py + custom_gen.make_puzzles().
 version: 1
-drills: []
+drills:
+- id: vd-ef8cb219ac94
+  grammar: adjektivendungen
+  topic: variables
+  error_group: adjective_ending
+  sentence: Ich sehe einen großen Hund.
+  contrast_wrong: Ich sehe einen groß Hund.
+  tip_vi: 'Trước danh từ, tính từ phải có đuôi: einen großen Hund (Akkusativ giống
+    đực).'
+  tip_en: 'Before a noun the adjective needs an ending: einen großen Hund (masculine
+    accusative).'
+- id: vd-28a2718261c8
+  grammar: akkusativ
+  topic: conditions
+  error_group: wrong_case
+  sentence: Ich sehe den Hund.
+  contrast_wrong: Ich sehe der Hund.
+  tip_vi: Hund là tân ngữ của sehen, nên der đổi thành den.
+  tip_en: Hund is the object of sehen, so der becomes den.
+- id: vd-d0f9fb140460
+  grammar: dativ
+  topic: conditions
+  error_group: wrong_case
+  sentence: Ich helfe der Frau.
+  contrast_wrong: Ich helfe die Frau.
+  tip_vi: 'helfen luôn đi với Dativ: die Frau đổi thành der Frau.'
+  tip_en: 'helfen always takes the dative: die Frau becomes der Frau.'
+- id: vd-d0ea8abcee4f
+  grammar: genitiv
+  topic: conditions
+  error_group: genitive_ending
+  sentence: Das ist das Handy meines Bruders.
+  contrast_wrong: Das ist das Handy meines Bruder.
+  tip_vi: 'Danh từ giống đực ở Genitiv thêm -s: Bruders.'
+  tip_en: 'A masculine noun adds -s in the genitive: Bruders.'
+- id: vd-cbdc5fbb79a6
+  grammar: genus
+  topic: variables
+  error_group: wrong_article
+  sentence: Der Hund schläft im Garten.
+  contrast_wrong: Die Hund schläft im Garten.
+  tip_vi: Hund là giống đực, nên phải là der Hund, không phải die Hund.
+  tip_en: Hund is masculine, so it is der Hund, not die Hund.
+- id: vd-fc805c36a2b2
+  grammar: komparation
+  topic: variables
+  error_group: comparison_word
+  sentence: Der Zug ist schneller als das Auto.
+  contrast_wrong: Der Zug ist schneller wie das Auto.
+  tip_vi: 'So sánh hơn dùng als. wie chỉ dùng khi so sánh bằng: so schnell wie.'
+  tip_en: 'The comparative takes als. wie is only for equality: so schnell wie.'
+- id: vd-697755220dc1
+  grammar: konjugation
+  topic: loops
+  error_group: wrong_conjugation
+  sentence: Er wohnt in der Stadt.
+  contrast_wrong: Er wohnen in der Stadt.
+  tip_vi: 'Với er/sie/es, động từ kết thúc bằng -t: wohnt.'
+  tip_en: 'With er/sie/es the verb ends in -t: wohnt.'
+- id: vd-b1028219f196
+  grammar: negation
+  topic: functions
+  error_group: negation
+  sentence: Ich komme nicht.
+  contrast_wrong: Ich nicht komme.
+  tip_vi: 'Khác tiếng Việt, nicht không đứng trước động từ chia: động từ luôn ở vị
+    trí thứ hai.'
+  tip_en: Unlike in Vietnamese, nicht does not go before the finite verb; the verb
+    stays second.
+- id: vd-8971e87cb9ff
+  grammar: perfekt
+  topic: loops
+  error_group: wrong_auxiliary
+  sentence: Sie ist nach Hause gegangen.
+  contrast_wrong: Sie hat nach Hause gegangen.
+  tip_vi: Động từ chỉ sự di chuyển (gehen, fahren) dùng sein, không dùng haben.
+  tip_en: Verbs of movement (gehen, fahren) use sein, not haben.
+- id: vd-ad6643868269
+  grammar: pronomen
+  topic: conditions
+  error_group: pronoun_case
+  sentence: Ich sehe ihn.
+  contrast_wrong: Ich sehe er.
+  tip_vi: sehen cần Akkusativ, nên er đổi thành ihn.
+  tip_en: sehen needs the accusative, so er becomes ihn.
+- id: vd-0520479c2a7e
+  grammar: v2
+  topic: functions
+  error_group: verb_position
+  sentence: Heute fahre ich nach Berlin.
+  contrast_wrong: Heute ich fahre nach Berlin.
+  tip_vi: Sau heute, động từ fahre phải đứng ngay vị trí thứ hai, trước ich.
+  tip_en: After heute the verb fahre must be in second place, before ich.
+- id: vd-2521d5b9e7b1
+  grammar: verb_praeposition
+  topic: conditions
+  error_group: wrong_preposition
+  sentence: Er denkt an seine Mutter.
+  contrast_wrong: Er denkt auf seine Mutter.
+  tip_vi: denken đi với an, không phải auf.
+  tip_en: denken goes with an, not auf.
+- id: vd-049a68bf3533
+  grammar: wechselpraepositionen
+  topic: conditions
+  error_group: wrong_case
+  sentence: Ich lege das Buch auf das Sofa.
+  contrast_wrong: Ich lege das Buch auf dem Sofa.
+  tip_vi: 'legen là đặt vào đâu (wohin?), nên dùng Akkusativ: auf das Sofa.'
+  tip_en: 'legen means putting something somewhere (wohin?), so use the accusative:
+    auf das Sofa.'
+- id: vd-cb0e550404f0
+  grammar: weil_dass
+  topic: functions
+  error_group: sub_verb_position
+  sentence: Ich gehe zur Bäckerei, weil ich Brot kaufen will.
+  contrast_wrong: Ich gehe zur Bäckerei, weil ich will Brot kaufen.
+  tip_vi: Sau weil, động từ chia will phải đứng ở cuối mệnh đề.
+  tip_en: After weil the conjugated verb will goes to the end of the clause.

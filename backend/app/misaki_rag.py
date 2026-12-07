@@ -124,7 +124,7 @@ def validate_library(data):
     return data["chunks"]
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=8)
 def _library(path, modified, size):
     try:
         with Path(path).open("rb") as stream:

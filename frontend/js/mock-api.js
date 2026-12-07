@@ -554,7 +554,8 @@ export async function misakiActivities() {
       { goal: t('Nói bạn rất thích và hỏi khi nào có thể dọn vào.'), cue: 'Ja, Heizung und Wasser sind dabei.', example: 'Super! Ab wann kann ich einziehen?' },
     ] },
   ];
-  return { roleplays, speaking_available: false, cards: cards.map((card) => ({ key: card.key,
+  return { roleplays, speaking_available: false, lesson_steps: ['review', 'explain', 'challenge'], limits: { custom_scenario: 120 },
+    cards: cards.map((card) => ({ key: card.key,
     topic: ['akkusativ', 'dativ', 'wechselpraepositionen'].includes(card.key) ? 'conditions' : 'functions',
     title: card.title[lang()], rule: card.rule[lang()], example: card.examples[0].de,
     question: t('Giải thích quy tắc này bằng lời của bạn.') + ' ' + card.examples[0].de })) };

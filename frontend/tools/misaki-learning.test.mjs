@@ -4,7 +4,7 @@ import { lessonPlan, lessonResult } from '../js/misaki-lesson.js';
 import { createGermanRecorder, MAX_AUDIO_BYTES, MAX_RECORDING_MS } from '../js/misaki-recorder.js';
 
 test('lesson uses a due review and the most recent missed grammar rule', () => {
-  const cards = [{ key: 'dativ', topic: 'conditions' }, { key: 'perfekt', topic: 'functions' }];
+  const cards = [{ key: 'dativ', topic: 'conditions' }, { key: 'perfekt', topic: 'functions' }, { key: 'v2', topic: 'functions' }];
   const review = { id: 'due', focus: { grammar: 'dativ' } };
   assert.deepEqual(lessonPlan(cards, { perfekt: { recent: [1, 0], updatedAt: 2 } }, [review], []),
     { grammar: 'perfekt', review });
@@ -13,6 +13,17 @@ test('lesson uses a due review and the most recent missed grammar rule', () => {
   assert.equal(lessonPlan([], {}, [], []), null);
   assert.deepEqual(lessonResult([{ correct: false }, { correct: true }, { text: 'looks good' }, null]),
     { checked: 2, right: 1 });
+  // Level 2 reinforcement: regressed skills outrank regular misses; transfer_due outranks due reviews.
+  const regPlan = lessonPlan(cards, { perfekt: { recent: [1, 0], updatedAt: 2 } }, [review], [], null, {
+    transfer_skills: [{ grammar: 'v2', stage: 'regressed', confidence: 0.4, modes: ['puzzle', 'clinic'] }],
+  });
+  assert.equal(regPlan.grammar, 'v2');
+  assert.equal(regPlan.basis, 'regressed');
+  const tdPlan = lessonPlan(cards, {}, [review], [], null, {
+    transfer_skills: [{ grammar: 'perfekt', stage: 'transfer_due', confidence: 0.72, modes: ['puzzle'] }],
+  });
+  assert.equal(tdPlan.grammar, 'perfekt');
+  assert.equal(tdPlan.basis, 'transfer_due');
 });
 
 const flush = async () => { for (let n = 0; n < 8; n++) await new Promise((resolve) => setImmediate(resolve)); };

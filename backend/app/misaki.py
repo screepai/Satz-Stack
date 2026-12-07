@@ -10,6 +10,7 @@ from typing import Any, Optional
 
 from . import bank, custom, custom_gen, i18n, misaki_agent, misaki_animation, misaki_learning, misaki_rag, misaki_reinforcement, rows, tutor, tutor_prompts
 from . import misaki_profile
+from .misaki_limits import LIMITS
 from .difficulty import EASY, LEVELS, STANDARD
 from .i18n import tr
 
@@ -17,12 +18,12 @@ logger = logging.getLogger(__name__)
 
 TOPICS = ("variables", "conditions", "loops", "functions")
 MOODS = ("neutral", "happy", "excited", "thinking", "worried", "sad", "shy", "dizzy")
-MAX_TEXT = 600          # reply text sent to the client
+MAX_TEXT = LIMITS["reply_chars"]  # reply text sent to the client
 MAX_RAW_TEXT = 2500     # what we accept from the tutor before cutting it down
-MAX_IDEA = 200
-MAX_NOTE = 300
+MAX_IDEA = LIMITS["idea_chars"]
+MAX_NOTE = LIMITS["puzzle_note_chars"]
 MAX_SENTENCES = 2500  # The creator enforces its own, lower text limit.
-MAX_REVIEW_ATTEMPTS = 8  # up to two submissions per puzzle in the latest set
+MAX_REVIEW_ATTEMPTS = LIMITS["review_attempts"]
 MISAKI_LEVELS = (1, 2, 3, 4)
 ACTION_TYPES = ("open_grammar_card", "rescue", "rows", "practice_tray", "skills", "pvp_training", "make_puzzle", "article_drill", "inline_puzzle")
 
@@ -594,6 +595,9 @@ def _offer_review_retry(reply: dict, review: list[dict], context: dict) -> dict:
                                 "puzzle": bank.public_puzzle(retry, context.get("level") or STANDARD)}}
 
 
+CHECKED_ACTIVITY_MODES = frozenset({"clinic", "roleplay", "speaking", "exam"})
+
+
 def _learner_context(context: Optional[dict]) -> dict:
     if not context:
         return {}
@@ -610,9 +614,25 @@ def _learner_context(context: Optional[dict]) -> dict:
         learner["reported_mistake_habits"] = list(context["mistake_habits"][:8])
     if context.get("due_reviews"):
         learner["reported_due_reviews"] = [
-            item for item in context["due_reviews"][:6] if item.get("grammar") in bank.KEYS]
+            item for item in context["due_reviews"][:LIMITS["due_reviews"]] if item.get("grammar") in bank.KEYS]
     if reinforced := misaki_reinforcement.summarize_for_agent(context.get("reinforcement")):
         learner["reinforcement"] = reinforced
+    if diary := context.get("diary"):
+        sessions = []
+        for entry in diary[:LIMITS["diary_entries"]]:
+            if not isinstance(entry, dict):
+                continue
+            item = {k: v for k, v in entry.items() if v not in (None, "")}
+            if isinstance(item.get("note"), str):
+                item["note"] = _redact_chat(item["note"])[:120]
+            if item.get("date") and item.get("mode"):
+                sessions.append(item)
+        if sessions:
+            learner["recent_sessions"] = sessions
+    if leeches := context.get("leeches"):
+        clean_leeches = [_redact_chat(w)[:60] for w in leeches[:8] if isinstance(w, str) and w.strip()]
+        if clean_leeches:
+            learner["vocab_leeches"] = clean_leeches
     return learner
 
 
@@ -698,16 +718,20 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
         if spec.get("custom_scenario") and is_crisis(spec["custom_scenario"]):
             return safety_reply()
         activity = misaki_learning.describe(spec)
-        clinic_checks = (
-            misaki_agent.check_sentences_batch(last, lang=i18n.cur())
-            if activity["mode"] == "clinic" else None
-        )
-        if clinic_checks:
-            activity = {**activity, "clinic_checks": clinic_checks}
+        # One name everywhere (`activity.sentence_checks`, reply `sentence_checks`) for the checker's verdicts.
+        # Clinic is about the learner's own sentences, so it reports every one, even unverifiable ones; the
+        # conversational modes only surface sentences the checker could actually verify.
+        sentence_checks = None
+        if activity["mode"] in CHECKED_ACTIVITY_MODES:
+            batch = misaki_agent.check_sentences_batch(last, lang=i18n.cur())
+            sentence_checks = batch if activity["mode"] == "clinic" else [c for c in batch if c.get("checked")]
+            sentence_checks = sentence_checks or None
+            if sentence_checks:
+                activity = {**activity, "sentence_checks": sentence_checks}
         if provider is None:
-            reply = {**misaki_learning.fallback(activity, checks=clinic_checks), "source": "canned"}
-            if clinic_checks:
-                reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in clinic_checks]
+            reply = {**misaki_learning.fallback(activity, checks=sentence_checks), "source": "canned"}
+            if sentence_checks:
+                reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in sentence_checks]
             return _tag_reinforcement(reply, activity=activity)
 
         def validate_activity(raw):
@@ -729,19 +753,19 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
                     messages=redacted_messages,
                     context_envelope=envelope,
                     lang=i18n.cur(),
-                    fallback=lambda: misaki_learning.fallback(activity, checks=clinic_checks),
+                    fallback=lambda: misaki_learning.fallback(activity, checks=sentence_checks),
                     validate=validate_activity,
                     client=client,
                     allow_action=False,
                     level=context.get("level") if context.get("level") in LEVELS else STANDARD,
                     completed=context.get("rows_completed"),
                     voice_language=voice_language,
-                    initial_checks=clinic_checks,
+                    initial_checks=sentence_checks,
                     on_event=on_event,
                 ),
                 activity=activity,
             )
-        canned = misaki_learning.fallback(activity, checks=clinic_checks)
+        canned = misaki_learning.fallback(activity, checks=sentence_checks)
         ai_context = _ai_context(redacted_messages, context, [])
         ai_context["activity"] = activity
         query = activity.get("card", {}).get("title", "") + " " + _redact_chat(last)
@@ -749,8 +773,8 @@ def chat(messages: list[dict], context: Optional[dict], client: Optional[str], *
         if voice_language:
             ai_context["voice_language"] = voice_language
         reply = tutor.ask_json(tutor_prompts.CHAT_TASK, ai_context, canned, validate_activity, client=client)
-        if clinic_checks:
-            reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in clinic_checks]
+        if sentence_checks:
+            reply["sentence_checks"] = [misaki_agent._public_check_card(c) for c in sentence_checks]
         return _tag_reinforcement(reply, activity=activity)
     folded = fold(last)
     configured = provider is not None

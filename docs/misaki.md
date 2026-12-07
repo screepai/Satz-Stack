@@ -11,13 +11,14 @@ Code map:
 - `backend/app/tutor.py` & `backend/app/vertex_auth.py` — shared AI runtime (HTTP/async pooling, re-entrant split concurrency slots, AI Studio → Flash-Lite → Vertex failover, quotas, cache, answer-leak guard, logging)
 - `backend/app/tutor_prompts.py` — model routing, system prompts, JSON schemas, and chat tool declarations
 - `backend/app/misaki.py` & `backend/app/misaki_agent.py` — crisis/safety checks, action validation, and the bounded multi-step agent loop
-- `backend/app/misaki_learning.py`, `misaki_profile.py`, `misaki_animation.py` — guided activities, learner profile validation, and 4-field semantic Live2D stage directions
+- `backend/app/misaki_learning.py`, `misaki_profile.py`, `misaki_animation.py` — guided activities (including Goethe A1/A2 mock exams), learner profile validation, and 4-field semantic Live2D stage directions
 - `backend/app/misaki_rag.py` & `backend/app/misaki_embeddings.py` — umlaut-aware BM25 + optional Gemini Embedding 2 RRF retrieval
-- `backend/app/misaki_voice.py` & `backend/app/misaki_speech.py` — signed streaming 24 kHz PCM TTS and audio transcription (+ optional pronunciation tips)
+- `backend/app/misaki_voice.py`, `misaki_speech.py`, `misaki_live.py`, `misaki_vision.py` — signed streaming 24 kHz PCM TTS (with server-side German PCM cache), audio transcription, Gemini 3.8 Live bidirectional voice WebSocket relay, and Snap & Learn Photo Clinic
 - `backend/app/misaki_reinforcement.py`, `misaki_playbook.py`, `reinforce_store.py`, `reinforce_flywheel.py`, `reinforce_evolve.py` — 4-level verifier-gated reinforcement system
-- `backend/app/room_copilot.py` — live-classroom Teacher Co-Pilot briefings and verified follow-up sets
+- `backend/app/lexicon_api.py` — read-only A1–A2 dictionary catalog (`GET /api/lexicon`) exposing all 1,296 structured lexicon entries and on-demand German audio tickets (`GET /api/lexicon/audio/{entry_id}`)
+- `backend/app/room_copilot.py` — live-classroom Teacher Co-Pilot briefings (with AI Studio → Flash-Lite → Vertex failover) and verified follow-up sets
 - `backend/scripts/eval_misaki.py` — offline deterministic + opt-in live LLM evaluation harness
-- `frontend/js/misaki-*.js` & `frontend/js/sentence-voice.js` — chat UI, SSE streaming client, interactive cards, unified audio bus, Live2D stage director, visemes, VAD recorder, memory, profile, and device-local reinforcement
+- `frontend/js/misaki-*.js`, `frontend/js/lexicon-screen.js`, & `frontend/js/sentence-voice.js` — chat UI, SSE streaming client, surgical interactive cards (error highlights, grammar-card links, revision diffs), built-in A1–A2 Dictionary & Anki SM-2 Word Vault (`misaki-vault.js`), Study Radar, Study Diary, Gemini Live voice client, unified audio bus, Live2D stage director, visemes, VAD recorder, memory, profile, and device-local reinforcement
 - `deploy/n8n-tutor.json` — reference n8n webhook workflow (kept in sync by `tests/test_tutor_gemini.py`)
 
 Related: [architecture.md](architecture.md), [validator-and-safety.md](validator-and-safety.md), [api-contract.md](api-contract.md), [frontend.md](frontend.md), [operations.md](operations.md), [pvp.md](pvp.md).
@@ -147,7 +148,7 @@ sequenceDiagram
 
 ### Guardrails and Budget
 
-- **Step and tool caps:** `MAX_STEPS = 3`, `MAX_TOOLS_PER_STEP = 4` (deduplicated per step), `DEADLINE_SECONDS = 28.0`, `PRIMARY_STEP_TIMEOUT = 9.0`, `STEP_TIMEOUT = 14.0`. On the final step, `allowedFunctionNames: ["respond"]` guarantees clean termination. Sibling non-terminal tool calls emitted in the same batch as `respond` are executed before returning so Word/Check cards are never dropped.
+- **Step and tool caps:** `MAX_STEPS = 3`, `MAX_TOOLS_PER_STEP = 4` (deduplicated per step), `DEADLINE_SECONDS = 28.0`, `PRIMARY_STEP_TIMEOUT = 9.0`, `STEP_TIMEOUT = 14.0`. On the final step, `allowedFunctionNames: ["respond"]` guarantees clean termination. Sibling non-terminal tool calls emitted in the same batch as `respond` are executed before returning so Word/Check cards are never dropped. If `respond` fails schema/language/action validation, the agent performs at most **1 bounded self-repair step** within the same slot and quota unit. Early deterministic `word_cards` and `sentence_checks` stream immediately over SSE (`event: cards`) while Gemini composes its reply.
 - **Single quota and cache unit:** The entire multi-step loop runs inside one `tutor._run()` invocation—spending **1 daily quota unit** and **1 `_slots` concurrency slot**. Nested embedding lookups from `search_teaching_notes` reuse the active parent slot without deadlocking or burning a second quota unit. Cache keys include `playbook_version` and `rows_completed`, and cache hits re-mint fresh 4 h HMAC voice tickets on `word_cards` and `sentence_checks`.
 - **Gemini 3.x thinking continuity:** Exact raw `candidate.content.parts` (including any `thoughtSignature`) are appended untouched to `contents` between tool turns. `MAX_TOKENS` is handled as a retryable/fallback error rather than miscounted as a safety block.
 - **n8n compatibility:** When `SYNTAX_STACK_TUTOR_URL` + `SYNTAX_STACK_TUTOR_TOKEN` are set, chat runs single-turn through `deploy/n8n-tutor.json` with eager `misaki_rag.retrieve()` and the synced semantic `CHAT_TOOLS` schema.
@@ -233,15 +234,23 @@ flowchart TD
   SP --> Rec["15 s MediaRecorder (mic meter + 2.4 s VAD)<br/>POST /api/misaki/transcribe<br/>Editable transcript + optional pronunciation_tip"]
 ```
 
-- `GET /api/misaki/activities` returns localized presets, all 26 grammar cards, and `speaking_available`.
-- `context.activity` shapes validated by `ActivitySpec`:
-  - `{mode: "roleplay", scenario: "bakery"|"tickets"|"directions"|"doctor"|"restaurant"|"apartment", step: 0..2}`
-  - `{mode: "roleplay", custom_scenario: "<1..120 chars>", step: 0..2}`
+- `GET /api/misaki/activities` returns localized presets, 4 Goethe A1/A2 mock exams (`a1_schreiben`, `a2_schreiben`, `a1_sprechen`, `a2_sprechen`), all 26 grammar cards, the lesson's step ids (`lesson_steps`), input `limits`, `speaking_available`, `photo_available`, and `live_available`.
+- **The catalogue is the single source of activity structure.** `ROLEPLAYS` and `EXAMS` in `misaki_learning.py` define every script and its steps; `ActivitySpec` derives the allowed `scenario`/`exam_id` values from them and rejects a `step` past the end of the chosen script (`step_count()`), and the lesson's length comes from `LESSON_STEPS`. Adding a scenario, an exam, or a fourth step needs no change anywhere else. In the browser, `misaki-learning.js` is a table of activities (`ACTIVITIES`: `begin` / `render` / `context` per mode); roleplay and exam share one scripted renderer (`SCRIPTED`), and the lesson's per-step UI is a table keyed by the catalogue's step ids (`LESSON_STEPS`).
+- `context.activity` shapes validated by `ActivitySpec` (`N` = the chosen script's step count):
+  - `{mode: "roleplay", scenario: <a ROLEPLAYS id>, step: 0..N-1}`
+  - `{mode: "roleplay", custom_scenario: "<1..120 chars>", step}`
+  - `{mode: "exam", exam_id: <an EXAMS id>, step: 0..N-1}`
   - `{mode: "clinic", grammar?: "<card key>"}`
-  - `{mode: "teach_back", grammar: "<card key>", step?: 0..2}`
-  - `{mode: "lesson", grammar: "<card key>", step?: 0..2}`
+  - `{mode: "teach_back", grammar: "<card key>", step?}`
+  - `{mode: "lesson", grammar: "<card key>", step?: 0..len(LESSON_STEPS)-1}`
   - `{mode: "speaking"}`
-- `POST /api/misaki/transcribe` accepts `{audio: "<base64>", mime: "audio/webm|ogg|mp4|wav"}` (350 KB route body cap; 256 KB decoded cap with container magic-byte validation; direct Gemini Flash-Lite on `_media_slots`; uncached and unlogged; returns `{transcript, pronunciation_tip?, source}` where `pronunciation_tip` is an optional brief non-graded sound hint in the UI language, or `503` with typed fallback when unavailable).
+- `POST /api/misaki/transcribe` accepts `{audio: "<base64>", mime: "audio/webm|ogg|mp4|wav"}` (350 KB route body cap; 256 KB decoded cap with container magic-byte validation; direct Gemini Flash-Lite with Vertex failover on `_media_slots`; uncached and unlogged; returns `{transcript, pronunciation_tip?, source}` or `503` with typed fallback when unavailable).
+- `POST /api/misaki/photo` (Snap & Learn Photo Clinic) accepts `{image: "<base64>", mime: "image/jpeg|image/png|image/webp", note?}` (1.4 MB route body cap; 900 KB decoded cap with magic-byte validation; `_media_slots`; uncached), extracts visible German text, runs `checker.py` + `lookup_word` deterministically, and returns `{summary, extracted_text, sentence_checks, word_cards, action, source}`.
+- `WS /api/misaki/live/ws?lang=vi|en&scenario=...` relays real-time bidirectional 16 kHz → 24 kHz PCM voice through `gemini-3.8-live` (`Leda` voice, barge-in interruption, server-side API key, 5-minute session cap), running `checker.py` silently on finalized learner transcripts to emit verified Check Cards live into chat.
+  - **Admission:** the socket is refused (`1008`) when its `Origin` is not this site (missing Origin and localhost dev are allowed). Each session holds one `_live_slots` slot (`SYNTAX_STACK_LIVE_SLOTS`, default `2`), so long voice calls never starve transcription or photo requests on `_media_slots`.
+  - **Explicit session phases:** server `LiveSession` and browser `createLiveClient` both move `connecting → live → closing` (browser: `idle → connecting → live → closing → idle`, legal moves listed in `TRANSITIONS`). Audio flows only while `live`; the first close reason wins (`client_stop`, `client_gone`, `upstream_ended`, `upstream_error`, `safety`, `timeout`) and is logged. The chat paints each phase from one table (`LIVE_PHASE_VIEW`). A failure stops the session before reporting, so the error stays on screen. Stopping or switching the activity (or its scenario) also ends its Live call (`mountLearning({ onLeave })`), so a call never outlives its Stop button or keeps running on an old scenario.
+  - **Streaming crisis check:** `misaki.is_crisis()` runs on the learner's transcript as each chunk arrives, so a crisis ends the session with the safety reply mid-turn instead of after it.
+  - **Mic capture** runs in an AudioWorklet (`misaki-live-capture.worklet.js`, batches of 4096 frames) instead of the deprecated `ScriptProcessorNode`; Live is offered only where `AudioWorkletNode` exists.
 
 ---
 
@@ -288,7 +297,7 @@ flowchart LR
 
 - Every chat reply requests a signed speech ticket (`voice: true` by default; `voice: false` supported for text-only API clients). Tickets expire in `4 h` and bind `(text, lang, translate_to?)` with HMAC-SHA256.
 - `misaki-voice.js` coordinates a unified `stopAllVoice()` bus across both chat TTS and `sentence-voice.js` card/sentence clips so players never overlap or leak across screen/tab switches. Users can toggle auto-play independently in the Options Sheet (`loadMisakiAutoplay()` / `saveMisakiAutoplay()`, synced via `sync.js`).
-- `misaki-chat.js` overlaps voice fetching with DOM rendering. `misaki-pcm.js` flushes the first 24 kHz mono PCM chunk at **`120 ms`** (with 4 ms underrun fade-ins), `misaki-visemes.js` uses frame-rate-independent (`dt`) smoothing over the newest 512 samples, and `misaki-voice.js` keeps a **6-clip LRU cache** in tab memory.
+- `misaki-chat.js` overlaps voice fetching with DOM rendering. `misaki-pcm.js` flushes the first 24 kHz mono PCM chunk at **`120 ms`** (with 4 ms underrun fade-ins), `misaki-visemes.js` uses frame-rate-independent (`dt`) smoothing over the newest 512 samples, `misaki-voice.js` keeps a **16-clip LRU cache** in tab memory, and `tutor.py` keeps a bounded **96-clip (16 MB) server-side PCM LRU cache** for short deterministic German clips (`lang: "de"`, `<= 160` chars) with automatic `429`/`5xx`/timeout fallback from `gemini-3.8-flash-lite-tts` to `gemini-3.8-flash-tts`.
 - Live2D resets `Mouthpucker`/`MouthFunnel` when speech stops, caps `PIXI.Ticker.shared.maxFPS = 60`, pauses on `visibilitychange`, falls back to `portrait.webp` on `webglcontextlost`, unblocks queued gestures via `cancelExpectedSpeech()` if TTS fails/times out, and collapses `.mk-stage` on short mobile viewports (software keyboard open).
 - `POST /api/puzzle/{id}/answer`, `POST /api/rows/levels/{id}/run`, `word_cards`, and passing `sentence_checks` attach German (`lang: "de"`) `"Nghe"` tickets played via `frontend/js/sentence-voice.js`.
 
@@ -329,7 +338,7 @@ flowchart LR
 ```
 
 - **Level 1 — Strategy Bandit (`frontend/js/misaki-reinforcement.js`, `backend/app/misaki_reinforcement.py`):** Misaki tags teaching moves (`contrast_pair`, `hint_first`, `step_by_step`, `vi_analogy`, `inline_drill`, `word_anchor`) and `focus_grammar`. Subsequent grammar-matched checker/puzzle passes/fails update decayed Beta-Bernoulli weights (`max_tries = 24`) to compute overall and per-grammar (`grammar_preferred_strategies`) preferences without cross-grammar contamination.
-- **Level 2 — Recursive Mastery and Cross-Mode Transfer (`misaki-reinforcement.js`, `diagnose_habits()`):** Tracks outcomes across `puzzle`, `rows`, `clinic`, and `roleplay` with a 14-day confidence half-life and a 42-day productive freshness window. Skills proved only in passive puzzles enter `transfer_due` until verified in productive free-write (`clinic`/`roleplay`) or delayed (>24 h) checks; any later miss re-opens the skill as `regressed`.
+- **Level 2 — Recursive Mastery and Cross-Mode Transfer (`misaki-reinforcement.js`, `misaki-lesson.js`, `diagnose_habits()`):** Tracks outcomes across `puzzle`, `rows`, `clinic`, `roleplay`, and `speaking` with a 14-day confidence half-life and a 42-day productive freshness window. Skills proved only in passive puzzles enter `transfer_due` until verified in productive free-write/speech (`clinic`/`roleplay`/`speaking`) or delayed (>24 h) checks; any later miss re-opens the skill as `regressed`, which is prioritized by both the 5-minute lesson planner and chat suggestion chips. Every threshold lives in one table in `misaki-reinforcement.js` (`POLICY` for windows, priors and bandit cut-offs; `STAGE_RULES` for stage thresholds, checked in order). The vocabulary both languages share (strategies, modes, stages, stage priority, snapshot sizes, grammar keys, error-group map) is defined once in `misaki_reinforcement.py` and generated into `frontend/js/misaki-reinforcement-vocab.js`; see [Shared limits and generated modules](#shared-limits-and-generated-modules).
 - **Level 3 — Verifier-Gated Content Flywheel (`reinforce_store.py`, `reinforce_flywheel.py`, `scripts/reinforce_flywheel.py`):** Mines anonymized struggle clusters from `reinforce.sqlite`, proposes targeted contrast drills (offline cards or Gemini via `gemini_route_candidates()` with automatic offline fallback), and enforces 4 deterministic gates—including verifying `contrast_wrong` triggers the target grammar rule—before promoting to `backend/content/verified_drills.yaml`.
 - **Level 4 — Offline Playbook Evolution (`misaki_playbook.py`, `reinforce_evolve.py`, `scripts/reinforce_evolve.py`):** Reflects on anonymized struggle gaps, strategy win rates, and `outcomes_by_playbook` regressions; prunes resolved rules when approaching `MAX_RULES`; proposes bounded rules for `backend/content/misaki_playbook.yaml`; verifies safety/anti-injection/EN+VI+voice prompt budgets and checker-grounding of any backticked `` `wrong` vs `right` `` contrast examples; and promotes only strict winners (`--promote`). Safety, crisis, answer-leak, and checker-authority rules remain immutable in `tutor_prompts.py`.
 - **Docker Production Persistence and Golden Evals:** `Dockerfile` ships `misaki_playbook.yaml`, `verified_drills.yaml`, and both offline CLIs into the runtime image and sets `SYNTAX_STACK_REINFORCE_DB=/var/lib/syntax-stack/reinforce.sqlite` so anonymized telemetry persists in the `custom-sets` volume across `deploy/update.sh` rebuilds. Run offline evals with `python -m scripts.eval_misaki` (or `--mode live` with a Gemini key) from `backend/`.
@@ -353,7 +362,8 @@ flowchart LR
 | Clock time · Weekdays · Months & dates | [Uhrzeiten](https://coerll.utexas.edu/gg/gr/cas_04.html) · [Wochentage](https://coerll.utexas.edu/gg/gr/cas_05.html) · [Monate](https://coerll.utexas.edu/gg/gr/cas_06.html) |
 
 - **Owner-Managed Teaching Library:** Import local PDF/DOCX/TXT/Markdown into `backend/data/misaki_library.json` (preserving paragraph structure; pass `--append` to add/update incrementally) with `python -m scripts.import_misaki_library <files...>` (needs `requirements-rag.txt` for PDFs), and build semantic vectors with `python -m scripts.index_misaki_library`. Removing an owner import never removes the bundled references.
-- **Device-Local Memory, Profile and Sync:** Opt-in chat memory (`misaki-memory.js`, max 60 redacted user messages, zero-HTTP `recall_memory()`) stays strictly local to the browser. Structured learner profile (`misaki-profile.js`), reinforcement state (`misaki-reinforcement.js`), and voice/stage preferences sync across devices via `sync.js` (with independent Forget/Delete controls).
+- **Device-Local Memory, Profile and Sync:** Opt-in chat memory (`misaki-memory.js`, max 60 redacted user messages, zero-HTTP `recall_memory()`) stays strictly local to the browser. Structured learner profile (`misaki-profile.js`), reinforcement state (`misaki-reinforcement.js`), Anki SM-2 Word Vault (`misaki-vault.js`), Study Diary (`misaki-diary.js`), and voice/stage preferences sync across devices via `sync.js` (with independent Forget/Delete controls).
+- **Built-in A1–A2 Dictionary & Anki SM-2 Deck (`lexicon_api.py`, `lexicon-screen.js`, `misaki-vault.js`):** Exposes all 1,296 structured bilingual entries (nouns, verbs with 6-person present + `Perfekt` + `Präteritum` + frames, adjectives, prepositions, contractions, conjunctions, adverbs, numbers, phrases) via cacheable `GET /api/lexicon` and signed German TTS via `GET /api/lexicon/audio/{entry_id}`. Supports umlaut-/accent-insensitive search across lemmas, inflections, and VI/EN glosses; grammar-aware Anki SM-2 flashcard review (`Again`/`Hard`/`Good`/`Easy` with interval previews, `Space` + `1`–`4` shortcuts, and Anki Desktop TSV export); 1-tap capture from Misaki Word Cards and Article Drill misses (`drill.js`); and automatic leech feedback (`lapses >= 3` → `context.leeches`) so Misaki weaves stubborn words into Roleplay or custom drills. The deck is table-driven: `SM2` holds the scheduler settings, `RATINGS` has one row per button (ease change, pass/fail, interval rule) and drives both grading and the Lexicon's buttons and `1`–`4` keys, `CARD_FIELDS` / `PROGRESS_FIELDS` declare what a card stores and how two devices' copies merge, card keys fold like the server's lexicon ids (lower case, `ß → ss`, so `Straße` saved from chat and from the Dictionary is one card; older `ß` keys are combined on load), and `cardState()` is the one place a card's state is named (`new`, `learning`, `review`, `leech`; the due queue orders them leech → studied → new).
 
 ---
 
@@ -379,7 +389,7 @@ Request fields:
   - `profile` (`LearnerProfile`: `goal`, `practice`, `feedback`, `focus_grammar`)
   - `activity` (`ActivitySpec`: roleplay preset/custom, clinic, teach_back, lesson, speaking)
   - `mistake_habits` (`0..8` `{error_group, count, topic?}`), `due_reviews` (`0..6` `{grammar, prep?, verb?, conjunction?}`)
-  - `grammar_history` (`0..26` `{key, recent[1..10]}`), `memory` (`0..48` redacted earlier user messages)
+  - `grammar_history` (`0..26` `{key, recent[1..10]}`), `memory` (`0..48` redacted earlier user messages), `leeches` (`0..8` stubborn Word Vault / Anki deck words woven into practice)
   - `reinforcement` (`ReinforcementSnapshot`: device-local `preferred_strategies`, `avoid_strategies`, `explore_strategy`, `strategy_stats` [overall + per-grammar], `transfer_skills`)
   - `puzzle_review`, `rows_review`, `puzzle_request` (`review|follow_up`), `previous_action`
 
@@ -433,9 +443,20 @@ Strictly enum-only, zero-PII endpoint (`204 No Content`, rate-limited to `60/min
 | `SYNTAX_STACK_TUTOR_DAILY_LIMIT` | Integer, default `500` | Global real outbound calls per local day (resets at local midnight). `0` disables AI and voice completely. Cache hits are free. |
 | `SYNTAX_STACK_TUTOR_CLIENT_LIMIT` | Integer, default `40` | Per-device (`X-Device-Id`, hashed) daily limit; accompanied by a `250`/day per-IP ceiling when `X-Device-Id` is present (so shared school Wi-Fi does not starve a class). |
 | HTTP pooling | Persistent `httpx.Client` (`16` max conns) + per-loop `httpx.AsyncClient` for TTS | Eliminates per-request TCP+TLS handshakes across sync calls and streaming voice. |
-| Concurrency | `_slots = BoundedSemaphore(4)` (re-entrant) + `_media_slots = BoundedSemaphore(4)` | Non-blocking (`acquire(blocking=False)` → `canned:busy`). Nested RAG embedding calls inside an active text slot reuse the parent slot and quota unit. |
+| Concurrency | `_slots = BoundedSemaphore(4)` (re-entrant) + `_media_slots = BoundedSemaphore(4)` + `_live_slots` (`SYNTAX_STACK_LIVE_SLOTS`, default `2`) | Non-blocking (`acquire(blocking=False)` → `canned:busy`). Nested RAG embedding calls inside an active text slot reuse the parent slot and quota unit. Live voice sessions use their own pool so a few long calls cannot block transcription or photos. |
 | Timeouts | `20 s` standard calls; `28 s` total (`9 s` primary / `14 s` fallback per step) for multi-step agent; `15 s` copilot; `25 s` read timeout on voice stream; `4 s` embeddings | Frontend waits `30 s` for tutor calls (`TUTOR_TIMEOUT_MS`) and `45 s` for puzzle generation. |
 | Reply cache | `128`-entry in-memory LRU (or Redis `24 h` TTL) | Checked *before* RAG enrichment; agent cache keys include `playbook_version` & `rows_completed`, and cache hits re-mint fresh 4 h voice tickets. Audio, transcription, and puzzle repair retries bypass cache. |
+
+### Shared limits and generated modules
+
+Size limits of the Misaki API (message length and count, context list sizes, reply and note lengths, word cards and Check Cards per reply, sentence length, and so on) are defined once in `backend/app/misaki_limits.py`. The request models in `main.py` and the reply builders in `misaki.py`, `misaki_agent.py`, `misaki_speech.py` and `misaki_vision.py` read them; the browser reads a generated copy, so it never sends more than the server accepts or keeps more than the server sends.
+
+| Python source | Generated browser module | Contents |
+| --- | --- | --- |
+| `backend/app/misaki_limits.py` | `frontend/js/misaki-limits.js` | `LIMITS` |
+| `backend/app/misaki_reinforcement.py` | `frontend/js/misaki-reinforcement-vocab.js` | strategies, modes, stages, stage priority, snapshot sizes, grammar keys, error-group map |
+
+After changing either Python file, regenerate with `backend/.venv/Scripts/python.exe backend/scripts/gen_misaki_vocab.py`. Never edit the generated files by hand: `tests/test_misaki_ultimate.py::test_misaki_limits_have_one_source` and `tests/test_misaki_reinforcement.py::test_browser_vocabulary_module_is_generated_from_python_source` fail when they are stale.
 
 ### Outcomes and Observability
 

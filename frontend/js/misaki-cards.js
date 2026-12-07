@@ -9,6 +9,31 @@ import { genderKey, markedText } from './gender.js';
 import { lang, t } from './i18n.js';
 import { noteGrammarMiss } from './reviews.js';
 import { changed as syncChanged } from './sync-ui.js';
+import * as vault from './misaki-vault.js';
+import { LIMITS } from './misaki-limits.js';
+
+/** The one Save / Saved toggle for the Word Vault (chat word cards, Article Drill misses, the dictionary). */
+export function vaultToggleButton(card, {
+  className = 'mk-wc-save', saveLabel = 'Lưu', savedLabel = 'Đã lưu', stopPropagation = false, onChange = null,
+} = {}) {
+  const btn = el('button', { type: 'button', class: className });
+  const paint = () => {
+    const saved = vault.hasWord(card);
+    btn.textContent = t(saved ? savedLabel : saveLabel);
+    btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+    btn.classList.toggle('is-saved', saved);
+  };
+  paint();
+  btn.addEventListener('click', (e) => {
+    if (stopPropagation) e.stopPropagation();
+    if (vault.hasWord(card)) vault.removeWord(card);
+    else vault.saveWord(card);
+    syncChanged();
+    paint();
+    onChange?.();
+  });
+  return btn;
+}
 
 const KIND_LABELS = {
   noun: 'Danh từ',
@@ -40,10 +65,13 @@ function renderWordCard(card) {
     ? el('span', { class: `mk-wc-badge g-${g}`, text: card.article || 'der' })
     : el('span', { class: 'mk-wc-badge', text: t(KIND_LABELS[card.kind] || 'Từ vựng') });
 
+  const saveBtn = vaultToggleButton(card);
+
   const head = el('div', { class: 'mk-wc-head' },
     badge,
     el('strong', { class: 'mk-wc-word', lang: 'de', translate: 'no', text: card.word }),
     glossFor(card) ? el('span', { class: 'mk-wc-gloss', text: glossFor(card) }) : null,
+    saveBtn,
     sentenceListen(card.voice, card.word),
   );
 
@@ -83,13 +111,61 @@ function renderWordCard(card) {
 
 export function wordCardList(cards) {
   if (!Array.isArray(cards) || !cards.length) return null;
-  const nodes = cards.slice(0, 2).map(renderWordCard).filter(Boolean);
+  const nodes = cards.slice(0, LIMITS.word_cards).map(renderWordCard).filter(Boolean);
   return nodes.length ? el('div', { class: 'mk-cards', role: 'group', 'aria-label': t('Thẻ từ vựng') }, ...nodes) : null;
 }
 
-export function sentenceCheckList(checks, { onEdit } = {}) {
+function renderHighlightedSentence(sentence, highlight) {
+  if (!highlight || typeof highlight.start !== 'number' || typeof highlight.end !== 'number') {
+    return sentence;
+  }
+  const s = Math.max(0, Math.min(sentence.length, highlight.start));
+  const e = Math.max(s, Math.min(sentence.length, highlight.end));
+  if (e <= s) return sentence;
+  const frag = document.createDocumentFragment();
+  if (s > 0) frag.append(sentence.slice(0, s));
+  frag.append(el('mark', { class: 'mk-check-err', text: sentence.slice(s, e) }));
+  if (e < sentence.length) frag.append(sentence.slice(e));
+  return frag;
+}
+
+function renderSentenceDiff(before, after) {
+  const a = String(before || '').trim().split(/\s+/).filter(Boolean);
+  const b = String(after || '').trim().split(/\s+/).filter(Boolean);
+  if (!a.length || !b.length || a.join(' ') === b.join(' ')) return null;
+  // Simple token-level diff highlighting what changed between the broken and fixed sentence.
+  const n = a.length;
+  const m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const ops = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { ops.push(['eq', a[i]]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push(['del', a[i]]); i++; }
+    else { ops.push(['ins', b[j]]); j++; }
+  }
+  while (i < n) ops.push(['del', a[i++]]);
+  while (j < m) ops.push(['ins', b[j++]]);
+  if (!ops.some(([k]) => k !== 'eq')) return null;
+  const p = el('p', { class: 'mk-check-diff', lang: 'de', translate: 'no' });
+  ops.forEach(([kind, tok], idx) => {
+    if (idx > 0) p.append(' ');
+    if (kind === 'del') p.append(el('del', { text: tok }));
+    else if (kind === 'ins') p.append(el('ins', { text: tok }));
+    else p.append(tok);
+  });
+  return p;
+}
+
+export function sentenceCheckList(checks, { onEdit, onOpenGrammar, previousSentence = null } = {}) {
   if (!Array.isArray(checks) || !checks.length) return null;
-  const rows = checks.slice(0, 4).map((item) => {
+  const rows = checks.slice(0, LIMITS.sentence_checks).map((item) => {
     if (!item || typeof item.sentence !== 'string') return null;
     const ok = !!(item.checked && item.ok);
     const unknown = Array.isArray(item.unknown_words) && item.unknown_words.length > 0;
@@ -101,14 +177,22 @@ export function sentenceCheckList(checks, { onEdit } = {}) {
       ? el('button', { type: 'button', class: 'btn mk-check-edit', text: t('Sửa lại') })
       : null;
     if (editBtn) editBtn.addEventListener('click', () => onEdit(item.sentence));
+    const grammarBtn = !ok && item.grammar_key && typeof onOpenGrammar === 'function'
+      ? el('button', { type: 'button', class: 'btn mk-check-rule', text: t('Xem quy tắc') })
+      : null;
+    if (grammarBtn) grammarBtn.addEventListener('click', () => onOpenGrammar(item.grammar_key, grammarBtn));
+    const diffEl = ok && previousSentence ? renderSentenceDiff(previousSentence, item.sentence) : null;
 
     return el('div', { class: `mk-check-item ${ok ? 'is-ok' : unknown ? 'is-unknown' : 'is-bad'}` },
       el('div', { class: 'mk-check-head' },
         el('span', { class: 'mk-check-badge', role: 'img', text: ok ? '✓' : unknown ? '?' : '✕', 'aria-label': statusText }),
-        el('span', { class: 'mk-check-de', lang: 'de', translate: 'no', text: item.sentence }),
+        el('span', { class: 'mk-check-de', lang: 'de', translate: 'no' },
+          !ok ? renderHighlightedSentence(item.sentence, item.highlight) : item.sentence),
         ok ? sentenceListen(item.voice, item.sentence) : null,
+        grammarBtn,
         editBtn,
       ),
+      diffEl,
       !ok && detailText ? el('p', { class: 'mk-check-msg', text: detailText }) : null,
     );
   }).filter(Boolean);
