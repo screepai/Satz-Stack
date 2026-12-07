@@ -66,9 +66,12 @@ MAX_FINISH_BODY_BYTES = 192 * 1024
 _FINISH_PATH = re.compile(r"^/api/runs/[0-9a-f]{16}/finish$")
 
 
+class _BodyTooLarge(Exception):
+    """Internal sentinel caught by _BodyLimit to answer cleanly with HTTP 413 instead of 500."""
+
+
 class _BodyLimit:
-    """Pure ASGI middleware: 413 for a declared Content-Length over the limit; a body streamed
-    without one is cut off at the limit (FastAPI then answers 400)."""
+    """Pure ASGI middleware: 413 for a declared or streamed body over the limit; 400 for conflicting Content-Length."""
 
     def __init__(self, app, limit: int):
         self.app, self.limit = app, limit
@@ -84,22 +87,43 @@ class _BodyLimit:
             limit = 350_000  # bounded base64 audio; other API requests retain their existing caps
         elif scope.get("path") == "/api/misaki/photo":
             limit = 1_400_000  # bounded base64 photo for Snap & Learn Photo Clinic
-        declared = dict(scope.get("headers") or []).get(b"content-length", b"")
+        cl_values = [v.strip() for k, v in (scope.get("headers") or []) if k.lower() == b"content-length"]
+        if len(set(cl_values)) > 1:
+            response = JSONResponse({"detail": tr("Yêu cầu không hợp lệ.", "Invalid request.")}, status_code=400)
+            return await response(scope, receive, send)
+        declared = cl_values[0] if cl_values else b""
         if declared.isdigit() and int(declared) > limit:
             response = JSONResponse({"detail": tr("Yêu cầu quá lớn.", "The request is too large.")}, status_code=413)
             return await response(scope, receive, send)
         seen = 0
+        exceeded = False
+        started = False
+
+        async def guarded_send(message):
+            nonlocal started
+            if exceeded:
+                return  # suppress FastAPI's 400 parse error; _BodyLimit responds with 413 below
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
 
         async def limited():
-            nonlocal seen
+            nonlocal seen, exceeded
             message = await receive()
             if message["type"] == "http.request":
                 seen += len(message.get("body", b""))
                 if seen > limit:
-                    raise ValueError("request body over the size limit")
+                    exceeded = True
+                    raise _BodyTooLarge()
             return message
 
-        return await self.app(scope, limited, send)
+        try:
+            await self.app(scope, limited, guarded_send)
+        except _BodyTooLarge:
+            pass
+        if exceeded and not started:
+            response = JSONResponse({"detail": tr("Yêu cầu quá lớn.", "The request is too large.")}, status_code=413)
+            await response(scope, receive, send)
 
 
 app.add_middleware(_BodyLimit, limit=MAX_BODY_BYTES)  # added last = runs first
@@ -1011,8 +1035,9 @@ def misaki_review_puzzle(req: MisakiReviewPuzzleRequest):
 async def misaki_live_ws(websocket: WebSocket, lang: str = Query(default="vi"), scenario: str = Query(default="", max_length=120)):
     """Real-time bidirectional Gemini 3.8 Live voice relay with server-side grammar verification."""
     site_host = websocket.url.netloc
+    peer_host = websocket.client.host if websocket.client else None
     public_host = urlsplit(play_links.public_base(headers=websocket.headers, scheme="https" if websocket.url.scheme == "wss" else "http",
-                                                  netloc=site_host)).netloc
+                                                  netloc=site_host, peer_host=peer_host)).netloc
     if not misaki_live.origin_allowed(websocket.headers.get("origin"), {site_host, public_host}):
         await websocket.close(code=1008)  # before accept: the handshake is refused (HTTP 403)
         return
@@ -1083,8 +1108,8 @@ def rooms_get(code: str):
 
 
 @app.post("/api/rooms/{code}/join")
-def rooms_join(code: str, req: RoomJoinRequest):
-    return rooms.join_room(code, req.nickname, req.device_id)
+def rooms_join(code: str, req: RoomJoinRequest, request: Request):
+    return rooms.join_room(code, req.nickname, req.device_id, client=_client_ip(request))
 
 
 @app.post("/api/rooms/{code}/players/{player_id}/kick", status_code=204)
@@ -1293,6 +1318,13 @@ def pvp_misaki(device_id: str = Query(default="", max_length=64)):
 async def pvp_ws(ws: WebSocket, ticket: str = Query(default="", max_length=64),
                  lang: Optional[str] = Query(default=None, max_length=8)):
     """``?ticket=...&lang=en|vi``: ``lang`` is this player's display language (per connection; missing = ``vi``)."""
+    site_host = ws.url.netloc
+    peer_host = ws.client.host if ws.client else None
+    public_host = urlsplit(play_links.public_base(headers=ws.headers, scheme="https" if ws.url.scheme == "wss" else "http",
+                                                  netloc=site_host, peer_host=peer_host)).netloc
+    if not misaki_live.origin_allowed(ws.headers.get("origin"), {site_host, public_host}):
+        await ws.close(code=1008)
+        return
     await pvp.serve_socket(ws, ticket, lang)
 
 
@@ -1460,7 +1492,9 @@ if FRONTEND_DIR.is_dir():
     def _ws_origin(request: Request) -> str:
         """``wss://host`` (``ws://host`` over plain http) of the site as the visitor reaches it (same rules as the
         public URL of a duel link); empty when the host looks wrong."""
-        base = play_links.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc)
+        peer_host = request.client.host if request.client else None
+        base = play_links.public_base(headers=request.headers, scheme=request.url.scheme, netloc=request.url.netloc,
+                                      peer_host=peer_host)
         return play_links.websocket_origin(base)
 
     @app.get("/", include_in_schema=False)

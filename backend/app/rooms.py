@@ -45,6 +45,8 @@ DB_PATH = Path(os.environ.get("SYNTAX_STACK_ROOMS_DB", Path(os.environ.get("SYNT
 TTL_S = 12 * 3600
 RATE_LIMIT = 5              # new rooms per client per window
 RATE_WINDOW_S = 3600
+JOIN_RATE_LIMIT = 120       # new joins per IP per 5 min (fits two full 60-student classrooms behind one school NAT)
+JOIN_RATE_WINDOW_S = 300
 MAX_TRACKED_CLIENTS = 20_000
 MAX_PLAYERS = 60
 MAX_ANSWERS_PER_PLAYER = 1000   # keeps a spamming client from growing the file without bound
@@ -149,11 +151,27 @@ def mistake_label(key: Optional[str], lang: Optional[str] = None) -> str:
 
 _rate_lock = threading.Lock()
 _hits: dict[str, list[float]] = {}
+_join_hits: dict[str, list[float]] = {}
 
 
 def reset_rate_limits() -> None:
     with _rate_lock:
         _hits.clear()
+        _join_hits.clear()
+
+
+def _take_join_slot(client: Optional[str]) -> None:
+    if client is None:
+        return
+    ip = client[0] if isinstance(client, tuple) else client
+    ip_key = client_limits.keys(ip)[0]
+    now = _now()
+    with _rate_lock:
+        if not client_limits.take(_join_hits, [(ip_key, JOIN_RATE_LIMIT)], now, JOIN_RATE_WINDOW_S, scope="rooms_join"):
+            raise RoomError(
+                tr("Quá nhiều lượt vào phòng từ mạng này. Hãy thử lại sau ít phút.",
+                   "Too many room joins from this network. Please try again in a few minutes."),
+                429)
 
 
 def _take_slot(key: tuple[str, ...]) -> None:
@@ -359,7 +377,8 @@ def room_info(code: str) -> dict:
             **({"set_id": row["set_id"]} if row["set_id"] else {})}
 
 
-def join_room(code: str, nickname: Optional[str], device_id: Optional[str] = None) -> dict:
+def join_room(code: str, nickname: Optional[str], device_id: Optional[str] = None,
+              client: Optional[str] = None) -> dict:
     """Add a player. With a valid ``device_id`` (only its SHA-256 is stored), a device that is already in the room gets
     its player back with a fresh token (the old one stops working) and its nickname, instead of a second player."""
     device = player_identity.device_hash(device_id)
@@ -394,6 +413,7 @@ def join_room(code: str, nickname: Optional[str], device_id: Optional[str] = Non
         if len(existing) >= MAX_PLAYERS:
             raise RoomError(tr(f"Phòng học đã đủ {MAX_PLAYERS} người.",
                                f"The classroom is full ({MAX_PLAYERS} players)."), 409)
+        _take_join_slot(client)
         if random_mode:
             for _ in range(200):
                 final = nicknames.generate()

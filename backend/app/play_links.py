@@ -3,6 +3,8 @@ import os
 import re
 import secrets
 
+from . import client_limits
+
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 _CODE_LENGTH = 5
 _CODE = re.compile(rf"[{_CODE_ALPHABET}]{{{_CODE_LENGTH}}}")
@@ -18,14 +20,15 @@ def invite_code(value: str | None) -> str | None:
     return code if _CODE.fullmatch(code) else None
 
 
-def public_base(*, headers, scheme: str, netloc: str) -> str:
-    """The configured public URL, or the origin seen through the reverse proxy."""
+def public_base(*, headers, scheme: str, netloc: str, peer_host: str | None = None) -> str:
+    """The configured public URL, or the origin seen through a trusted reverse proxy."""
     if base := os.getenv("SYNTAX_STACK_PUBLIC_URL", "").strip().rstrip("/"):
         return base
-    proto = (headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    trust = True if peer_host is None else client_limits.is_trusted_proxy(peer_host)
+    proto = (headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower() if trust else ""
     if proto not in ("http", "https"):
         proto = scheme
-    host = (headers.get("x-forwarded-host") or "").split(",")[0].strip()
+    host = (headers.get("x-forwarded-host") or "").split(",")[0].strip() if trust else ""
     if not _HOST.fullmatch(host):
         host = headers.get("host") or netloc
     return f"{proto}://{host}"

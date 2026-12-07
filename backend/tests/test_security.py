@@ -134,3 +134,82 @@ def test_endpoint_uses_the_cloudflare_visitor_ip(client,monkeypatch):
     assert ask(rows.practice_rows(lv),"203.0.113.7") == "ai"
     assert ask(rows.canonical_rows(lv),"203.0.113.7") == "canned"
     assert ask(rows.canonical_rows(lv),"198.51.100.2") == "ai"
+
+
+def test_forwarded_headers_are_ignored_from_public_peers(monkeypatch):
+    from types import SimpleNamespace
+    from app import client_limits, play_links
+
+    monkeypatch.delenv("SYNTAX_STACK_TRUST_PROXY", raising=False)
+    monkeypatch.delenv("SYNTAX_STACK_PUBLIC_URL", raising=False)
+    assert client_limits.is_trusted_proxy("127.0.0.1") is True
+    assert client_limits.is_trusted_proxy("10.0.0.5") is True
+    assert client_limits.is_trusted_proxy("testclient") is True
+    assert client_limits.is_trusted_proxy("203.0.113.9") is False
+
+    public_req = SimpleNamespace(
+        client=SimpleNamespace(host="203.0.113.9"),
+        headers={"cf-connecting-ip": "198.51.100.1", "x-device-id": ""},
+    )
+    assert client_limits.request_client(public_req) == "203.0.113.9"
+
+    base = play_links.public_base(
+        headers={"x-forwarded-proto": "https", "x-forwarded-host": "evil.example", "host": "satz.example"},
+        scheme="https",
+        netloc="satz.example",
+        peer_host="203.0.113.9",
+    )
+    assert base == "https://satz.example"
+
+
+def test_pvp_websocket_rejects_cross_origin_browser(client):
+    with pytest.raises(Exception):
+        with client.websocket_connect("/api/pvp/ws?ticket=bad", headers={"Origin": "https://evil.example"}):
+            pass
+
+
+def test_chunked_oversized_body_returns_413_cleanly(client):
+    def chunks():
+        for _ in range(100):
+            yield b"a" * 1024
+
+    r = client.post(NEXT, content=chunks(), headers={"content-type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_misaki_voice_derives_signing_key_and_caches_replays(monkeypatch):
+    from app import misaki_voice
+
+    monkeypatch.setenv("SYNTAX_STACK_GEMINI_API_KEY", "raw-gemini-secret-key")
+    monkeypatch.delenv("SATZ_VOICE_SECRET", raising=False)
+    monkeypatch.setattr(tutor, "provider", lambda: "gemini")
+    assert misaki_voice._key() != b"raw-gemini-secret-key"
+
+    misaki_voice.clear_cache()
+    calls = 0
+    fake_wav = b"RIFF" + b"\x00\x00\x00\x00" + b"WAVE" + b"\x00" * 64
+
+    def fake_ask_json(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return {"wav": fake_wav, "source": "ai"}
+
+    monkeypatch.setattr(tutor, "ask_json", fake_ask_json)
+    speech = {"text": "Guten Tag!", "lang": "de"}
+    assert misaki_voice.synthesize(speech, "127.0.0.1") == fake_wav
+    assert misaki_voice.synthesize(speech, "127.0.0.1") == fake_wav
+    assert calls == 1
+
+
+def test_room_join_flood_is_rate_limited(client, monkeypatch):
+    from app import rooms
+
+    rooms.reset_rate_limits()
+    monkeypatch.setattr(rooms, "JOIN_RATE_LIMIT", 3)
+    code = client.post("/api/rooms", json={"level": "easy"}).json()["code"]
+    for i in range(3):
+        r = client.post(f"/api/rooms/{code}/join", json={"device_id": f"dev-{i}"})
+        assert r.status_code == 200
+    r = client.post(f"/api/rooms/{code}/join", json={"device_id": "dev-flood"})
+    assert r.status_code == 429
+    rooms.reset_rate_limits()

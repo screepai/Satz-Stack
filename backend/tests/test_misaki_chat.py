@@ -225,6 +225,7 @@ def test_voice_is_on_demand_and_requires_a_valid_ticket(client, ai, monkeypatch)
         return {"status": 429} if len(attempts) == 1 else request_tutor(url, payload, timeout=timeout)
 
     monkeypatch.setattr(tutor, "request_tutor", temporarily_throttled)
+    misaki_voice.clear_cache()  # bypass the WAV replay cache so this exercises the 429 fallback path
     assert client.post(endpoint, json={"ticket": ticket}).content == clip
     assert attempts == [{"text": 'Try changing the stop in range(4).', "lang": "en"},
                         {"text": 'Try changing the stop in range(4).', "lang": "en", "fallback": True}]

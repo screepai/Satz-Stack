@@ -1,7 +1,9 @@
 """Signed speech for a Misaki reply the server has already issued."""
 import base64
+from collections import OrderedDict
 import hmac
 import os
+import threading
 import time
 
 from . import tutor, tutor_prompts
@@ -9,11 +11,39 @@ from . import tutor, tutor_prompts
 MAX_SPEECH = 600
 MAX_WAV_BYTES = 3_000_000
 TICKET_TTL = 4 * 60 * 60
+MAX_CACHED_WAVS = 64
+
+_cache_lock = threading.Lock()
+_wav_cache: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
+
+
+def clear_cache() -> None:
+    with _cache_lock:
+        _wav_cache.clear()
+
+
+def _provider_secret() -> bytes:
+    name = "SYNTAX_STACK_TUTOR_TOKEN" if tutor.provider() == "n8n" else "SYNTAX_STACK_GEMINI_API_KEY"
+    return os.getenv(name, "").encode()
 
 
 def _key() -> bytes:
-    name = "SYNTAX_STACK_TUTOR_TOKEN" if tutor.provider() == "n8n" else "SYNTAX_STACK_GEMINI_API_KEY"
-    return os.getenv(name, "").encode()
+    """Domain-separated HMAC signing key: prefers dedicated SATZ_VOICE_SECRET, else derives a subkey."""
+    dedicated = os.getenv("SATZ_VOICE_SECRET", "").strip().encode()
+    if dedicated:
+        return dedicated
+    base = _provider_secret()
+    return hmac.digest(base, b"satz-stack:misaki-voice-signing-key:v1", "sha256") if base else b""
+
+
+def _signed(payload: str, signature: str) -> bool:
+    """True when ``signature`` matches ``payload`` under the current key, or under the raw provider secret that signed
+    tickets before the key was domain-separated: those stay readable until they expire (at most TICKET_TTL after the
+    deploy). Only verification uses the old key; nothing new is signed with it."""
+    if not signature.isascii():
+        return False
+    keys = [k for k in (_key(), _provider_secret()) if k]
+    return any(hmac.compare_digest(signature, _signature(k, payload)) for k in keys)
 
 
 def _signature(key: bytes, payload: str) -> str:
@@ -41,9 +71,8 @@ def issue(text: str, lang: str | None = None, *, translate_to: str | None = None
 
 
 def read_ticket(ticket: str) -> dict | None:
-    key = _key()
     payload, sep, signature = ticket.rpartition(".")
-    if not key or not sep or not signature.isascii() or not hmac.compare_digest(signature, _signature(key, payload)):
+    if not sep or not _signed(payload, signature):
         return None
     parts = payload.split(".", 2)
     if len(parts) == 2:  # Tickets issued before language-aware speech expire within four hours.
@@ -69,5 +98,18 @@ def _validate_wave(raw: dict) -> dict:
 
 
 def synthesize(speech: dict, client: str | None) -> bytes | None:
+    cache_key = (str(speech.get("text", "")), str(speech.get("lang", "")), str(speech.get("translate_to", "")))
+    with _cache_lock:
+        hit = _wav_cache.get(cache_key)
+        if hit is not None:
+            _wav_cache.move_to_end(cache_key)
+            return hit
     reply = tutor.ask_json(tutor_prompts.VOICE_TASK, speech, {}, _validate_wave, client=client, cache=False)
-    return reply.get("wav")
+    wav = reply.get("wav")
+    if isinstance(wav, bytes) and wav:
+        with _cache_lock:
+            _wav_cache[cache_key] = wav
+            _wav_cache.move_to_end(cache_key)
+            while len(_wav_cache) > MAX_CACHED_WAVS:
+                _wav_cache.popitem(last=False)
+    return wav
