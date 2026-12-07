@@ -1,7 +1,8 @@
 // The indicator strip (header): wordmark, mode label, streak, status LEDs, score.
 import { icon } from './icons.js';
-import { rollNumber, reducedMotion } from './ui.js';
+import { el, rollNumber, reducedMotion } from './ui.js';
 import { isMuted, setMuted, sfx, onMuteChange } from './sound.js';
+import { COMBO_PLACEMENTS } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 let backFn = null;
@@ -61,16 +62,79 @@ export function setStreak(n) {
   s.setAttribute('aria-label', `Chuỗi ${n} câu đúng liên tiếp`);
 }
 
-export function setClearCombo(combo) {
+// How hot the combo badge burns, by combo count (first row whose min is reached).
+const COMBO_HEAT = Object.freeze([
+  { min: 5, heat: 'blaze' },
+  { min: 3, heat: 'hot' },
+  { min: 1, heat: 'warm' },
+]);
+// How close the combo is to running out, by placements left (0 = the clearing lock is on screen).
+const COMBO_URGENCY = Object.freeze({ 0: 'lock', 1: 'last' });
+const COMBO_COPY = {
+  idle: () => 'Dọn một hàng để bắt đầu combo.',
+  lock: () => 'Giải đố này để giữ combo.',
+  live: (left) => `Dọn tiếp trong ${left} lượt`,
+};
+
+/** Restart a one-shot CSS animation class (bump, break, spend) on `node`. */
+function replay(node, cls) {
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+  node.addEventListener('animationend', () => node.classList.remove(cls), { once: true });
+}
+
+const comboSeen = { owner: null, count: 0 };
+
+/**
+ * Paint the clear-combo meter: a heat badge (×N), what keeps it alive, and a fuse with one segment per
+ * placement left. `owner` is the run (game state or match): a combo that vanishes inside the same run
+ * broke, one that vanishes because a new run began did not.
+ */
+export function setClearCombo(combo, owner = null) {
   const label = $('practice-combo');
-  const text = !combo ? 'Dọn một hàng để bắt đầu combo.' : combo.left === 0
-    ? `Combo ×${combo.count} · Giải đố này để giữ combo.`
-    : `Combo ×${combo.count} · Dọn tiếp trong ${combo.left} lượt`;
-  if (label.dataset.label !== text) {
-    label.dataset.label = text;
-    label.textContent = text;
-  }
+  const count = combo?.count || 0;
+  const left = combo ? Math.max(0, combo.left) : 0;
+  const urgency = combo ? COMBO_URGENCY[left] || '' : '';
+  const key = combo ? `${count}:${left}` : 'idle';
+  const broke = !combo && comboSeen.count > 0 && comboSeen.owner === owner;
+  const bumped = count > (comboSeen.owner === owner ? comboSeen.count : 0);
+  const lostCount = comboSeen.count;
+  comboSeen.owner = owner;
+  comboSeen.count = count;
   label.classList.toggle('is-live', !!combo);
+  label.dataset.heat = combo ? COMBO_HEAT.find((h) => count >= h.min).heat : '';
+  label.dataset.urgency = urgency;
+  if (label.dataset.key === key && label.firstChild) return;
+  label.dataset.key = key;
+  const text = !combo ? COMBO_COPY.idle() : urgency === 'lock' ? COMBO_COPY.lock() : COMBO_COPY.live(left);
+  const fuse = combo && el('span', { class: 'combo-fuse', 'aria-hidden': 'true' },
+    ...Array.from({ length: COMBO_PLACEMENTS }, (_, i) => el('i', { class: i < left ? 'is-lit' : '' })));
+  const badge = combo
+    ? el('span', { class: 'combo-badge' }, el('span', { class: 'combo-word', text: 'Combo' }), el('b', { class: 'combo-count', text: `×${count}` }))
+    : broke ? el('span', { class: 'combo-badge is-ghost', 'aria-hidden': 'true' }, el('b', { class: 'combo-count', text: `×${lostCount}` })) : null;
+  label.replaceChildren(...[badge, el('span', { class: 'combo-text', text }), fuse].filter(Boolean));
+  if (bumped) replay(label, 'is-bump');
+  if (broke) {
+    replay(label, 'is-broken');
+    badge.addEventListener('animationend', () => badge.remove(), { once: true });
+    if (reducedMotion()) badge.remove();
+  }
+}
+
+/** Paint the all-clear goal: the copy, one pip per tray slot (filled = piece still to place), and the day. */
+export function setClearGoal({ left, total, day = '' }) {
+  const goal = $('all-clear-goal');
+  const key = `${left}:${total}:${day}`;
+  if (goal.dataset.key === key) return;
+  const spent = goal.dataset.left !== undefined && Number(goal.dataset.left) > left;
+  goal.dataset.key = key;
+  goal.dataset.left = String(left);
+  const pips = el('span', { class: 'acg-pips', 'aria-hidden': 'true' },
+    ...Array.from({ length: total }, (_, i) => el('i', { class: i < left ? 'is-left' : '' })));
+  goal.replaceChildren(icon('trophy', { size: 18 }), el('span', { class: 'acg-text', text: `Dọn sạch bàn · Còn ${left} khối` }), pips,
+    day ? el('time', { datetime: day, text: day }) : '');
+  if (spent) replay(pips.children[left], 'is-spent');
 }
 
 const LED_MODES = {

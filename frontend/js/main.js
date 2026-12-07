@@ -14,7 +14,7 @@ import { icon } from './icons.js';
 import { isMuted, sfx } from './sound.js';
 import { keycap } from './keycap.js';
 import { initFitLegends } from './fit-legends.js';
-import { initStrip, showStrip, setMode, setScore, setStatus, setStreak, setClearCombo, setLedMode } from './strip.js';
+import { initStrip, showStrip, setMode, setScore, setStatus, setStreak, setClearCombo, setClearGoal, setLedMode } from './strip.js';
 import { buildTitle, playWave, buildPreviews, buildBackdrop, refreshHomeStats } from './start.js';
 import { initRows, lockedLevelReferral, openPracticeRows, openSelect, openLevel, runDemo } from './rows-screen.js';
 import { setScreenTitle } from './title.js';
@@ -413,11 +413,8 @@ function paintPracticeStatus() {
   if (panel.hidden) return;
   const goal = $('all-clear-goal');
   goal.hidden = !G.oneTray;
-  if (G.oneTray) {
-    goal.replaceChildren(icon('trophy', { size: 18 }), `Dọn sạch bàn · Còn ${G.tray.filter(Boolean).length} khối`);
-    if (ui.day) goal.append(el('time', { datetime: ui.day, text: ui.day }));
-  }
-  setClearCombo(Game.clearCombo(G));
+  if (G.oneTray) setClearGoal({ left: G.tray.filter(Boolean).length, total: G.tray.length, day: ui.day || '' });
+  setClearCombo(Game.clearCombo(G), G);
   const repair = $('practice-repair');
   const row = G.phase === 'play' ? G.bugLines.findLast((b) => b.grammar) : null;
   repair.hidden = !row;

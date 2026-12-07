@@ -959,7 +959,7 @@ export class PvpMatch {
     setStatus(v.bugLines.length ? 'warn' : 'ok');
     $('practice-status').hidden = false;
     $('all-clear-goal').hidden = true;
-    setClearCombo(Game.clearCombo(v));
+    setClearCombo(Game.clearCombo(v), this);
     const repair = $('practice-repair');
     const row = v.phase === 'play' ? v.bugLines.findLast((b) => b.grammar) : null;
     repair.hidden = !row;
