@@ -647,6 +647,10 @@ def test_end_round_early_moves_the_deadline_now(client, clock):
     assert rdb("SELECT ends_at FROM races WHERE room = ?", room["code"])[0]["ends_at"] == now
     play(client, room, b, expect=410)                                          # the cut-off has passed
     touch(client, room, a, run_a)                                              # grace: still served
+    # Pressing end-round again during the 30 s closing window must NOT push ends_at forward
+    clock.t += 10
+    tpost(client, room, "/end-round", expect=409)
+    assert round_window(room["code"])[1] == now
     clock.t = now + ranked.ROOM_GRACE_S + 1
     touch(client, room, a, run_a, expect=410)
     assert finish(client, run_a)["status"] == "verified"
@@ -754,6 +758,7 @@ def test_summary_block_shape_standings_movement_awards_and_flags(client, clock):
     assert by[a["nickname"]]["place"] == by[b["nickname"]]["place"] == 1
     assert by[a["nickname"]]["movement"] == 0 and by[b["nickname"]]["movement"] == 1
     assert r2["awards"] is None                                                # only when done
+    assert sview(client, room, b)["you"]["awards"] == []                       # student awards only once done
     tpost(client, room, "/done")
     done = block(client, room)
     assert done["state"] == "done" and set(done["awards"]) == {"bug_hunter", "clean_run", "most_improved"}
@@ -761,6 +766,9 @@ def test_summary_block_shape_standings_movement_awards_and_flags(client, clock):
     assert (done["awards"]["bug_hunter"]["value"], who(done["awards"]["bug_hunter"])) == (3, [b["player_id"]])
     assert (done["awards"]["clean_run"]["value"], who(done["awards"]["clean_run"])) == (6, [b["player_id"]])
     assert (done["awards"]["most_improved"]["value"], who(done["awards"]["most_improved"])) == (1.0, [b["player_id"]])
+    assert set(sview(client, room, b)["you"]["awards"]) == {"bug_hunter", "clean_run", "most_improved"}
+    assert sview(client, room, a)["you"]["awards"] == []
+    assert sview(client, room, c)["you"]["awards"] == []
     # nothing of the flags reaches students, in any state
     for person in (a, b, c):
         text = json.dumps(sview(client, room, person))

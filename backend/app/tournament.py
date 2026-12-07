@@ -19,6 +19,14 @@ from typing import Optional
 from . import dashboard_updates, play_links, player_identity, ranked, rooms
 from .i18n import tr
 from .rooms import RoomError
+from .state_machine import StateMachine
+
+TOURNAMENT_MACHINE = StateMachine.define("tournament", {
+    "lobby": ("round", "done"),
+    "round": ("results",),
+    "results": ("round", "done"),
+    "done": (),
+})
 
 MAX_ROUNDS = 5
 ROUND_LENGTHS = (180, 300, 420)
@@ -181,7 +189,7 @@ def _refresh(con, code: str, now: float):
     if now > rd["ends_at"] + CLOSE_S:
         con.execute("UPDATE tournament_runs SET status = 'late', score = 0, locks = 0, mistakes = 0, bugs_fixed = 0 "
                     "WHERE room = ? AND round_no = ? AND status = 'open'", (code, rd["round_no"]))
-        con.execute("UPDATE tournaments SET state = 'results', rev = rev + 1 WHERE room = ?", (code,))
+        _transition(con, code, t["state"], "results", now)
         con.commit()
         _publish(code)
         t = _load(con, code)
@@ -193,7 +201,8 @@ def _closed(t) -> int:
     return t["round_no"] if t["state"] in ("results", "done") else max(0, t["round_no"] - 1)
 
 
-def _transition(con, code: str, state: str, now: float, *, round_no: Optional[int] = None) -> None:
+def _transition(con, code: str, current: str, state: str, now: float, *, round_no: Optional[int] = None) -> None:
+    TOURNAMENT_MACHINE.require_transition(current, state)
     con.execute("UPDATE tournaments SET state = ?, round_no = COALESCE(?, round_no), rev = rev + 1 WHERE room = ?",
                 (state, round_no, code))
     con.execute("UPDATE rooms SET last_activity = ? WHERE code = ?", (now, code))
@@ -252,7 +261,7 @@ def start_round(code: str, key: Optional[str], level: Optional[str]) -> dict:
     now = _now()
     with closing(rooms._connect()) as con, rooms._db_lock:
         room, t = _teacher_state(con, code, key, now)
-        if t["state"] not in ("lobby", "results") or t["round_no"] >= t["rounds"]:
+        if not TOURNAMENT_MACHINE.can(t["state"], "round") or t["round_no"] >= t["rounds"]:
             raise _illegal("Không thể bắt đầu vòng mới lúc này.", "A new round cannot start now.")
         level = level or room["level"]
         if level not in ranked.LEVELS:
@@ -265,7 +274,7 @@ def start_round(code: str, key: Optional[str], level: Optional[str]) -> dict:
         round_no = t["round_no"] + 1
         con.execute("INSERT INTO tournament_rounds (room, round_no, race_code, level, starts_at, ends_at) "
                     "VALUES (?,?,?,?,?,?)", (room["code"], round_no, race["race_code"], level, starts, ends))
-        _transition(con, room["code"], "round", now, round_no=round_no)
+        _transition(con, room["code"], t["state"], "round", now, round_no=round_no)
         con.commit()
         _publish(room["code"])
         return _block(con, room["code"], _load(con, room["code"]), now)
@@ -279,6 +288,9 @@ def end_round(code: str, key: Optional[str]) -> dict:
         if t["state"] != "round":
             raise _illegal("Hiện không có vòng nào đang chơi.", "No round is being played.")
         rd = _round_row(con, room["code"], t["round_no"])
+        if rd["ends_at"] <= now:
+            raise _illegal("Vòng này đã kết thúc và đang chốt kết quả.",
+                           "This round has already ended and is closing.")
         starts = min(rd["starts_at"], now)
         con.execute("UPDATE tournament_rounds SET starts_at = ?, ends_at = ? WHERE room = ? AND round_no = ?",
                     (starts, now, room["code"], rd["round_no"]))
@@ -317,9 +329,9 @@ def finish(code: str, key: Optional[str]) -> dict:
     now = _now()
     with closing(rooms._connect()) as con, rooms._db_lock:
         room, t = _teacher_state(con, code, key, now)
-        if t["state"] not in ("lobby", "results"):
+        if not TOURNAMENT_MACHINE.can(t["state"], "done"):
             raise _illegal("Không thể kết thúc giải đấu lúc này.", "The tournament cannot end now.")
-        _transition(con, room["code"], "done", now)
+        _transition(con, room["code"], t["state"], "done", now)
         con.commit()
         _publish(room["code"])
         return _block(con, room["code"], _load(con, room["code"]), now)
@@ -399,7 +411,7 @@ def student_view(code: str, token: Optional[str]) -> dict:
             return {"rev": 0, "state": "none", "round_no": 0, "rounds": 0, "level": None, "starts_at": None,
                     "ends_at": None, "server_now": now,
                     "you": {"attempts_used": 0, "attempts_left": MAX_ATTEMPTS, "best_score": None, "round_points": 0,
-                            "total_points": 0, "rank": None, "overall_rank": None}}
+                            "total_points": 0, "rank": None, "overall_rank": None, "awards": []}}
         rd = _round_row(con, room["code"], t["round_no"]) if t["round_no"] else None
         runs = _runs(con, room["code"])
         best = best_attempts(runs)
@@ -407,7 +419,12 @@ def student_view(code: str, token: Optional[str]) -> dict:
         mine = [r for r in runs if r["player_id"] == player["id"] and r["round_no"] == t["round_no"]]
         mine_best = best.get((t["round_no"], player["id"]))
         in_round = next((p for p in places.get(t["round_no"], ()) if p["player_id"] == player["id"]), None)
-        total = next((s for s in overall_standings(places, _closed(t)) if s["player_id"] == player["id"]), None)
+        closed = _closed(t)
+        total = next((s for s in overall_standings(places, closed) if s["player_id"] == player["id"]), None)
+        mine_awards = [
+            name for name, won in awards(best, places, closed).items()
+            if won is not None and player["id"] in won["player_ids"]
+        ] if t["state"] == "done" else []
         return {"rev": t["rev"], "state": t["state"], "round_no": t["round_no"], "rounds": t["rounds"],
                 "level": rd["level"] if rd else None, "starts_at": rd["starts_at"] if rd else None,
                 "ends_at": rd["ends_at"] if rd else None, "server_now": now,
@@ -417,7 +434,8 @@ def student_view(code: str, token: Optional[str]) -> dict:
                         "round_points": in_round["points"] if in_round else 0,
                         "total_points": total["points"] if total else 0,
                         "rank": in_round["place"] if in_round else None,
-                        "overall_rank": total["place"] if total else None}}
+                        "overall_rank": total["place"] if total else None,
+                        "awards": mine_awards}}
 
 
 def owns_run(room_code: Optional[str], player_token: Optional[str], run_id: Optional[str]) -> bool:

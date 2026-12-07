@@ -659,6 +659,7 @@ def close_room(code: str, teacher_key: Optional[str]) -> dict:
         con.execute("UPDATE rooms SET open = 0 WHERE code = ?", (room["code"],))
         con.commit()
         dashboard_updates.publish("room", room["code"])
+        dashboard_updates.publish("tournament", room["code"])
     return {"open": False}
 
 
@@ -669,6 +670,7 @@ def delete_room(code: str, teacher_key: Optional[str]) -> None:
         _wipe(con, room["code"])
         con.commit()
         dashboard_updates.publish("room", room["code"])
+        dashboard_updates.publish("tournament", room["code"])
 
 
 def check_teacher_access(code: str, teacher_key: Optional[str]) -> str:
