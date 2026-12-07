@@ -444,11 +444,18 @@ Built after v1 has passed its visual QA, in this order, each with its own build,
    moves and carries on. The abandon rule of section 5 then applies only when no saved log exists (another
    device, cleared storage). Playing one run in two tabs makes the logs diverge and the replay rejects it;
    the player only loses that run, and the message says why.
-3. **Team mode (T2).** The teacher picks 2–4 teams at setup. Students are spread across them at random with
-   balanced counts; late joiners go to the smallest team, and the teacher can move a player. Team score per
-   round is the average of the members' round points, over members who played. Teams are named and marked by
-   shape, not colour: Đội Tròn ●, Đội Vuông ■, Đội Tam giác ▲, Đội Thanh ▬. The projector shows team standings
-   above the individual top 10.
+3. **Team mode (T2).** The teacher picks 2–4 teams at setup and how they are formed:
+   - **Random:** students are spread at random with balanced counts (team sizes differ by at most one).
+   - **Teacher picks:** everyone starts unassigned; the teacher taps a student, then a team. Round 1 cannot
+     start until every student is in a team.
+
+   In both modes the teacher can move a player between rounds, and late joiners go to the smallest team, so
+   a round never waits on them. Team score per round is the average of the members' round points, over
+   members who played that round. Because it is an average, odd numbers and unequal teams (7 students: 4
+   and 3) are fair, and a member who sits a round out does not pull the team down. A round cannot start
+   while any team has fewer than 2 players; the teacher is told to move a player or use fewer teams. Teams
+   are named and marked by shape, not colour: Đội Tròn ●, Đội Vuông ■, Đội Tam giác ▲, Đội Thanh ▬. The
+   projector shows team standings above the individual top 10.
 4. **The 1v1 final (T3).** After the last round the teacher can start a final between the top two overall
    (the teacher picks on a tie at the boundary). It uses the normal PvP rules on the two students' devices; a
    teacher endpoint issues two private match tickets and a spectator token, and the projector opens a
