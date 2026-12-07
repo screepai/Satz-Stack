@@ -212,24 +212,23 @@ def record_hint(run_id: Any, token: Any, scene_id: str, level: int) -> None:
 
 
 def finish_run(run_id: str, token: Any, moves: Any, client_score: Optional[int]) -> dict:
-    with closing(_connect()) as con:
+    with closing(_connect()) as con, ranked._db_lock:
         run = _owned_open_run(con, run_id, token)
         served = [{"scene_id": r["scene_id"], "hint": r["hint"]} for r in
                   con.execute("SELECT * FROM rows_served WHERE run_id = ? ORDER BY idx", (run_id,))]
         checks = [{"idx": r["idx"], "board": r["board"], "passed": bool(r["passed"]), "unused": r["unused"]}
                   for r in con.execute("SELECT * FROM rows_checks WHERE run_id = ? ORDER BY seq", (run_id,))]
-    scenes = [_scene(s["scene_id"]) for s in served]
-    reason: Optional[str] = None
-    summary: Optional[dict] = None
-    try:
-        summary = rows_engine.replay(scenes, moves, served, checks)
-    except rows_engine.Rejected as e:
-        reason = e.reason
-    status = "verified" if summary else "rejected"
-    finished = ranked._now()
-    duration = round(max(0.0, finished - run["created_at"]), 1)
-    s = summary or {}
-    with closing(_connect()) as con, ranked._db_lock:
+        scenes = [_scene(s["scene_id"]) for s in served]
+        reason: Optional[str] = None
+        summary: Optional[dict] = None
+        try:
+            summary = rows_engine.replay(scenes, moves, served, checks)
+        except rows_engine.Rejected as e:
+            reason = e.reason
+        status = "verified" if summary else "rejected"
+        finished = ranked._now()
+        duration = round(max(0.0, finished - run["created_at"]), 1)
+        s = summary or {}
         cur = con.execute(
             "UPDATE rows_runs SET status = ?, reason = ?, finished_at = ?, duration_s = ?, score = ?, stars = ?, "
             "passed = ?, client_score = ? WHERE id = ? AND status = 'open'",

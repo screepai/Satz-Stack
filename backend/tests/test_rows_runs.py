@@ -303,6 +303,44 @@ def test_too_many_moves_are_rejected():
     assert e.value.reason == "too_many_moves"
 
 
+def test_empty_or_truncated_moves_cannot_claim_passed_scenes(client):
+    # Single passed scene with empty moves -> rejected
+    run = start(client, ["d1"])
+    _, board1 = solve_moves("d1")
+    assert check(client, run, "d1", board1)["passed"]
+    assert finish(client, run, []) == {"status": "rejected", "reason": "incomplete_moves"}
+
+    # Multi-scene run with empty moves -> rejected
+    run2 = start(client, ["d1", "d2"])
+    moves1, board1 = solve_moves("d1")
+    assert check(client, run2, "d1", board1)["passed"]
+    assert client.post(f"/api/rows/runs/{run2['run_id']}/next", json={"run_token": run2["run_token"]}).status_code == 200
+    _, board2 = solve_moves("d2")
+    assert check(client, run2, "d2", board2)["passed"]
+    assert finish(client, run2, []) == {"status": "rejected", "reason": "incomplete_moves"}
+
+    # Multi-scene run with only scene 1 replayed (missing scene 2 placements) -> rejected
+    run3 = start(client, ["d1", "d2"])
+    assert check(client, run3, "d1", board1)["passed"]
+    assert client.post(f"/api/rows/runs/{run3['run_id']}/next", json={"run_token": run3["run_token"]}).status_code == 200
+    assert check(client, run3, "d2", board2)["passed"]
+    assert finish(client, run3, moves1 + [{"t": "check"}, {"t": "next"}]) == {
+        "status": "rejected", "reason": "incomplete_moves"}
+
+    # Lost response on the final passing check: all legal placements present, final {"t": "check"} missing -> verified
+    run4 = start(client, ["d1"])
+    assert check(client, run4, "d1", board1)["passed"]
+    got = finish(client, run4, moves1)
+    assert got["status"] == "verified" and got["passed"] == 1 and got["stars"] == 3
+
+    # Lost response on POST /next for an unplayed final scene: scene 1 was fully replayed, scene 2 scores 0 -> verified
+    run5 = start(client, ["d1", "d2"])
+    assert check(client, run5, "d1", board1)["passed"]
+    assert client.post(f"/api/rows/runs/{run5['run_id']}/next", json={"run_token": run5["run_token"]}).status_code == 200
+    got5 = finish(client, run5, moves1 + [{"t": "check"}])
+    assert got5["status"] == "verified" and got5["passed"] == 1 and got5["scenes"][1]["score"] == 0
+
+
 def test_finish_errors_match_the_ranked_finish(client, monkeypatch):
     run = start(client, ["d1"])
     finish(client, run, [], expect=403, token="f" * 32)

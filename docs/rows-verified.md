@@ -80,7 +80,8 @@ Stars and score come **only from the server's records**, with the ported formula
 
 Rejection reasons (stable strings): `bad_move`, `too_many_moves`, `illegal_place`, `illegal_remove`,
 `scene_passed` (a board move or check after the pass), `check_not_recorded`, `next_not_passed`,
-`next_not_served`.
+`next_not_served`, `incomplete_moves` (moves stopped before reaching the last served scene or before reaching a
+recorded passing board).
 
 ## 4. Trust limits
 

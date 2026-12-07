@@ -186,4 +186,15 @@ def replay(scenes: list[dict], moves: Any, served: list[dict], checks: list[dict
             if at is None:
                 raise Rejected("check_not_recorded")
             cursor, done = at + 1, recs[at]["passed"]
+    # Every served scene before the last must have been solved and stepped past via {"t": "next"}.
+    # Exception: if the response to POST /next for the very last served scene was lost before finish, the log stops
+    # right after the passing check on scene len-2 while the unreached final scene has no checks and no hints.
+    lost_last_next = (idx == len(scenes) - 2 and done and not by_scene[idx + 1] and served[idx + 1]["hint"] == 0)
+    if idx != len(scenes) - 1 and not lost_last_next:
+        raise Rejected("incomplete_moves")
+    # If the final served scene passed on the server, the move log must have replayed that pass (or reached its exact
+    # passing board in case the final check's response was lost before finish).
+    passing = next((c for c in by_scene[idx] if c["passed"]), None)
+    if passing is not None and not done and board_key(board.payload()) != passing["board"]:
+        raise Rejected("incomplete_moves")
     return {**score_records(scenes, served, checks), "boards": [b.payload() for b in boards]}

@@ -167,7 +167,7 @@ function ensureBoard() {
 
 /** Any board edit: apply, clear the red marks (the message stays until the next run), refresh. */
 function edit(fn) {
-  if (!G || G.busy || G.hintBusy || G.state.passed) return;
+  if (!G || G.busy || G.hintBusy || G.state.passed || G.run?.finished || G.run?.finishing) return;
   fn();
   const traceWasOpen = G.parts.trace.open;
   setTrace(null);
@@ -190,7 +190,7 @@ const isCustom = (id) => String(id).startsWith('c-'); // a custom puzzle-set sce
  *  The scene then comes from the run, and every move, check and hint is part of it. */
 export async function openLevel(id, { startingRows = [], returnTo = null, onPass = null, run = null } = {}) {
   ensureBoard();
-  if (!levels) {
+  if (!levels && !run) {
     try {
       await loadLevels();
     } catch (e) {
@@ -206,8 +206,8 @@ export async function openLevel(id, { startingRows = [], returnTo = null, onPass
     return;
   }
   const custom = isCustom(id);
-  const at = levels.findIndex((l) => l.id === id);
-  const meta = levels[at] || { concept: level.concept || 'variables', order: level.order };
+  const at = levels ? levels.findIndex((l) => l.id === id) : -1;
+  const meta = (at >= 0 ? levels[at] : null) || { concept: level.concept || 'variables', order: level.order };
   G = {
     state: R.newState(level, { log: run ? run.moves : null }), concept: meta.concept, busy: false, view: 'idle', resp: null, custom, onPass, run,
     parts: {}, returnTo, next: at >= 0 ? levels[at + 1] || null : null,
@@ -221,7 +221,7 @@ export async function openLevel(id, { startingRows = [], returnTo = null, onPass
   setMode(custom ? 'SATZ ROWS · CÂU ĐỐ CỦA BẠN' : `SATZ ROWS · MÀN ${meta.order}`);
   setLedMode('rows');
   setStreak(null);
-  setScore(R.totals(levels, progress).score, { roll: false });
+  setScore(run ? run.localScore : R.totals(levels || [], progress).score, { roll: false });
   const chip = $('rg-num');
   chip.className = 'chip t-' + meta.concept;
   chip.textContent = custom ? 'TỰ TẠO' : `MÀN ${meta.order}`;
@@ -533,7 +533,7 @@ async function onPass(resp) {
   const s = game.state;
   const stars = R.starsFor(s.runs, s.revealed ? 3 : s.hintsMax); // a shown answer counts like the last hint: one star
   const score = R.scoreFor(stars, resp.unused_distractors || 0);
-  if (!game.returnTo && !game.custom) progress = store.recordRowsResult(s.level.id, stars, score);
+  if (!game.returnTo && !game.custom && !game.run) progress = store.recordRowsResult(s.level.id, stars, score);
   if (game.run) game.run.localScore += score; // only sent as client_score: the server scores the run itself
   markDailyStep('grammar');
   s.passed = true;
@@ -553,7 +553,7 @@ async function onPass(resp) {
   await board.animateCompile(R.lines(s));
   if (G !== game) return;
   showResult();
-  setScore(R.totals(levels, progress).score, { roll: true });
+  setScore(game.run ? game.run.localScore : R.totals(levels || [], progress).score, { roll: true });
 }
 
 function reviewButton(game) {
@@ -622,7 +622,7 @@ function starSfx(i, total) {
 }
 
 async function run() {
-  if (!G || G.busy || G.hintBusy || G.state.passed) return;
+  if (!G || G.busy || G.hintBusy || G.state.passed || G.run?.finished || G.run?.finishing) return;
   const game = G;
   const s = game.state;
   sfx('enter');
@@ -637,15 +637,18 @@ async function run() {
   try {
     resp = await api.rowsRun(s.level.id, { ...attempt, trace: true, mistake_counts: counts, habit_groups: habits, ...runFields(game) });
   } catch (e) {
-    if (game !== G) return;
-    G.busy = false;
+    game.busy = false;
+    if (game !== G || game.run?.finished) return;
     setStatus(null);
     G.note = 'Không kiểm tra được: ' + e.message + '. Hãy thử lại.';
     renderPane();
     renderActions();
     return;
   }
-  if (game !== G) return;
+  if (game !== G || game.run?.finished) {
+    game.busy = false;
+    return;
+  }
   game.lastAttempt = attempt;
   game.sentCounts = counts;
   if (!resp.passed) game.previousFailed = attempt;
@@ -677,19 +680,27 @@ export async function openRowsRun(scenes, { returnTo = null, onFinish = null } =
     return null;
   }
   const run = { id: r.run_id, token: r.run_token, moves: [], index: r.index, count: r.count, scene: r.scene,
-    localScore: 0, onFinish, returnTo, finished: null };
+    localScore: 0, onFinish, returnTo, finished: null, advancing: false, finishing: null };
   return openLevel(r.scene.id, { run, returnTo });
 }
 
 async function nextRunScene(game) {
   const run = game.run;
+  if (!run || run.advancing || run.finished) return;
+  run.advancing = true;
+  const btn = $('rows-next');
+  if (btn) btn.disabled = true;
   let r;
   try {
     r = await api.rowsRunNext(run.id, run.token);
   } catch (e) {
     toast('Không tải được cảnh tiếp theo: ' + e.message);
+    if (btn?.isConnected) btn.disabled = false;
+    run.advancing = false;
     return;
   }
+  run.advancing = false;
+  if (G !== game || run.finished) return;
   run.moves.push({ t: 'next' }); // the fresh board starts from this served scene
   Object.assign(run, { index: r.index, scene: r.scene });
   await openLevel(r.scene.id, { run, returnTo: run.returnTo });
@@ -698,11 +709,20 @@ async function nextRunScene(game) {
 /** Send the move log and let the server score the run. Resolves to the server's verdict (also given to `onFinish`). */
 export async function finishRowsRun(game = G) {
   const run = game?.run;
-  if (!run || run.finished) return run?.finished || null;
-  const verdict = await api.rowsRunFinish(run.id, { run_token: run.token, moves: run.moves, client_score: run.localScore });
-  run.finished = verdict;
-  try { run.onFinish?.(verdict); } catch { /* a caller hook must not break the result */ }
-  return verdict;
+  if (!run) return null;
+  if (run.finished) return run.finished;
+  if (run.finishing) return run.finishing;
+  run.finishing = (async () => {
+    try {
+      const verdict = await api.rowsRunFinish(run.id, { run_token: run.token, moves: run.moves, client_score: run.localScore });
+      run.finished = verdict;
+      try { run.onFinish?.(verdict); } catch { /* a caller hook must not break the result */ }
+      return verdict;
+    } finally {
+      run.finishing = null;
+    }
+  })();
+  return run.finishing;
 }
 
 function showRunResult(game) {
@@ -710,11 +730,14 @@ function showRunResult(game) {
   const r = s.result;
   const last = run.index + 1 >= run.count;
   const send = async () => {
+    const btn = $('rows-next');
+    if (btn) btn.disabled = true;
     try {
       const v = await finishRowsRun(game);
       toast(v.status === 'verified' ? `Đã xác nhận: ${v.score} điểm` : 'Kết quả không được xác nhận.', 3200);
     } catch (e) {
       toast('Không gửi được kết quả: ' + e.message);
+      if (btn?.isConnected && !run.finished) btn.disabled = false;
     }
   };
   G.parts.result.replaceChildren(el('div', { class: 'rg-result' },
