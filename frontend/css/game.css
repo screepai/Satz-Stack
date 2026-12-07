@@ -602,17 +602,6 @@
   .kontakt-card:hover .hk-arrow { transform: translateX(3px); }
   .kontakt-card:active { transform: scale(0.985); box-shadow: none; transition-duration: 90ms; }
 }
-.hk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.hk-eyebrow {
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: var(--case-hi);
-  font: 700 11px/1 var(--f-ui);
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-.hk-status { display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px/1 var(--f-ui); color: var(--muted); }
-.hk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
 .hk-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .hk-av-slot { flex: none; display: flex; }
 .hk-av { --u: 44px; width: 44px; height: 48px; }

@@ -292,7 +292,7 @@ export function renderDailyPath(rowsProgress = store.loadRowsProgress()) {
         el('span', { text: 'LỘ TRÌNH HÔM NAY · ~10 PHÚT' }),
         streakBadge,
       ),
-      el('h2', { class: 'dp-title', text: plan.allDone ? 'Bạn đã hoàn thành đủ 4 bước hôm nay!' : '4 bước nhỏ mỗi ngày để lên trình A1–A2' }),
+      el('h2', { class: 'dp-title', text: plan.allDone ? 'Bạn đã hoàn thành đủ 4 bước hôm nay!' : '4 bước ngắn mỗi ngày cho trình độ A1–A2' }),
     ),
     el('div', { class: 'dp-cta-wrap' },
       el('span', { class: `dp-progress-pill${plan.allDone ? ' is-done' : ''}`, text: `${plan.doneCount}/${plan.totalSteps}` }),

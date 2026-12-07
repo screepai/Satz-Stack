@@ -33,7 +33,7 @@ export function askNickname({ title = 'Tên của bạn', text = 'Tên được 
     const save = keycap({ tag: 'button', topic: 'neutral', legend: confirmLabel, legendClass: 'kb-label', variant: 'btn', enter: true });
     save.type = 'button';
     save.disabled = !name;
-    const dice = el('button', { class: 'btn name-reroll', type: 'button' }, el('span', { class: 'name-dice', 'aria-hidden': 'true', text: '🎲' }), el('span', { text: 'Đổi tên khác' }));
+    const dice = el('button', { class: 'btn name-reroll', type: 'button', text: 'Đổi tên khác' });
     const later = el('button', { class: 'btn', type: 'button', text: 'Để sau' });
     const legendEl = nameKey.querySelector('.name-legend');
     const face = nameKey.querySelector('.cap-top');

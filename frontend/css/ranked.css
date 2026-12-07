@@ -96,10 +96,6 @@
 .name-key.is-empty .name-legend { opacity: 0.45; }
 .name-actions { justify-content: space-between; }
 .name-reroll { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
-.name-dice { font-size: 18px; line-height: 1; }
-.name-reroll:active .name-dice { transform: rotate(-25deg) scale(0.92); }
-.name-dice { transition: transform 140ms var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .name-dice { transition: none; } .name-reroll:active .name-dice { transform: none; } }
 
 /* name dialog */
 .dlg-form { display: flex; flex-direction: column; gap: 10px; }

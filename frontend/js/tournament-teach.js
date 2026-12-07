@@ -343,6 +343,6 @@ function fairRound(p, r, tn) {
   return el('li', { class: 'tn-fair-r' + (r.voided ? ' is-voided' : '') },
     el('span', { class: 'tn-fair-rn', text: `Vòng ${r.round_no}` }),
     r.left > 0 ? el('span', { class: 'tn-flag', text: `Rời trang ×${r.left}` }) : null,
-    r.fast > 0 ? el('span', { class: 'tn-flag', text: `⚡×${r.fast}` }) : null,
+    r.fast > 0 ? el('span', { class: 'tn-flag', text: `Trả lời quá nhanh ×${r.fast}` }) : null,
     btn);
 }
