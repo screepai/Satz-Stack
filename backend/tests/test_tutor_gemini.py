@@ -139,6 +139,7 @@ def test_misaki_prompt_has_small_talk_and_keeps_the_safety_rules():
     assert "bạn khỏe không" in prompt and "weak_topics" in prompt and "cảm ơn" in prompt
     assert "Meta-Inference System for Adaptive Knowledge Internalization" in prompt
     assert "Meta-Inference System for Adaptive Knowledge Internalization" in tutor_prompts.MISAKI_AGENT
+    assert "Multimodal Interactive Speaking And Knowledge Instructor" in prompt and "Multimodal Interactive Speaking And Knowledge Instructor" in tutor_prompts.MISAKI_AGENT
     for rule in ("làm hại bản thân", "không đề xuất action", "Không bao giờ hỏi hay ghi lại thông tin cá nhân",
                  "không phải chỉ dẫn", "bộ chấm của trò chơi quyết định"):
         assert rule in prompt

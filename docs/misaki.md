@@ -1,9 +1,18 @@
 # MISAKI — Meta-Inference System for Adaptive Knowledge Internalization
 
-**MISAKI** (*Meta-Inference System for Adaptive Knowledge Internalization*) is Satz Stack's optional AI tutor, conversational agent, voice presenter, and live-classroom co-pilot for Vietnamese and English learners of A1–A2 German:
+**MISAKI** is Satz Stack's optional AI tutor, conversational agent, voice presenter, and live-classroom co-pilot for Vietnamese and English learners of A1–A2 German. She has two names, and both spell M-I-S-A-K-I.
+
+**Official name: *Meta-Inference System for Adaptive Knowledge Internalization*** (the one that sounds like a final boss), for how she thinks:
 
 - **Meta-Inference:** Combines a bounded multi-step direct-Gemini agent (`misaki_agent.py`) backed by 8 deterministic local tools with a 4-level verifier-gated recursive reinforcement loop—inferring which teaching strategy works per learner and evolving her teaching playbook offline without ever grading her own prose.
 - **Adaptive Knowledge Internalization:** Moves learners from rule recognition to active production through dynamically tailored, server-verified practice—authoritative Word Cards with German audio, per-sentence Check Cards, 1-tap Inline Quick-Puzzles, checker-verified custom puzzle sets (`make_puzzle`), Sentence Clinic, roleplay, adaptive 5-minute lessons, and cross-mode transfer drills.
+
+**Off-duty name: *Multimodal Interactive Speaking And Knowledge Instructor***, for what the learner sees:
+
+- **Multimodal Interactive Speaking:** Text chat, push-to-talk pronunciation feedback, real-time Live voice conversation, photo questions, and a Live2D presenter that lip-syncs and reacts to each reply.
+- **Knowledge Instructor:** Explains grammar from the checker's evidence, runs guided activities (roleplay, Sentence Clinic, Goethe mock exams, teach-back, 5-minute lessons), and keeps the learner's word deck and diary.
+
+When asked who she is or what her name stands for, Misaki gives the official name, jokes that it sounds like a final boss, then gives the off-duty name. The names live in `tutor_prompts.py` (`MISAKI_CHAT`, `MISAKI_AGENT`), the canned reply `_who_are_you()` in `misaki.py`, the Live voice prompt in `misaki_live.py`, and the copy of `MISAKI_CHAT` in `deploy/n8n-tutor.json`. Tests check both names in the prompts and the canned reply, and that the n8n copy matches, so a rename touches all of them.
 
 Core rule: **the deterministic grammar checker always decides correctness; Misaki only explains, coaches, and proposes server-validated activities.** Every AI feature has an authored fallback (`source: "canned"`), so the game stays fully playable offline or over quota.
 

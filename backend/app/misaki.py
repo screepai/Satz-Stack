@@ -433,8 +433,8 @@ def _greetings() -> list[dict]:
 
 def _who_are_you() -> list[dict]:
     return [
-        {"text": tr("Mình là MISAKI — viết tắt của Meta-Inference System for Adaptive Knowledge Internalization! Mình là bạn đồng hành giúp bạn nắm chắc tiếng Đức A1–A2 trong Satz Stack. Bạn muốn bắt đầu từ chủ đề nào?",
-                    "I'm MISAKI — Meta-Inference System for Adaptive Knowledge Internalization! I'm your study partner for internalizing A1–A2 German in Satz Stack. Which topic would you like to start with?"),
+        {"text": tr("Mình là MISAKI — viết tắt của Meta-Inference System for Adaptive Knowledge Internalization! Nghe như tên trùm cuối nhỉ? Còn ngoài đời, mình chỉ là Multimodal Interactive Speaking And Knowledge Instructor: bạn đồng hành luyện nói và học tiếng Đức A1–A2 trong Satz Stack. Bạn muốn bắt đầu từ chủ đề nào?",
+                    "I'm MISAKI — Meta-Inference System for Adaptive Knowledge Internalization! Sounds like a final boss, right? Off duty I'm just the Multimodal Interactive Speaking And Knowledge Instructor: your partner for speaking and learning A1–A2 German in Satz Stack. Which topic would you like to start with?"),
          "mood": "happy", "action": None},
     ]
 

@@ -215,7 +215,7 @@ sextax-deutsch/
 | [docs/pvp.md](docs/pvp.md) | Real-time 1v1 rules and protocol, Misaki as opponent and coach |
 | [docs/ranked-and-race.md](docs/ranked-and-race.md) | Ranked runs, races, leaderboards, server replay |
 | [docs/syntax-rows.md](docs/syntax-rows.md) | Satz Rows scenes, assembly, breakdown, stars, adding a scene (file keeps its old name) |
-| [docs/misaki.md](docs/misaki.md) | **MISAKI** (*Meta-Inference System for Adaptive Knowledge Internalization*): runtime, failover, agent, SSE streaming, voice, Live2D, 4-level reinforcement, teaching library |
+| [docs/misaki.md](docs/misaki.md) | **MISAKI** (*Meta-Inference System for Adaptive Knowledge Internalization*; off duty, *Multimodal Interactive Speaking And Knowledge Instructor*): runtime, failover, agent, SSE streaming, voice, Live2D, 4-level reinforcement, teaching library |
 | [docs/frontend.md](docs/frontend.md) | Frontend modules, state machines, drag, design system, motion, accessibility, sync |
 | [docs/operations.md](docs/operations.md) | Setup, environment variables, tests, deployment, troubleshooting |
 | [docs/api-contract.md](docs/api-contract.md) | HTTP API contract, SSE streaming, and removed legacy endpoints |

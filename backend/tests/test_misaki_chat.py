@@ -1083,3 +1083,4 @@ def test_canned_who_are_you_introduces_misaki_acronym(client, lang, prompt):
     assert reply["source"] == "canned"
     assert reply["action"] is None
     assert "Meta-Inference System for Adaptive Knowledge Internalization" in reply["text"]
+    assert "Multimodal Interactive Speaking And Knowledge Instructor" in reply["text"]
