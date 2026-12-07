@@ -12,12 +12,14 @@ state change and on a void; students long-poll on it (``dashboard_updates`` scop
 """
 from __future__ import annotations
 
+import json
 import random
+import threading
 from contextlib import closing
 from fractions import Fraction
 from typing import Optional
 
-from . import dashboard_updates, play_links, player_identity, ranked, rooms
+from . import dashboard_updates, play_links, player_identity, pvp, pvp_bot, ranked, rooms
 from .i18n import tr
 from .rooms import RoomError
 from .state_machine import StateMachine
@@ -40,6 +42,7 @@ POINTS = (10, 8, 6, 5, 4, 3, 2, 1)   # places 1..8; every later place gets 1
 TEAM_COUNTS = (2, 3, 4)     # team mode (section 16.3); 0 = no teams
 TEAM_PICKS = ("random", "teacher")
 MIN_TEAM = 2                # a round cannot start while a team has fewer players
+FINAL_ACTIONS = ("start", "cancel", "show")   # the 1v1 final (section 16.4)
 
 _rng = random.SystemRandom()
 
@@ -158,6 +161,26 @@ def team_standings(runs, places: dict[int, list[dict]], upto: int, teams: int) -
 
 
 # --------------------------------------------------------------------------- storage helpers
+
+
+def final_pool(standings: list[dict]) -> dict:
+    """Who may play the final (section 16.4): the top two overall. On a tie at the boundary the teacher picks two from
+    ``pool``; ``must`` (a lone leader) is in whatever the pick."""
+    first = [s["player_id"] for s in standings if s["place"] == 1]
+    if len(first) >= 2:
+        pool, must = first, []
+    else:
+        pool, must = first + [s["player_id"] for s in standings if s["place"] == 2], first
+    return {"pool": pool, "must": must, "need_pick": len(pool) > 2, "possible": len(pool) >= 2}
+
+
+def apply_final(standings: list[dict], first: Optional[str], second: Optional[str]) -> list[dict]:
+    """The final decides 1st and 2nd only: everyone else keeps their place, but no higher than 3rd."""
+    if not first:
+        return standings
+    out = [{**s, "place": 1 if s["player_id"] == first else 2 if s["player_id"] == second else max(s["place"], 3)}
+           for s in standings]
+    return sorted(out, key=lambda s: s["place"])
 
 
 def _now() -> float:
@@ -476,6 +499,177 @@ def teacher_view(code: str, key: Optional[str]) -> dict:
         return _block(con, room["code"], t, now)
 
 
+# --------------------------------------------------------------------------- the 1v1 final (section 16.4)
+#
+# The matches live in ``pvp`` (in memory); ``tournaments.final`` keeps {"final": {...}, "show": {...}} with the tickets,
+# the spectator token and the result. ``pvp`` reports the end through a hook that takes the rooms database lock while
+# holding its own, so nothing here may wait for the pvp lock while holding the database lock: matches are created and
+# cancelled between two database transactions, under ``_final_lock`` so that two presses never make two finals.
+
+_final_lock = threading.Lock()
+
+
+def _final_data(t) -> dict:
+    try:
+        data = json.loads(t["final"]) if t["final"] else {}
+    except (TypeError, ValueError):
+        data = {}
+    for part in ("final", "show"):          # a match this process no longer holds (a restart) has no result
+        m = data.get(part)
+        if m and m["state"] == "live" and not pvp.match_known(m["match_id"]):
+            m.update(state="cancelled", reason="lost")
+    return data
+
+
+def _finalists(data: dict) -> tuple[Optional[str], Optional[str]]:
+    m = data.get("final")
+    if not m or m["state"] != "over" or not m.get("winner"):
+        return None, None
+    ids = [p["player_id"] for p in m["players"]]
+    return m["winner"], next(i for i in ids if i != m["winner"])
+
+
+def _final_open(t) -> bool:
+    return t["round_no"] == t["rounds"] and t["state"] in ("results", "done")
+
+
+def _final_block(t, raw_standings: list[dict], data: dict, nicks: dict) -> Optional[dict]:
+    if not _final_open(t):
+        return None
+    pool = final_pool(raw_standings)
+    place = {s["player_id"]: s["place"] for s in raw_standings}
+    m, sh = data.get("final"), data.get("show")
+    return {"pool": [{"player_id": p, "nickname": nicks.get(p, "?"), "place": place[p]} for p in pool["pool"]],
+            "must": pool["must"], "need_pick": pool["need_pick"], "possible": pool["possible"],
+            "match": None if not m else {
+                "state": m["state"], "reason": m.get("reason"), "winner": m.get("winner"),
+                "players": [{"player_id": p["player_id"], "nickname": p["nickname"]} for p in m["players"]],
+                "watch": m["watch"] if m["state"] == "live" else None},
+            "show": None if not sh else {
+                "state": sh["state"], "reason": sh.get("reason"), "winner": sh.get("winner"),
+                "player": {"player_id": sh["player_id"], "nickname": sh["nickname"]}, "misaki": sh["misaki"],
+                "watch": sh["watch"] if sh["state"] == "live" else None}}
+
+
+def _final_student(data: dict, player_id: str) -> Optional[dict]:
+    m, sh = data.get("final"), data.get("show")
+    if not m:
+        return None
+    names = {p["player_id"]: p["nickname"] for p in m["players"]}
+    you = None
+    if m["state"] == "live" and player_id in names:
+        mine = next(p for p in m["players"] if p["player_id"] == player_id)
+        you = {"kind": "final", "ticket": mine["ticket"], "level": m["level"],
+               "opponent": next(n for i, n in names.items() if i != player_id)}
+    elif sh and sh["state"] == "live" and sh["player_id"] == player_id:
+        you = {"kind": "show", "ticket": sh["ticket"], "level": sh["level"], "opponent": pvp_bot.NAME}
+    return {"state": m["state"], "players": list(names.values()),
+            "winner": names.get(m.get("winner")) if m["state"] == "over" else None,
+            "show": None if not sh else {"state": sh["state"], "winner": sh.get("winner")}, "you": you}
+
+
+def _save_final(con, code: str, data: dict) -> None:
+    con.execute("UPDATE tournaments SET final = ?, rev = rev + 1 WHERE room = ?",
+                (json.dumps(data, separators=(",", ":")), code))
+
+
+def _final_ended(code: str, part: str, match_id: str, winner: Optional[int], reason: str) -> None:
+    """pvp's hook: the final (``part`` "final") or the exhibition ("show") ended or was cancelled."""
+    with closing(rooms._connect()) as con, rooms._db_lock:
+        t = _load(con, code)
+        if t is None:
+            return
+        data = json.loads(t["final"]) if t["final"] else {}
+        m = data.get(part)
+        if not m or m["match_id"] != match_id or m["state"] != "live":
+            return
+        if reason in ("lobby_timeout", "expired", "cancelled", "server_restart"):
+            m.update(state="cancelled", reason=reason)
+        elif part == "final":
+            m.update(state="over", reason=reason,
+                     winner=None if winner is None else m["players"][winner]["player_id"])
+        else:
+            m.update(state="over", reason=reason, winner=None if winner is None else ("player" if winner == 0 else "misaki"))
+        _save_final(con, code, data)
+        con.commit()
+    _publish(code)
+
+
+def final_action(code: str, key: Optional[str], action: str, player_ids: Optional[list[str]] = None) -> dict:
+    """Route ``/tournament/final``: ``start`` the final (``player_ids`` when the top two are tied), ``cancel`` a final
+    or exhibition that has not been played, ``show`` the exhibition: the winner against Misaki."""
+    if action not in FINAL_ACTIONS:
+        raise RoomError(tr("Thao tác không hợp lệ.", "That action is not valid."), 422)
+    with _final_lock:
+        now = _now()
+        with closing(rooms._connect()) as con, rooms._db_lock:
+            room, t = _teacher_state(con, code, key, now)
+            code = room["code"]
+            if not _final_open(t):
+                raise _illegal("Chung kết chỉ bắt đầu được sau vòng cuối.", "The final can only start after the last round.")
+            data = _final_data(t)
+            m, sh = data.get("final"), data.get("show")
+            live = [x for x in (m, sh) if x and x["state"] == "live"]
+            nicks = {r["id"]: r["nickname"] for r in con.execute("SELECT id, nickname FROM players WHERE room = ?", (code,))}
+            last = _round_row(con, code, t["round_no"])
+            level = last["level"] if last else rooms._load_room(con, code)["level"]
+            if action == "cancel":
+                if not live:
+                    raise _illegal("Không có trận nào đang chờ.", "No match is waiting.")
+            elif live:
+                raise _illegal("Một trận khác đang diễn ra.", "Another match is under way.")
+            elif action == "start":
+                if m and m["state"] == "over" and m.get("winner"):
+                    raise _illegal("Chung kết đã có người thắng.", "The final already has a winner.")
+                runs = [r for r in _runs(con, code) if r["player_id"] in nicks]
+                best = best_attempts(runs)
+                places = {r: round_places(best, r) for r in range(1, t["round_no"] + 1)}
+                pool = final_pool(overall_standings(places, _closed(t)))
+                if not pool["possible"]:
+                    raise _illegal("Cần ít nhất hai người có điểm để đấu chung kết.",
+                                   "The final needs at least two players with points.")
+                pick = list(dict.fromkeys(player_ids or ())) if player_ids else pool["pool"]
+                if pool["need_pick"] and not player_ids:
+                    raise _illegal("Có người bằng điểm: hãy chọn hai người chơi cho trận chung kết.",
+                                   "Players are tied: pick the two finalists.")
+                if len(pick) != 2 or not set(pick) <= set(pool["pool"]) or not set(pool["must"]) <= set(pick):
+                    raise RoomError(tr("Hai người này không thể đấu chung kết.", "These two cannot play the final."), 422)
+            else:  # show
+                if not (m and m["state"] == "over" and m.get("winner")):
+                    raise _illegal("Trận với Misaki chỉ có sau khi chung kết có người thắng.",
+                                   "The match against Misaki comes after the final has a winner.")
+                pick = [m["winner"]]
+        # between the two transactions: the pvp lock is free of the database lock (see above)
+        if action == "cancel":
+            cancelled = False
+            for x in live:
+                if pvp.final_cancel(x["match_id"]):
+                    cancelled = True
+            if not cancelled and any(pvp.match_known(x["match_id"]) for x in live):
+                raise _illegal("Trận đã bắt đầu, không thể huỷ.", "The match has already started and cannot be cancelled.")
+        else:
+            part = "final" if action == "start" else "show"
+            misaki = pvp_bot.DEFAULT_BOT_LEVEL[level] if part == "show" else None
+            made = pvp.final_create(level, [nicks[p] for p in pick], misaki=misaki,
+                                    on_end=lambda mid, w, r, c=code, part=part: _final_ended(c, part, mid, w, r))
+            entry = {"match_id": made["match_id"], "watch": made["watch"], "level": level, "state": "live",
+                     "winner": None, "reason": None}
+            with closing(rooms._connect()) as con, rooms._db_lock:
+                data = _final_data(_load(con, code))
+                if part == "final":
+                    data["final"] = {**entry, "players": [{"player_id": p, "nickname": nicks[p], "ticket": tk}
+                                                          for p, tk in zip(pick, made["tickets"])]}
+                    data.pop("show", None)
+                else:
+                    data["show"] = {**entry, "player_id": pick[0], "nickname": nicks[pick[0]],
+                                    "ticket": made["tickets"][0], "misaki": misaki}
+                _save_final(con, code, data)
+                con.commit()
+            _publish(code)
+        with closing(rooms._connect()) as con, rooms._db_lock:
+            return _block(con, code, _refresh(con, code, _now()), _now())
+
+
 # --------------------------------------------------------------------------- student side
 
 
@@ -542,7 +736,7 @@ def student_view(code: str, token: Optional[str]) -> dict:
         player = rooms._find_player(con, room["code"], token)
         t = _refresh(con, room["code"], now)
         if t is None:
-            return {"rev": 0, "state": "none", "round_no": 0, "rounds": 0, "level": None, "starts_at": None,
+            return {"rev": 0, "state": "none", "round_no": 0, "rounds": 0, "level": None, "starts_at": None, "final": None,
                     "ends_at": None, "server_now": now,
                     "you": {"attempts_used": 0, "attempts_left": MAX_ATTEMPTS, "best_score": None, "round_points": 0,
                             "total_points": 0, "rank": None, "overall_rank": None, "awards": [], "team": None},
@@ -555,7 +749,9 @@ def student_view(code: str, token: Optional[str]) -> dict:
         mine_best = best.get((t["round_no"], player["id"]))
         in_round = next((p for p in places.get(t["round_no"], ()) if p["player_id"] == player["id"]), None)
         closed = _closed(t)
-        total = next((s for s in overall_standings(places, closed) if s["player_id"] == player["id"]), None)
+        final = _final_data(t)
+        total = next((s for s in apply_final(overall_standings(places, closed), *_finalists(final))
+                      if s["player_id"] == player["id"]), None)
         mine_awards = [
             name for name, won in awards(best, places, closed).items()
             if won is not None and player["id"] in won["player_ids"]
@@ -574,7 +770,8 @@ def student_view(code: str, token: Optional[str]) -> dict:
                         "overall_rank": total["place"] if total else None,
                         "awards": mine_awards, "team": my_team},
                 "teams": [{"team": s["team"], "points": s["points"], "place": s["place"]}
-                          for s in team_standings(runs, places, closed, teams)] if teams else None}
+                          for s in team_standings(runs, places, closed, teams)] if teams else None,
+                "final": _final_student(final, player["id"])}
 
 
 def owns_run(room_code: Optional[str], player_token: Optional[str], run_id: Optional[str]) -> bool:
@@ -626,7 +823,9 @@ def _block(con, code: str, t, now: float) -> dict:
                  for p in places[r][:10]]}
         for r in range(1, round_no + 1) if r in rounds]
 
-    now_standings = overall_standings(places, closed)
+    raw_standings = overall_standings(places, closed)
+    final = _final_data(t)
+    now_standings = apply_final(raw_standings, *_finalists(final))
     before = {s["player_id"]: s["place"] for s in overall_standings(places, closed - 1)} if closed >= 2 else {}
     standings = [{"place": s["place"], "player_id": s["player_id"], "nickname": nicks[s["player_id"]],
                   "points": s["points"],
@@ -665,6 +864,7 @@ def _block(con, code: str, t, now: float) -> dict:
                               for r in sorted(players, key=lambda r: r["nickname"])],
                   "standings": team_standings(runs, places, closed, teams)} if teams else None
     return {"state": t["state"], "rev": t["rev"], "rounds": t["rounds"], "round_s": t["round_s"], "teams": team_block,
+            "final": _final_block(t, raw_standings, final, nicks),
             "round_no": round_no, "level": cur["level"] if cur else None,
             "starts_at": cur["starts_at"] if cur else None, "ends_at": cur["ends_at"] if cur else None,
             "server_now": now, "playing": playing, "finished": finished, "round_results": round_results,

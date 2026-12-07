@@ -24,7 +24,7 @@ import secrets
 import threading
 import time
 from collections import deque
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from . import bank, client_limits, i18n, nicknames, play_links, player_identity, pvp_bot, pvp_coach, ranked
 from .i18n import tr
@@ -73,6 +73,8 @@ MAX_SERVED_PER_PLAYER = 1000
 HISTORY_IDS = 500
 HISTORY_TEMPLATES = 3
 SUGGEST_EVERY_S = 3.0            # training: a `suggest` more often than this (real time) is dropped
+FINAL_LOBBY_S = 300              # a classroom final (docs/tournament.md 16.4): the students have this long to open it
+MAX_WATCHERS = 8                 # spectator sockets per match (the projector, a second screen)
 COACH_LOOK_S = 0.5               # training: how often the coach looks at the player's board (besides after every change)
 
 
@@ -121,6 +123,7 @@ _matches: dict[str, "Match"] = {}
 _queues: dict[str, list["Player"]] = {lv: [] for lv in LEVELS}
 _private: dict[str, "Match"] = {}
 _expired_codes: dict[str, float] = {}     # private codes that ran out: they answer 410 (not 404) for an hour
+_watch: dict[str, "Match"] = {}           # spectator token -> match (tournament finals)
 _runner: Optional[asyncio.Task] = None
 _runner_loop: Optional[asyncio.AbstractEventLoop] = None
 
@@ -133,6 +136,7 @@ def reset() -> None:
         _matches.clear()
         _private.clear()
         _expired_codes.clear()
+        _watch.clear()
         for q in _queues.values():
             q.clear()
         task, _runner, _runner_loop = _runner, None, None
@@ -398,6 +402,11 @@ class Match:
         self.rematch = [False, False]                      # private duels: who asked for another round
         self.rematch_until: Optional[float] = None
         self.training = False                              # bot matches: Misaki also coaches (section 5.4)
+        # tournament finals (kind "final", docs/tournament.md 16.4): read-only spectators and the result hook
+        self.watch_token: Optional[str] = None
+        self.watchers: set = set()
+        self.watch_at = -1e9
+        self.on_end: Optional[Callable[[str, Optional[int], str], None]] = None
 
     # ---- helpers ----
     def players(self) -> list[Player]:
@@ -449,6 +458,8 @@ class Match:
         self.phase = PVP_MATCH_MACHINE.require_transition(self.phase, "over")
         self.reason = code
         self.ended_at = now() - KEEP_OVER_S               # nothing to reconnect to: sweep at the next tick
+        self.push_watchers(force=True)
+        self.ended_hook(None, code)
         if code == "expired" and self.code and len(_expired_codes) < 5000:
             _expired_codes[self.code] = now()
         self.drop()
@@ -457,8 +468,57 @@ class Match:
         _matches.pop(self.id, None)
         if self.code:
             _private.pop(self.code, None)
+        if self.watch_token:
+            _watch.pop(self.watch_token, None)
+        for c in list(self.watchers):
+            c.close(1000)
+        self.watchers.clear()
         for p in self.players():
             _tickets.pop(p.ticket, None)
+
+    def ended_hook(self, winner: Optional[int], reason: str) -> None:
+        """Tell the owner of a tournament final how it ended (once). Runs with ``_lock`` held: the hook may take the rooms
+        database lock but must never wait for ``_lock`` itself."""
+        hook, self.on_end = self.on_end, None
+        if hook is not None:
+            try:
+                hook(self.id, winner, reason)
+            except Exception:  # noqa: BLE001 - the match itself is over either way
+                log.exception("final result hook failed")
+
+    # ---- spectators (tournament finals) ----
+    def watch_msg(self) -> dict:
+        sides = []
+        for p in self.sides:
+            if p is None:
+                sides.append(None)
+                continue
+            v = {"nickname": p.nickname, "bot": p.bot, "misaki": p.misaki, "connected": p.connected, "ready": p.ready,
+                 "score": 0, "pending": 0, "grid": None, "phase": None, "lock": False}
+            if p.game is not None:
+                v.update(opponent_view(p))
+            v["stats"] = _stats(p)
+            sides.append(v)
+        starts = None if self.countdown_at is None else max(0, math.ceil(self.countdown_at - now()))
+        return {"t": "watch", "phase": self.phase, "level": self.level, "elapsed": round(self.elapsed(), 1),
+                "starts_in": starts, "overtime_at_s": OVERTIME_AT_S, "sides": sides,
+                "winner": self.winner if self.phase == "over" else None,
+                "reason": self.reason if self.phase == "over" else None}
+
+    def push_watchers(self, force: bool = False) -> None:
+        """The spectators see both boards at most four times a second (every tick would flood a projector on wifi)."""
+        if not self.watchers:
+            return
+        t = now()
+        if not force and t - self.watch_at < OPPONENT_PUSH_S:
+            return
+        self.watch_at = t
+        msg = self.watch_msg()
+        for c in list(self.watchers):
+            if c.dead:
+                self.watchers.discard(c)
+            else:
+                c.send(msg)
 
     # ---- sockets ----
     def attach(self, p: Player, conn: Conn) -> None:
@@ -955,7 +1015,7 @@ class Match:
                              "board": _board_rows(p.game) if p.game else None} for p in self.players()])
         humans = self.humans()
         rated: Optional[tuple] = None
-        if (self.kind != "bot" and len(humans) == 2 and reason not in ("both_disconnected", "server_restart")
+        if (self.kind not in ("bot", "final") and len(humans) == 2 and reason not in ("both_disconnected", "server_restart")
                 and humans[0].device_hash != humans[1].device_hash):
             a, b = self.sides
             score_a = 0.5 if winner is None else (1.0 if winner == 0 else 0.0)
@@ -1002,14 +1062,20 @@ class Match:
                 p.send(self.rematch_msg(p))
             elif p.conn is not None:
                 p.conn.close(1000)
+        self.push_watchers(force=True)
+        self.ended_hook(winner, reason)
 
     # ---- clock ----
     def tick(self) -> None:
         t = now()
         if self.phase == "lobby":
             self.tick_lobby(t)
+            if self.phase == "lobby":
+                self.push_watchers()
         elif self.phase == "playing":
             self.tick_playing(t)
+            if self.phase == "playing":
+                self.push_watchers()
         elif self.rematch_until is not None and t > self.rematch_until:
             self.rematch_until = None                           # the window closed: tell them and let go
             for p in self.humans():
@@ -1036,12 +1102,13 @@ class Match:
         if self.countdown_at is not None:
             self.countdown_at = None
             self.push_lobby()
-        if b is not None and self.paired_at is not None and t - self.paired_at > LOBBY_TIMEOUT_S:
+        limit = FINAL_LOBBY_S if self.kind == "final" else LOBBY_TIMEOUT_S
+        if b is not None and self.paired_at is not None and t - self.paired_at > limit:
             self.cancel("lobby_timeout", "Hai người chơi chưa sẵn sàng, trận đấu bị hủy.",
                         "The two players were not ready in time, so the match was cancelled.")
         elif b is None and t - self.created > PRIVATE_TTL_S:
             self.cancel("expired", "Mã phòng đã hết hạn (10 phút).", "The room code has expired (10 minutes).")
-        elif not any(s.connected for s in self.humans()) and all(
+        elif self.kind != "final" and not any(s.connected for s in self.humans()) and all(
                 t - s.last_seen > STALE_UNSEEN_S for s in self.humans()):
             self.drop()                                         # everybody left the lobby long ago
 
@@ -1256,7 +1323,7 @@ def _sweep(t: float) -> None:
     for m in list(_matches.values()):
         if m.phase == "over" and t - m.ended_at > KEEP_OVER_S:
             m.drop()
-        elif m.phase == "lobby" and t - m.created > PRIVATE_TTL_S + LOBBY_TIMEOUT_S:
+        elif m.phase == "lobby" and t - m.created > PRIVATE_TTL_S + LOBBY_TIMEOUT_S + FINAL_LOBBY_S:
             m.drop()
 
 
@@ -1439,6 +1506,82 @@ def bot_start(level: str, nickname: str, device_id: str, client: Optional[str], 
         m.kind = "bot"
         m.training = bool(training)
     return {"ticket": p.ticket}
+
+
+def final_create(level: str, nicknames_: list[str], misaki: Optional[int] = None,
+                 on_end: Optional[Callable[[str, Optional[int], str], None]] = None) -> dict:
+    """A classroom tournament final (docs/tournament.md 16.4): two students by their room nicknames, or one student
+    against Misaki at ladder level ``misaki`` (the exhibition). The normal PvP rules; not rated, no rematch, no ladder.
+    The tournament hands the tickets to the students itself. ``on_end(match_id, winner_side, reason)`` is called once
+    when the match ends or is cancelled; ``winner_side`` is None for a draw or a cancellation.
+    -> {match_id, tickets: [side 0, side 1 or None], watch}"""
+    if len(nicknames_) != (1 if misaki else 2) or (misaki is not None and not 1 <= misaki <= pvp_bot.MAX_LEVEL):
+        raise PvpError(tr("Trận chung kết cần đúng hai người chơi.", "A final needs exactly two players."), 422)
+    with _lock:
+        _sweep(now())
+        _check_room()
+        sides = [Player(level, n, None, "final") for n in nicknames_]
+        if misaki:
+            bot = Player(level, pvp_bot.NAME, None, "final", bot=True)
+            bot.misaki = misaki
+            sides.append(bot)
+        m = _pair(level, "final", sides[0], sides[1])
+        m.watch_token = secrets.token_hex(16)
+        m.on_end = on_end
+        _watch[m.watch_token] = m
+        for p in sides:
+            if not p.bot:
+                _tickets[p.ticket] = p
+        return {"match_id": m.id, "tickets": [None if p.bot else p.ticket for p in sides], "watch": m.watch_token}
+
+
+def final_cancel(match_id: str) -> bool:
+    """The tournament gave up a final that has not started (its result hook is called with reason ``cancelled``).
+    Returns True if the match was still waiting and was cancelled; False if it already started or is gone."""
+    with _lock:
+        m = _matches.get(match_id)
+        if m is not None and m.phase == "lobby":
+            m.cancel("cancelled", "Giáo viên đã hủy trận này.", "The teacher cancelled this match.")
+            return True
+        return False
+
+
+def match_known(match_id: Optional[str]) -> bool:
+    """Whether this process still holds the match (lock-free: callers may hold the rooms database lock)."""
+    return bool(match_id) and match_id in _matches
+
+
+async def serve_watch(ws: Any, token: str) -> None:
+    """``GET /api/pvp/watch?token=...``: a read-only spectator (the classroom projector). It receives ``watch``
+    messages with both boards and never sends anything that counts."""
+    await ws.accept()
+    loop = asyncio.get_running_loop()
+    conn = Conn(ws, loop)
+    with _lock:
+        m = _watch.get(token) if isinstance(token, str) else None
+        if m is not None and len(m.watchers) >= MAX_WATCHERS:
+            m = None
+        if m is not None:
+            m.watchers.add(conn)
+            conn.send(m.watch_msg())
+    if m is None:
+        await ws.send_text(json.dumps({"t": "error", "code": "bad_token",
+                                       "message": tr("Trận này không còn để xem.", "This match can no longer be watched.")}))
+        await ws.close(4404)
+        return
+    ensure_runner(loop)
+    pump = asyncio.create_task(conn.pump())
+    try:
+        while True:
+            msg = await ws.receive()
+            if msg["type"] == "websocket.disconnect":
+                break
+    except Exception:  # noqa: BLE001 - the spectator is gone
+        pass
+    finally:
+        with _lock:
+            m.watchers.discard(conn)
+        pump.cancel()
 
 
 def misaki_status(device_id: Any) -> dict:

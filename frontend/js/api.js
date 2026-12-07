@@ -482,6 +482,19 @@ export async function tournamentTeam(code, key, body) {
   return request('POST', room(code) + '/tournament/team', body, { headers: keyHeader(key) });
 }
 
+/** Teacher: the 1v1 final (docs/tournament.md 16.4). body { action: 'start' | 'cancel' | 'show', player_ids? } -> view.
+ *  409 before the last round, while another match is on, or on a tie without a pick; 422 for a pick outside the pool. */
+export async function tournamentFinal(code, key, body) {
+  if (isMock) return (await mock()).tournamentFinal(code, key, body);
+  return request('POST', room(code) + '/tournament/final', body, { headers: keyHeader(key) });
+}
+
+/** The projector's read-only view of a final: GET /api/pvp/watch?token=... sends `watch` messages (real server only). */
+export function openWatchSocket(token) {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return new WebSocket(`${proto}//${location.host}/api/pvp/watch?token=${encodeURIComponent(token)}`);
+}
+
 /** Teacher: starts the next round. body { level? } -> view. 409 unless the state is lobby or results and rounds remain. */
 export async function tournamentRound(code, key, body = {}) {
   if (isMock) return (await mock()).tournamentRound(code, key, body);

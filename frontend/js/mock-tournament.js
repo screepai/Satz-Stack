@@ -425,6 +425,11 @@ export async function tournamentTeams(code, key, body) {
   return view(code);
 }
 
+/** The final plays real 1v1 matches: the mock never offers it (its teacher block has no `final`). */
+export async function tournamentFinal() {
+  throw Object.assign(new Error('Chung kết cần máy chủ thật'), { status: 409 });
+}
+
 export async function tournamentTeam(code, key, body) {
   await sleep(120);
   needKey(key);

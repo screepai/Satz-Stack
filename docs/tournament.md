@@ -480,12 +480,17 @@ Built after v1 has passed its visual QA, in this order, each with its own build,
    setup can change only in the lobby, and a change starts everyone over (random mode places them again at
    once). "No team" is allowed only in Teacher picks mode before round 1. Students see their team on every
    card and, after a round, their team's place and points.
-4. **The 1v1 final (T3).** After the last round the teacher can start a final between the top two overall
-   (the teacher picks on a tie at the boundary). It uses the normal PvP rules on the two students' devices; a
-   teacher endpoint issues two private match tickets and a spectator token, and the projector opens a
-   read-only spectator view (a spectator WebSocket in `pvp.py` that receives the same state broadcasts). The
-   final decides 1st and 2nd only; 3rd comes from the standings. "Winner vs Misaki" is an exhibition that
-   does not change the podium. PvP rules and their golden tests do not change.
+4. **The 1v1 final (T3). Built 7 Dec 2026.** After the last round (`results` on the final round, or `done`
+   on the podium screen), the teacher can start a 1v1 final between the top two overall (on a tie at the
+   boundary, the teacher picks two from the tied pool, with a lone leader locked in). It uses the normal PvP
+   rules on the two students' devices (`kind: "final"`, unrated, no rematch, no ladder); `POST /api/rooms/{code}/tournament/final`
+   (`action: "start" | "cancel" | "show"`) issues private tickets for the players and a read-only spectator
+   token (`GET /api/pvp/watch?token=...`), which opens a full-screen two-board projector overlay (`tournament-watch.js`,
+   throttled at 4 Hz). The final decides 1st and 2nd only; 3rd comes from the standings. Once the final has a
+   winner, the teacher can start "Winner vs Misaki" (`action: "show"`), an exhibition that does not change the
+   podium. A match still waiting in the lobby can be cancelled and restarted; an already-started match cannot be
+   cancelled (`409`). Mock mode omits `final` because finals require a live PvP server. PvP rules and their
+   golden tests do not change.
 5. **Satz Rows rounds.** Prerequisite: server-verified Satz Rows runs (served scenes, a move log, the
    scoring and stars of `rows-game.js` replayed on the server), built as its own piece (`docs/rows-verified.md`,
    branch `rows-verified-runs`). Then the teacher picks the game per round (Wort Rescue or Satz Rows), like

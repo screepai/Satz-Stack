@@ -9,6 +9,7 @@ import * as L from './tournament-logic.js';
 import { AWARDS, awardShape, paintTimer, placeBlock, segmented, teamChip, teamName, teamPoints, timerBlock } from './tournament-ui.js';
 import { LEVEL_NAME, LEVELS } from './rank-ui.js';
 import { TOPIC_NAMES } from './pieces.js';
+import { openWatch, closeWatch } from './tournament-watch.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,7 +21,7 @@ const levelOptions = () => LEVELS.map((v) => ({ value: v, label: LEVEL_NAME[v] }
 /** ctx: { code, key, names, refresh } - refresh() asks the dashboard watcher for a new snapshot. */
 export function mountTeach(ctx) {
   unmountTeach();
-  T = { ...ctx, tn: null, stageKey: '', refs: null, offset: 0, setup: null, level: null, fairOpen: false, fairSig: '', roomLevel: 'easy', picked: null };
+  T = { ...ctx, tn: null, stageKey: '', refs: null, offset: 0, setup: null, level: null, fairOpen: false, fairSig: '', roomLevel: 'easy', picked: null, finalPick: [] };
   T.ticker = setInterval(tick, 250);
   $('tp-tn-body').replaceChildren();
   $('tp-tn-fair').replaceChildren();
@@ -28,6 +29,7 @@ export function mountTeach(ctx) {
   build();
 }
 export function unmountTeach() {
+  closeWatch();
   if (!T) return;
   clearInterval(T.ticker);
   T = null;
@@ -235,7 +237,17 @@ function resultsView(tn) {
     el('div', { class: 'tn-col tn-col-side' },
       el('section', { 'aria-labelledby': 'tn-m-h' }, el('h3', { id: 'tn-m-h', class: 'tn-t-h', text: 'Lỗi phổ biến nhất của vòng' }), T.refs.mist),
       el('div', { class: 'tn-t-next' }, more ? levelPick() : null, el('div', { class: 'tn-t-actions' }, next, end))),
-    tn.teams && more ? el('div', { class: 'tn-col tn-col-wide tn-teammove' }, teamPanel({ title: 'Chuyển người chơi giữa các đội' })) : null);
+    tn.teams && more ? el('div', { class: 'tn-col tn-col-wide tn-teammove' }, teamPanel({ title: 'Chuyển người chơi giữa các đội' })) : null,
+    !more ? finalPanel() : null);
+}
+
+/** The 1v1 final & exhibition panel (docs/tournament.md 16.4): shown after the last round and on the podium screen. */
+function finalPanel() {
+  T.refs.finalBody = el('div', { class: 'tn-final-body' });
+  T.refs.finalPanel = el('section', { class: 'tn-col tn-col-wide tn-final', 'aria-labelledby': 'tn-f-h', hidden: true },
+    el('h3', { id: 'tn-f-h', class: 'tn-t-h', text: 'Chung kết 1v1' }),
+    T.refs.finalBody);
+  return T.refs.finalPanel;
 }
 
 /** Team standings, above the individual lists (and on the projector). */
@@ -250,6 +262,7 @@ function doneView(tn) {
   return el('div', { class: 'tn-t-done' },
     tn.teams ? teamRankSection() : null,
     el('h3', { class: 'tn-t-h', text: 'Bục vinh danh' }), T.refs.podium,
+    finalPanel(),
     el('h3', { class: 'tn-t-h', text: 'Giải thưởng phụ' }), T.refs.awards);
 }
 
@@ -300,6 +313,7 @@ function update() {
     fillPodium(tn, !r.revealed);
     r.revealed = true;
   }
+  if (r.finalPanel) fillFinal(tn);
   fillFair(tn);
   tick();
 }
@@ -407,6 +421,100 @@ function fillPodium(tn, animate) {
   if (animate && !reducedMotion()) {
     [steps[2], steps[0], steps[1]].forEach((s, i) => anim(s, [{ transform: 'translateY(-32px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: i * 260, easing: EASE.out, fill: 'backwards' }));
   }
+}
+
+// ---- the 1v1 final & exhibition (docs/tournament.md 16.4) ----------------------------------------------------------------------
+function fillFinal(tn) {
+  const f = tn.final;
+  const panel = T.refs.finalPanel;
+  if (!f || (!f.possible && !f.match)) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  T.finalPick = L.syncFinalPick(f.pool, f.must, T.finalPick);
+  if (!sigOf('final', [f, T.finalPick])) return;
+  const body = T.refs.finalBody;
+  const m = f.match;
+  const sh = f.show;
+  const had = document.activeElement?.dataset?.fpid;
+
+  if (m?.state === 'live') {
+    const [a, b] = m.players || [];
+    const watchBtn = block('Chiếu lên màn chiếu', () => openWatch({ token: m.watch, title: 'Chung kết' }), { enter: true, disabled: !m.watch });
+    const cancelBtn = el('button', { class: 'btn', type: 'button', text: 'Huỷ trận', onclick: () => act(cancelBtn, () => api.tournamentFinal(T.code, T.key, { action: 'cancel' }), 'Không huỷ được trận') });
+    body.replaceChildren(
+      el('p', { class: 'tn-final-vs', text: `${a?.nickname || ''} đấu với ${b?.nickname || ''}` }),
+      el('p', { class: 'tn-t-note', text: 'Hai học sinh bấm "Vào trận" trên máy của mình. Mở màn hình khán giả để chiếu trực tiếp lên màn chiếu.' }),
+      el('div', { class: 'tn-t-actions' }, watchBtn, cancelBtn));
+    return;
+  }
+
+  if (sh?.state === 'live') {
+    const winner = m?.players?.find((p) => p.player_id === m.winner);
+    const watchBtn = block('Chiếu lên màn chiếu', () => openWatch({ token: sh.watch, title: 'Trận với Misaki' }), { enter: true, disabled: !sh.watch });
+    const cancelBtn = el('button', { class: 'btn', type: 'button', text: 'Huỷ trận', onclick: () => act(cancelBtn, () => api.tournamentFinal(T.code, T.key, { action: 'cancel' }), 'Không huỷ được trận') });
+    body.replaceChildren(
+      winner ? el('p', { class: 'tn-t-note', text: `${winner.nickname} thắng chung kết` }) : null,
+      el('p', { class: 'tn-final-vs', text: `${sh.player.nickname} đang đấu với Misaki` }),
+      el('p', { class: 'tn-t-note', text: 'Trận giao hữu không thay đổi bục vinh danh.' }),
+      el('div', { class: 'tn-t-actions' }, watchBtn, cancelBtn));
+    return;
+  }
+
+  if (m?.state === 'over' && m.winner) {
+    const winner = m.players.find((p) => p.player_id === m.winner);
+    const loser = m.players.find((p) => p.player_id !== m.winner);
+    const showLine = sh?.state === 'over'
+      ? (sh.winner === 'misaki' ? 'Misaki thắng trận giao hữu' : sh.winner === 'player' ? `${sh.player.nickname} thắng Misaki!` : 'Trận với Misaki: hòa')
+      : sh?.state === 'cancelled' ? 'Trận giao hữu trước đã bị huỷ.' : 'Trận giao hữu không thay đổi bục vinh danh.';
+    const showBtn = sh?.state === 'over'
+      ? el('button', { class: 'btn', type: 'button', text: 'Đấu lại với Misaki', onclick: () => act(showBtn, () => api.tournamentFinal(T.code, T.key, { action: 'show' }), 'Không bắt đầu được trận với Misaki') })
+      : block('Đấu với Misaki', () => act(showBtn, () => api.tournamentFinal(T.code, T.key, { action: 'show' }), 'Không bắt đầu được trận với Misaki'));
+    body.replaceChildren(
+      el('p', { class: 'tn-final-vs', text: `${winner?.nickname || ''} thắng chung kết` }),
+      loser ? el('p', { class: 'tn-t-note' }, el('span', { text: `${loser.nickname} hạng nhì` }), ' · ', el('span', { text: showLine })) : el('p', { class: 'tn-t-note', text: showLine }),
+      el('div', { class: 'tn-t-actions' }, showBtn));
+    return;
+  }
+
+  // Ready to start (or retry after a draw / cancel)
+  const prevNote = m?.state === 'over' && !m.winner ? 'Trận chung kết trước hòa. Bạn có thể cho đấu lại.'
+    : m?.state === 'cancelled' ? 'Trận chung kết trước đã bị huỷ.' : '';
+  const kids = [];
+  if (prevNote) kids.push(el('p', { class: 'tn-t-note is-warn', text: prevNote }));
+  if (f.need_pick) {
+    const locked = new Set(f.must || []);
+    const mustNick = f.must?.length === 1 ? f.pool.find((p) => p.player_id === f.must[0])?.nickname : null;
+    kids.push(el('p', { class: 'tn-t-note', text: mustNick ? `Có nhiều bạn bằng điểm hạng nhì: chọn thêm 1 người đấu với ${mustNick}.` : 'Có nhiều bạn bằng điểm hạng nhất: chọn 2 người cho trận chung kết.' }));
+    const chips = f.pool.map((p) => {
+      const on = T.finalPick.includes(p.player_id);
+      const isMust = locked.has(p.player_id);
+      const b = el('button', {
+        class: 'tn-mem' + (isMust ? ' is-locked' : ''), type: 'button',
+        'aria-pressed': on ? 'true' : 'false', 'data-fpid': p.player_id,
+        text: `#${p.place} ${p.nickname}`,
+      });
+      if (isMust) b.setAttribute('aria-disabled', 'true');
+      b.addEventListener('click', () => {
+        if (isMust) return;
+        T.finalPick = L.toggleFinalPick(f.pool, f.must, T.finalPick, p.player_id);
+        update();
+      });
+      return b;
+    });
+    kids.push(el('div', { class: 'tn-final-picks', role: 'group', 'aria-label': 'Chọn hai người chơi cho trận chung kết' }, ...chips));
+    const startBtn = block('Bắt đầu chung kết', () => act(startBtn, () => api.tournamentFinal(T.code, T.key, { action: 'start', player_ids: T.finalPick }), 'Không bắt đầu được chung kết'), { disabled: T.finalPick.length !== 2 });
+    kids.push(el('div', { class: 'tn-t-actions' }, startBtn));
+  } else {
+    const [a, b] = f.pool || [];
+    kids.push(el('p', { class: 'tn-final-vs', text: `${a?.nickname || ''} đấu với ${b?.nickname || ''}` }));
+    kids.push(el('p', { class: 'tn-t-note', text: 'Quyết định hạng nhất và hạng nhì; hạng ba theo bảng điểm.' }));
+    const startBtn = block('Bắt đầu chung kết', () => act(startBtn, () => api.tournamentFinal(T.code, T.key, { action: 'start' }), 'Không bắt đầu được chung kết'));
+    kids.push(el('div', { class: 'tn-t-actions' }, startBtn));
+  }
+  body.replaceChildren(...kids);
+  if (had) body.querySelector(`[data-fpid="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
 
 // ---- fair play (teacher only) ------------------------------------------------------------------------------------------------------

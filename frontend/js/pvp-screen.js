@@ -26,7 +26,7 @@ let ladder = { unlocked: 1, wins: {}, games: {} }; // GET /api/pvp/misaki for th
 let pickedMisaki = 1;
 
 function newSession(kind, level) {
-  return { kind, level, misaki: null, training: false, ticket: null, code: null, client: null, match: null, nickname: '', timer: null, t0: 0, phase: 'menu' };
+  return { kind, level, misaki: null, training: false, ticket: null, code: null, client: null, match: null, nickname: '', timer: null, t0: 0, phase: 'menu', exit: null };
 }
 
 export function initPvp(n) {
@@ -168,8 +168,8 @@ export function openPvp() {
   stopSession();
   nav.show('screen-pvp');
   S = newSession('menu', selectedLevel());
-  showStrip(true, { back: backFromPvp, backLabel: 'Quay lại' });
-  setMode('ĐỐI KHÁNG');
+  showStrip(true, { back: backFromPvp, backLabel: t.kind === 'final' ? 'Quay lại giải đấu' : 'Quay lại' });
+  setMode(t.kind === 'final' ? 'CHUNG KẾT' : 'ĐỐI KHÁNG');
   setStreak(null);
   const r = document.querySelector(`input[name=pv-level][value=${validLevel(nav.level())}]`);
   if (r) r.checked = true;
@@ -192,6 +192,7 @@ export function openMisakiTraining() {
 }
 
 function backFromPvp() {
+  if (S?.exit) return leaveTo(S.exit);
   if (S && (S.phase === 'search' || S.phase === 'wait')) return cancel();
   nav.home();
 }
@@ -340,6 +341,13 @@ function paintWaiting() {
     $('pv-link').value = s.url || duelUrl(s.code);
     $('pv-wait-act').replaceChildren(el('button', { class: 'btn', type: 'button', text: 'Hủy trận', onclick: () => cancel() }));
     $('pv-title').focus({ preventScroll: true });
+  } else if (s.kind === 'final') {
+    pane('search');
+    $('pv-title').textContent = s.misaki ? 'Trận với Misaki' : 'Chung kết';
+    $('pv-search-t').textContent = 'Đang vào trận…';
+    $('pv-search-note').textContent = s.misaki ? 'Trận giao hữu: kết quả không đổi bục vinh danh.' : 'Trận bắt đầu khi cả hai bạn đã vào.';
+    $('pv-time').textContent = '';
+    $('pv-search-act').replaceChildren(el('button', { class: 'btn', type: 'button', text: 'Quay lại giải đấu', onclick: () => cancel() }));
   } else {
     // join / bot: nothing to wait for but the socket
     pane('search');
@@ -373,7 +381,17 @@ async function switchToBot() {
   begin('bot', { misaki: pickedMisaki, training: false });
 }
 
+/** A match opened from somewhere else (a tournament final): leaving goes back there, not to the duel menu. */
+function leaveTo(exit, msg = '') {
+  stopSession();
+  flow++;
+  creating = false;
+  exit();
+  if (msg) toast(msg, 4200);
+}
+
 function cancel(quiet = false) {
+  if (S?.exit) return leaveTo(S.exit);
   stopSession();
   flow++;
   creating = false;
@@ -395,6 +413,7 @@ function connect() {
       if (s.match) return s.match.onConnection(status, info);
       if (status === 'reconnecting') toast('Đang kết nối lại…', 1600);
       if (status === 'failed') {
+        if (s.exit) return leaveTo(s.exit, 'Không vào được trận (có thể đã kết thúc hoặc bị huỷ).');
         const msg = s.resuming ? 'Không vào lại được trận (có thể đã kết thúc).' : s.kind === 'join' ? 'Không vào được trận. Mã có thể đã hết hạn hoặc đã đủ người.' : 'Mất kết nối với máy chủ. Hãy thử lại.';
         stopSession();
         flow++;
@@ -422,6 +441,7 @@ function route(msg) {
     startMatch({ t: 'lobby', opponent: {}, level: msg.level || s.level });
     return s.match.handle(msg);
   }
+  if (msg.t === 'end' && s.exit) return leaveTo(s.exit, 'Trận đã kết thúc trước khi bắt đầu.');
   if (msg.t === 'end') {
     stopSession();
     flow++;
@@ -448,6 +468,7 @@ function startMatch(lobby, { again = null } = {}) {
   s.match = new PvpMatch({
     resumed,
     rematch: s.kind === 'private' || s.kind === 'join',
+    final: s.kind === 'final',
     board,
     client: s.client,
     show: nav.show,
@@ -456,7 +477,7 @@ function startMatch(lobby, { again = null } = {}) {
     level: lobby.level || s.level || 'easy',
     onRematch: () => rematch(),
     onMisaki: (opts) => playMisaki(opts),
-    onHome: () => nav.home(),
+    onHome: () => (s.exit ? leaveTo(s.exit) : nav.home()),
     rematchNote: () => (s.kind === 'private' ? 'Đấu lại với bạn bè: một mã trận mới sẽ được tạo. Hãy gửi mã mới cho họ.' : ''),
   });
   if (!again) s.client.send({ t: 'ready' });
@@ -465,7 +486,7 @@ function startMatch(lobby, { again = null } = {}) {
 
 /** A reload / re-sent lobby may lack the Misaki fields: fill them from what this session asked for. */
 function withMisaki(opp, s) {
-  if (s.kind !== 'bot' || !s.misaki || opp.misaki) return opp;
+  if ((s.kind !== 'bot' && s.kind !== 'final') || !s.misaki || opp.misaki) return opp;
   return { ...opp, nickname: opp.nickname || 'Misaki', bot: true, misaki: s.misaki, title: misakiTitle(s.misaki), training: s.training };
 }
 
@@ -497,6 +518,26 @@ function startRematch(msg) {
   s.match.handle(msg);
 }
 
+/** A tournament final or exhibition (docs/tournament.md 16.4): the room handed this student a ticket. The match uses
+ *  the normal PvP screen; every way out (back, the end screen, a failed link) calls `onExit`. */
+export function playTicket({ ticket, level, nickname, misaki = null, onExit }) {
+  stopSession();
+  flow++;
+  creating = false;
+  S = newSession('final', validLevel(level));
+  S.ticket = ticket;
+  S.nickname = nickname;
+  S.misaki = misaki;
+  S.exit = onExit;
+  nav.show('screen-pvp');
+  showStrip(true, { back: backFromPvp, backLabel: 'Quay lại giải đấu' });
+  setMode('CHUNG KẾT');
+  setStreak(null);
+  showErr('');
+  paintWaiting();
+  connect();
+}
+
 /** Boot: a live match ticket in sessionStorage means this page was reloaded mid-match. Reconnect with it. */
 export function resumeIfAny() {
   const t = loadTicket();
@@ -509,8 +550,8 @@ export function resumeIfAny() {
   S.misaki = t.misaki || null;
   S.training = !!t.training;
   S.resuming = true;
-  showStrip(true, { back: backFromPvp, backLabel: 'Quay lại' });
-  setMode('ĐỐI KHÁNG');
+  showStrip(true, { back: backFromPvp, backLabel: t.kind === 'final' ? 'Quay lại giải đấu' : 'Quay lại' });
+  setMode(t.kind === 'final' ? 'CHUNG KẾT' : 'ĐỐI KHÁNG');
   setStreak(null);
   showErr('');
   paintWaiting();

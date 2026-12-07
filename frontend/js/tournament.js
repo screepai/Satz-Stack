@@ -159,7 +159,7 @@ async function refreshView() {
 // ---- deciding what to show --------------------------------------------------------------------------------------------
 function route() {
   const v = S.view;
-  if (!v || S.scene === 'play' || S.scene === 'count' || S.scene === 'starting') return; // the game, the countdown or a request owns the screen
+  if (!v || S.scene === 'play' || S.scene === 'count' || S.scene === 'starting' || S.scene === 'final') return; // the game, the countdown, a request or the final owns the screen
   if (v.state === 'round' && S.handled !== v.round_no) {
     S.handled = v.round_no;
     S.result = null;
@@ -257,16 +257,16 @@ function primary(label, onclick) {
 const tile = (label, value) => el('div', { class: 'tn-tile' }, el('dt', { text: label }), el('dd', { text: value }));
 
 function render(force = false) {
-  if (!S || S.scene === 'play' || S.scene === 'count' || S.scene === 'starting') return;
+  if (!S || S.scene === 'play' || S.scene === 'count' || S.scene === 'starting' || S.scene === 'final') return;
   const v = S.view;
   if (!v && !S.gone) return;
   const gate = v?.state === 'round' ? L.attemptGate(v, nowS()) : null;
-  const sig = JSON.stringify([S.scene, S.gone, v?.state, v?.round_no, v?.rounds, v?.you, v?.teams, S.result && { ...S.result, retry: undefined }, gate?.reason, S.attempt?.no]);
+  const sig = JSON.stringify([S.scene, S.gone, v?.state, v?.round_no, v?.rounds, v?.you, v?.teams, v?.final, S.result && { ...S.result, retry: undefined }, gate?.reason, S.attempt?.no]);
   if (!force && sig === S.sig && !$('screen-tournament').hidden) return;
   const first = S.sig === '' || JSON.parse(S.sig)[0] !== S.scene || JSON.parse(S.sig)[2] !== v?.state;
   S.sig = sig;
   S.timers.clear();
-  const card = S.gone ? goneCard() : v.state === 'done' ? doneCard() : v.state === 'round' ? attemptCard(gate) : waitCard();
+  const card = S.gone ? goneCard() : v.final?.you ? finalCard(v.final.you) : v.state === 'done' ? doneCard() : v.state === 'round' ? attemptCard(gate) : waitCard();
   $('tn-body').replaceChildren(card);
   if ($('screen-tournament').hidden) showScreen();
   if (first) (card.querySelector('[data-autofocus]') || card.querySelector('h1'))?.focus({ preventScroll: true });
@@ -289,8 +289,53 @@ function waitCard() {
     el('h1', { id: 'tn-h', class: 'tn-title', tabindex: '-1', text: lobby ? 'Chưa bắt đầu' : `Vòng ${v.round_no}/${v.rounds}` }),
     lobby ? null : roundSummary(v),
     lobby ? null : teamLine(v),
+    finalLine(v),
     el('p', { class: 'tn-wait', role: 'status', text: lobby ? 'Đang chờ giáo viên…' : more ? 'Đang chờ giáo viên bắt đầu vòng tiếp theo…' : 'Đang chờ giáo viên kết thúc giải đấu…' }),
     fairLine());
+}
+
+// ---- the 1v1 final (docs/tournament.md 16.4) ---------------------------------------------------------------------------
+/** What the class sees of the final: who plays, then who won (and the exhibition against Misaki). */
+function finalLine(v) {
+  const f = v?.final;
+  if (!f) return null;
+  const [a, b] = f.players;
+  const text = f.state === 'live' ? `Chung kết: ${a} đấu với ${b}`
+    : f.state === 'over' && f.winner ? `${f.winner} thắng chung kết`
+      : f.state === 'over' ? `Chung kết ${a} – ${b}: hòa` : null;
+  if (!text) return null;
+  const show = f.show?.state === 'live' ? `${f.winner} đang đấu với Misaki`
+    : f.show?.state === 'over' && f.show.winner ? (f.show.winner === 'misaki' ? 'Misaki thắng trận giao hữu' : `${f.winner} thắng Misaki!`)
+      : f.show?.state === 'over' ? 'Trận với Misaki: hòa' : null;
+  return el('div', { class: 'tn-final-line' }, el('p', { class: 'tn-sum-h', text: 'Chung kết 1v1' }), el('p', { class: 'tn-wait', text }),
+    show ? el('p', { class: 'tn-note', text: show }) : null);
+}
+
+/** This student plays the final (or the exhibition against Misaki): one button into the normal 1v1 screen. */
+function finalCard(you) {
+  const show = you.kind === 'show';
+  return el('section', { class: 'tn-card', 'aria-labelledby': 'tn-h' },
+    whoRow(),
+    el('h1', { id: 'tn-h', class: 'tn-title', tabindex: '-1', text: show ? 'Trận với Misaki' : 'Bạn vào chung kết!' }),
+    el('p', { class: 'tn-wait', text: `Đối thủ: ${you.opponent}` }),
+    el('p', { class: 'tn-note', text: show ? 'Trận giao hữu trước cả lớp: kết quả không đổi bục vinh danh.' : 'Trận đối kháng 1v1 theo luật thường. Người thắng giành hạng nhất, người thua hạng nhì.' }),
+    el('div', { class: 'tn-actions' }, primary('Vào trận', () => enterFinal(you))));
+}
+
+function enterFinal(you) {
+  const mine = S;
+  mine.scene = 'final';
+  hooks.playFinal({
+    ticket: you.ticket, level: you.level, nickname: mine.nickname, misaki: you.kind === 'show' ? 1 : null,
+    onExit: () => {
+      if (S !== mine) return;
+      mine.scene = 'wait';
+      mine.sig = '';
+      showScreen();
+      render(true);
+      void refreshView();
+    },
+  });
 }
 
 const rankBox = (n) => el('div', { class: 'tn-rankbox' }, el('span', { class: 'tn-score-l', text: 'Hạng' }), placeBlock(n, 'is-big'));
@@ -354,6 +399,7 @@ function doneCard() {
         el('p', { class: 'tn-sum-h', text: 'Hạng chung cuộc' }),
         el('div', { class: 'tn-sum-row' }, placeBlock(y.overall_rank, 'is-big'), el('dl', { class: 'tn-tiles' }, tile('Tổng điểm', String(y.total_points)))))
       : el('p', { class: 'tn-note', text: 'Bạn chưa có điểm trong giải đấu này.' }),
+    finalLine(S.view),
     mine.length
       ? el('div', { class: 'tn-awards' }, el('p', { class: 'tn-sum-h', text: 'Giải thưởng của bạn' }),
         ...mine.map((k) => el('div', { class: 'tn-award' }, awardShape(k), el('span', { text: AWARDS[k].label }))))

@@ -173,3 +173,28 @@ export function teamProblem(teams, roundNo) {
   }
   return null;
 }
+
+// ---- the 1v1 final (docs/tournament.md 16.4) ---------------------------------------------------------------------------------
+/** Keeps the teacher's finalist pick valid as snapshots arrive: every `must` player stays in, players outside `pool`
+ *  are dropped, and at most 2 remain (preserving order). */
+export function syncFinalPick(pool, must, current) {
+  const valid = new Set((pool || []).map((p) => (typeof p === 'string' ? p : p.player_id)));
+  const out = [];
+  for (const id of must || []) if (valid.has(id) && !out.includes(id)) out.push(id);
+  for (const id of current || []) if (valid.has(id) && !out.includes(id) && out.length < 2) out.push(id);
+  return out;
+}
+
+/** Toggles one candidate in the tie-boundary picker. `must` players cannot be deselected; tapping a third candidate
+ *  replaces the oldest optional pick so the teacher never has to uncheck before switching. */
+export function toggleFinalPick(pool, must, current, playerId) {
+  const valid = new Set((pool || []).map((p) => (typeof p === 'string' ? p : p.player_id)));
+  const locked = new Set((must || []).filter((id) => valid.has(id)));
+  const pick = syncFinalPick(pool, must, current);
+  if (!valid.has(playerId) || locked.has(playerId)) return pick;
+  if (pick.includes(playerId)) return pick.filter((id) => id !== playerId);
+  if (pick.length < 2) return [...pick, playerId];
+  const opt = pick.findIndex((id) => !locked.has(id));
+  if (opt === -1) return pick;
+  return [...pick.slice(0, opt), ...pick.slice(opt + 1), playerId];
+}

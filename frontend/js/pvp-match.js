@@ -1458,6 +1458,12 @@ export class PvpMatch {
   paintEndActions() {
     const act = $('pe-actions');
     const outcome = this.endOutcome;
+    if (this.o.final) {   // a tournament final or exhibition: no rematch, no ladder; back to the room
+      const back = keycap({ tag: 'button', topic: 'neutral', legend: 'Quay lại giải đấu', legendClass: 'kb-label', variant: 'btn', enter: true });
+      back.type = 'button';
+      back.addEventListener('click', () => this.o.onHome());
+      return act.replaceChildren(back);
+    }
     const home = el('button', { class: 'btn', type: 'button', text: 'Về trang chủ', onclick: () => this.o.onHome() });
     if (outcome === 'unknown') return act.replaceChildren(home);
     if (this.isMisaki) return this.paintMisakiActions(act, outcome, home);

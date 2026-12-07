@@ -1380,6 +1380,7 @@ async function boot() {
     timeUp: tournamentTimeUp,
     startRun: (run) => startGame({ mode: 'rescue', level: validLevel(run.level) }, null, run),
     resumeRun: (run, saved) => startGame({ mode: 'rescue', level: validLevel(run.level) }, null, run, saved),
+    playFinal: (opts) => Pvp.playTicket(opts),
   });
   Rooms.initRooms({ show, home: goHome, level: () => prefs.level, play: (level) => startGame({ mode: 'rescue', level: LEVEL_NAME[level] ? validLevel(level) : prefs.level }) });
   if (Pvp.resumeIfAny()) return;

@@ -271,4 +271,5 @@ export const tournamentCreate = (code, key, body) => TN.tournamentCreate(code, k
 export const tournamentRound = (code, key, body) => TN.tournamentRound(code, key, body, meta(code));
 export const tournamentTeams = (code, key, body) => TN.tournamentTeams(code, key, body);
 export const tournamentTeam = (code, key, body) => TN.tournamentTeam(code, key, body);
+export const tournamentFinal = (code, key, body) => TN.tournamentFinal(code, key, body);
 export const { tournamentEndRound, tournamentVoid, tournamentDone, tournamentWatch, tournamentPlay, tournamentFinish, noteAnswer, isTournamentRun } = TN;

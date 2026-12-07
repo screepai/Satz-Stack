@@ -443,6 +443,11 @@ class TournamentTeamRequest(BaseModel):
     team: Optional[int] = Field(default=None, ge=1, le=4)  # None: back to "no team" (teacher picks, before round 1)
 
 
+class TournamentFinalRequest(BaseModel):
+    action: Literal["start", "cancel", "show"] = "start"
+    player_ids: Optional[list[Annotated[str, Field(max_length=32)]]] = Field(default=None, max_length=2)  # a tie: the pick
+
+
 class TournamentRoundRequest(BaseModel):
     level: Optional[Level] = None  # default: the room's level
 
@@ -1182,6 +1187,11 @@ def tournament_team(code: str, req: TournamentTeamRequest, x_teacher_key: Option
     return tournament.move_player(code, x_teacher_key, req.player_id, req.team)
 
 
+@app.post("/api/rooms/{code}/tournament/final")
+def tournament_final(code: str, req: TournamentFinalRequest, x_teacher_key: Optional[str] = Header(default=None)):
+    return tournament.final_action(code, x_teacher_key, req.action, req.player_ids)
+
+
 @app.post("/api/rooms/{code}/tournament/round")
 def tournament_round(code: str, req: TournamentRoundRequest, x_teacher_key: Optional[str] = Header(default=None)):
     return tournament.start_round(code, x_teacher_key, req.level)
@@ -1353,6 +1363,19 @@ async def pvp_ws(ws: WebSocket, ticket: str = Query(default="", max_length=64),
         await ws.close(code=1008)
         return
     await pvp.serve_socket(ws, ticket, lang)
+
+
+@app.websocket("/api/pvp/watch")
+async def pvp_watch(ws: WebSocket, token: str = Query(default="", max_length=64)):
+    """``?token=...``: a read-only spectator of a classroom tournament final (docs/tournament.md 16.4)."""
+    site_host = ws.url.netloc
+    peer_host = ws.client.host if ws.client else None
+    public_host = urlsplit(play_links.public_base(headers=ws.headers, scheme="https" if ws.url.scheme == "wss" else "http",
+                                                  netloc=site_host, peer_host=peer_host)).netloc
+    if not misaki_live.origin_allowed(ws.headers.get("origin"), {site_host, public_host}):
+        await ws.close(code=1008)
+        return
+    await pvp.serve_watch(ws, token)
 
 
 # --------------------------------------------------------------------------- Satz Rows

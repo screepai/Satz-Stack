@@ -211,3 +211,18 @@ test('team checks match the server: placed before round 1, then at least two per
   assert.match(L.teamProblem(t(2, 1, 1, 1, 2), 1), /đội đang thiếu/);
   assert.equal(L.teamProblem(t(2, 1, 1, 2, 2, 1), 0), null);                 // 3 and 2: odd numbers are fine
 });
+
+test('finalist picker keeps locked leaders, prunes stale ids and swaps optional picks smoothly', () => {
+  const pool = [{ player_id: 'a' }, { player_id: 'b' }, { player_id: 'c' }, { player_id: 'd' }];
+  // lone leader 'a' is always included, stale 'z' is dropped
+  assert.deepEqual(L.syncFinalPick(pool, ['a'], ['z']), ['a']);
+  assert.deepEqual(L.syncFinalPick(pool, ['a'], ['b', 'c']), ['a', 'b']);
+  // toggling locked 'a' does nothing
+  assert.deepEqual(L.toggleFinalPick(pool, ['a'], ['a', 'b'], 'a'), ['a', 'b']);
+  // tapping 'c' while ['a', 'b'] are picked swaps the optional slot to 'c'
+  assert.deepEqual(L.toggleFinalPick(pool, ['a'], ['a', 'b'], 'c'), ['a', 'c']);
+  // tapping 'c' again unselects it
+  assert.deepEqual(L.toggleFinalPick(pool, ['a'], ['a', 'c'], 'c'), ['a']);
+  // three-way tie for first (must = []): tapping a third candidate replaces the oldest pick
+  assert.deepEqual(L.toggleFinalPick(pool, [], ['a', 'b'], 'c'), ['b', 'c']);
+});
